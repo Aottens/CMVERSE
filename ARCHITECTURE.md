@@ -1,10 +1,10 @@
 # CMVERSE — Architecture
 
-Approved 2026-12-16 with the first specs (ADR-001).
+Approved 2026-12-16 with the first specs (ADR-001). Mac and Windows, the Mac first (ADR-004).
 
 ```
         ┌──────────────────────────────┐
-        │ CMVERSE.app (SwiftUI)        │  shows state, sends commands
+        │ CMVERSE, the app             │  shows state, sends commands
         └──────▲───────────────┬───────┘
          state │  WebSocket    │ commands
                │  JSON, local  │
@@ -12,11 +12,11 @@ Approved 2026-12-16 with the first specs (ADR-001).
         │ cmverse-daemon (Rust)        │◄───► ATEM, Stream Deck, phone,
         │ core: songs, service, live   │      Planning Center
         │ import · control · library   │──► library.sqlite, backups
-        └──────────────┬───────────────┘      ⇅ the library folder (OneDrive, Drive) ⇄ CMVERSE Editor
+        └──────────────┬───────────────┘      ⇅ the library folder (OneDrive, Drive) ⇄ other computers
                 scenes │ ▲ acks, player state, screens found
                        ▼ │
         ┌────────────────┴─────────────┐      displays (HDMI, DisplayPort)
-        │ cmverse-output (Swift, Metal)│────► NDI
+        │ cmverse-output (Rust, wgpu)  │────► NDI
         │ draws, plays, holds          │      (phase 2) DeckLink fill + key
         └──────────────────────────────┘
 ```
@@ -34,10 +34,9 @@ Approved 2026-12-16 with the first specs (ADR-001).
   - `cmverse-import`: pure parsers (text, OpenLyrics, ProPresenter). Bytes in, songs and warnings out.
   - `cmverse-control`: pure. MIDI and OSC encode, decode and mappings.
   - `cmverse-daemon`: the only Rust crate with I/O: SQLite, sockets, MIDI, files, the watch over the output process.
-- `subprojects/output/`: one scene per screen in, pictures out. Text with Core Text, video with AVFoundation, drawn with
-  Metal. NDI and DeckLink are loaded at run time; without them those outputs are unavailable and all else works.
-- `subprojects/app/`: the operator's app.
-- `subprojects/editor/` (phase 2): songs and services on Windows, with `cmverse-core` and `cmverse-import` inside (ADR-003).
+- `subprojects/output/`: one scene per screen in, pictures out. Text and drawing in Rust with wgpu, video through
+  a piece per system (ADR-004, after SPK-02). NDI and DeckLink are loaded at run time; without them those outputs are unavailable and all else works.
+- `subprojects/app/`: the operator's app. Its kind is chosen after SPK-05 (ADR-004). On Windows first without outputs (WIN).
 
 ## Cross-cutting
 - **A scene** is everything one screen shows: layers with their resolved text, style, media and transition. The daemon

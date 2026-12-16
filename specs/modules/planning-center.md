@@ -1,6 +1,6 @@
 # Module spec: Planning Center (PCO)
 
-Owner: `cmverse-import` (a plan to a service, pure), `cmverse-daemon` and `subprojects/editor` (the connection).
+Owner: `cmverse-import` (a plan to a service, pure), `cmverse-daemon` (the connection).
 Status: **approved** 2026-12-16 (SPC-01, #1). Phase 2. Research: `docs/research/sharing-and-planning.md`.
 
 ## Purpose

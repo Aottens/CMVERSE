@@ -1,6 +1,6 @@
 # CMVERSE by Colourmotion
 
-A live presentation program for macOS: songs, slides, video and messages, each screen in its own layout. In the room, on
+A live presentation program for Mac and Windows, the Mac first: songs, slides, video and messages, each screen in its own layout. In the room, on
 the stream and on the stage. It belongs to [CMDMX](https://github.com/Aottens/CMDMX), looks and handles like it, and runs
 complete without it.
 
@@ -11,8 +11,8 @@ complete without it.
 ## Status
 The specs are approved and the first code is there: the engine's core knows what each screen shows and handles Go.
 Nothing can be run yet. Next for the engine is the background program that the app talks to (VSA-01c).
-Beside it, small trials on a real Mac: text and looping video with the time from key to screen (SPK-02), and
-whether two displays refresh in step, which edge blending needs (SPK-01).
+Beside it, small trials on a real Mac: text and looping video drawn from Rust (SPK-02), one app for Mac and
+Windows (SPK-05), and whether two displays refresh in step, which edge blending needs (SPK-01).
 Then the first song on a screen (VSA-02).
 The first service at the owner's own venue comes when all three phases are built.
 

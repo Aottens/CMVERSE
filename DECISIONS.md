@@ -5,6 +5,30 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-16 — One slide, a layout per screen (LAY-11, owner)
+
+**Decision:** The stream shows the same whole slide as the room, in its own layout, with one Go. The pieces of LAY-11 are gone.
+
+**Alternatives considered:** showing the slide in pieces on a screen with less room, with extra presses of Go.
+
+**Why:** owner: in ProPresenter "hebben we dat gewoon met 2 verschillende looks opgelost, 1 look voor ondertiteling voor stream,
+1 look voor tekst op scherm". It works and costs the operator nothing.
+
+**Reversal trigger:** text on the stream turns out too small to read in real services.
+
+## 2026-12-16 — All of CMVERSE on Mac and Windows, the Mac first (ADR-004, owner)
+
+**Decision:** The whole program runs on Windows too in the end, screens included; macOS is released first. The core stays in
+Rust (owner). Proposed with it: the output in Rust after SPK-02, the app chosen by the owner after SPK-05, preparing on
+Windows in phase 2 and its screens in phase 4.
+
+**Alternatives considered:** a separate Windows editor (ADR-003, replaced); an output in Swift and a second one for Windows.
+
+**Why:** owner: "de volledige app CMVERSE moet uiteindelijke cross platform worden, maar MacOS is de eerste waar we het op
+uitbrengen"; "core wil ik in Rust houden! Net als CMDMX!"
+
+**Reversal trigger:** SPK-02 fails in Rust on the Mac.
+
 ## 2026-12-16 — The screens are computed from a copy taken at the live command
 
 **Decision:** The core keeps two things apart: the library and service as they are being edited, and a copy of what the live item

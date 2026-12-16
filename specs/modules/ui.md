@@ -10,7 +10,7 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
 ## The look, taken over from CMDMX
 - **UI-01** **Same tokens.** Dark: chassis `#08090A`, background `#121314`, panel `#16181A`, surfaces `#1A1C1E` and `#222427`, lines
   `#2A2C2F` and `#3A3D41`, text `#D8DADC`, `#8A8E93`, `#55595E`. A day theme beside it with CMDMX's values. The app never follows the
-  Mac's appearance. `Theme.swift` comes from CMDMX with its origin noted.
+  Mac's appearance. The values come from CMDMX's `Theme.swift` with their origin noted.
 - **UI-02** **Type.** Condensed SF Pro for names and titles, SF Mono with even digits for every number and time, in three
   sizes (10, 12, 16). Slides in the app are pictures of the screen, so their type is the layout's.
 - **UI-03** **Colour means state, the same as in CMDMX:** green is on now, blue is chosen, red is armed or covers a screen

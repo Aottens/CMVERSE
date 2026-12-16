@@ -57,6 +57,15 @@ Read 2026-12-16 by two research agents; the Blackmagic facts also from the owner
   hand depends on the plan (?).
 - What CCLI wants on the screen and reported: (?), the owner asks CCLI.
 
+## Mac and Windows (read 2026-12-16, search results only, not the whole pages)
+- **ProPresenter 7** was written again for both at the same time ([Renewed Vision](https://renewedvision.com/blog/propresenter-7-from-renewed-vision-now-available)).
+  Whether the two share their code: (?).
+- **Video into wgpu without a copy** works through its `hal` layer, which still changes and needs code per system; one
+  developer put it off for that reason ([March 2026](https://ginokent.github.io/en/posts/2026-03-04-wgpu-video-playback-pipeline)).
+  [moq-video](https://doc.moq.dev/lib/rs/crate/moq-video) does it on the Mac. To be tried (SPK-02).
+- **Text:** [Parley](https://github.com/linebender/parley) and [cosmic-text](https://github.com/pop-os/cosmic-text) lay text
+  out the same on every system. Outline and shadow with them: (?).
+
 ## Borrowed
 | Idea | From | Where |
 | --- | --- | --- |

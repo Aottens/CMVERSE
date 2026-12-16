@@ -14,15 +14,16 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 ## Trials
 
 Small, thrown away after, each ends in a run file with numbers and a line in `DECISIONS.md`. They may change criteria.
-Each comes before the build it decides: SPK-02 before VSA-02, SPK-04 before VSA-04; SPK-01 and SPK-03 during phase 1.
+Each comes before the build it decides: SPK-02 before VSA-02, SPK-05 before VSA-03, SPK-04 before VSA-04; SPK-01 and SPK-03 during phase 1.
 Builds: each apart; they share nothing.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | SPK-01 | Two and three displays on one Mac: do they show the same frame in the same refresh, with equal and unequal displays? Filmed at 240 fps and from present times. Decides what PRJ-08 may promise. | PRJ-08, OUT-11 | S | todo |
-| SPK-02 | Text and a looping video through Metal: is the loop seamless with AVFoundation, and how long from command to frame? Decides the player for MED-03 and confirms ENG-03. | ENG-03, MED-03, 06 | S | todo |
+| SPK-02 | The output in Rust with wgpu on the owner's Mac: text and a looping 1080p video. Is the loop seamless, does the video reach the GPU without a copy, how long from command to frame? If not good enough, the same with Swift and Metal. Decides ADR-004's output and the player for MED-03. | ADR-004, ENG-03, MED-03, 06 | M | todo |
 | SPK-03 | CM-NDItoSDI on the owner's card and mixer with a transparent NDI picture: is fill and key clean? The switch needs it, so a problem here is found during phase 1. Needs the hardware, so the owner. | OUT-06, SDI-03 | S | todo |
 | SPK-04 | A folder of small files in OneDrive and in Google Drive, between a Mac and a Windows computer: how long an edit takes, files on demand, thousands of files, both offline at once. Decides ADR-002. Needs the owner's accounts. | LIB-03, 07, 14 | S | todo |
+| SPK-05 | The main window as one app for Mac and Windows, with made-up songs: list, slides, GO, previews, in CMDMX's look. The owner uses it beside CMDMX and chooses: one app, or SwiftUI on the Mac. Says which toolkits were weighed and why this one. | ADR-004, UI-01..11 | M | todo |
 
 ## Phase 1: a whole service, at the desk
 
@@ -56,7 +57,7 @@ Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g; VSA-01
 | --- | --- | --- | --- | --- |
 | VSA-01a | The workspace with its lints and CI job; in the core a small song, service, look and layout, and `scene()` as a pure function, with the runner for `tests/scenarios/`. | ENG-01 | M | done (2026-12-16, #5) |
 | VSA-01b | Live commands in the core: Go, Back, a jump to any slide or part, a second Go that is ignored. Every other command leaves the scenes as they were. | ENG-02, LIV-01, 02, 04, 05 (the core's half) | S | done (2026-12-16, #5) |
-| VSA-01c | The daemon and its contract with the app (`INTERFACE.md`): state out, commands in, on this Mac alone, a browser refused. An app that goes and comes back changes nothing and gets the state at once. | ENG-05, 11 | M | todo |
+| VSA-01c | The daemon and its contract with the app (`INTERFACE.md`): state out, commands in, on this Mac alone, a browser refused. An app that goes and comes back changes nothing and gets the state at once. CI runs the engine's tests on Windows too (ADR-004). | ENG-05, 11 | M | todo |
 | VSA-01d | Errors as one line in plain words, once, until solved. | ENG-12 | S | todo |
 | VSA-01e | Saving the service and the live state within 1 s; after a power cut it opens where it was, with the screens black. | ENG-08 | S | todo |
 | VSA-01f | The contract with the output (`INTERFACE.md`): the scene, the next one ahead of time, answers back. With a small fake output that the tests use. | ENG-04 (the daemon's half) | M | todo |
@@ -65,7 +66,8 @@ Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g; VSA-01
 
 ## Phases 2 and 3
 Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LNK-07..11, `projectors.md` PRJ-01..11,
-`library.md`, `editor.md` WIN-01..09, `planning-center.md` PCO-01..09, `service.md` SVC-09..12. All come before the switch.
+`library.md`, `editor.md` WIN-01..09, `planning-center.md` PCO-01..09, `service.md` SVC-09..12. All come before the switch. Phase 4, the screens on Windows,
+follows after it (ADR-004).
 
 ## The switch
 

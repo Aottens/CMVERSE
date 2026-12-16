@@ -1,6 +1,6 @@
 # CMVERSE
 
-A live presentation program for macOS: songs, slides, video and messages on every screen in the room, on the stream and
+A live presentation program for Mac and Windows, the Mac first: songs, slides, video and messages on every screen in the room, on the stream and
 on the stage. It looks and feels like CMDMX, works complete on its own, and works together with CMDMX when both run.
 
 CMVERSE is a working name (owner may still change it): *verse* as in a song, in the family of CMDMX and CMDMXVIZ.
@@ -29,18 +29,20 @@ of it today.
 - **Phase 1, a whole service on CMVERSE:** songs, the service list, layouts per screen, live running, images and video,
   displays and NDI, messages out to CMDMX and others.
 - **Phase 2, connected:** Blackmagic SDI with fill and key, ATEM, a phone remote; the library in OneDrive or Google Drive, an
-  editor for Windows, Planning Center, PowerPoint.
+  app on Windows to prepare with, Planning Center, PowerPoint.
 - **Phase 3, projectors:** corner pin, edge blending, masks, test patterns.
+- **Phase 4, Windows complete:** the screens, outputs and projectors on Windows too.
 
 ## Out of scope
 - Planning people and rehearsals, sheet music, streaming or recording the picture, a video mixer.
-- Screens on Windows or Linux. Windows gets an editor for songs and services; the screens are macOS.
+- Linux.
 
 ## Stack
 - `subprojects/engine/`: Rust. Songs, service, live state, imports, control, the daemon (ADR-001).
-- `subprojects/output/`: Swift, Metal, Core Text, AVFoundation. Draws the screens and holds the last picture.
-- `subprojects/app/`: SwiftUI. Renders state and sends commands; no presentation logic.
-- `subprojects/editor/` (phase 2): Windows, on the same Rust core (ADR-003).
+- `subprojects/output/`: Rust and wgpu, with a small piece per system for video (ADR-004, after SPK-02). Draws the screens
+  and holds the last picture.
+- `subprojects/app/`: renders state and sends commands; no presentation logic. One app for Mac and Windows or SwiftUI on
+  the Mac: the owner chooses after SPK-05 (ADR-004).
 
 ## Reference material
 - The harness and the look come from CMDMX: <https://github.com/Aottens/CMDMX>.

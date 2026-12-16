@@ -1,6 +1,6 @@
 # CLAUDE.md — how to work in this repo
 
-CMVERSE is a live presentation program for macOS: songs, slides, video and messages on every screen. It belongs to the
+CMVERSE is a live presentation program for Mac and Windows, the Mac first: songs, slides, video and messages on every screen. It belongs to the
 CMDMX family, looks like it, and runs complete without it.
 Read `PROJECT.md`, `STATE.md`, `ARCHITECTURE.md` and `DECISIONS.md` before doing anything. A checkout can lag: the
 session start prints `STATE.md` from `main`, and that one counts.
@@ -45,7 +45,7 @@ Use the `project-orchestrator` agent in `.claude/agents/` for pre-flight and pos
 ## Gates (run before every PR)
 - `scripts/test_tracking.py`, `scripts/test_risk_gate.py`, `scripts/check-tracking.py`.
 - Once there is code: `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` in
-  `subprojects/engine`; `swift build` and `swift test` in `subprojects/output`; `swift build` in `subprojects/app`.
+  `subprojects/engine`; the same three in `subprojects/output`; the app's are set when its kind is chosen (SPK-05).
 
 ## Builds: what goes together
 
@@ -93,8 +93,9 @@ open questions) and ask the owner to confirm the phase. No criteria or code for 
 ## Show-proof rules (non-negotiable)
 - **The screens never go dark or show the desktop by accident.** On any error the output keeps its last picture, keeps
   running and says so once. Only the operator's *Black*, *Logo* or a clear takes a picture away.
-- No `unwrap()`, `expect()`, `panic!`, `todo!` or indexing that can panic in the engine outside tests; the clippy lints
-  of CMDMX are set at crate level. In `subprojects/output`: no force-unwrap, no `try!`, no `fatalError`, no unchecked index.
+- No `unwrap()`, `expect()`, `panic!`, `todo!` or indexing that can panic in the engine or the output outside tests; the
+  clippy lints of CMDMX are set at crate level. In Swift, where a piece needs it: no force-unwrap, no `try!`, no
+  `fatalError`, no unchecked index.
 - Errors are values, shown to the operator as one warning in plain words.
 - Nothing on the main thread of the output waits for disk, network, NDI or DeckLink.
 - The core is deterministic: time comes in as a parameter.
@@ -104,16 +105,17 @@ open questions) and ask the owner to confirm the phase. No criteria or code for 
 
 ## Architecture constraints
 - The app contains no presentation logic: slide breaks, arrangements, looks and what is live are the core's.
-- The daemon is the only Rust crate with I/O. Core, import and control are pure.
+- In the engine the daemon is the only crate with I/O. Core, import and control are pure.
+- CMVERSE runs on Mac and Windows in the end (ADR-004). What only one system has sits behind a small piece of its own; the
+  core, the contracts and the files name none of it.
 - The output draws scenes; it does not know songs or services.
 - CMVERSE never needs CMDMX, the internet or an account to run a service.
 - ProPresenter is the behavioural reference for how an operator works; CMDMX for how it looks and handles. When in doubt,
   write the behaviour down as a numbered criterion before implementing it.
 
 ## Toolchain notes
-- Rust stable, edition 2021. Swift Package Manager; no `.xcodeproj`. Xcode is on the owner's Mac, so `swift test` works
-  here and on CI's macOS runner, unlike in CMDMX.
-- Metal shaders ship as source and are compiled when the output starts.
+- Rust stable, edition 2021. Where Swift is needed: Swift Package Manager, no `.xcodeproj`; Xcode is on the owner's Mac, so
+  `swift test` works here and on CI's macOS runner, unlike in CMDMX.
 - NDI and DeckLink SDK files live in `vendor/`, fetched by a script, never committed.
 
 ## Commit style
