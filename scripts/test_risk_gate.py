@@ -663,6 +663,26 @@ def test_arv_10_fix_08_mains_gate_imports_nothing_from_the_pr():
     assert calls and all("python3 -I scripts/risk-gate.py" in l for l in calls), calls
 
 
+def test_arv_05_a_picture_under_specs_does_not_stop_the_gate():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=root,
+                                        check=True, capture_output=True)
+        (root / "scripts").mkdir()
+        (root / "specs").mkdir()
+        (root / "scripts/risk-gate.py").write_text((ROOT / "scripts/risk-gate.py").read_text())
+        git("init", "-q", "-b", "main")
+        git("add", ".")
+        git("commit", "-qm", "base")
+        git("switch", "-qc", "work")
+        (root / "specs/sketch.png").write_bytes(b"\x89PNG\r\n\xff\xfe")
+        git("add", ".")
+        git("commit", "-qm", "picture")
+        run = subprocess.run([sys.executable, "scripts/risk-gate.py", "--base", "main"], cwd=root, capture_output=True,
+                             text=True)
+        assert run.returncode == 0 and run.stdout.startswith("red"), run.stdout + run.stderr  # red: not reviewed
+
+
 def test_arv_10_not_green_turns_auto_merge_off():
     workflow = (ROOT / ".github/workflows/review.yml").read_text()
     assert 'if [ "$LANE" != green ]; then gh pr merge "$PR" --disable-auto' in workflow
