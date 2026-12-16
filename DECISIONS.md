@@ -5,6 +5,19 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-16 — Quit stops everything; daemon and output watch each other
+
+**Decision:** Proposed with the split of VSA-01, approved by merging its PR. *Quit* asks and then stops the app, the daemon and
+the output, as in CMDMX. A crash of any of the three changes no screen. The output starts the daemon again and the daemon the
+output, so nothing has to be installed in macOS to watch them.
+
+**Alternatives considered:** screens that stay on after *Quit* (ENG-05 said so and UI-14 the opposite); a launchd agent as the
+watcher, which CMDMX did not take either.
+
+**Why:** the two criteria contradicted each other, and an operator who quits has to be able to get the screens free.
+
+**Reversal trigger:** both stop at once in practice; then a third watcher is needed.
+
 ## 2026-12-16 — CMVERSE is built beside CMDMX (owner)
 
 **Decision:** The builds of phase 1 start now and do not wait for the first service on CMDMX. This replaces *Specs and trials now,

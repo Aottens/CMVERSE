@@ -13,7 +13,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Next
 1. SPK-02: text and a looping video through Metal on the owner's Mac, with the time from command to frame.
 2. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
-3. VSA-01, the engine: split it into builds first. It needs no trial; VSA-02 needs SPK-02.
+3. VSA-01a and VSA-01b, the first build of the engine: scenes and Go, in the core. It needs no trial.
 
 ## Waiting on the owner
 - HAR-02: the review runs. Make `risk-gate` a required check on `main`; after five PRs in shadow, decide on `AUTOMERGE`.
