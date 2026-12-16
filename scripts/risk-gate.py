@@ -348,7 +348,7 @@ def main():
         old_base = subprocess.run(["git", "merge-base", args.base, "HEAD"], cwd=root, capture_output=True,
                                   text=True).stdout.strip() or args.base
         show = lambda rev, path: subprocess.run(["git", "show", f"{rev}:{path}"], cwd=root, capture_output=True,
-                                                text=True).stdout
+                                                text=True, errors="replace").stdout  # a picture under specs/ is no text
         criteria_changed = [p for p in changed if changes_criteria(show(old_base, p), show("HEAD", p))]
         lane, reasons = decide(rows, findings, args.round, args.failed_check, title, body, recorded, criteria_changed)
         print(lane)

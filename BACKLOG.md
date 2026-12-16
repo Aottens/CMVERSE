@@ -51,6 +51,7 @@ Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LN
 
 | Id | Finding | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
+| FIX-01 | The risk gate stopped with an error on a picture under `specs/` (`scripts/risk-gate.py:350`): it read every changed spec as text. Ported with the script from CMDMX. | ARV-05 | S | done (2026-12-16, #1) |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
