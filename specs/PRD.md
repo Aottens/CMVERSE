@@ -22,8 +22,12 @@ light along.
 4. **Fast.** Any song on screen in three seconds from the keyboard, the next slide within two frames.
 
 ## 4. Phases
+The three phases are the order of building, not three moments to switch. The owner's venue already runs everything named
+here on its current program, so it switches once, **after phase 3** (owner, 2026-12-16). See *The switch* below.
+
 ### Phase 1 — A whole service on CMVERSE
-Finish line: a real service from the first slide to the last, with nothing else running for the screens (VSA-10).
+Finish line: last Sunday's service from the first slide to the last on a Mac with its own monitors, away from the venue
+(VSA-15).
 | Module | What | Spec |
 | --- | --- | --- |
 | Engine | Processes, state, speed, recovery | `engine.md` ENG |
@@ -41,16 +45,30 @@ Blackmagic SDI (`outputs.md` SDI), ATEM, a second Mac on one song database, a ph
 (`links.md` LNK-07..11).
 
 ### Phase 3 — Projectors
-Corner pin, edge blend, masks and test patterns (`projectors.md` PRJ). A wide picture over several projectors that share
-one output, through a splitter that blends, already works in phase 1: it is one wide screen.
+Corner pin, edge blend, masks and test patterns (`projectors.md` PRJ).
 
 The criteria of phases 2 and 3 are written now so that phase 1 does not build them out. They are looked at again, with
 what was learned, when their phase is planned.
 
+### The switch — the first service on CMVERSE (VSA-10)
+- **Everything the venue uses now is there.** What that is, is written down first, from the current program and its cabling
+  (PAR-01): screens, sizes, outputs, corrections, layouts, remotes, links, the second computer. Each line points at a
+  criterion. A line without one is a gap in these specs, and closes before building starts.
+- **One switch, with a way back.** The current program stays installed with the same service, and changing back is tried
+  before, with a clock.
+
+### Testing before the switch
+Nothing of this replaces the current program, and it keeps a fault from waiting until the end:
+- **At the desk,** after each phase: the service of the week beside the current program, compared slide by slide.
+- **At the venue, outside a service:** one output at a time. SDI into a free input of the mixer after phase 2, the
+  projectors on an evening of their own during phase 3.
+- **A full rehearsal** with everything connected, at least twice, before the first service.
+
 ## 5. Order
 - The specs, the harness and the trials (SPK) can go on now. The builds of phase 1 start after the first service on CMDMX
   (owner, 2026-12-16), unless the owner says otherwise: there is one tester for both.
-- **First the risks:** three small trials on the real Mac decide what the specs may promise (`BACKLOG.md`, SPK-01..03).
+- **First the risks:** three small trials on real hardware decide what the specs may promise (`BACKLOG.md`, SPK-01..03). Edge
+  blend and SDI can stop the switch, so they are tried before phase 1 is built, not found out in phases 2 and 3.
 - Then thin slices: each one can be run. The first is a song on one display with Go.
 
 ## 6. Not now
@@ -64,8 +82,9 @@ Each has a recommendation. Merging the PR accepts them, unless the owner says ot
 2. **The structure of ADR-001:** a Rust engine, a Swift output, a Swift app. *Recommended.*
 3. **Which Macs.** *Recommended:* macOS 14 and later, Apple silicon and Intel, so that an older Intel Mac can still run it
    after an upgrade of macOS. Only Apple silicon is less work to test.
-4. **Is SDI needed for the first service?** *Recommended:* no. NDI with transparency (OUT-06) into CM-NDItoSDI gives fill
-   and key to the mixer. If that app does not hold up, SDI moves to phase 1.
+4. **Edge blend and corner pin: in CMVERSE or in the projectors and the splitter?** *Recommended:* write down in PAR-01 what
+   does it today. What the projectors or a splitter do well can stay there at the switch; CMVERSE then needs PRJ for
+   venues without them.
 5. **ProPresenter import in phase 1** (SNG-10). *Recommended:* yes, reading only, or nobody can switch.
 6. **What a song shows about its rights** (SNG-08). *Recommended:* title, authors, copyright and the church's licence
    number, small on the first slide, switchable. The owner asks CCLI what is required.

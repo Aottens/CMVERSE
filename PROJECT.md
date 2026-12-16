@@ -20,6 +20,7 @@ Blackmagic, NDI, several screens, one central song database, screen formatting a
 blending and corner pin per projector, and the link with CMDMX.
 
 ## Scope by phase (`specs/PRD.md`)
+The phases are the order of building. The first real service is after phase 3, because the venue uses all of it today.
 - **Phase 1, a whole service on CMVERSE:** songs, the service list, layouts per screen, live running, images and video,
   displays and NDI, messages out to CMDMX and others.
 - **Phase 2, connected:** Blackmagic SDI with fill and key, ATEM, a second Mac on the same song database, a phone remote.

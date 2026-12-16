@@ -5,6 +5,20 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-16 — One switch, after phase 3 (owner)
+
+**Decision:** The first real service on CMVERSE comes after phase 3. The phases stay as the order of building. What the venue
+uses today is written down first (PAR-01), and the trials of edge blending and SDI come before phase 1.
+
+**Alternatives considered:** a service after phase 1 with NDI to another app for the mixer, as first proposed; CMVERSE for
+one output beside the current program during services.
+
+**Why:** owner: "alles wat je noemt hebben wij al nodig vanaf dag 1 als we overgaan, want zo draaien we nu al met
+ProPresenter. Dus we kunnen pas echt testen na fase 3." What can stop the switch must then be known early.
+
+**Reversal trigger:** PAR-01 shows that the projectors or a splitter do the blending today; then the switch may come
+before the part of phase 3 that they cover.
+
 ## 2026-12-16 — A repo of its own, public (owner)
 
 **Decision:** CMVERSE is its own project, `Aottens/CMVERSE`, apart from CMDMX, with one folder beside it on the owner's disk.

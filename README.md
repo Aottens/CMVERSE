@@ -12,7 +12,8 @@ complete without it.
 The specs are written and wait for approval; there is no code yet.
 Next are small trials on a real Mac: text and looping video with the time from key to screen (SPK-02), and
 whether two displays refresh in step, which edge blending needs (SPK-01).
-Then the engine (VSA-01) and the first song on a wall (VSA-02).
+Then the engine (VSA-01) and the first song on a screen (VSA-02).
+The first real service comes when all three phases are built.
 
 ## What it will do
 - **Songs:** one database, found by any word, edited as plain text, right in every service.
