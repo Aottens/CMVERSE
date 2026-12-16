@@ -10,3 +10,5 @@ vendor/
 # macOS
 .DS_Store
 .claude/worktrees/
+# Details of a venue: never in this public repo
+private/
