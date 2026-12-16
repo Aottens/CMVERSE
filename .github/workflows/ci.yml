@@ -1,0 +1,15 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# VSA-01 adds the engine (Rust) job, VSA-02 the output and app (Swift) jobs.
+jobs:
+  harness:
+    name: harness (stdlib Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile scripts/*.py

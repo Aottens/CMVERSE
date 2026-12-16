@@ -1,0 +1,12 @@
+# Rust
+subprojects/engine/target/
+# Swift
+.build/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+# Vendor SDKs, fetched by script, never committed (NDI, DeckLink)
+vendor/
+# macOS
+.DS_Store
+.claude/worktrees/

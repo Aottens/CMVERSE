@@ -1,0 +1,37 @@
+# CMVERSE by Colourmotion
+
+A live presentation program for macOS: songs, slides, video and messages, each screen in its own layout. In the room, on
+the stream and on the stage. It belongs to [CMDMX](https://github.com/Aottens/CMDMX), looks and handles like it, and runs
+complete without it.
+
+*There is no program to download yet.*
+
+## Status
+The specs are being written (SPC-01); there is no code yet.
+Next are small trials on a real Mac: text and looping video with the time from key to screen (SPK-02), and
+whether two displays refresh in step, which edge blending needs (SPK-01).
+Then the engine (VSA-01) and the first song on a wall (VSA-02).
+
+## What it will do
+- **Songs:** one database, found by any word, edited as plain text, right in every service.
+- **Live:** one GO button, a clear per layer, Black and Logo, and one key back from every mistake.
+- **Screens:** a layout per screen, a lower third for the stream, the next line for the stage, wide pictures.
+- **Outputs:** displays and NDI with transparency; later Blackmagic SDI with fill and key.
+- **Projectors**, later: corner pin, edge blending, masks.
+- **Light:** every verse and chorus can send MIDI and OSC, to CMDMX or any other desk.
+
+## Layout
+| Path | What |
+| --- | --- |
+| `specs/` | Product requirements, module specs with numbered criteria, ADRs, the sketch |
+| `docs/research/` | How other programs do it, with sources |
+| `scripts/` | Tracking check, risk gate and dashboard (Python, ported from CMDMX) |
+| `tests/` | Checklists and runs |
+
+How we work: `CLAUDE.md`. How it will be built: `ARCHITECTURE.md`.
+
+## Licence
+To be decided. Until then all rights are reserved by Colourmotion.
+
+NDI® is a registered trademark of Vizrt NDI AB. ProPresenter, Blackmagic Design, DeckLink, UltraStudio and ATEM are
+trademarks of their owners; this project is not connected to them.

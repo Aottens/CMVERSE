@@ -1,0 +1,51 @@
+# CMVERSE — Decision Log
+
+Append-only. Newest at top. Each entry: date, decision, alternatives, why, reversal trigger. Long-form records live in
+`specs/ADRs/`; this log is the index.
+
+---
+
+## 2026-12-16 — A repo of its own, public (owner)
+
+**Decision:** CMVERSE is its own project, `Aottens/CMVERSE`, apart from CMDMX, with one folder beside it on the owner's disk.
+The repo is public.
+
+**Alternatives considered:** a subproject of CMDMX, as CMDMXVIZ is; a private repo.
+
+**Why:** owner: "deze wil ik los van CMDMX"; and public because otherwise CI does not run. The owner wants a program that can
+be adopted without the rest of the family.
+
+**Reversal trigger:** the same fix has to be made in both repos again and again; then shared code gets a repo of its own.
+
+## 2026-12-16 — The harness of CMDMX (owner)
+
+**Decision:** The working rules, tracking check, risk gate, review and dashboard are ported from CMDMX. `AUTOMERGE` starts off.
+
+**Alternatives considered:** none asked for.
+
+**Why:** owner: "engineeringsharnas wat we hier gebruiken is goed". It is tested and its scripts need only Python.
+
+**Reversal trigger:** the two copies drift apart and a fix is missed in one; then the harness gets one home.
+
+## 2026-12-16 — The working name is CMVERSE
+
+**Decision:** CMVERSE, until the owner says otherwise. The owner asked for a good name and left the choice open.
+
+**Alternatives considered:** CMCUE (a cue is already something else in CMDMX), Beamuh (in the manner of Kikkuh), and CMSCREEN or
+CMSLIDE (read as "CMS").
+
+**Why:** a verse is the heart of a song, and the word is in *universe*. No known product was found under it in a quick search
+on GitHub, in the App Store and on the web; that is not a trademark search. cmverse.com and cmverse.nl belong to others.
+
+**Reversal trigger:** the owner prefers another name, or a trademark turns up. Before the first release it costs an hour.
+
+## 2026-12-16 — Specs and trials now, builds after CMDMX's first service
+
+**Decision:** The specs and the three trials go ahead. The builds of phase 1 wait for the first service on CMDMX.
+
+**Alternatives considered:** building both at once.
+
+**Why:** the owner put this app after that service (CMDMX, IDEA-87) and is the only tester of both. The trials decide what
+the specs can promise and take little of the owner's time.
+
+**Reversal trigger:** the owner wants to build sooner.
