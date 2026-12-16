@@ -4,10 +4,12 @@ A live presentation program for macOS: songs, slides, video and messages, each s
 the stream and on the stage. It belongs to [CMDMX](https://github.com/Aottens/CMDMX), looks and handles like it, and runs
 complete without it.
 
-*There is no program to download yet.*
+![Sketch of the main window](specs/ux/main-screen.png)
+
+*A sketch: there is no program to download yet.*
 
 ## Status
-The specs are being written (SPC-01); there is no code yet.
+The specs are written and wait for approval; there is no code yet.
 Next are small trials on a real Mac: text and looping video with the time from key to screen (SPK-02), and
 whether two displays refresh in step, which edge blending needs (SPK-01).
 Then the engine (VSA-01) and the first song on a wall (VSA-02).

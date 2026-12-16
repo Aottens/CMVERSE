@@ -5,7 +5,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 `BACKLOG.md` (`specs/modules/tracking.md`).
 
 ## Now
-- There is no code yet. The harness works, the specs are being written (SPC-01).
+- There is no code yet. The harness works, the specs of all three phases are written and wait for the owner (gate 1).
 - Phase 1 is a whole service on CMVERSE (`specs/PRD.md`). Its builds start after the first service on CMDMX.
 
 ## Next
