@@ -1,7 +1,7 @@
 # Module spec: outputs (OUT, SDI)
 
 Owner: `subprojects/output`, `cmverse-daemon` (routes, the watch over the process).
-Status: **proposed** 2026-12-16 (SPC-01). OUT is phase 1, SDI is phase 2. Projector correction is `projectors.md`.
+Status: **approved** 2026-12-16 (SPC-01, #1). OUT is phase 1, SDI is phase 2. Projector correction is `projectors.md`.
 
 ## Purpose
 Content goes to a screen with a name. Which plug that is, is set once and can change without touching a service.
@@ -9,11 +9,13 @@ Content goes to a screen with a name. Which plug that is, is set once and can ch
 ## Definitions
 - **Screen:** a canvas with a name, a size and a kind: **Audience**, **Stream** or **Stage**.
 - **Output:** a real way out: a display, an NDI sender, (phase 2) an SDI connector.
-- **Route:** which part of which screen goes to which output. *Borrowed:* QLab.
+- **Route:** which part of which screen goes to which place on which output. *Borrowed:* QLab.
 
 ## Outputs (phase 1)
-- **OUT-01** **Screens and routes.** At least 8 screens; a screen goes to any number of outputs, and an output shows one
-  screen or a part of it. Services, looks and layouts name screens, never outputs. Tests `out_01_…`.
+- **OUT-01** **Screens and routes.** At least 8 screens; a screen goes to any number of outputs. An output carries one route
+  or several beside each other, each from a screen of its own choice, for a splitter that turns one signal into several
+  pictures. Where no route lies the output is black. Services, looks and layouts name screens, never outputs.
+  Tests `out_01_…`.
 - **OUT-02** **Displays.** The Screens page shows every display with its name, size and rate, and a button that puts its
   number on it. Displays are known again by their identity, not their order, after a restart or with another cable.
   The number of displays is what the Mac gives; a display that mirrors another is named as the problem it is.
@@ -30,8 +32,8 @@ Content goes to a screen with a name. Which plug that is, is set once and can ch
 - **OUT-07** **NDI's library** is loaded when the output starts, from NDI's own places on the Mac. Without it the NDI
   outputs are unavailable with a line that says how to get it, and all else works. The NDI page, the About window and
   the manual carry the trademark line and the link to ndi.video that its licence asks for.
-- **OUT-08** **Test picture** per output: its name, size, rate, a grid, the safe area, grey steps and a moving line. Shown
-  on that output alone; the app marks it in amber as long as it is on.
+- **OUT-08** **Test picture** per output: its name, size, rate, a grid, the safe area, grey steps, a moving line and
+  the edges of each route. Shown on that output alone; the app marks it in amber as long as it is on.
 - **OUT-09** **State and lock.** Each output shows its state by colour and word: on, waiting, gone. *Lock screens* refuses
   changes of routes and layouts until it is opened, and is on by itself while a service is live. *Borrowed:* FreeShow.
 - **OUT-10** **After a restart** of CMVERSE or the Mac, all routes are back by themselves and each output shows black, with

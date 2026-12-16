@@ -1,7 +1,7 @@
 # Module spec: media (MED)
 
 Owner: `cmverse-core` (entries), `cmverse-daemon` (files), `subprojects/output` (playing).
-Status: **proposed** 2026-12-16 (SPC-01). Phase 1. The model follows CMDMX's media library.
+Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. The model follows CMDMX's media library.
 
 ## Criteria
 - **MED-01** **The library** holds images (PNG, JPEG, HEIC, TIFF, PDF pages) and video (MOV, MP4, M4V) as entries with a name,

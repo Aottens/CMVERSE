@@ -1,6 +1,6 @@
 # Module spec: CMVERSE Editor for Windows (WIN)
 
-Owner: `subprojects/editor`. Status: **proposed** 2026-12-16 (SPC-01). Phase 2. Structure: ADR-003.
+Owner: `subprojects/editor`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 2. Structure: ADR-003.
 
 ## Purpose
 Volunteers prepare at home, and most have Windows. They make songs and services there; the Mac at the venue shows them.

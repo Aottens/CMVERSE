@@ -1,7 +1,7 @@
 # Module spec: engine (ENG)
 
 Owner: `cmverse-core`, `cmverse-daemon`, the contracts with `subprojects/app` and `subprojects/output`.
-Status: **proposed** 2026-12-16 (SPC-01). Phase 1. Structure: ADR-001.
+Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. Structure: ADR-001.
 
 ## Purpose
 The screens go on whatever happens to the rest, and they follow the operator at once.

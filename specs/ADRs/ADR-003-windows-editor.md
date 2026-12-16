@@ -1,6 +1,6 @@
 # ADR-003 — Windows gets an editor, on the same Rust core
 
-Status: **proposed** 2026-12-16; approved with the first specs.
+Status: **approved** 2026-12-16 with the first specs (#1).
 
 ## Context
 Volunteers mostly have Windows. The screens, the media and the outputs are on the Mac at the venue. The Mac app is

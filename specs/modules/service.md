@@ -1,6 +1,6 @@
 # Module spec: the service (SVC)
 
-Owner: `cmverse-core`, `cmverse-daemon`. Status: **proposed** 2026-12-16 (SPC-01). Phase 1.
+Owner: `cmverse-core`, `cmverse-daemon`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1.
 
 ## Purpose
 The order of service, built in minutes, run from top to bottom, and changed while it runs.

@@ -1,7 +1,7 @@
 # Module spec: links (LNK)
 
 Owner: `cmverse-control` (pure), `cmverse-daemon` (ports and sockets).
-Status: **proposed** 2026-12-16 (SPC-01). LNK-01..06 are phase 1, LNK-07..11 phase 2.
+Status: **approved** 2026-12-16 (SPC-01, #1). LNK-01..06 are phase 1, LNK-07..11 phase 2.
 
 ## Purpose
 CMVERSE works with what is there: a clicker, a MIDI pad, any lighting desk, a mixer. With CMDMX it goes further, and

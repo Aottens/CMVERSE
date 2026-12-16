@@ -1,6 +1,6 @@
 # CMVERSE — Architecture
 
-Proposed, approved with the first specs (ADR-001).
+Approved 2026-12-16 with the first specs (ADR-001).
 
 ```
         ┌──────────────────────────────┐
