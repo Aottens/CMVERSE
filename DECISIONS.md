@@ -29,6 +29,20 @@ uitbrengen"; "core wil ik in Rust houden! Net als CMDMX!"
 
 **Reversal trigger:** SPK-02 fails in Rust on the Mac.
 
+## 2026-12-16 — The screens are computed from a copy taken at the live command
+
+**Decision:** The core keeps two things apart: the library and service as they are being edited, and a copy of what the live item
+needs (its song, the service, the look and its layouts), taken anew by every Go, Back and jump. Scenes come from the copy
+alone. *Update live* (LIV-09) and choosing a look (LAY-05) will each refresh their own part of it.
+
+**Alternatives considered:** computing from the library and blocking or tracking edits of what is live, so every new command
+would have to remember to; a live state that holds ready-made scenes, which a preview or another look cannot use.
+
+**Why:** ENG-02 then holds by construction: a command that is not live has no way to reach a screen. Saving an edited layout
+also waits for the next Go, because ENG-02 names *Update live* as its only exception.
+
+**Reversal trigger:** a layer that must follow the library at once, or a copy that is too slow for ENG-03.
+
 ## 2026-12-16 — Quit stops everything; daemon and output watch each other
 
 **Decision:** Proposed with the split of VSA-01, approved by merging its PR. *Quit* asks and then stops the app, the daemon and

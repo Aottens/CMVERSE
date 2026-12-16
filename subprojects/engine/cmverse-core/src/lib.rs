@@ -1,0 +1,44 @@
+//! The core of CMVERSE: the data model and the scene a screen shows. Pure: no I/O, no clock; time and
+//! everything else comes in as a parameter. Errors are values, worded for the operator.
+
+mod model;
+mod scene;
+mod show;
+
+pub use model::{
+    BoxContent, Content, Item, Layout, LayoutBox, Library, Look, Part, PartLabel, Service, Song,
+};
+pub use scene::{scene, Layer, LiveSlide, LiveState, Scene, TextBox};
+pub use show::{Command, Show};
+
+use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Error)]
+pub enum CoreError {
+    #[error("“{0}” is not a part of a song: a letter and a number, such as V2.")]
+    NotALabel(String),
+    #[error("That item is not in the service.")]
+    NoItem,
+    #[error("That slide does not exist.")]
+    NoSlide,
+    #[error("This song has no {0}.")]
+    NoPart(PartLabel),
+    #[error("The screen {screen} has no layout: “{layout}” does not exist any more.")]
+    NoLayout { screen: String, layout: String },
+    #[error("The service has no slides.")]
+    NoSlides,
+    #[error("This is the last slide of the service.")]
+    LastSlide,
+    #[error("There is no slide before this one.")]
+    FirstSlide,
+    #[error("No song is live.")]
+    NoSong,
+    #[error("The look “{0}” does not exist any more.")]
+    NoLook(String),
+    #[error("This item is live, so it cannot be removed.")]
+    LiveItem,
+    #[error("Two items in the service have the same id: {0}.")]
+    DoubleItem(String),
+    #[error("The time between two presses of Go is at most 2 seconds.")]
+    GoGuard,
+}
