@@ -16,7 +16,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 3. VSA-01, the engine, once CMDMX has had its first service.
 
 ## Waiting on the owner
-- HAR-02: set the secret for the review: `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`.
+- HAR-02: the review runs. Make `risk-gate` a required check on `main`; after five PRs in shadow, decide on `AUTOMERGE`.
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
