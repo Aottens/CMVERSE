@@ -8,12 +8,14 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - There is no code yet. The harness works, the specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
+- All of CMVERSE comes to Windows too, after the Mac; the core stays in Rust (owner, ADR-004).
 - CMVERSE is built beside CMDMX and waits for nothing there. The builds of phase 1 can start.
 
 ## Next
-1. SPK-02: text and a looping video through Metal on the owner's Mac, with the time from command to frame.
-2. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
-3. VSA-01a and VSA-01b, the first build of the engine: scenes and Go, in the core. It needs no trial.
+1. SPK-02: text and a looping video from Rust on the owner's Mac. It decides how the output is made (ADR-004).
+2. SPK-05: the main window as one app for Mac and Windows, for the owner to judge. It decides how the app is made.
+3. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
+4. VSA-01a and VSA-01b, the first build of the engine: scenes and Go, in the core. It needs no trial.
 
 ## Waiting on the owner
 - HAR-02: the review runs. Make `risk-gate` a required check on `main`; after five PRs in shadow, decide on `AUTOMERGE`.

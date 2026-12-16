@@ -46,11 +46,15 @@ Finish line: last Sunday's service from the first slide to the last on a Mac wit
 
 ### Phase 2 — Connected
 Blackmagic SDI (`outputs.md` SDI), ATEM, a phone remote and the deeper link with CMDMX (`links.md` LNK-07..11). And preparing
-together: the library in OneDrive or Google Drive (`library.md` LIB), an editor for Windows (`editor.md` WIN), Planning
+together: the library in OneDrive or Google Drive (`library.md` LIB), CMVERSE on Windows to prepare with (`editor.md` WIN), Planning
 Center (`planning-center.md` PCO) and PowerPoint (`service.md` SVC-09..12). Media stay on the Mac at the venue.
 
 ### Phase 3 — Projectors
 Corner pin, edge blend, masks and test patterns (`projectors.md` PRJ).
+
+### Phase 4 — Windows complete
+Everything on Windows that the Mac does, the screens included (owner, 2026-12-16; ADR-004). macOS is released first. Until
+then nothing is built that only a Mac can do, unless it sits in a small piece of its own.
 
 The criteria of phases 2 and 3 are written now so that phase 1 does not build them out. They are looked at again, with
 what was learned, when their phase is planned.
@@ -72,20 +76,21 @@ Nothing of this replaces the current program, and it keeps a fault from waiting 
 
 ## 5. Order
 - **CMVERSE is built beside CMDMX** (owner, 2026-12-16); it waits for nothing there.
-- **The risks early:** four small trials decide what the specs may promise (`BACKLOG.md`, SPK-01..04). A trial comes before
-  the build it decides: SPK-02 before VSA-02, SPK-04 before VSA-04. SPK-01 and SPK-03, edge blend and SDI, can stop the
+- **The risks early:** five small trials decide what the specs may promise (`BACKLOG.md`, SPK-01..05). A trial comes before
+  the build it decides: SPK-02 before VSA-02, SPK-05 before VSA-03, SPK-04 before VSA-04. SPK-01 and SPK-03, edge blend and SDI, can stop the
   switch, so they are done during phase 1, not found out in phases 2 and 3.
 - Then thin slices: each one can be run. The first is a song on one display with Go.
 
 ## 6. Not now
-Bible translations in the program (licences; paste the text), timecode, animated text, recording or streaming, screens
-driven by Windows, a web editor. Each is an idea when the owner asks for it.
+Bible translations in the program (licences; paste the text), timecode, animated text, recording or streaming, a
+web editor. Each is an idea when the owner asks for it.
 
 ## 7. Questions for the owner
 Each has a recommendation. Merging #1 accepted them; the owner can change each one later.
 1. **The name CMVERSE.** *Recommended* as working name: no known product found under it; cmverse.com and .nl are taken by
    others. Changing it is cheap until the first release.
-2. **The structure of ADR-001:** a Rust engine, a Swift output, a Swift app. *Recommended.*
+2. **The structure of ADR-001:** a Rust engine, a Swift output, a Swift app. *Changed* 2026-12-16 (ADR-004): the
+   engine and the output in Rust, the app after SPK-05.
 3. **Which Macs.** *Recommended:* macOS 14 and later, Apple silicon and Intel, so that an older Intel Mac can still run it
    after an upgrade of macOS. Only Apple silicon is less work to test.
 4. **Edge blend and corner pin: in CMVERSE or in the projectors and the splitter?** *Recommended:* CMVERSE does
@@ -93,10 +98,9 @@ Each has a recommendation. Merging #1 accepted them; the owner can change each o
 5. **ProPresenter import in phase 1** (SNG-10). *Recommended:* yes, reading only, or nobody can switch.
 6. **What a song shows about its rights** (SNG-08). *Recommended:* title, authors, copyright and the church's licence
    number, small on the first slide, switchable. The owner asks CCLI what is required.
-7. **A lower third on the stream beside full text in the room** (LAY-11). *Recommended:* the stream shows the slide in
-   pieces and Go walks through them while the room stands still. It costs one more press per slide. The other way is
-   smaller text on the stream, which each look can choose.
-8. **Windows prepares, the Mac shows** (ADR-003). *Recommended:* yes. Screens driven by Windows would double the hardest part.
+7. **A lower third on the stream beside full text in the room** (LAY-11). *Answered* 2026-12-16: each
+   screen has its own layout and shows the whole slide; one Go for all. No pieces.
+8. **Windows** *Answered* 2026-12-16: all of CMVERSE on Windows too, the Mac first (ADR-004).
 9. **The library as a folder of edits** (ADR-002). *Recommended:* yes, in the OneDrive or Drive of the church, not of a person.
 10. **The inbox** (LIB-10): media live only at the venue, and what someone adds at home passes through the cloud folder for a
     few days. *Recommended:* yes, or nobody can add a speaker's PowerPoint from home.

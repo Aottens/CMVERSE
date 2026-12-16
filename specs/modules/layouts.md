@@ -18,7 +18,8 @@ line on the stage. Made once by the builder, right every week.
 - **LAY-02** **Type.** Font, weight, size, smallest size, line and letter spacing, capitals, colour, alignment in both
   directions, outline, shadow, and a plate behind the text (per line or per block) with colour, opacity and margin.
   Fonts come from the Mac; one that is missing is named and replaced by the app's own. Tests `lay_02_…`.
-- **LAY-03** **It always fits.** Text that does not fit gets smaller down to the smallest size, then breaks (SNG-06, LAY-11).
+- **LAY-03** **It always fits.** Text that does not fit gets smaller down to the smallest size, then breaks (SNG-06); a screen that does not lead goes
+  on getting smaller (LAY-11).
   It is never cut off and never runs outside its box or the safe area of the screen. Tests `lay_03_…` measure the drawn
   pixels.
 - **LAY-04** **Languages.** A text box shows the first language, the second, or both, line by line or under each other,
@@ -40,7 +41,6 @@ line on the stage. Made once by the builder, right every week.
   so a new user shows a song without making any.
 - **LAY-10** **Drawn once, the same everywhere.** The preview in the app, the display and NDI show the same picture: the app
   shows what the output drew, not its own drawing. Tests `lay_10_…`.
-- **LAY-11** **A screen with less room** than the leading one, such as a lower third of two lines beside four in the room,
-  shows the slide in pieces. Go walks through the pieces first, while the room stays as it is, and then brings the next
-  slide. A look can turn this off; that screen then shows the whole slide in smaller text, and *Ready?* (SVC-08) names
-  the slides that do not fit. Tests `lay_11_…`.
+- **LAY-11** **A screen with less room** than the leading one, such as subtitles on the stream beside full text in the room,
+  shows the same whole slide in its own layout: one Go changes both. Text that does not fit gets smaller, if need be below
+  the layout's smallest size, and *Ready?* (SVC-08) names those slides. *Borrowed:* ProPresenter. Tests `lay_11_…`.

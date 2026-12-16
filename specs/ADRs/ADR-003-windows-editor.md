@@ -1,6 +1,6 @@
 # ADR-003 — Windows gets an editor, on the same Rust core
 
-Status: **approved** 2026-12-16 with the first specs (#1).
+Status: **replaced** by ADR-004, 2026-12-16: its reversal trigger came true, the owner wants all of CMVERSE on Windows.
 
 ## Context
 Volunteers mostly have Windows. The screens, the media and the outputs are on the Mac at the venue. The Mac app is

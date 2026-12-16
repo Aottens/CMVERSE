@@ -1,6 +1,7 @@
 # ADR-001 — Three processes: a Rust engine, a Swift output, a Swift app
 
-Status: **approved** 2026-12-16 with the first specs (#1).
+Status: **approved** 2026-12-16 with the first specs (#1). Three processes and the Rust engine stand; the
+language of the output and the app changed in ADR-004.
 
 ## Context
 During a service the screens must never go black, freeze or show the desktop. The program needs a song database, fast
