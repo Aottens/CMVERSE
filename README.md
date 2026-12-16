@@ -12,7 +12,7 @@ complete without it.
 The specs are approved; there is no code yet.
 Next are small trials on a real Mac: text and looping video with the time from key to screen (SPK-02), and
 whether two displays refresh in step, which edge blending needs (SPK-01).
-Then the engine (VSA-01) and the first song on a screen (VSA-02).
+The engine (VSA-01) is built beside them, then the first song on a screen (VSA-02).
 The first service at the owner's own venue comes when all three phases are built.
 
 ## What it will do
