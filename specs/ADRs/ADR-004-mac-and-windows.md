@@ -27,7 +27,7 @@ Windows a separate editor. Nothing of either is built yet.
 ## Consequences
 - Video is the risk: handing a decoded picture to wgpu without copying it goes through a part of wgpu that still changes
   (`docs/research/screens-and-formats.md`). SPK-02 tries it before VSA-02. When it fails, the output on the Mac is Swift
-  as in ADR-001, and the contract with the daemon stays the same.
+  as in ADR-001, and the contract with the daemon stays the same. Automatic breaks on Windows are then *about* again (WIN-05).
 - Nothing in the core, the contracts or the files may name something that only a Mac has.
 - The rules for Swift in `CLAUDE.md` become those for Rust; the output gets its own crates, apart from the engine's.
 
