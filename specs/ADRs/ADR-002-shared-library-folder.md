@@ -1,6 +1,6 @@
 # ADR-002 — The shared library is a folder of edits, with a database on each computer
 
-Status: **proposed** 2026-12-16; approved with the first specs.
+Status: **approved** 2026-12-16 with the first specs (#1).
 
 ## Context
 The owner wants one song database that volunteers reach from home, in OneDrive or Google Drive. Those programs copy whole

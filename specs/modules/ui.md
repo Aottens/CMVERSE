@@ -1,6 +1,6 @@
 # Module spec: the app (UI)
 
-Owner: `subprojects/app`. Status: **proposed** 2026-12-16 (SPC-01). Phase 1.
+Owner: `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1.
 Sketch: `specs/ux/main-screen.html` (picture: `specs/ux/main-screen.png`). The look is CMDMX's (its `ui.md` UI-02..05,
 UI-28): who knows one knows the other.
 

@@ -11,13 +11,6 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 | SPC-01 | Product requirements, ADR-001, the module specs of all phases and the sketch of the main window, after field research. Owner approves. | all | L | done (2026-12-16, #1) |
 | HAR-02 | Turn the review on: the owner sets the secret `CLAUDE_CODE_OAUTH_TOKEN`; add `risk-gate` to the required checks; five PRs in shadow, a run file, then the owner decides on `AUTOMERGE`. | ARV-16 | S | todo |
 
-## Before building
-
-| Id | Task | Spec | Size | Status |
-| --- | --- | --- | --- | --- |
-| PAR-01 | With the owner: everything the current program does at the venue, from its settings and the cabling, each line pointing at a criterion. Gaps go into the specs. The list stays out of this public repo where it names the venue's network; `tests/hardware/service.md` gets the general lines. | PRD 4 | S | todo |
-| PAR-02 | With the owner: how the church uses Planning Center now, what is untidy in it, and what to change there before CMVERSE reads it. Made-up plans with the same trouble become the test files. | PCO | S | todo |
-
 ## Trials before building
 
 Small, thrown away after, each ends in a run file with numbers and a line in `DECISIONS.md`. They may change criteria.
@@ -60,6 +53,8 @@ Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LN
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
+| PAR-01 | With the owner, shortly before: everything the current program does at the venue, from its settings and the cabling, against `tests/hardware/service.md`. It does not order the design or hold up building. Details of the venue stay out of this public repo. | PRD 4 | S | todo |
+| PAR-02 | With the owner, before Planning Center is connected there: what is untidy in its plans and what to clean up. | PCO | S | todo |
 | VSA-10 | The first real service on CMVERSE, after phase 3, two full rehearsals and a tried way back. | PRD 4 | M | todo |
 
 ### Fixes from reviews (ARV-13, ARV-14)

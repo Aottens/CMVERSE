@@ -9,11 +9,11 @@ complete without it.
 *A sketch: there is no program to download yet.*
 
 ## Status
-The specs are written and wait for approval; there is no code yet.
+The specs are approved; there is no code yet.
 Next are small trials on a real Mac: text and looping video with the time from key to screen (SPK-02), and
 whether two displays refresh in step, which edge blending needs (SPK-01).
 Then the engine (VSA-01) and the first song on a screen (VSA-02).
-The first real service comes when all three phases are built.
+The first service at the owner's own venue comes when all three phases are built.
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.

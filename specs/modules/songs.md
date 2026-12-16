@@ -1,7 +1,7 @@
 # Module spec: songs (SNG)
 
 Owner: `cmverse-core` (songs, arrangements, slide breaks), `cmverse-import`, `cmverse-daemon` (the library).
-Status: **proposed** 2026-12-16 (SPC-01). Phase 1. Sharing it with other
+Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. Sharing it with other
 computers is `library.md`.
 
 ## Purpose

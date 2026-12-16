@@ -1,6 +1,6 @@
 # CMVERSE — Product requirements
 
-Status: **proposed** 2026-12-16 (SPC-01, CMDMX's IDEA-87). The owner approves by merging its PR (gate 1).
+Status: **approved** 2026-12-16 by merging #1 (SPC-01, CMDMX's IDEA-87).
 Research: `docs/research/presentation-apps.md`, `docs/research/screens-and-formats.md`.
 
 ## 1. In one paragraph
@@ -53,9 +53,10 @@ The criteria of phases 2 and 3 are written now so that phase 1 does not build th
 what was learned, when their phase is planned.
 
 ### The switch — the first service on CMVERSE (VSA-10)
-- **Everything the venue uses now is there.** What that is, is written down first, from the current program and its cabling
-  (PAR-01): screens, sizes, outputs, corrections, layouts, remotes, links, the second computer. Each line points at a
-  criterion. A line without one is a gap in these specs, and closes before building starts.
+This is about one venue, the owner's. It is where CMVERSE is tried first, not what it is designed for (owner, 2026-12-16).
+- **Everything the venue uses now is there.** PAR-01 checks that before the switch, from the current program and its
+  cabling, with `tests/hardware/service.md`. What is missing becomes a criterion only when other users need it too; what
+  only this venue needs is solved at the venue.
 - **One switch, with a way back.** The current program stays installed with the same service, and changing back is tried
   before, with a clock.
 
@@ -78,15 +79,14 @@ Bible translations in the program (licences; paste the text), timecode, animated
 driven by Windows, a web editor. Each is an idea when the owner asks for it.
 
 ## 7. Questions for the owner
-Each has a recommendation. Merging the PR accepts them, unless the owner says otherwise.
+Each has a recommendation. Merging #1 accepted them; the owner can change each one later.
 1. **The name CMVERSE.** *Recommended* as working name: no known product found under it; cmverse.com and .nl are taken by
    others. Changing it is cheap until the first release.
 2. **The structure of ADR-001:** a Rust engine, a Swift output, a Swift app. *Recommended.*
 3. **Which Macs.** *Recommended:* macOS 14 and later, Apple silicon and Intel, so that an older Intel Mac can still run it
    after an upgrade of macOS. Only Apple silicon is less work to test.
-4. **Edge blend and corner pin: in CMVERSE or in the projectors and the splitter?** *Recommended:* write down in PAR-01 what
-   does it today. What the projectors or a splitter do well can stay there at the switch; CMVERSE then needs PRJ for
-   venues without them.
+4. **Edge blend and corner pin: in CMVERSE or in the projectors and the splitter?** *Recommended:* CMVERSE does
+   it, for everyone (PRJ), and can leave it off where the projectors or a splitter already do it well.
 5. **ProPresenter import in phase 1** (SNG-10). *Recommended:* yes, reading only, or nobody can switch.
 6. **What a song shows about its rights** (SNG-08). *Recommended:* title, authors, copyright and the church's licence
    number, small on the first slide, switchable. The owner asks CCLI what is required.

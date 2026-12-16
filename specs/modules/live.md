@@ -1,6 +1,6 @@
 # Module spec: live (LIV)
 
-Owner: `cmverse-core` (the live state), `subprojects/app`. Status: **proposed** 2026-12-16 (SPC-01). Phase 1.
+Owner: `cmverse-core` (the live state), `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1.
 
 ## Purpose
 Running the service: one large button, everything else one key away, and every mistake undone with one press.

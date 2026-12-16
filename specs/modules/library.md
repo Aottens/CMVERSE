@@ -1,6 +1,6 @@
 # Module spec: the shared library (LIB)
 
-Owner: `cmverse-core` (edits, joining), `cmverse-daemon` (the folder). Status: **proposed** 2026-12-16 (SPC-01).
+Owner: `cmverse-core` (edits, joining), `cmverse-daemon` (the folder). Status: **approved** 2026-12-16 (SPC-01, #1).
 Structure: ADR-002. How it is stored (LIB-03..06, 08) is phase 1, sharing it phase 2.
 Research: `docs/research/sharing-and-planning.md`.
 

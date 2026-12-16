@@ -5,6 +5,19 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-16 — Designed for everyone; the church is the first venue (owner)
+
+**Decision:** The specs are written for any user and any venue. The owner's church is where CMVERSE is tried first. PAR-01 and
+PAR-02 move from *before building* to *the switch* and hold up nothing. What the church showed so far that others need
+too is in the criteria: several pictures in one output, for a splitter (OUT-01), and a correction per picture (PRJ-01).
+
+**Alternatives considered:** writing down the whole setup of the church first and closing every gap before building.
+
+**Why:** owner: "We moeten niet teveel in de kerk setup blijven hangen, we moeten op eigen spec ontwerpen, net zoals voor
+CMDMX (...) moet natuurlijk voor iedereen zijn."
+
+**Reversal trigger:** the check before the switch finds something large missing; then it comes earlier next time.
+
 ## 2026-12-16 — Preparing together: cloud folder, Windows, Planning Center, PowerPoint (owner)
 
 **Decision:** The song library lives in OneDrive or Google Drive, media only on the church's Mac, Windows gets an app for

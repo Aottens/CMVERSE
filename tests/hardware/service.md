@@ -2,6 +2,14 @@
 
 Only the owner ticks this. It comes after phase 3 (`specs/PRD.md`, *The switch*); PAR-01 adds what the venue uses today.
 
+Connected at this venue, each tried outside a service:
+- [ ] The operator's own display keeps the app; nothing of it shows elsewhere (OUT-03).
+- [ ] The singers' screen shows the current and the next lines, in a layout changed here (LAY-06, LAY-08).
+- [ ] The wide picture over three projectors through a splitter, straight and without a visible seam (OUT-01, PRJ-01..05).
+- [ ] The side screens show a picture of their own (OUT-01, LAY-05).
+- [ ] Subtitles as fill and key in the mixer (SDI-03, SDI-04, LAY-11).
+- [ ] A separate video picture to the mixer, at the same time (SDI-02).
+
 Before, not in the week of a service:
 - [ ] CMVERSE runs on the Mac that drives the screens; every display, NDI output and the stage is on and named.
 - [ ] *Ready?* names nothing for the service of the week.

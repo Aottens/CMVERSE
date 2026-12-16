@@ -1,7 +1,7 @@
 # Module spec: layouts and looks (LAY)
 
 Owner: `cmverse-core` (resolving), `subprojects/output` (drawing), `subprojects/app` (the editor).
-Status: **proposed** 2026-12-16 (SPC-01). Phase 1.
+Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1.
 
 ## Purpose
 The same verse is large and centred in the room, two lines low in the picture on the stream, and readable with the next
@@ -28,7 +28,8 @@ line on the stage. Made once by the builder, right every week.
   its own fade; an item can bring its look (SVC-04). *Borrowed:* ProPresenter. Tests `lay_05_…`.
 - **LAY-06** **The stage.** A stage layout shows the current and the next slide, part labels, the arrangement with the place
   in it, chords, a clock, the countdown, the time a video has left, and a message for the stage only. Its smallest text
-  is 4 % of the height, and boxes cannot overlap. Tests `lay_06_…`.
+  is 4 % of the height, and boxes cannot overlap. It is made and changed in the editor like any other (LAY-08), and there
+  can be several, such as one for the singers and one for the speaker. Tests `lay_06_…`.
 - **LAY-07** **Wide pictures.** A canvas may have any size up to 16384 × 16384 and **zones** with a name (*Left*, *Centre*,
   *Right*). Boxes and media are placed against a zone or the whole. Another screen may show one zone, as the stream
   shows the centre of a triple-wide room. Tests `lay_07_…`.
