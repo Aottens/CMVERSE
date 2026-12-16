@@ -27,11 +27,10 @@ Builds: each apart; they share nothing.
 ## Phase 1: a whole service, at the desk
 
 Built beside CMDMX (`specs/PRD.md`, 5). Each row is a build of its own unless a `Builds:` line
-says otherwise; the L rows are split into tasks when they are next.
+says otherwise; the L rows are split into tasks when they are next. VSA-01, the engine, comes first and has its own table below.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-01 | The engine: workspace, live state, scenes, the two contracts, saving, the watch over the output. | ENG-01, 02, 05..08, 11, 12 | L | todo |
 | VSA-02 | The output: one display, text from a scene, Go within ENG-03. First thing on a wall. | OUT-01..03, 05, LAY-01..03, ENG-03, 04, 13 | L | todo |
 | VSA-03 | The app: theme, main window, service list, slides, GO, previews. | UI-01..11, 13, 14, SVC-01, 03, LIV-01, 02, 04, 05 | L | todo |
 | VSA-04 | The library: edits as files, the own database, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, LIB-03..06, 08, ENG-09, 10 | L | todo |
@@ -45,6 +44,23 @@ says otherwise; the L rows are split into tasks when they are next.
 | VSA-13 | Easy, both languages, VoiceOver, the CPU budget. | LIV-14, UI-15..17 | M | todo |
 | VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; it needs the licence decided. | new REL | M | todo |
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |
+
+### The engine (VSA-01, split 2026-12-16)
+
+Four builds, in this order; VSA-02 can start after the third. Songs and services come from a test file until VSA-04. What
+CMDMX already has tested (the lints, the local server, saving) is copied with its origin noted. Crates for imports and
+control are made when VSA-11 and VSA-09 need them.
+Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g.
+
+| Id | Task | Spec | Size | Status |
+| --- | --- | --- | --- | --- |
+| VSA-01a | The workspace with its lints and CI job; in the core a small song, service, look and layout, and `scene()` as a pure function, with the runner for `tests/scenarios/`. | ENG-01 | M | todo |
+| VSA-01b | Live commands in the core: Go, Back, a jump to any slide or part, a second Go that is ignored. Every other command leaves the scenes as they were. | ENG-02, LIV-01, 02, 04, 05 (the core's half) | S | todo |
+| VSA-01c | The daemon and its contract with the app (`INTERFACE.md`): state out, commands in, on this Mac alone, a browser refused. An app that goes and comes back changes nothing and gets the state at once. | ENG-05, 11 | M | todo |
+| VSA-01d | Errors as one line in plain words, once, until solved. | ENG-12 | S | todo |
+| VSA-01e | Saving the service and the live state within 1 s; after a power cut it opens where it was, with the screens black. | ENG-08 | S | todo |
+| VSA-01f | The contract with the output (`INTERFACE.md`): the scene, the next one ahead of time, answers back. With a small fake output that the tests use. | ENG-04 (the daemon's half) | M | todo |
+| VSA-01g | Daemon and output watch each other: whichever stops is started again by the other and nothing changes on screen; a real quit stops both. Tried with the fake output, finished with the real one in VSA-02. | ENG-05, 06, 07 | M | todo |
 
 ## Phases 2 and 3
 Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LNK-07..11, `projectors.md` PRJ-01..11,

@@ -22,10 +22,11 @@ The screens go on whatever happens to the rest, and they follow the operator at 
   `scripts/latency.sh` prints it; a PR that touches this path carries its line. On NDI the receiver's delay is not counted.
 - **ENG-04** **The next one is ready.** The daemon sends each screen's next scene ahead of time; the output has its text
   drawn and its media opened before Go. A jump to another slide is at most 100 ms by the same measure. Tests `eng_04_…`.
-- **ENG-05** **The app may go.** Quitting, killing or restarting the app changes no screen and stops no video. The new app
-  shows the live state within 2 s of its window opening. Tests `eng_05_…` and the run.
+- **ENG-05** **The app may go.** An app that crashes, hangs, is killed or starts again changes no screen and stops no video.
+  The new app shows the live state within 2 s of its window opening. Only *Quit* stops everything: it asks first while an
+  output is on (UI-14), then the output and the daemon stop and are not started again. Tests `eng_05_…` and the run.
 - **ENG-06** **The daemon may go.** When the daemon stops, the output keeps its scenes, a video plays on and a countdown
-  counts on. A watcher starts the daemon again within 2 s; it reads the saved live state, compares it with what the
+  counts on. The output starts the daemon again within 2 s; it reads the saved live state, compares it with what the
   output says is on, and changes nothing on screen. Tests `eng_06_…` with a fake output.
 - **ENG-07** **The output may go.** When the output stops, the daemon starts it again and sends the current scenes; the
   picture is back within 3 s, a video at the place where it would be. The app says what happened. Tests `eng_07_…`.
