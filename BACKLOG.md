@@ -47,10 +47,10 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01, the 
 
 ### The engine (VSA-01, split 2026-12-16)
 
-Four builds, in this order; VSA-02 can start after the third. Songs and services come from a test file until VSA-04. What
+Four builds, in this order, and a last one after VSA-02, which can start after the third. Songs and services come from a test file until VSA-04. What
 CMDMX already has tested (the lints, the local server, saving) is copied with its origin noted. Crates for imports and
 control are made when VSA-11 and VSA-09 need them.
-Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g.
+Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g; VSA-01h.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
@@ -60,7 +60,8 @@ Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g.
 | VSA-01d | Errors as one line in plain words, once, until solved. | ENG-12 | S | todo |
 | VSA-01e | Saving the service and the live state within 1 s; after a power cut it opens where it was, with the screens black. | ENG-08 | S | todo |
 | VSA-01f | The contract with the output (`INTERFACE.md`): the scene, the next one ahead of time, answers back. With a small fake output that the tests use. | ENG-04 (the daemon's half) | M | todo |
-| VSA-01g | Daemon and output watch each other: whichever stops is started again by the other and nothing changes on screen; a real quit stops both. Tried with the fake output, finished with the real one in VSA-02. | ENG-05, 06, 07 | M | todo |
+| VSA-01g | Daemon and output watch each other: whichever stops is started again by the other and nothing changes on screen; a real quit stops both. The daemon's half, tried with the fake output. | ENG-05, 06, 07 | M | todo |
+| VSA-01h | After VSA-01g and VSA-02: the same watch in the real output. It starts the daemon again, stops on *Quit*, and is tried by killing each process with a picture on a display. | ENG-05, 06, 07 | S | todo |
 
 ## Phases 2 and 3
 Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LNK-07..11, `projectors.md` PRJ-01..11,
@@ -79,6 +80,7 @@ Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LN
 | Id | Finding | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | FIX-01 | The risk gate stopped with an error on a picture under `specs/` (`scripts/risk-gate.py:350`): it read every changed spec as text. Ported with the script from CMDMX. | ARV-05 | S | done (2026-12-16, #1) |
+| FIX-02 | No row built the output's half of the watch (`BACKLOG.md:63`): VSA-01g left it to VSA-02, whose criteria did not name it. Now VSA-01h. | ENG-05, 06 | S | done (2026-12-16, #4) |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
