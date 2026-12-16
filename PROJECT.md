@@ -23,17 +23,19 @@ blending and corner pin per projector, and the link with CMDMX.
 The phases are the order of building. The first real service is after phase 3, because the venue uses all of it today.
 - **Phase 1, a whole service on CMVERSE:** songs, the service list, layouts per screen, live running, images and video,
   displays and NDI, messages out to CMDMX and others.
-- **Phase 2, connected:** Blackmagic SDI with fill and key, ATEM, a second Mac on the same song database, a phone remote.
+- **Phase 2, connected:** Blackmagic SDI with fill and key, ATEM, a phone remote; the library in OneDrive or Google Drive, an
+  editor for Windows, Planning Center, PowerPoint.
 - **Phase 3, projectors:** corner pin, edge blending, masks, test patterns.
 
 ## Out of scope
 - Planning people and rehearsals, sheet music, streaming or recording the picture, a video mixer.
-- Windows and Linux apps. The engine is portable; the screens and the app are macOS.
+- Screens on Windows or Linux. Windows gets an editor for songs and services; the screens are macOS.
 
 ## Stack
 - `subprojects/engine/`: Rust. Songs, service, live state, imports, control, the daemon (ADR-001).
 - `subprojects/output/`: Swift, Metal, Core Text, AVFoundation. Draws the screens and holds the last picture.
 - `subprojects/app/`: SwiftUI. Renders state and sends commands; no presentation logic.
+- `subprojects/editor/` (phase 2): Windows, on the same Rust core (ADR-003).
 
 ## Reference material
 - The harness and the look come from CMDMX: <https://github.com/Aottens/CMDMX>.

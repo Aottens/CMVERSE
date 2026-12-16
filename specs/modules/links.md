@@ -29,10 +29,7 @@ neither ever waits for the other.
   cue lists, cues and looks by name. An item or part gets a light by choosing it from that list; CMDMX keeps the light,
   CMVERSE a reference. A light that no longer exists is named by *Ready?* (SVC-08). The other way, a cue in CMDMX can
   call an item or part here.
-- **LNK-08** **One library on all Macs.** One Mac holds the library; others log in with a password, keep a full copy and
-  go on working without the network. Edits made apart are put together per song when they meet again; when both changed
-  the same song, both versions are kept and the user chooses. No edit is ever lost. Tests `lnk_08_…` with a network that
-  fails at every step.
+- **LNK-08** *(withdrawn 2026-12-16, owner: the library is in a cloud folder)* One library on all Macs: `library.md`.
 - **LNK-09** **Two at the controls.** A second Mac can follow the live service and, when allowed, run it.
 - **LNK-10** **A phone or tablet** in the browser, behind a password: the service, the current and next slide, Go, Back, Black;
   and a stage page for musicians. As CMDMX's Easy page.

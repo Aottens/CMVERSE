@@ -5,6 +5,19 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-16 — Preparing together: cloud folder, Windows, Planning Center, PowerPoint (owner)
+
+**Decision:** The song library lives in OneDrive or Google Drive, media only on the church's Mac, Windows gets an app for
+volunteers, Planning Center and PowerPoint come in. How: ADR-002 (a folder of edits) and ADR-003 (an editor on the same
+core), both proposed. All of it is phase 2, so before the switch.
+
+**Alternatives considered:** in the two ADRs. The earlier proposal, one Mac as host (LNK-08), is withdrawn.
+
+**Why:** owner: "vrijwilligers werken eerder et windows dan met mac"; "Ik denk dat we de song database in onedrive of
+googledrive ofzo moeten hebben"; "Media leeft alleen op de mac van de kerk".
+
+**Reversal trigger:** SPK-04, or an owner who wants screens on Windows.
+
 ## 2026-12-16 — One switch, after phase 3 (owner)
 
 **Decision:** The first real service on CMVERSE comes after phase 3. The phases stay as the order of building. What the venue

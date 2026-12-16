@@ -18,7 +18,8 @@ light along.
 ## 3. What makes it worth building
 1. **One system.** Song, screen and light know the same song, the same verse. Nobody else offers more than loose MIDI.
 2. **Calm under pressure.** Editing never changes a screen. Every mistake has one key back.
-3. **One song database for all computers**, that keeps every edit. The weak spot of every program in the research.
+3. **One song database for all computers**, Mac and Windows, in the cloud folder a church already has, that keeps every
+   edit. The weak spot of every program in the research.
 4. **Fast.** Any song on screen in three seconds from the keyboard, the next slide within two frames.
 
 ## 4. Phases
@@ -41,8 +42,9 @@ Finish line: last Sunday's service from the first slide to the last on a Mac wit
 | The app | Look and feel, the main window | `ui.md` UI |
 
 ### Phase 2 — Connected
-Blackmagic SDI (`outputs.md` SDI), ATEM, a second Mac on one song database, a phone remote, the deeper link with CMDMX
-(`links.md` LNK-07..11).
+Blackmagic SDI (`outputs.md` SDI), ATEM, a phone remote and the deeper link with CMDMX (`links.md` LNK-07..11). And preparing
+together: the library in OneDrive or Google Drive (`library.md` LIB), an editor for Windows (`editor.md` WIN), Planning
+Center (`planning-center.md` PCO) and PowerPoint (`service.md` SVC-09..12). Media stay on the Mac at the venue.
 
 ### Phase 3 — Projectors
 Corner pin, edge blend, masks and test patterns (`projectors.md` PRJ).
@@ -72,8 +74,8 @@ Nothing of this replaces the current program, and it keeps a fault from waiting 
 - Then thin slices: each one can be run. The first is a song on one display with Go.
 
 ## 6. Not now
-Bible translations in the program (licences; paste the text), PowerPoint import, Planning Center, timecode, animated
-text, recording or streaming, Windows, a web editor. Each is an idea when the owner asks for it.
+Bible translations in the program (licences; paste the text), timecode, animated text, recording or streaming, screens
+driven by Windows, a web editor. Each is an idea when the owner asks for it.
 
 ## 7. Questions for the owner
 Each has a recommendation. Merging the PR accepts them, unless the owner says otherwise.
@@ -91,4 +93,9 @@ Each has a recommendation. Merging the PR accepts them, unless the owner says ot
 7. **A lower third on the stream beside full text in the room** (LAY-11). *Recommended:* the stream shows the slide in
    pieces and Go walks through them while the room stands still. It costs one more press per slide. The other way is
    smaller text on the stream, which each look can choose.
-8. **Licence and price** of the family: open in CMDMX too (its IDEA-21). Nothing has to be decided to start building.
+8. **Windows prepares, the Mac shows** (ADR-003). *Recommended:* yes. Screens driven by Windows would double the hardest part.
+9. **The library as a folder of edits** (ADR-002). *Recommended:* yes, in the OneDrive or Drive of the church, not of a person.
+10. **The inbox** (LIB-10): media live only at the venue, and what someone adds at home passes through the cloud folder for a
+    few days. *Recommended:* yes, or nobody can add a speaker's PowerPoint from home.
+11. **Planning Center: reading only** (PCO-02). *Recommended:* yes, until its plans are in order.
+12. **Licence and price** of the family: open in CMDMX too (its IDEA-21). Nothing has to be decided to start building.

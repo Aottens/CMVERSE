@@ -10,9 +10,9 @@ Proposed, approved with the first specs (ADR-001).
                │  JSON, local  │
         ┌──────┴───────────────▼───────┐      MIDI, OSC, (phase 2) CMDMX,
         │ cmverse-daemon (Rust)        │◄───► ATEM, Stream Deck, phone,
-        │ core: songs, service, live   │      a second Mac
+        │ core: songs, service, live   │      Planning Center
         │ import · control · library   │──► library.sqlite, backups
-        └──────────────┬───────────────┘
+        └──────────────┬───────────────┘      ⇅ the library folder (OneDrive, Drive) ⇄ CMVERSE Editor
                 scenes │ ▲ acks, player state, screens found
                        ▼ │
         ┌────────────────┴─────────────┐      displays (HDMI, DisplayPort)
@@ -37,11 +37,14 @@ Proposed, approved with the first specs (ADR-001).
 - `subprojects/output/`: one scene per screen in, pictures out. Text with Core Text, video with AVFoundation, drawn with
   Metal. NDI and DeckLink are loaded at run time; without them those outputs are unavailable and all else works.
 - `subprojects/app/`: the operator's app.
+- `subprojects/editor/` (phase 2): songs and services on Windows, with `cmverse-core` and `cmverse-import` inside (ADR-003).
 
 ## Cross-cutting
 - **A scene** is everything one screen shows: layers with their resolved text, style, media and transition. The daemon
   sends the current scene and, ahead of time, the next one, so the output can prepare it (`engine.md`).
 - **Time** comes into the core as a parameter.
 - **References, not copies:** a service points at songs and layouts; an edited song is right everywhere.
+- **The library** is a folder of edits that never change, shared by any sync program; each computer has its own database
+  built from it (ADR-002). Media files are only on the Mac that drives the screens.
 - **Code from CMDMX** (MIDI and OSC, the IPC server, the login for a second Mac) is copied with its origin noted. A
   shared crate is made when the same fix is needed twice, not before.

@@ -16,7 +16,8 @@ Then the engine (VSA-01) and the first song on a screen (VSA-02).
 The first real service comes when all three phases are built.
 
 ## What it will do
-- **Songs:** one database, found by any word, edited as plain text, right in every service.
+- **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.
+- **Preparing:** at home on a Mac or Windows, from a Planning Center plan, with PowerPoint files.
 - **Live:** one GO button, a clear per layer, Black and Logo, and one key back from every mistake.
 - **Screens:** a layout per screen, a lower third for the stream, the next line for the stage, wide pictures.
 - **Outputs:** displays and NDI with transparency; later Blackmagic SDI with fill and key.

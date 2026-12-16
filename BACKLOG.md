@@ -16,6 +16,7 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | PAR-01 | With the owner: everything the current program does at the venue, from its settings and the cabling, each line pointing at a criterion. Gaps go into the specs. The list stays out of this public repo where it names the venue's network; `tests/hardware/service.md` gets the general lines. | PRD 4 | S | todo |
+| PAR-02 | With the owner: how the church uses Planning Center now, what is untidy in it, and what to change there before CMVERSE reads it. Made-up plans with the same trouble become the test files. | PCO | S | todo |
 
 ## Trials before building
 
@@ -27,6 +28,7 @@ Builds: each apart; they share nothing.
 | SPK-01 | Two and three displays on one Mac: do they show the same frame in the same refresh, with equal and unequal displays? Filmed at 240 fps and from present times. Decides what PRJ-08 may promise. | PRJ-08, OUT-11 | S | todo |
 | SPK-02 | Text and a looping video through Metal: is the loop seamless with AVFoundation, and how long from command to frame? Decides the player for MED-03 and confirms ENG-03. | ENG-03, MED-03, 06 | S | todo |
 | SPK-03 | CM-NDItoSDI on the owner's card and mixer with a transparent NDI picture: is fill and key clean? The switch needs it, so a problem here is found before phase 1. Needs the hardware, so the owner. | OUT-06, SDI-03 | S | todo |
+| SPK-04 | A folder of small files in OneDrive and in Google Drive, between a Mac and a Windows computer: how long an edit takes, files on demand, thousands of files, both offline at once. Decides ADR-002. Needs the owner's accounts. | LIB-03, 07, 14 | S | todo |
 
 ## Phase 1: a whole service, at the desk
 
@@ -38,7 +40,7 @@ says otherwise; the L rows are split into tasks when they are next.
 | VSA-01 | The engine: workspace, live state, scenes, the two contracts, saving, the watch over the output. | ENG-01, 02, 05..08, 11, 12 | L | todo |
 | VSA-02 | The output: one display, text from a scene, Go within ENG-03. First thing on a wall. | OUT-01..03, 05, LAY-01..03, ENG-03, 04, 13 | L | todo |
 | VSA-03 | The app: theme, main window, service list, slides, GO, previews. | UI-01..11, 13, 14, SVC-01, 03, LIV-01, 02, 04, 05 | L | todo |
-| VSA-04 | The library: SQLite, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, ENG-09, 10 | L | todo |
+| VSA-04 | The library: edits as files, the own database, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, LIB-03..06, 08, ENG-09, 10 | L | todo |
 | VSA-05 | Layouts, looks, several screens, the stage, the editor. | LAY-04..11, OUT-02, 04, 08..11 | L | todo |
 | VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
 | VSA-07 | Media: library, backgrounds, video with sound. | MED-01..06, 08 | L | todo |
@@ -51,8 +53,8 @@ says otherwise; the L rows are split into tasks when they are next.
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |
 
 ## Phases 2 and 3
-Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LNK-07..11, `projectors.md` PRJ-01..11. Both
-come before the switch.
+Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LNK-07..11, `projectors.md` PRJ-01..11,
+`library.md`, `editor.md` WIN-01..09, `planning-center.md` PCO-01..09, `service.md` SVC-09..12. All come before the switch.
 
 ## The switch
 

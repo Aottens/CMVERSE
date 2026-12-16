@@ -26,3 +26,15 @@ The order of service, built in minutes, run from top to bottom, and changed whil
 - **SVC-08** **Ready?** A check before the service names what is wrong: a missing file, a song without text, a screen without
   an output, text that only fits below the smallest size, a video the Mac cannot play smoothly. Each line jumps to its
   place. Tests `svc_08_…`.
+
+## PowerPoint (phase 2)
+- **SVC-09** **As pictures:** a `.pptx` becomes Slides, one picture each, as its maker saw it. PowerPoint draws them when it is
+  on the computer, else Keynote on the Mac; the sheet says which, and names fonts that are missing. Without either, the
+  user is asked for a PDF, which always works. From Windows the file goes through the inbox (LIB-10), with the PDF that
+  PowerPoint made there.
+- **SVC-10** **As text:** titles, text and speaker's notes become slides in the service's own layout, and pictures become
+  media. This needs no PowerPoint. *Borrowed:* ProPresenter. Tests `svc_10_…` with files made for this repo.
+- **SVC-11** **What does not come along** is named before the import: animations, transitions, sound. A video in a slide
+  becomes a Media item after it. Old `.ppt` files only come in as pictures. A damaged file stops nothing else.
+- **SVC-12** **A newer version** of the same file, ten minutes before the service, replaces the slides at their place, keeps
+  look, notes and signals, and never touches the slide that is live (ENG-02). Tests `svc_12_…`.

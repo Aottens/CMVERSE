@@ -1,7 +1,8 @@
 # Module spec: songs (SNG)
 
 Owner: `cmverse-core` (songs, arrangements, slide breaks), `cmverse-import`, `cmverse-daemon` (the library).
-Status: **proposed** 2026-12-16 (SPC-01). Phase 1. The same library on a second Mac is LNK-08 (phase 2).
+Status: **proposed** 2026-12-16 (SPC-01). Phase 1. Sharing it with other
+computers is `library.md`.
 
 ## Purpose
 One database for all songs: every song once, found at once, right everywhere after one edit.

@@ -18,6 +18,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Waiting on the owner
 - Approve the specs by merging their PR, with the questions of `specs/PRD.md`, section 7. The name is one of them.
 - HAR-02: set the secret for the review: `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`.
+- PAR-02: how Planning Center is set up now.
+- SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - PAR-01: the settings of the current program: screens, outputs, corrections, layouts, links (pictures are enough).
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
