@@ -1,0 +1,383 @@
+//! The show: live commands and the copy of everything the screens draw from (ENG-02, LIV-01, 02, 04, 05).
+//!
+//! `Show` holds the library and the service as they are edited. `Air` holds copies taken at the last live
+//! command, and `scene` reads only those. One function writes `air`, and only live commands call it, so an
+//! edit, a refused command or an ignored Go cannot change a screen.
+
+use std::collections::BTreeSet;
+use std::mem::discriminant;
+
+use crate::model::Slide;
+use crate::{
+    scene, Content, CoreError, Item, Layout, Library, LiveSlide, LiveState, Look, PartLabel, Scene,
+    Service, Song,
+};
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Command {
+    Go,
+    Back,
+    ToSlide {
+        item: String,
+        index: usize,
+    },
+    ToPart(PartLabel),
+    SetSong(Song),
+    RemoveSong(String),
+    SetLayout(Layout),
+    RemoveLayout(String),
+    SetLook(Look),
+    RemoveLook(String),
+    /// An edit of the open service, or opening another one.
+    SetService(Service),
+    SetGoGuard(u64),
+}
+
+/// What the screens draw from. Never edited, only replaced as a whole.
+#[derive(Debug, Clone, PartialEq, Default)]
+struct Air {
+    library: Library,
+    service: Service,
+    look: Look,
+    live: LiveState,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Show {
+    library: Library,
+    service: Service,
+    go_guard: u64,
+    last_go: Option<u64>,
+    air: Air,
+}
+
+/// The live slide found again in the live service as it is now.
+struct Here<'a> {
+    service: &'a Service,
+    pos: usize,
+    item: &'a Item,
+    slides: Vec<Slide<'a>>,
+    /// Like `binary_search`: the slide itself, or the gap where it was.
+    place: Result<usize, usize>,
+}
+
+/// The limit of Go's guard in ms, CMDMX's (CUE-68).
+const MAX_GUARD: u64 = 2000;
+
+fn no_doubles(service: &Service) -> Result<(), CoreError> {
+    // Go would find the first of two items with one id again and again.
+    let mut seen = BTreeSet::new();
+    match service.items.iter().find(|i| !seen.insert(&i.id)) {
+        Some(item) => Err(CoreError::DoubleItem(item.id.clone())),
+        None => Ok(()),
+    }
+}
+
+impl Show {
+    pub fn new(library: Library, service: Service) -> Result<Show, CoreError> {
+        no_doubles(&service)?;
+        Ok(Show {
+            library,
+            service,
+            go_guard: 150,
+            last_go: None,
+            air: Air::default(),
+        })
+    }
+
+    pub fn live(&self) -> &LiveState {
+        &self.air.live
+    }
+
+    pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
+        scene(
+            &self.air.library,
+            &self.air.service,
+            &self.air.look,
+            &self.air.live,
+            screen,
+        )
+    }
+
+    /// What Go will bring.
+    pub fn next(&self) -> Result<LiveSlide, CoreError> {
+        self.go().map(|(_, slide)| slide)
+    }
+
+    pub fn apply(&mut self, now: u64, command: Command) -> Result<(), CoreError> {
+        let is_go = matches!(command, Command::Go);
+        let (service, slide) = match command {
+            Command::SetSong(song) => {
+                self.library.songs.insert(song.id.clone(), song);
+                return Ok(());
+            }
+            Command::RemoveSong(id) => {
+                self.library.songs.remove(&id);
+                return Ok(());
+            }
+            Command::SetLayout(layout) => {
+                self.library.layouts.insert(layout.id.clone(), layout);
+                return Ok(());
+            }
+            Command::RemoveLayout(id) => {
+                self.library.layouts.remove(&id);
+                return Ok(());
+            }
+            Command::SetLook(look) => {
+                self.library.looks.insert(look.id.clone(), look);
+                return Ok(());
+            }
+            Command::RemoveLook(id) => {
+                self.library.looks.remove(&id);
+                return Ok(());
+            }
+            Command::SetService(service) => return self.set_service(service),
+            Command::SetGoGuard(ms) if ms > MAX_GUARD => return Err(CoreError::GoGuard),
+            Command::SetGoGuard(ms) => {
+                self.go_guard = ms;
+                return Ok(());
+            }
+            Command::Go => {
+                // A clock that started again (now before the last Go) does not block Go.
+                let since = self.last_go.and_then(|last| now.checked_sub(last));
+                if since.is_some_and(|ms| ms < self.go_guard) {
+                    return Ok(());
+                }
+                self.go()?
+            }
+            Command::Back => self.back()?,
+            Command::ToPart(label) => self.part(label)?,
+            Command::ToSlide { item, index } => {
+                let item = self.service.item(&item).ok_or(CoreError::NoItem)?;
+                if index >= self.slides(item).len() {
+                    return Err(CoreError::NoSlide);
+                }
+                (&self.service, LiveSlide::at(&item.id, index))
+            }
+        };
+        let service = service.clone();
+        self.put_on_air(service, slide)?;
+        if is_go {
+            self.last_go = Some(now);
+        }
+        Ok(())
+    }
+
+    fn set_service(&mut self, service: Service) -> Result<(), CoreError> {
+        no_doubles(&service)?;
+        // SVC-03: the live item stays, as the same song or the same kind (what is on may be edited).
+        if let (Some(live), true) = (&self.air.live.slide, service.id == self.air.service.id) {
+            let same = match (
+                self.air.service.item(&live.item).map(|i| &i.content),
+                service.item(&live.item).map(|i| &i.content),
+            ) {
+                (Some(Content::Song { song: a, .. }), Some(Content::Song { song: b, .. })) => {
+                    a == b
+                }
+                (Some(a), Some(b)) => discriminant(a) == discriminant(b),
+                _ => false,
+            };
+            if !same {
+                return Err(CoreError::LiveItem);
+            }
+        }
+        self.service = service;
+        Ok(())
+    }
+
+    /// The only writer of `air`: only after everything that can fail has gone well.
+    fn put_on_air(&mut self, service: Service, slide: LiveSlide) -> Result<(), CoreError> {
+        let look = self
+            .library
+            .looks
+            .get(&service.look)
+            .ok_or_else(|| CoreError::NoLook(service.look.clone()))?;
+        // Only what the screens need: a library may have 10 000 songs. A layout that is missing stays missing.
+        let mut library = Library::default();
+        for id in look.screens.values() {
+            if let Some(layout) = self.library.layouts.get(id) {
+                library.layouts.insert(id.clone(), layout.clone());
+            }
+        }
+        if let Some(
+            item @ Item {
+                content: Content::Song { song: id, .. },
+                ..
+            },
+        ) = service.item(&slide.item)
+        {
+            if let Some(song) = self.song_of(item) {
+                library.songs.insert(id.clone(), song.clone());
+            }
+        }
+        let look = look.clone();
+        self.air = Air {
+            library,
+            service,
+            look,
+            live: LiveState { slide: Some(slide) },
+        };
+        Ok(())
+    }
+
+    /// In the library, and when it is gone there in the air: a live song that is deleted is sung to its end.
+    fn song_of(&self, item: &Item) -> Option<&Song> {
+        item.song(&self.library)
+            .or_else(|| item.song(&self.air.library))
+    }
+
+    fn slides<'a>(&'a self, item: &'a Item) -> Vec<Slide<'a>> {
+        item.slides(self.song_of(item))
+    }
+
+    /// The service the live slide is in: the open one, unless another was opened since.
+    fn live_service(&self) -> &Service {
+        if self.service.id == self.air.service.id {
+            &self.service
+        } else {
+            &self.air.service
+        }
+    }
+
+    /// The live slide in its item as it is now: the nth slide with its label (the song or arrangement may
+    /// have been edited). Slides items have no labels, so there it is the index.
+    fn here(&self) -> Result<Option<Here<'_>>, CoreError> {
+        let Some(live) = &self.air.live.slide else {
+            return Ok(None);
+        };
+        let service = self.live_service();
+        let (pos, item) = service
+            .items
+            .iter()
+            .enumerate()
+            .find(|(_, i)| i.id == live.item)
+            .ok_or(CoreError::NoItem)?;
+        let taken = self.air.service.item(&live.item).ok_or(CoreError::NoItem)?;
+        let before = taken.slides(taken.song(&self.air.library));
+        let label = before.get(live.index).ok_or(CoreError::NoSlide)?.label;
+        let nth = before
+            .iter()
+            .take(live.index)
+            .filter(|s| s.label == label)
+            .count();
+        let slides = self.slides(item);
+        let place = match slides
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| s.label == label)
+            .nth(nth)
+        {
+            Some((i, _)) => Ok(i),
+            None => Err(live.index.min(slides.len())),
+        };
+        Ok(Some(Here {
+            service,
+            pos,
+            item,
+            slides,
+            place,
+        }))
+    }
+
+    fn first_slide(&self, service: &Service, from: usize) -> Option<LiveSlide> {
+        let item = service
+            .items
+            .iter()
+            .skip(from)
+            .find(|i| !self.slides(i).is_empty())?;
+        Some(LiveSlide::at(&item.id, 0))
+    }
+
+    /// LIV-01
+    fn go(&self) -> Result<(&Service, LiveSlide), CoreError> {
+        let here = if self.service.id == self.air.service.id {
+            self.here()?
+        } else {
+            None
+        };
+        let Some(h) = here else {
+            let first = self
+                .first_slide(&self.service, 0)
+                .ok_or(CoreError::NoSlides)?;
+            return Ok((&self.service, first));
+        };
+        let index = match h.place {
+            Ok(i) => i.saturating_add(1),
+            Err(i) => i,
+        };
+        let slide = if index < h.slides.len() {
+            LiveSlide::at(&h.item.id, index)
+        } else {
+            self.first_slide(h.service, h.pos.saturating_add(1))
+                .ok_or(CoreError::LastSlide)?
+        };
+        Ok((h.service, slide))
+    }
+
+    /// LIV-04
+    fn back(&self) -> Result<(&Service, LiveSlide), CoreError> {
+        let h = self.here()?.ok_or(CoreError::FirstSlide)?;
+        let aside = self
+            .air
+            .live
+            .slide
+            .as_ref()
+            .is_some_and(|l| l.aside.is_some());
+        let index = match h.place {
+            Ok(i) if aside => Some(i), // what was on before the part from aside
+            Ok(i) | Err(i) => i.checked_sub(1),
+        };
+        let slide = match index {
+            Some(index) => LiveSlide::at(&h.item.id, index),
+            None => h
+                .service
+                .items
+                .iter()
+                .take(h.pos)
+                .rev()
+                .find_map(|i| {
+                    let index = self.slides(i).len().checked_sub(1)?;
+                    Some(LiveSlide::at(&i.id, index))
+                })
+                .ok_or(CoreError::FirstSlide)?,
+        };
+        Ok((h.service, slide))
+    }
+
+    /// LIV-02: the first one at or after the place, else the last one before it, else from aside.
+    fn part(&self, label: PartLabel) -> Result<(&Service, LiveSlide), CoreError> {
+        let h = self
+            .here()?
+            .filter(|h| matches!(h.item.content, Content::Song { .. }))
+            .ok_or(CoreError::NoSong)?;
+        let (Ok(at) | Err(at)) = h.place;
+        let is = |s: &Slide| s.label == Some(label);
+        let found = (h
+            .slides
+            .iter()
+            .enumerate()
+            .skip(at)
+            .find(|(_, s)| is(s))
+            .map(|(i, _)| i))
+        .or_else(|| h.slides.iter().take(at).rposition(is));
+        let aside = match found {
+            Some(_) => None,
+            None if self
+                .song_of(h.item)
+                .is_some_and(|s| s.parts.iter().any(|p| p.label == label)) =>
+            {
+                Some(label)
+            }
+            None => return Err(CoreError::NoPart(label)),
+        };
+        let index = found.unwrap_or_else(|| at.min(h.slides.len().saturating_sub(1)));
+        Ok((
+            h.service,
+            LiveSlide {
+                item: h.item.id.clone(),
+                index,
+                aside,
+            },
+        ))
+    }
+}
