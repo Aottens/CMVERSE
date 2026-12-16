@@ -44,6 +44,31 @@ itself before a criterion leans on it.
 - **OpenSong:** its [XML](https://opensong.org/development/file-formats/) is read by the others.
 - Their code is GPL: reading it into this repo would decide our licence. Ideas only.
 
+## Text that fits, and a key for a part (read 2026-12-16 by three agents)
+Several pages were only seen as search results or summaries. No page of any maker says whether text is ever cut off, or
+what its smallest size is: (?).
+- **ProPresenter 7:** a text box can scale its text down, up, or both to fill the box, or fit the box to the text
+  ([editor](https://www.renewedvision.com/blog/using-the-presentation-editor-in-propresenter-7)). Stage layouts are made in an
+  editor of their own, from boxes linked to the current and next slide, notes, clocks and more; each box has its own font
+  size, and each stage screen its own layout ([stage](https://support.renewedvision.com/hc/en-us/articles/360041407794)). The owner
+  confirms: set per box, with a font that adapts, two lines always fit. A look gives a screen another theme for the same
+  slide ([looks](https://renewedvision.com/blog/using-looks-with-multiple-screens-in-propresenter-7)). A key per group; which one
+  of several choruses it takes: (?).
+- **EasyWorship 7:** text only gets smaller, never larger ([staff](https://support.easyworship.com/support/discussions/topics/24000013572)),
+  with a choice for [one size on all slides](https://blog.easyworship.com/?p=2045). Users complain where the size
+  [jumps](https://support.easyworship.com/support/discussions/topics/24000013538), and that the singers' view has one size for all and gets
+  [tiny](https://support.easyworship.com/support/discussions/topics/24000013813). A second look for the stream came with [7.3](https://easyworship.com/blog/easyworship-7-3-alternate-output).
+  `C`, Enter goes to the first chorus.
+- **Proclaim:** *Scale to Fit* makes smaller, never larger ([forum](https://community.logos.com/discussion/230227/lyric-text-autosizing));
+  users ask why the size is not the one they chose. A letter goes to its part; which one of several: (?).
+- **FreeShow:** shrink (the default) or grow to fit ([editing](https://freeshow.app/docs/editing)); several stage layouts
+  ([stage](https://freeshow.app/docs/stage)); a style per output, with at most so many lines, for example 2 on the stream
+  ([styles](https://freeshow.app/docs/styles)). A key plays the first of its group, pressed again the next ([groups](https://freeshow.app/docs/groups)).
+- **OpenLP 3:** no fitting; the font size decides how many lines a slide has ([themes](https://manual.openlp.org/themes.html)). One fixed
+  stage view, changed only by writing a web page. `C` and a number.
+- **Our reading:** shrink as the default, filling as a choice per box, one size per item against the jumping. On a key we differ
+  from FreeShow on purpose: a chorus that is sung again starts again where it is, so that Go goes on with the right verse.
+
 ## What operators expect everywhere
 Songs in labelled parts with an order per service; arrow keys; type-ahead search; a clear per layer and one for all;
 current and next on the stage with a clock and a countdown; NDI out; MIDI in; a phone as remote.
@@ -58,7 +83,9 @@ current and next on the stage with a clock and a countdown; NDI out; MIDI in; a 
 | Idea | From | Where |
 | --- | --- | --- |
 | Arrangements as an order of labelled parts, empty means text order, warnings | OpenLP, ProPresenter | SNG-03 |
-| A look per moment: each screen its own layout and layers | ProPresenter | LAY-05 |
+| A look per moment: each screen its own layout and layers | ProPresenter | LAY-05, 11 |
+| Text that shrinks or fills, set per box | ProPresenter, FreeShow | LAY-03, 06 |
+| One font size for all slides of an item | EasyWorship | LAY-03 |
 | Clear per layer, clear all, and restore | FreeShow, ProPresenter | LIV-06, 07 |
 | A lock and a status colour per output | FreeShow | OUT-09 |
 | Transparent text-only NDI | FreeShow | OUT-06 |

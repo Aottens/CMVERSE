@@ -111,6 +111,7 @@ open questions) and ask the owner to confirm the phase. No criteria or code for 
 - The output draws scenes; it does not know songs or services.
 - CMVERSE never needs CMDMX, the internet or an account to run a service.
 - ProPresenter is the behavioural reference for how an operator works; CMDMX for how it looks and handles. When in doubt,
+  compare what other programs do first (`specs/modules/research.md`), before inventing a rule or asking the owner; then
   write the behaviour down as a numbered criterion before implementing it.
 
 ## Toolchain notes

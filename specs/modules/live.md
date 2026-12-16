@@ -14,7 +14,8 @@ Running the service: one large button, everything else one key away, and every m
 - **LIV-01** **Go** brings the next slide; after the last slide of an item, the first of the next item. Space, →, Page Down,
   the GO button, a clicker and any mapped control do the same. What Go will bring is always in view. Tests `liv_01_…`.
 - **LIV-02** **Any slide, any time.** A click on a slide makes it live. The keys `V`, `C`, `B`, `P`, `T` with a number go to
-  that part of the live song (`C` alone: the chorus), and Go goes on from there in the arrangement. In a text field
+  that part of the live song (`C` alone: the chorus), and Go goes on from there in the arrangement. Of a part that is sung more than once: the live one
+  from its first slide, else the next one, else the last one before. In a text field
   letters are just letters. Tests `liv_02_…`.
 - **LIV-03** **Off the list.** A song or image found by search can be shown without putting it in the service (⌘Enter). Go
   then returns to the service where it was. Tests `liv_03_…`.

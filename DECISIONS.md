@@ -5,6 +5,20 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-16 — Text fits its box, set per box, and nothing is cut off (LAY-03, LAY-06, owner)
+
+**Decision:** As in ProPresenter: every text box has its own font size and adapts the text to the box. Nothing is cut off or left
+out, on the stage neither. The comparison is in `docs/research/presentation-apps.md`. It also settles the key for a part
+that is sung more than once (LIV-02): the live one again, else the next, else the last before, as built in VSA-01b.
+
+**Alternatives considered:** leaving out the last lines of the next slide on the stage, as LAY-11 said for an hour; a fixed size
+that may overflow; FreeShow's key, which goes to the next chorus when one is live.
+
+**Why:** owner: "je maakt een layout voor die pagina en daar kan je ook per textbox het font grootte instellen, dus 2 regels moet
+altijd passen met een dynamisch font. Er wordt niks afgekapt!"
+
+**Reversal trigger:** singers cannot read the next slide from their place in a real service.
+
 ## 2026-12-16 — One slide, a layout per screen (LAY-11, owner)
 
 **Decision:** The stream shows the same whole slide as the room, in its own layout, with one Go. The pieces of LAY-11 are gone.
