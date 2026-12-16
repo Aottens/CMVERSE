@@ -1,0 +1,17 @@
+[package]
+name = "cmverse-core"
+description = "CMVERSE engine core: data model and scenes. Pure, deterministic, no I/O."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
