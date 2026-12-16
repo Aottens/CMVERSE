@@ -87,12 +87,18 @@ impl From<PartLabel> for String {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Service {
     pub id: String,
     pub name: String,
     pub look: String,
     pub items: Vec<Item>,
+}
+
+impl Service {
+    pub(crate) fn item(&self, id: &str) -> Option<&Item> {
+        self.items.iter().find(|i| i.id == id)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -121,7 +127,7 @@ pub enum Content {
 }
 
 /// Screen to layout.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Look {
     pub id: String,
     pub name: String,
@@ -155,13 +161,19 @@ pub enum BoxContent {
 
 /// One thing the room can show, not stored.
 pub(crate) struct Slide<'a> {
-    // ponytail: unread until the operator's list shows labels.
-    #[allow(dead_code)]
     pub label: Option<PartLabel>,
     pub text: &'a str,
 }
 
 impl Item {
+    /// The song of a song item, when the library has it.
+    pub(crate) fn song<'a>(&self, library: &'a Library) -> Option<&'a Song> {
+        match &self.content {
+            Content::Song { song, .. } => library.songs.get(song),
+            _ => None,
+        }
+    }
+
     pub(crate) fn slides<'a>(&'a self, song: Option<&'a Song>) -> Vec<Slide<'a>> {
         match (&self.content, song) {
             (Content::Slides { slides, .. }, _) => slides

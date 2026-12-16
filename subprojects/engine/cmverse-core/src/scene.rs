@@ -19,6 +19,16 @@ pub struct LiveSlide {
     pub aside: Option<PartLabel>,
 }
 
+impl LiveSlide {
+    pub(crate) fn at(item: &str, index: usize) -> LiveSlide {
+        LiveSlide {
+            item: item.to_string(),
+            index,
+            aside: None,
+        }
+    }
+}
+
 /// One field per layer of live.md; this build has only the slide.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Scene {
@@ -52,17 +62,11 @@ pub fn scene(
     let Some(live) = &live.slide else {
         return Ok(Scene::default());
     };
-    let item = service
-        .items
-        .iter()
-        .find(|i| i.id == live.item)
-        .ok_or(CoreError::NoItem)?;
-    let (song, title) = match &item.content {
-        Content::Song { song, .. } => {
-            let song = library.songs.get(song);
-            (song, song.map(|s| s.title.as_str()).unwrap_or_default())
-        }
-        Content::Slides { title, .. } | Content::Heading { title } => (None, title.as_str()),
+    let item = service.item(&live.item).ok_or(CoreError::NoItem)?;
+    let song = item.song(library);
+    let title = match &item.content {
+        Content::Song { .. } => song.map(|s| s.title.as_str()).unwrap_or_default(),
+        Content::Slides { title, .. } | Content::Heading { title } => title.as_str(),
     };
     let slides = item.slides(song);
     let mut text = slides.get(live.index).ok_or(CoreError::NoSlide)?.text;

@@ -3,11 +3,13 @@
 
 mod model;
 mod scene;
+mod show;
 
 pub use model::{
     BoxContent, Content, Item, Layout, LayoutBox, Library, Look, Part, PartLabel, Service, Song,
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Scene, TextBox};
+pub use show::{Command, Show};
 
 use thiserror::Error;
 
@@ -23,4 +25,20 @@ pub enum CoreError {
     NoPart(PartLabel),
     #[error("The screen {screen} has no layout: “{layout}” does not exist any more.")]
     NoLayout { screen: String, layout: String },
+    #[error("The service has no slides.")]
+    NoSlides,
+    #[error("This is the last slide of the service.")]
+    LastSlide,
+    #[error("There is no slide before this one.")]
+    FirstSlide,
+    #[error("No song is live.")]
+    NoSong,
+    #[error("The look “{0}” does not exist any more.")]
+    NoLook(String),
+    #[error("This item is live, so it cannot be removed.")]
+    LiveItem,
+    #[error("Two items in the service have the same id: {0}.")]
+    DoubleItem(String),
+    #[error("The time between two presses of Go is at most 2 seconds.")]
+    GoGuard,
 }
