@@ -42,7 +42,7 @@ says otherwise; the L rows are split into tasks when they are next.
 | VSA-11 | Imports and export of songs. | SNG-10, 11 | L | todo |
 | VSA-12 | The rest of the service: adding by typing, per item settings, piles, from an earlier one, export, *Ready?*. | SVC-02, 04..08 | L | todo |
 | VSA-13 | Easy, both languages, VoiceOver, the CPU budget. | LIV-14, UI-15..17 | M | todo |
-| VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. | new REL | M | todo |
+| VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; it needs the licence decided. | new REL | M | todo |
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |
 
 ## Phases 2 and 3
@@ -65,4 +65,4 @@ Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LN
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
-  all rights. The licences of NDI and Blackmagic count in that choice.
+  all rights, so nobody else may use CMVERSE: the licence is needed before the first public release (VSA-14). The licences of NDI and Blackmagic count in that choice.

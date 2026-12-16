@@ -5,6 +5,18 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-16 — Others may use it after phase 1, at their own risk (owner)
+
+**Decision:** The first public release follows the end of phase 1 (VSA-15), before the owner's church switches. It says plainly
+that it is used at one's own risk. The licence has to be chosen before it.
+
+**Alternatives considered:** a public release only after the first service at the church.
+
+**Why:** owner: "Tuurlijk mogen ze dat, op eigen risico". A venue with one projector and a stage screen may have enough with
+phase 1, and what others find is fixed before the church switches.
+
+**Reversal trigger:** VSA-15 shows faults that can take a picture off a screen; then the release waits for the fix.
+
 ## 2026-12-16 — Designed for everyone; the church is the first venue (owner)
 
 **Decision:** The specs are written for any user and any venue. The owner's church is where CMVERSE is tried first. PAR-01 and

@@ -26,6 +26,9 @@ light along.
 The three phases are the order of building, not three moments to switch. The owner's venue already runs everything named
 here on its current program, so it switches once, **after phase 3** (owner, 2026-12-16). See *The switch* below.
 
+Others may use CMVERSE from the end of phase 1 (VSA-15), **at their own risk** (owner, 2026-12-16). The download page, the
+release notes and the About window say so: not yet proven in a real service, so keep the program you use now at hand.
+
 ### Phase 1 — A whole service on CMVERSE
 Finish line: last Sunday's service from the first slide to the last on a Mac with its own monitors, away from the venue
 (VSA-15).
@@ -98,4 +101,5 @@ Each has a recommendation. Merging #1 accepted them; the owner can change each o
 10. **The inbox** (LIB-10): media live only at the venue, and what someone adds at home passes through the cloud folder for a
     few days. *Recommended:* yes, or nobody can add a speaker's PowerPoint from home.
 11. **Planning Center: reading only** (PCO-02). *Recommended:* yes, until its plans are in order.
-12. **Licence and price** of the family: open in CMDMX too (its IDEA-21). Nothing has to be decided to start building.
+12. **Licence and price** of the family: open in CMDMX too (its IDEA-21). Nothing has to be decided to start building; the
+    licence has to be before the first public release, after phase 1.

@@ -7,6 +7,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Now
 - There is no code yet. The harness works, the specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
+- Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
 - The builds of phase 1 start after the first service on CMDMX.
 
 ## Next
@@ -24,8 +25,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
-- May others use CMVERSE after phase 1, before the church switches? Then VSA-14 ends in a public release.
-- Licence and price for the whole family (`BACKLOG.md`, open questions).
+- Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 
 ## Good to know
 - CMVERSE runs complete without CMDMX; nothing may depend on it (`PROJECT.md`, the ecosystem).
