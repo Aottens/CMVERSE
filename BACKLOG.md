@@ -11,21 +11,22 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 | SPC-01 | Product requirements, ADR-001, the module specs of all phases and the sketch of the main window, after field research. Owner approves. | all | L | done (2026-12-16, #1) |
 | HAR-02 | Turn the review on: the secret `CLAUDE_CODE_OAUTH_TOKEN` is set (2026-12-16) and #2 is the first PR reviewed; add `risk-gate` to the required checks; five PRs in shadow, a run file, then the owner decides on `AUTOMERGE`. | ARV-16 | S | doing |
 
-## Trials before building
+## Trials
 
 Small, thrown away after, each ends in a run file with numbers and a line in `DECISIONS.md`. They may change criteria.
+Each comes before the build it decides: SPK-02 before VSA-02, SPK-04 before VSA-04; SPK-01 and SPK-03 during phase 1.
 Builds: each apart; they share nothing.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | SPK-01 | Two and three displays on one Mac: do they show the same frame in the same refresh, with equal and unequal displays? Filmed at 240 fps and from present times. Decides what PRJ-08 may promise. | PRJ-08, OUT-11 | S | todo |
 | SPK-02 | Text and a looping video through Metal: is the loop seamless with AVFoundation, and how long from command to frame? Decides the player for MED-03 and confirms ENG-03. | ENG-03, MED-03, 06 | S | todo |
-| SPK-03 | CM-NDItoSDI on the owner's card and mixer with a transparent NDI picture: is fill and key clean? The switch needs it, so a problem here is found before phase 1. Needs the hardware, so the owner. | OUT-06, SDI-03 | S | todo |
+| SPK-03 | CM-NDItoSDI on the owner's card and mixer with a transparent NDI picture: is fill and key clean? The switch needs it, so a problem here is found during phase 1. Needs the hardware, so the owner. | OUT-06, SDI-03 | S | todo |
 | SPK-04 | A folder of small files in OneDrive and in Google Drive, between a Mac and a Windows computer: how long an edit takes, files on demand, thousands of files, both offline at once. Decides ADR-002. Needs the owner's accounts. | LIB-03, 07, 14 | S | todo |
 
 ## Phase 1: a whole service, at the desk
 
-Builds start after the first service on CMDMX (`specs/PRD.md`, 5). Each row is a build of its own unless a `Builds:` line
+Built beside CMDMX (`specs/PRD.md`, 5). Each row is a build of its own unless a `Builds:` line
 says otherwise; the L rows are split into tasks when they are next.
 
 | Id | Task | Spec | Size | Status |

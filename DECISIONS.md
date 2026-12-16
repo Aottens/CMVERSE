@@ -5,6 +5,17 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-16 — CMVERSE is built beside CMDMX (owner)
+
+**Decision:** The builds of phase 1 start now and do not wait for the first service on CMDMX. This replaces *Specs and trials now,
+builds after CMDMX's first service* below. A trial comes before the build it decides, and holds up no other.
+
+**Alternatives considered:** waiting for that service, as decided earlier the same day.
+
+**Why:** owner: "Het bouwen zelf begint paralel aan CMDMX, dus niet na de eerste dienst op cmdmx".
+
+**Reversal trigger:** the owner, the only tester of both, cannot keep up with what both projects ask to be tried.
+
 ## 2026-12-16 — Others may use it after phase 1, at their own risk (owner)
 
 **Decision:** The first public release follows the end of phase 1 (VSA-15), before the owner's church switches. It says plainly

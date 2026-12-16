@@ -8,12 +8,12 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - There is no code yet. The harness works, the specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
-- The builds of phase 1 start after the first service on CMDMX.
+- CMVERSE is built beside CMDMX and waits for nothing there. The builds of phase 1 can start.
 
 ## Next
 1. SPK-02: text and a looping video through Metal on the owner's Mac, with the time from command to frame.
 2. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
-3. VSA-01, the engine, once CMDMX has had its first service.
+3. VSA-01, the engine: split it into builds first. It needs no trial; VSA-02 needs SPK-02.
 
 ## Waiting on the owner
 - HAR-02: the review runs. Make `risk-gate` a required check on `main`; after five PRs in shadow, decide on `AUTOMERGE`.

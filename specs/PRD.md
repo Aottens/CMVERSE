@@ -71,10 +71,10 @@ Nothing of this replaces the current program, and it keeps a fault from waiting 
 - **A full rehearsal** with everything connected, at least twice, before the first service.
 
 ## 5. Order
-- The specs, the harness and the trials (SPK) can go on now. The builds of phase 1 start after the first service on CMDMX
-  (owner, 2026-12-16), unless the owner says otherwise: there is one tester for both.
-- **First the risks:** three small trials on real hardware decide what the specs may promise (`BACKLOG.md`, SPK-01..03). Edge
-  blend and SDI can stop the switch, so they are tried before phase 1 is built, not found out in phases 2 and 3.
+- **CMVERSE is built beside CMDMX** (owner, 2026-12-16); it waits for nothing there.
+- **The risks early:** four small trials decide what the specs may promise (`BACKLOG.md`, SPK-01..04). A trial comes before
+  the build it decides: SPK-02 before VSA-02, SPK-04 before VSA-04. SPK-01 and SPK-03, edge blend and SDI, can stop the
+  switch, so they are done during phase 1, not found out in phases 2 and 3.
 - Then thin slices: each one can be run. The first is a song on one display with Go.
 
 ## 6. Not now
