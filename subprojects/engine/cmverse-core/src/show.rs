@@ -7,6 +7,8 @@
 use std::collections::BTreeSet;
 use std::mem::discriminant;
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
     scene, Content, CoreError, Item, Layout, Library, LiveSlide, LiveState, Look, PartLabel, Scene,
     Service, Slide, Song,
@@ -32,13 +34,24 @@ pub enum Command {
     SetGoGuard(u64),
 }
 
-/// What the screens draw from. Never edited, only replaced as a whole.
-#[derive(Debug, Clone, PartialEq, Default)]
-struct Air {
+/// What the screens draw from. Never edited, only replaced as a whole. It is saved with the service (ENG-08).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct Air {
     library: Library,
     service: Service,
     look: Look,
     live: LiveState,
+}
+
+impl Air {
+    /// The names of the screens of the look this was taken with.
+    pub fn screens(&self) -> impl Iterator<Item = &str> {
+        self.look.screens.keys().map(String::as_str)
+    }
+
+    pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
+        scene(&self.library, &self.service, &self.look, &self.live, screen)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -84,6 +97,21 @@ impl Show {
         })
     }
 
+    /// A show after a start (ENG-08): what was saved, with the screens black until a live command. An error
+    /// when the saved place is not in the saved service.
+    pub fn restore(library: Library, service: Service, mut air: Air) -> Result<Show, CoreError> {
+        let mut show = Show::new(library, service)?;
+        air.live.black = air.live.slide.is_some();
+        show.air = air;
+        show.here()?;
+        Ok(show)
+    }
+
+    /// What the screens draw from, for saving.
+    pub fn air(&self) -> &Air {
+        &self.air
+    }
+
     /// The open service, as it is edited.
     pub fn service(&self) -> &Service {
         &self.service
@@ -96,7 +124,7 @@ impl Show {
 
     /// The names of the screens of the live look: empty before the first live command.
     pub fn screens(&self) -> impl Iterator<Item = &str> {
-        self.air.look.screens.keys().map(String::as_str)
+        self.air.screens()
     }
 
     pub fn live(&self) -> &LiveState {
@@ -104,13 +132,14 @@ impl Show {
     }
 
     pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
-        scene(
-            &self.air.library,
-            &self.air.service,
-            &self.air.look,
-            &self.air.live,
-            screen,
-        )
+        self.air.scene(screen)
+    }
+
+    /// What the screens will draw from after the next Go (ENG-04), as Go would make it: the guard of LIV-05
+    /// does not count. Changes nothing.
+    pub fn ahead(&self) -> Result<Air, CoreError> {
+        let (service, slide) = self.go()?;
+        self.air_for(service.clone(), slide)
     }
 
     /// What Go will bring.
@@ -201,6 +230,12 @@ impl Show {
 
     /// The only writer of `air`: only after everything that can fail has gone well.
     fn put_on_air(&mut self, service: Service, slide: LiveSlide) -> Result<(), CoreError> {
+        self.air = self.air_for(service, slide)?;
+        Ok(())
+    }
+
+    /// The copy the screens would draw from with `slide` live, made without changing anything.
+    fn air_for(&self, service: Service, slide: LiveSlide) -> Result<Air, CoreError> {
         let look = self
             .library
             .looks
@@ -225,13 +260,15 @@ impl Show {
             }
         }
         let look = look.clone();
-        self.air = Air {
+        Ok(Air {
             library,
             service,
             look,
-            live: LiveState { slide: Some(slide) },
-        };
-        Ok(())
+            live: LiveState {
+                slide: Some(slide),
+                black: false,
+            },
+        })
     }
 
     /// In the library, and when it is gone there in the air: a live song that is deleted is sung to its end.

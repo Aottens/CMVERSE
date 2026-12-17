@@ -4,10 +4,18 @@ use cmverse_core::{Command, Content, PartLabel, Show};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-const VERSION: u64 = 1;
+pub const VERSION: u64 = 1;
 
-/// The whole state as one JSON text. `file` is the line about the file, `refused` that of the last refused command.
-pub fn state(show: &Show, file: Option<&str>, refused: Option<&str>) -> String {
+/// The whole state as one JSON text. `lines` are those of the daemon itself (the file, the saved state,
+/// saving), `failed` those of the outputs, `refused` that of the last refused command. `output` is whether
+/// what is on and what is ready are in step, or `None` while no output has answered.
+pub fn state(
+    show: &Show,
+    lines: &[String],
+    failed: &[String],
+    output: Option<(bool, bool)>,
+    refused: Option<&str>,
+) -> String {
     let items: Vec<Value> = show
         .service()
         .items
@@ -28,10 +36,13 @@ pub fn state(show: &Show, file: Option<&str>, refused: Option<&str>) -> String {
         .collect::<serde_json::Map<_, _>>()
         .into();
     // Screens are asked again each time, so their line goes by itself when they can be drawn.
-    let mut messages: Vec<String> = file.map(str::to_string).into_iter().collect();
+    let mut messages: Vec<String> = Vec::new();
     let screen_errors = show.screens().filter_map(|name| show.scene(name).err());
-    for line in screen_errors
-        .map(|e| e.to_string())
+    for line in lines
+        .iter()
+        .cloned()
+        .chain(screen_errors.map(|e| e.to_string()))
+        .chain(failed.iter().cloned())
         .chain(refused.map(str::to_string))
     {
         if !messages.contains(&line) {
@@ -46,9 +57,11 @@ pub fn state(show: &Show, file: Option<&str>, refused: Option<&str>) -> String {
         "v": VERSION, "type": "state",
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
         "live": show.live().slide,
+        "black": show.live().black,
         "next": show.next().ok(),
         "why": show.next().err().map(|e| e.to_string()),
         "screens": screens,
+        "output": output.map(|(on, ready)| json!({"on": on, "ready": ready})),
         "messages": messages,
     })
     .to_string()
@@ -67,10 +80,9 @@ enum Cmd {
     Part { part: PartLabel },
 }
 
-/// A command from the app, or the words for what is wrong with the message.
-pub fn command(text: &str) -> Result<Command, String> {
-    let value: Value =
-        serde_json::from_str(text).map_err(|e| format!("That is not JSON, so no command: {e}."))?;
+/// The JSON of a message from an app or an output, when it is JSON of our version.
+pub fn checked(text: &str) -> Result<Value, String> {
+    let value: Value = serde_json::from_str(text).map_err(|e| format!("That is not JSON: {e}."))?;
     match value.get("v").and_then(Value::as_u64) {
         Some(VERSION) => {}
         Some(v) => {
@@ -80,7 +92,12 @@ pub fn command(text: &str) -> Result<Command, String> {
         }
         None => return Err(format!("The message has no version: add \"v\": {VERSION}.")),
     }
-    let cmd: Cmd = serde_json::from_value(value)
+    Ok(value)
+}
+
+/// A command from the app, or the words for what is wrong with the message.
+pub fn command(text: &str) -> Result<Command, String> {
+    let cmd: Cmd = serde_json::from_value(checked(text)?)
         .map_err(|e| format!("That is no command of this daemon: {e}."))?;
     Ok(match cmd {
         Cmd::Go => Command::Go,
@@ -110,7 +127,7 @@ mod tests {
         };
         let mut show = Show::new(library, service).unwrap();
         let messages = |show: &Show| {
-            let state: Value = serde_json::from_str(&state(show, None, None)).unwrap();
+            let state: Value = serde_json::from_str(&state(show, &[], &[], None, None)).unwrap();
             state["messages"].clone()
         };
         let line = "The screen stage has no layout: “notes” does not exist any more.";

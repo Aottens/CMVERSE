@@ -1,0 +1,125 @@
+{
+  "spec": "ENG-08",
+  "library": {
+    "songs": {
+      "morning": {
+        "id": "morning",
+        "title": "Morning Over Water",
+        "parts": [
+          {
+            "label": "V1",
+            "text": "The morning comes over the water\nand every window is gold"
+          },
+          {
+            "label": "C",
+            "text": "Sing, for the night is behind us"
+          },
+          {
+            "label": "V2",
+            "text": "The harbour is waking in silence"
+          },
+          {
+            "label": "B",
+            "text": "Hold on, hold on"
+          }
+        ],
+        "arrangements": {
+          "Standard": "V1 C V2 C"
+        }
+      }
+    },
+    "layouts": {
+      "full": {
+        "id": "full",
+        "name": "Full text",
+        "width": 1920,
+        "height": 1080,
+        "boxes": [
+          {
+            "x": 160,
+            "y": 140,
+            "w": 1600,
+            "h": 800,
+            "content": "slide"
+          }
+        ]
+      },
+      "lower": {
+        "id": "lower",
+        "name": "Lower third",
+        "width": 1920,
+        "height": 1080,
+        "boxes": [
+          {
+            "x": 200,
+            "y": 820,
+            "w": 1520,
+            "h": 160,
+            "content": "slide"
+          },
+          {
+            "x": 200,
+            "y": 990,
+            "w": 1520,
+            "h": 40,
+            "content": "title"
+          }
+        ]
+      }
+    },
+    "looks": {}
+  },
+  "service": {
+    "id": "sunday",
+    "name": "Sunday",
+    "look": "service",
+    "items": [
+      {
+        "id": "h1",
+        "kind": "heading",
+        "title": "Before the service"
+      },
+      {
+        "id": "welcome",
+        "kind": "slides",
+        "title": "Welcome",
+        "slides": [
+          "Welcome",
+          "Coffee after the service"
+        ]
+      },
+      {
+        "id": "song1",
+        "kind": "song",
+        "song": "morning"
+      }
+    ]
+  },
+  "look": {
+    "id": "service",
+    "name": "Service",
+    "screens": {
+      "room": "full",
+      "stream": "lower"
+    }
+  },
+  "live": {
+    "slide": {
+      "item": "welcome",
+      "index": 1
+    },
+    "black": true
+  },
+  "expect": {
+    "room": {
+      "Ok": {
+        "slide": null
+      }
+    },
+    "stream": {
+      "Ok": {
+        "slide": null
+      }
+    }
+  }
+}

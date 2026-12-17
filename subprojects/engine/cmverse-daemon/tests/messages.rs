@@ -11,16 +11,8 @@ mod common;
 
 use std::process::Command;
 
-use common::{changed, fixture, on, written, Daemon};
+use common::{changed, fixture, folder, lines, on, written, Daemon};
 use serde_json::{json, Value};
-
-fn lines(state: &Value) -> Vec<&str> {
-    let messages = state["messages"].as_array().expect("a list of messages");
-    messages
-        .iter()
-        .map(|m| m["text"].as_str().unwrap())
-        .collect()
-}
 
 #[test]
 fn eng_12_a_refused_command_is_one_line_until_a_command_works() {
@@ -127,7 +119,8 @@ fn eng_12_a_port_in_use_is_one_line_and_the_first_daemon_goes_on() {
     let daemon = Daemon::start(&fixture());
     let port = daemon.addr.port().to_string();
     let second = Command::new(env!("CARGO_BIN_EXE_cmverse-daemon"))
-        .args(["--port", &port])
+        .args(["--port", &port, "--data"])
+        .arg(folder())
         .output()
         .unwrap();
     assert!(!second.status.success());

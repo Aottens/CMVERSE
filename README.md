@@ -9,10 +9,11 @@ complete without it.
 *A sketch: there is no program to download yet.*
 
 ## Status
-The specs are approved and the engine runs: a program in the background that holds a service, handles Go and tells
-an app what each screen shows. There is no app yet. Next for the engine: saving what is on (VSA-01e)
-and the contract with the program that draws (VSA-01f). That second program draws a slide to a picture in memory, with
-text that always fits; next it goes to a real display (VSA-02b), and then the first song is on a screen (VSA-02c).
+The specs are approved and the engine runs: a program in the background that holds a service, handles Go, tells an app
+and the program that draws what each screen shows, and opens where it was after a power cut, with black screens.
+That second program draws a slide to a picture in memory, with text that always fits; next it goes to a real display
+(VSA-02b), and then the first song is on a screen (VSA-02c). There is no app yet. The two will start each other again
+when one stops (VSA-01g).
 Still to try: whether two displays refresh in step, which edge blending needs (SPK-01).
 The app for the Mac is made in SwiftUI, like CMDMX's; its window comes first (VSA-03a).
 The first service at the owner's own venue comes when all three phases are built.

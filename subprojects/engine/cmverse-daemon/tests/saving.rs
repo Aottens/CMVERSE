@@ -1,0 +1,205 @@
+//! The service and the live state are saved and found again after a power cut (ENG-08), on the real program.
+
+#![allow(
+    clippy::panic,
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::indexing_slicing
+)]
+
+mod common;
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use common::{changed, fixture, folder, lines, on, App, Daemon};
+use serde_json::{json, Value};
+
+fn saved(data: &Path) -> Option<Value> {
+    serde_json::from_slice(&std::fs::read(data.join("live.json")).ok()?).ok()
+}
+
+/// Waits until `slide` is the saved place: ENG-08 gives it a second.
+fn saved_at(data: &Path, slide: &Value) {
+    let start = Instant::now();
+    while saved(data).is_none_or(|s| s["air"]["live"]["slide"] != *slide) {
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "not saved in time: {:?}",
+            saved(data)
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// A daemon whose service went to `index` of the song before the power was cut.
+fn cut_at(data: &Path, index: usize) -> Value {
+    let daemon = Daemon::start_in(data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    let state = app.after(json!({"cmd": "slide", "item": "song1", "index": index}));
+    saved_at(data, &state["live"]);
+    state
+}
+
+fn song(app: &mut App, index: usize) -> Value {
+    app.after(json!({"cmd": "slide", "item": "song1", "index": index}))
+}
+
+#[test]
+fn eng_08_after_a_power_cut_the_service_is_where_it_was_and_black_until_go() {
+    let data = folder();
+    let before = cut_at(&data, 1);
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    let state = app.state();
+    for same in ["service", "live", "next", "why", "messages"] {
+        assert_eq!(state[same], before[same], "{same}");
+    }
+    assert_eq!(state["black"], true);
+    assert_eq!(
+        state["screens"],
+        json!({"room": {"slide": null}, "stream": {"slide": null}})
+    );
+    // A command that is refused shows nothing.
+    let state = app.after(json!({"cmd": "part", "part": "T"}));
+    assert_eq!(state["black"], true);
+    assert_eq!(state["screens"]["room"]["slide"], Value::Null);
+
+    let state = app.after(json!({"cmd": "go"}));
+    assert_eq!(state["black"], false);
+    assert_eq!(on(&state, "room"), "The harbour is waking in silence");
+    assert_eq!(on(&state, "stream"), "The harbour is waking in silence");
+}
+
+#[test]
+fn eng_08_every_change_is_saved_within_a_second_and_only_whole() {
+    let data = folder();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    for n in 0..30 {
+        let state = song(&mut app, n % 4);
+        if n == 0 {
+            saved_at(&data, &state["live"]);
+        }
+        // What is there is a whole file at any moment, the one before or a newer one.
+        assert!(saved(&data).is_some(), "half a file");
+    }
+    // A place that was not live before, so no older file can be taken for it.
+    let state = app.after(json!({"cmd": "part", "part": "B"}));
+    saved_at(&data, &state["live"]);
+    assert!(!data.join("live.json.tmp").exists());
+}
+
+#[test]
+fn eng_08_what_was_saved_needs_no_file() {
+    // The library comes from the file until VSA-04, so the song is gone; the service and the place are not.
+    let data = folder();
+    cut_at(&data, 1);
+    let daemon = Daemon::start_in(&data, None);
+    let state = daemon.app().state();
+    assert_eq!(state["service"]["name"], "Sunday");
+    assert_eq!(state["live"]["item"], "song1");
+    assert_eq!(state["black"], true);
+}
+
+#[test]
+fn eng_08_a_file_with_another_service_opens_that_one() {
+    let data = folder();
+    cut_at(&data, 1);
+    let other = changed("other.json", |f| f["service"]["id"] = json!("evening"));
+    let daemon = Daemon::start_in(&data, Some(&other));
+    let state = daemon.app().state();
+    assert_eq!(state["service"]["id"], "evening");
+    assert_eq!(state["live"], Value::Null);
+    assert_eq!(state["black"], false);
+}
+
+#[test]
+fn eng_08_a_damaged_file_never_stops_the_daemon() {
+    let data = folder();
+    cut_at(&data, 1);
+    let whole = std::fs::read(data.join("live.json")).unwrap();
+    let mut nowhere: Value = serde_json::from_slice(&whole).unwrap();
+    nowhere["air"]["live"]["slide"]["index"] = json!(99);
+    for bad in [
+        whole[..whole.len() / 2].to_vec(),
+        Vec::new(),
+        vec![0; whole.len()],
+        b"{}".to_vec(),
+        nowhere.to_string().into_bytes(),
+    ] {
+        let data = folder();
+        std::fs::write(data.join("live.json"), &bad).unwrap();
+        let daemon = Daemon::start_in(&data, Some(&fixture()));
+        let mut app = daemon.app();
+        let state = app.state();
+        let [line] = lines(&state)[..] else {
+            panic!("one line: {state}")
+        };
+        assert!(line.contains("damaged"), "{line}");
+        assert_eq!(state["service"]["id"], "sunday");
+        assert_eq!(state["live"], Value::Null);
+        // It is kept for who wants to look, and saving goes on.
+        assert_eq!(std::fs::read(data.join("live.json.damaged")).unwrap(), bad);
+        let state = song(&mut app, 0);
+        saved_at(&data, &state["live"]);
+    }
+}
+
+#[test]
+fn eng_08_a_half_written_new_file_leaves_the_last_whole_one() {
+    let data = folder();
+    let before = cut_at(&data, 2);
+    std::fs::write(data.join("live.json.tmp"), "{\"service\": {\"id").unwrap();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let state = daemon.app().state();
+    assert_eq!(state["live"], before["live"]);
+    assert!(lines(&state).is_empty());
+}
+
+#[test]
+fn eng_08_a_failure_to_save_is_one_line_until_it_is_solved() {
+    // The folder cannot be made: a file has its name.
+    let data = folder().join("data");
+    std::fs::write(&data, "in the way").unwrap();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    let name = data.to_str().unwrap();
+    let wait = Duration::from_secs(5);
+    let state = app.until(wait, |s| !lines(s).is_empty());
+    let [line] = lines(&state)[..] else {
+        panic!("one line: {state}")
+    };
+    assert!(line.contains(name), "{line}");
+    assert!(!line.contains("os error"), "plain words: {line}");
+    // The service goes on, and the same failure is not said twice.
+    let after = song(&mut app, 0);
+    assert_eq!(on(&after, "room").lines().count(), 2);
+    assert_eq!(lines(&after), [line]);
+
+    std::fs::remove_file(&data).unwrap();
+    let state = app.until(wait, |s| lines(s).is_empty());
+    assert_eq!(state["live"], after["live"]);
+    saved_at(&data, &after["live"]);
+}
+
+/// The new file is a pipe nobody reads, so whoever opens it waits for ever, as on a dead network disk.
+#[cfg(unix)]
+#[test]
+fn eng_08_a_disk_that_hangs_holds_up_no_command() {
+    let data = folder();
+    let pipe = std::process::Command::new("mkfifo")
+        .arg(data.join("live.json.tmp"))
+        .status();
+    assert!(pipe.unwrap().success());
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    for n in 0..200 {
+        // An answer that takes a second fails in here.
+        song(&mut app, n % 4);
+    }
+    assert!(saved(&data).is_none());
+}

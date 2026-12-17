@@ -1,6 +1,8 @@
 # engine — Interface
 
-The contract with the app (`cmverse-daemon`, VSA-01c). The one with the output comes with VSA-01f.
+The two contracts of `cmverse-daemon`: with the app, and below it with the output.
+
+# The contract with the app
 
 ## The connection
 - WebSocket on `ws://127.0.0.1:7330`, text messages in JSON. `--port <n>` takes another port, 0 a free one. The daemon
@@ -21,9 +23,11 @@ draws that.
    {"id": "welcome", "kind": "slides", "title": "Welcome", "slides": [{"label": null, "text": "Good morning"}]},
    {"id": "song1", "kind": "song", "title": "Morning Over Water", "slides": [{"label": "V1", "text": "The morning …"}]}]},
  "live": {"item": "song1", "index": 0, "aside": null},
+ "black": false,
  "next": {"item": "song1", "index": 1, "aside": null},
  "why": null,
  "screens": {"room": {"slide": {"width": 1920, "height": 1080, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …"}]}}},
+ "output": {"on": true, "ready": false},
  "messages": [{"text": "The screen stage has no layout: “notes” does not exist any more."}]}
 ```
 
@@ -31,11 +35,16 @@ draws that.
   A song that the library does not have has an empty `title` and no slides; Go passes it by.
 - `live`: the slide that is on, `null` before the first Go. `index` counts in the `slides` of its item. `aside` names a part that
   is shown although the arrangement leaves it out; `index` is then the place Go goes on from (LIV-02).
+- `black`: `true` after a start that found a live slide (ENG-08): `live` says where the service was and every screen is black,
+  until a live command works. Go then brings `next`; `live` itself comes back with the command `slide`, until *Restore* is there (VSA-06).
 - `next`: what Go will bring. `null` when it brings nothing; `why` then says why, in words for the operator.
 - `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. `slide` is `null` when empty.
+- `output`: what the output says back; `null` when there is none. `on`: every screen shows what `screens` says. `ready`: what Go will bring is
+  prepared on every screen, or there is nothing to prepare.
 - `messages`: what is wrong now, one line each in words for the operator (ENG-12). A line is there once, however often the same thing
   fails, and goes when it is solved: that of a screen when it can be drawn again, that of a refused command when a command
-  works (a later refusal takes its place), that of a file that could not be used when the daemon starts again. An app that comes
+  works (a later refusal takes its place), that of a file that could not be used when the daemon starts again, that of a failure to
+  save when saving works again, that of the output when it says so or is gone. An app that comes
   back finds what is still wrong. A line that is new in the list is new to the operator.
 
 ## Commands, from the app
@@ -52,8 +61,55 @@ refused changes no screen and gives a line in `messages`, so a refusal that is t
 message that is no command of this contract is a fault of the app and not for the operator: its sender alone gets
 `{"v": 1, "type": "error", "message": "…"}`, and the connection stays. Commands for editing come with the rows that need them (VSA-03, VSA-04).
 
+# The contract with the output
+
+The output draws what it was last told and knows no songs or services. It connects to the daemon as an app does, on the same port
+with the path `/output`: `ws://127.0.0.1:7330/output`. `v`, the errors, the refused `Origin` and what happens to one that stops reading are the same.
+Both sides send all they have to say after every change, never a part of it, so a new connection is no case of its own.
+
+**Without a connection** the output keeps everything as it is and goes on trying to connect (ENG-06). **The output speaks first:** the
+daemon sends nothing until it knows what is on. How the two start, watch and stop each other comes with VSA-01g, and which screen
+goes to which display with the output's own rows; both can be added without raising `v`.
+
+## Scenes, from the daemon
+
+```json
+{"v": 1, "type": "scenes", "screens": {
+  "room": {"now": {"id": "0f3a…", "scene": {"slide": {"width": 1920, "height": 1080, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …"}]}}},
+           "next": {"id": "77c1…", "scene": {"slide": null}}},
+  "stage": {"now": null, "next": null}}}
+```
+
+- `screens`: every screen of the look that is live and of the one that comes. One that is not named any more shows nothing.
+- `now`: what the screen shows. The `now`s of one message go on in the same frame (OUT-11). Of two messages only the newest counts.
+  `null`: it cannot be drawn, so the picture that is on stays; the daemon has told the operator.
+- `next`: what Go will bring, to be made ready (ENG-04). It is never shown before it is a `now`. `null` when there is nothing to prepare.
+- `scene`: as in the app's `screens`; a layer that is `null` is empty, and a scene without layers is black. Skip a key you do not know.
+- `id`: says which scene this is, and nothing else. The same scene has the same id on every message, also after the daemon started
+  again, and two that differ do not. So an `id` that is on already asks for nothing: a chorus after itself does not flicker.
+
+## What is on, from the output
+
+```json
+{"v": 1, "type": "output", "on": {"room": "0f3a…"}, "ready": ["77c1…"], "failed": [{"text": "The stream screen has no output."}]}
+```
+
+First thing on every connection, then after every change. All three are always there.
+- `on`: the scene that each screen shows, by its `id`. A screen that shows nothing yet is left out. After a connection was lost it is still what is
+  on, so a daemon that started again can compare it with what it saved and leave the screens alone (ENG-06, VSA-01g).
+- `ready`: the ids of the `next`s that can go on without waiting: text drawn, media opened.
+- `failed`: what the output cannot do now, one line each in words for the operator. They are in the app's `messages` for as long as they are here (ENG-12).
+
+# The daemon itself
+
+## What is saved (ENG-08)
+After every change the open service, the live state and the copy the screens are drawn from go to `live.json`, written to
+`live.json.tmp` first and then renamed. `--data <folder>` says where; without it that is CMVERSE's own folder for this user:
+`~/Library/Application Support/CMVERSE` on a Mac, `%APPDATA%\CMVERSE` on Windows. A daemon that is only tried, or run by a test, gets a folder of its own, or it
+goes on where the last one was. A file that is damaged is kept as `live.json.damaged` and said in `messages`.
+
 ## Until the library is there (VSA-04)
 `--file <path>` reads songs, layouts, looks and the service from one file: `{"library": …, "service": …}`, as in
-`cmverse-daemon/tests/service.json`. Without it the service is empty, as it is with
-a file that cannot be used; `messages` then names the file. A daemon that cannot have its port says so on stderr and stops with exit
-code 1.
+`cmverse-daemon/tests/service.json`. Without it, or with a file that cannot be used (`messages` then names it), the library is empty.
+What was saved goes before the service in the file; a file with another service, by its `id`, opens that one at its start. A
+daemon that cannot have its port says so on stderr and stops with exit code 1.
