@@ -28,7 +28,8 @@ For before and after a service, and under a moment in it. Own files only: no str
   in a loop or once, a volume, and 0–10 s in which one piece fades into the next. A dropped folder becomes a playlist.
   *Borrowed:* ProPresenter's audio playlists; the sound files as CMDMX's TML-15. Tests `med_09_…`.
 - **MED-10** **With the service.** An item can start a playlist: the announcements, the countdown, the collection. By default it
-  fades out when Go leaves that item, so that nobody sings over it; with *Keep playing* it goes on until it is stopped or
+  fades out as soon as anything of another item is live, by Go, Back, a click, a key or a song off the list (LIV-01..04), so that
+  nobody sings over it; with *Keep playing* it goes on until it is stopped or
   another one starts. Tests `med_10_…`.
 - **MED-11** **By hand.** Play, pause, the next piece, the volume and *Fade out* (F6) are live commands (LIV-15). The app shows what
   plays and how long it still has. Music is not a picture: the clears, Black and Logo leave it. A video with sound fades it
