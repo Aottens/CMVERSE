@@ -1,0 +1,16 @@
+[package]
+name = "cmverse-daemon"
+description = "CMVERSE daemon: holds the show, talks to the app and the outside. The only engine crate with I/O."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cmverse-core = { path = "../cmverse-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tungstenite = "0.30"
+
+[lints]
+workspace = true

@@ -25,6 +25,25 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
+  # ADR-004, WIN-03: CMVERSE runs on these two, so the engine's tests do too.
+  engine-systems:
+    name: engine on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: subprojects/engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: subprojects/engine
+      - run: cargo test
+
   harness:
     name: harness (stdlib Python)
     runs-on: ubuntu-latest

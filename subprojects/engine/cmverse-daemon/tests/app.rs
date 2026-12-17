@@ -1,0 +1,221 @@
+//! The contract with the app (`INTERFACE.md`), on the real program: the state at once, commands in, an app
+//! that may go (ENG-05), and this computer alone (ENG-11).
+
+#![allow(
+    clippy::panic,
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::indexing_slicing
+)]
+
+mod common;
+
+use std::io::Write;
+use std::net::{SocketAddr, TcpStream, UdpSocket};
+use std::time::Duration;
+
+use common::{changed, fixture, on, Daemon};
+use serde_json::{json, Value};
+use tungstenite::client::IntoClientRequest;
+use tungstenite::{Error, HandshakeError, Message};
+
+#[test]
+fn eng_05_an_app_gets_the_whole_state_at_once() {
+    let daemon = Daemon::start(&fixture());
+    let state = daemon.app().state();
+    let v1 = "The morning comes over the water\nand every window is gold";
+    let c = "Sing, for the night is behind us";
+    let v2 = "The harbour is waking in silence";
+    assert_eq!(
+        state,
+        json!({
+            "v": 1,
+            "type": "state",
+            "service": {"id": "sunday", "name": "Sunday", "look": "service", "items": [
+                {"id": "h1", "kind": "heading", "title": "Before the service", "slides": []},
+                {"id": "welcome", "kind": "slides", "title": "Welcome", "slides": [
+                    {"label": null, "text": "Good morning"},
+                    {"label": null, "text": "Coffee after the service"}
+                ]},
+                {"id": "song1", "kind": "song", "title": "Morning Over Water", "slides": [
+                    {"label": "V1", "text": v1},
+                    {"label": "C", "text": c},
+                    {"label": "V2", "text": v2},
+                    {"label": "C", "text": c}
+                ]}
+            ]},
+            "live": null,
+            "next": {"item": "welcome", "index": 0, "aside": null},
+            "why": null,
+            "screens": {}
+        })
+    );
+}
+
+#[test]
+fn eng_05_every_app_follows_every_command() {
+    let daemon = Daemon::start(&fixture());
+    let (mut a, mut b) = (daemon.app(), daemon.app());
+    a.state();
+    b.state();
+    for (command, text) in [
+        (json!({"cmd": "go"}), "Good morning"),
+        (
+            json!({"cmd": "slide", "item": "song1", "index": 1}),
+            "Sing, for the night is behind us",
+        ),
+        (
+            json!({"cmd": "part", "part": "V2"}),
+            "The harbour is waking in silence",
+        ),
+        (json!({"cmd": "part", "part": "B"}), "Hold on, hold on"),
+        (json!({"cmd": "back"}), "The harbour is waking in silence"),
+    ] {
+        let state = a.after(command);
+        assert_eq!(on(&state, "room"), text);
+        assert_eq!(on(&state, "stream"), text);
+        assert_eq!(b.state(), state);
+    }
+    let state = a.after(json!({"cmd": "slide", "item": "song1", "index": 3}));
+    assert_eq!(
+        state["live"],
+        json!({"item": "song1", "index": 3, "aside": null})
+    );
+    assert_eq!(state["next"], Value::Null);
+    assert_eq!(state["why"], "This is the last slide of the service.");
+}
+
+#[test]
+fn eng_05_an_app_that_goes_and_comes_back_changes_nothing() {
+    let daemon = Daemon::start(&fixture());
+    let mut first = daemon.app();
+    first.state();
+    first.after(json!({"cmd": "slide", "item": "song1", "index": 2}));
+    let live = first.after(json!({"cmd": "part", "part": "B"}));
+    assert_eq!(on(&live, "room"), "Hold on, hold on");
+    let mut other = daemon.app();
+    assert_eq!(other.state(), live);
+
+    // One that closes as it should, one that is gone at once, one that is killed halfway a message.
+    first.0.close(None).unwrap();
+    drop(daemon.app());
+    let mut killed = daemon.app();
+    killed
+        .0
+        .get_mut()
+        .write_all(&[0x81, 0xfe, 0x10, 0x00, 1, 2, 3])
+        .unwrap();
+    drop(killed);
+    // One that never finishes connecting.
+    let mut half = TcpStream::connect(daemon.addr).unwrap();
+    half.write_all(b"GET / HTTP/1.1\r\n").unwrap();
+
+    assert_eq!(daemon.app().state(), live);
+    other.nothing_said();
+    let state = other.after(json!({"cmd": "go"}));
+    assert_eq!(on(&state, "room"), "Sing, for the night is behind us");
+}
+
+#[test]
+fn eng_05_an_app_that_hangs_holds_up_nothing() {
+    // Slides so large that what is not read soon fills every buffer on the way.
+    let file = changed("large.json", |f| {
+        f["service"]["items"][1]["slides"] = json!(["a".repeat(200_000), "b".repeat(200_000)]);
+    });
+    let daemon = Daemon::start(&file);
+    let mut hangs = daemon.app();
+    let mut app = daemon.app();
+    app.state();
+    let rounds = 100;
+    for n in 0..rounds {
+        // An answer that takes a second fails in here.
+        let index = n % 2;
+        let state = app.after(json!({"cmd": "slide", "item": "welcome", "index": index}));
+        let text = on(&state, "room");
+        assert!(text.starts_with(if index == 0 { "a" } else { "b" }));
+    }
+    let mut got = 0;
+    while hangs.0.read().is_ok() {
+        got += 1;
+    }
+    assert!(
+        got < rounds,
+        "the app that hung was never let go: {got} states"
+    );
+    // The daemon has said so on a stderr that nobody reads, and goes on.
+    app.after(json!({"cmd": "slide", "item": "song1", "index": 0}));
+}
+
+#[test]
+fn eng_05_what_is_no_command_is_told_to_its_sender_and_changes_nothing() {
+    let daemon = Daemon::start(&fixture());
+    let (mut app, mut other) = (daemon.app(), daemon.app());
+    app.state();
+    other.state();
+    let live = app.after(json!({"cmd": "go"}));
+    other.state();
+    for text in [
+        "go",
+        "[]",
+        r#"{"cmd": "go"}"#,
+        r#"{"v": 2, "cmd": "go"}"#,
+        r#"{"v": 1, "cmd": "clear_everything"}"#,
+        r#"{"v": 1, "cmd": "slide", "item": "song1"}"#,
+        r#"{"v": 1, "cmd": "slide", "item": "song1", "index": -1}"#,
+        r#"{"v": 1, "cmd": "part", "part": "Q9"}"#,
+    ] {
+        app.text(text);
+        assert!(!app.error().is_empty(), "{text}");
+    }
+    app.0.send(Message::binary(vec![1, 2, 3])).unwrap();
+    app.error();
+    assert_eq!(daemon.app().state(), live);
+    other.nothing_said();
+}
+
+#[test]
+fn liv_05_the_daemon_gives_the_core_its_time_in_milliseconds() {
+    let daemon = Daemon::start(&fixture());
+    let mut app = daemon.app();
+    app.state();
+    app.send(json!({"cmd": "go"}));
+    app.send(json!({"cmd": "go"}));
+    assert_eq!(on(&app.state(), "room"), "Good morning");
+    app.nothing_said();
+    std::thread::sleep(Duration::from_millis(200));
+    let state = app.after(json!({"cmd": "go"}));
+    assert_eq!(on(&state, "room"), "Coffee after the service");
+}
+
+#[test]
+fn eng_11_a_browser_is_refused() {
+    let daemon = Daemon::start(&fixture());
+    for origin in ["http://evil.example", "http://127.0.0.1:7330", "null"] {
+        let mut request = "ws://127.0.0.1/".into_client_request().unwrap();
+        request
+            .headers_mut()
+            .insert("Origin", origin.parse().unwrap());
+        let stream = TcpStream::connect(daemon.addr).unwrap();
+        match tungstenite::client(request, stream) {
+            Err(HandshakeError::Failure(Error::Http(answer))) => assert_eq!(answer.status(), 403),
+            other => panic!("{origin}: {other:?}"),
+        }
+    }
+    daemon.app().state();
+}
+
+#[test]
+fn eng_11_listens_on_this_computer_alone() {
+    let daemon = Daemon::start(&fixture());
+    assert!(daemon.addr.ip().is_loopback());
+    // This computer's address on its network, found without sending anything. Without a network there is none.
+    let socket = UdpSocket::bind("0.0.0.0:0").unwrap();
+    let Ok(outside) = socket
+        .connect("192.0.2.1:9")
+        .and_then(|()| socket.local_addr())
+    else {
+        return;
+    };
+    let outside = SocketAddr::new(outside.ip(), daemon.addr.port());
+    assert!(TcpStream::connect_timeout(&outside, Duration::from_secs(1)).is_err());
+}

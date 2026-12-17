@@ -1,7 +1,7 @@
 # Ported from CMDMX.
 [workspace]
 resolver = "2"
-members = ["cmverse-core"]
+members = ["cmverse-core", "cmverse-daemon"]
 
 [workspace.package]
 version = "0.1.0"

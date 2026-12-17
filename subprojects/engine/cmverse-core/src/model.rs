@@ -160,12 +160,22 @@ pub enum BoxContent {
 }
 
 /// One thing the room can show, not stored.
-pub(crate) struct Slide<'a> {
+#[derive(Debug, Clone, Serialize)]
+pub struct Slide<'a> {
+    /// The part it comes from; `None` for a slide of a slides item.
     pub label: Option<PartLabel>,
     pub text: &'a str,
 }
 
 impl Item {
+    /// What the item is called: the song's title for a song (empty when the library lacks it).
+    pub(crate) fn title<'a>(&'a self, song: Option<&'a Song>) -> &'a str {
+        match &self.content {
+            Content::Song { .. } => song.map(|s| s.title.as_str()).unwrap_or_default(),
+            Content::Slides { title, .. } | Content::Heading { title } => title,
+        }
+    }
+
     /// The song of a song item, when the library has it.
     pub(crate) fn song<'a>(&self, library: &'a Library) -> Option<&'a Song> {
         match &self.content {

@@ -7,10 +7,9 @@
 use std::collections::BTreeSet;
 use std::mem::discriminant;
 
-use crate::model::Slide;
 use crate::{
     scene, Content, CoreError, Item, Layout, Library, LiveSlide, LiveState, Look, PartLabel, Scene,
-    Service, Song,
+    Service, Slide, Song,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -83,6 +82,21 @@ impl Show {
             last_go: None,
             air: Air::default(),
         })
+    }
+
+    /// The open service, as it is edited.
+    pub fn service(&self) -> &Service {
+        &self.service
+    }
+
+    /// The title of an item of the open service.
+    pub fn title<'a>(&'a self, item: &'a Item) -> &'a str {
+        item.title(self.song_of(item))
+    }
+
+    /// The names of the screens of the live look: empty before the first live command.
+    pub fn screens(&self) -> impl Iterator<Item = &str> {
+        self.air.look.screens.keys().map(String::as_str)
     }
 
     pub fn live(&self) -> &LiveState {
@@ -226,7 +240,8 @@ impl Show {
             .or_else(|| item.song(&self.air.library))
     }
 
-    fn slides<'a>(&'a self, item: &'a Item) -> Vec<Slide<'a>> {
+    /// The slides of an item in the order Go takes them.
+    pub fn slides<'a>(&'a self, item: &'a Item) -> Vec<Slide<'a>> {
         item.slides(self.song_of(item))
     }
 
