@@ -5,7 +5,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 `BACKLOG.md` (`specs/modules/tracking.md`).
 
 ## Now
-- The engine has its core: what each screen shows, and Go, Back and jumps. Nothing runs yet: no daemon, output or app.
+- The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
+  words what is wrong (`subprojects/engine/INTERFACE.md`). No output or app yet, so nothing is on a screen.
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
@@ -17,7 +18,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
    What the trial learned for it: `docs/research/rust-output.md`. Its first run on a real display must show MED-06.
 2. SPK-05: the main window as one app for Mac and Windows, for the owner to judge. It decides how the app is made.
 3. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
-4. VSA-01c and VSA-01d: the daemon, its contract with the app, and errors in plain words. They need no trial.
+4. VSA-01e and VSA-01f: saving the live state, and the contract with the output. They need no trial.
 
 ## Waiting on the owner
 - HAR-02: the review runs. Make `risk-gate` a required check on `main`; after five PRs in shadow, decide on `AUTOMERGE`.

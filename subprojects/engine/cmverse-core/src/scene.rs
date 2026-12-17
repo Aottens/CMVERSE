@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::model::{BoxContent, Content, Library, Look, PartLabel, Service};
+use crate::model::{BoxContent, Library, Look, PartLabel, Service};
 use crate::CoreError;
 
 /// What is live. Later commands change it; nothing else does.
@@ -64,10 +64,7 @@ pub fn scene(
     };
     let item = service.item(&live.item).ok_or(CoreError::NoItem)?;
     let song = item.song(library);
-    let title = match &item.content {
-        Content::Song { .. } => song.map(|s| s.title.as_str()).unwrap_or_default(),
-        Content::Slides { title, .. } | Content::Heading { title } => title.as_str(),
-    };
+    let title = item.title(song);
     let slides = item.slides(song);
     let mut text = slides.get(live.index).ok_or(CoreError::NoSlide)?.text;
     if let Some(label) = live.aside {

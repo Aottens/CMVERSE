@@ -6,7 +6,8 @@ mod scene;
 mod show;
 
 pub use model::{
-    BoxContent, Content, Item, Layout, LayoutBox, Library, Look, Part, PartLabel, Service, Song,
+    BoxContent, Content, Item, Layout, LayoutBox, Library, Look, Part, PartLabel, Service, Slide,
+    Song,
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Scene, TextBox};
 pub use show::{Command, Show};

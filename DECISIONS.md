@@ -15,10 +15,25 @@ Rust did not fall short. cosmic-text and glyphon for text: no outline or shadow.
 
 **Why:** measured on the owner's Mac: no frame is lost or repeated where the video starts again, the decoded picture is not
 copied, and Go is handed to the display within 18 ms, 95 of 100 times, where ENG-03 allows 50. Still
-open: ten minutes at 60 fps without one dropped frame (MED-06). In a window 23 of 36,000 were lost, most of them to
-macOS's window compositor; a real display must show it. `docs/research/rust-output.md`.
+open: ten minutes at 60 fps without one dropped frame (MED-06). In a window 23 of 36,000 were lost, and 130 with
+the quickest Go; a bare Swift window slips too. A real display must show it. `docs/research/rust-output.md`.
 
 **Reversal trigger:** that of ADR-004: VSA-02 cannot hold ENG-03 or MED-06 with real displays and NDI.
+
+## 2026-12-17 — The app gets the whole state after every change
+
+**Decision:** The daemon sends an app one kind of message: everything it needs to draw, at once on connecting and again after
+every change. What is wrong is part of it, as a list of lines that are true now. A refused command is such a line until a
+command works.
+
+**Alternatives considered:** a snapshot and then only what changed, as CMDMX does; warnings as separate messages that pass by.
+
+**Why:** an app that comes back and one that never left are then the same case, so ENG-05 and the *until it is solved* of ENG-12
+need no code of their own. CMDMX sends parts because its state changes forty times a second; here it changes with Go. A
+service is some tens of kilobytes, on one computer.
+
+**Reversal trigger:** something that changes by itself many times a second, such as a video's place or meters, or a
+service so large that Go is felt to be slow in the app. Then that part gets a message of its own.
 
 ## 2026-12-16 — Text fits its box, set per box, and nothing is cut off (LAY-03, LAY-06, owner)
 
