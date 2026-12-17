@@ -28,8 +28,6 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
-- LIV-02 does not say which chorus `C` goes to when it is sung more than once. Built: the first from the live slide on,
-  else the last before it. A part the arrangement leaves out is shown, and Go goes on where it was. Advice: keep it.
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 
 ## Good to know
