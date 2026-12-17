@@ -43,8 +43,8 @@ from using no system text code, with the same font file; not tried (?).
   picture that goes to the display, next to the time the display says it was shown. The judge is tried on made-up faults.
 - **The seam.** In runs of a minute the decoder's longest wait there was 18 ms, against 100 ms of pictures in the queue.
   Opened only when the last one is over, it was 19 ms (one short run): also enough, with less to spare.
-- **A queue of six is thin.** Once in ten minutes the decoder kept us waiting 182 ms and one picture was left. Nothing
-  showed, but VSA-07 should hold a quarter of a second or more.
+- **A queue of six is thin.** Once in the ten minutes of 4K the decoder kept us waiting 182 ms, not at a seam, and one picture was
+  left. Nothing showed, but VSA-07 should hold a quarter of a second or more.
 - **Also seamless:** HEVC in 10 bits, HEVC in 4K at 30 and ProRes 422 HQ.
 - **Not tried (?):** 23.976, 29.97 and 50 fps, files with sound, sound with a picture (MED-04, 05), transparency, HDR, and
   whether the colours equal QuickTime's.
@@ -85,13 +85,14 @@ until the picture is handed over:
 Of those 130, 110 fell in the first two minutes, when the Mac was busy with other work (load average above 5); 20 in the
 other eight. So the quick way also suffers more from a busy Mac (?).
 
-**Is that Rust?** Not for the display link's pace, as far as this shows. A bare Swift and Metal window without video
-also slipped: 8 pictures late and 4 never shown in five minutes, against 22 and 17 in ten for the trial. That points to
-macOS's window compositor. Three of the trial's missing frames were its own: the drawing thread once stood still for 58
-ms, cause unknown (?). The 130 of the quick way come from its own rule for emptying the queue, on top of those slips;
-that way was not tried in Swift (?). On a display of its own, full screen, macOS may do without the compositor, and Go
-may be a refresh faster (?): no display was taken over for this trial. **MED-06, no frame dropped in ten minutes, is
-therefore still open.** The first run of VSA-02 on a real output must show it.
+**Is that Rust?** Not all of it. At the display link's pace a bare Swift and Metal window without video also slipped: 8
+pictures late and 4 never shown in five minutes. The trial, with video and three pictures to draw, had 22 and 20 in ten:
+late about as often, never shown more than twice as often. So a part comes from macOS's window compositor, and what the
+rest comes from is not known (?). Three of the trial's missing frames were its own: the drawing thread once stood still
+for 58 ms, cause unknown (?). The 130 of the quick way come from its own rule for emptying the queue, on top of those
+slips; that way was not tried in Swift (?). On a display of its own, full screen, macOS may do without the compositor,
+and Go may be a refresh faster (?): no display was taken over for this trial. **MED-06, no frame dropped in ten minutes,
+is therefore still open.** The first run of VSA-02 on a real output must show it.
 
 ## Load while it plays
 | | One 1080p picture | Three and a full readback |

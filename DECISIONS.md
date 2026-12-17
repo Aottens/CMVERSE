@@ -18,7 +18,8 @@ copied, and Go is handed to the display within 18 ms, 95 of 100 times, where ENG
 open: ten minutes at 60 fps without one dropped frame (MED-06). In a window 23 of 36,000 were lost, and 130 with
 the quickest Go; a bare Swift window slips too. A real display must show it. `docs/research/rust-output.md`.
 
-**Reversal trigger:** that of ADR-004: VSA-02 cannot hold ENG-03 or MED-06 with real displays and NDI.
+**Reversal trigger:** that of ADR-004: VSA-02 cannot hold ENG-03 or MED-06 with real displays and NDI on the owner's Mac, or
+two wgpu versions in a row break the video piece for more than a day's work.
 
 ## 2026-12-17 — The app gets the whole state after every change
 
