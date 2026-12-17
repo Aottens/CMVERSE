@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Try the app with the engine's example service. Stops an earlier try of THIS bundle only.
+# Try the app with a service of made-up songs. Stops an earlier try of THIS bundle only.
 # Usage: scripts/try.sh [stop] [app arguments...]   (e.g. scripts/try.sh --port 7331)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,7 +14,7 @@ if [ "${1:-}" = stop ]; then echo "Stopped the app and the engine of $APP"; exit
 scripts/bundle-app.sh debug
 # A program opened from Finder may not read ~/Documents without asking.
 FILE="${TMPDIR:-/tmp}/cmverse-try.json"
-cp ../engine/cmverse-daemon/tests/service.json "$FILE"
+cp scripts/try.json "$FILE"
 # A folder of its own, empty at every try: the real one is where CMVERSE goes on after a power cut (ENG-08).
 DATA="${TMPDIR:-/tmp}/cmverse-try"
 rm -rf "$DATA"

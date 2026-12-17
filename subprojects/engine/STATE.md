@@ -29,7 +29,7 @@ What is true now, for the next build. History is in git.
 - VSA-02c: the fake output in `cmverse-daemon/tests/common/mod.rs` does what the contract asks of the real one.
 - VSA-06: *Restore* (LIV-07) after a start: a live command that takes `black` away and leaves the slide. Until then a click on the live
   slide does it, or Go for the next one. *Black* and *Logo* (LIV-08) are per screen, so `black` becomes that.
-- VSA-03: no command that edits is in the contract yet. With the first one, `live.index` counts in the copy that is on air
+- VSA-03c: no command that edits is in the contract yet. With the first one, `live.index` counts in the copy that is on air
   and no longer in the items the app sees; the core finds the place back in `Show::here()`.
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 

@@ -12,8 +12,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The output puts a slide and a looping video on a display, full screen, with nothing of the Mac on it
   (`subprojects/output/STATE.md`). It is not connected to the engine yet.
   Try it with `subprojects/output/scripts/try.sh`.
-- The Mac app has its window: it starts the daemon and shows its state, and commands nothing yet.
-  Open it with `subprojects/app/scripts/try.sh`.
+- The Mac app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
+  It is not connected to the output yet, so nothing is on a display. Open it with `subprojects/app/scripts/try.sh`.
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
@@ -22,9 +22,9 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-01g (daemon and output watch each other), in its own session.
-2. VSA-03b: running a service from the app.
-3. VSA-02c: Go changes the display, which brings the first song on a screen.
+1. VSA-02c: Go changes the display, which brings the first song on a screen.
+2. VSA-01g: daemon and output watch each other.
+3. VSA-03c: items added, moved and removed, also while live.
 4. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner
