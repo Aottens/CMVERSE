@@ -83,8 +83,8 @@ Builds: VSA-03a; VSA-03b; VSA-03c; VSA-03d. Apart: the first three are an M each
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-03a | The Swift package and its CI job, CMDMX's theme and type, the main window with its zones, the connection with the daemon and what is wrong in plain words. | UI-01..05, 13 | M | todo |
-| VSA-03b | Running a service: the rail, the service, the slides, the GO block, the keys, a click is live, *Prepare*. | UI-06..10, LIV-01, 02, 04, 05 (the app's half) | M | todo |
+| VSA-03a | The Swift package and its CI job, CMDMX's theme and type, the main window with its zones, the connection with the daemon and what is wrong in plain words. | UI-01..05, 13 | M | done (2026-12-17, #15) |
+| VSA-03b | Running a service: the rail, the service, the slides, the GO block, the keys, a click is live, *Prepare*. The contract first gets what the app found missing (`subprojects/app/STATE.md`). | UI-06..10, LIV-01, 02, 04, 05 (the app's half) | M | todo |
 | VSA-03c | Item kinds, and adding, moving and removing items, also while live: core, contract and app. | SVC-01, 03 | M | todo |
 | VSA-03d | After VSA-02c and VSA-01h: the real pictures of the screens in the app, and *Quit* that asks first. | UI-11, 14 | S | todo |
 

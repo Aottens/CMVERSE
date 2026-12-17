@@ -10,7 +10,9 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - What it tells the program that draws, and hears back, is fixed too (`subprojects/engine/INTERFACE.md`), tried with a
   fake one.
 - The output draws a slide to a picture in memory, with text that always fits (`subprojects/output/STATE.md`). It is not
-  connected yet and there is no app, so nothing is on a screen.
+  connected yet, so nothing is on a screen.
+- The Mac app has its window: it starts the daemon and shows its state, and commands nothing yet.
+  Open it with `subprojects/app/scripts/try.sh`.
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
@@ -18,7 +20,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - CMVERSE is built beside CMDMX and waits for nothing there.
 
 ## Next
-1. VSA-03a (the app's window), in its own session. VSA-01g (daemon and output watch each other) can start beside it.
+1. VSA-01g (daemon and output watch each other), in its own session.
 2. VSA-02b: the picture on a real display. The owner's run must show MED-06 (`docs/research/rust-output.md`).
 3. VSA-03b: running a service from the app. Then VSA-02c, which brings the first song on a screen.
 4. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
@@ -36,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 
 ## Good to know
-- What the next build must know: `subprojects/engine/STATE.md` and `subprojects/output/STATE.md`.
+- What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.
 - CMVERSE runs complete without CMDMX; nothing may depend on it (`PROJECT.md`, the ecosystem).
 - Xcode is on the owner's Mac, so Swift tests work here, unlike what CMDMX's rules say.
 - The repo is public: no song texts under copyright, names or details of a venue's network.

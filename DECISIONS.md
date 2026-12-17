@@ -5,6 +5,27 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The word GO is 24 points (UI-02, owner)
+
+**Decision:** The word GO stays 24 points, as in CMDMX. UI-02 names it beside 10, 12 and 16; nothing else in the app may have that size.
+
+**Alternatives considered:** GO at 16, the largest of the three sizes.
+
+**Why:** the GO block is at the same place and looks the same in both programs (UI-10); found by the review of PR 15.
+
+**Reversal trigger:** CMDMX changes the size of its GO.
+
+## 2026-12-17 — The app starts the daemon when nobody listens, and never stops it (VSA-03a)
+
+**Decision:** The app connects first. Only when the connection is refused does it start the daemon from its own bundle, and again when that
+one stopped. It keeps no pid file and stops nothing when it closes; *Quit* that asks and stops all three comes with VSA-03d.
+
+**Alternatives considered:** CMDMX's way: start at launch, keep a pid file, adopt and watch a daemon that still runs, stop it on quit.
+
+**Why:** here the daemon must outlive the app (ENG-05), so a daemon that runs already is the normal case and needs no code of its own.
+
+**Reversal trigger:** two daemons at once in practice, or VSA-01g's watch from the output asks for a pid.
+
 ## 2026-12-17 — A line that is too wide breaks first, then the text gets smaller (LAY-03, owner)
 
 **Decision:** The box and its font size decide. A typed line wider than its box continues on the next line at the size that was set; only
