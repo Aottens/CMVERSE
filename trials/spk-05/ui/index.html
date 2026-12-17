@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMVERSE</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" aria-label="Status">
+  <b id="svc-name"></b>
+  <span id="saved">saved</span>
+  <span class="out" title="Stand-in: always on in this trial"><i class="dot"></i>Room</span>
+  <span class="out" title="Stand-in: always on in this trial"><i class="dot"></i>Stream NDI</span>
+  <span class="out" title="Stand-in: always on in this trial"><i class="dot"></i>Stage</span>
+  <span class="out" title="Stand-in: CMDMX is not connected in this trial"><i class="dot off"></i>CMDMX</span>
+  <span class="sp"></span>
+  <span id="rehearsal" class="amber" hidden>REHEARSAL</span>
+  <button class="btn" id="t-prepare" aria-pressed="false" title="A click only chooses a slide; Enter makes it live">Prepare</button>
+  <button class="btn" id="t-rehearse" aria-pressed="false" title="Rehearsal: only the display changes in this trial">Rehearse</button>
+  <button class="btn inert" aria-disabled="true" title="Signals are not part of this trial">Signals</button>
+  <button class="btn inert" aria-disabled="true" title="Locking is not part of this trial">Locked</button>
+  <button class="btn" id="t-day" aria-pressed="false" title="Day theme">Day</button>
+  <b class="m" id="clock">00:00:00</b>
+</header>
+
+<nav class="rail" id="rail" aria-label="Views"></nav>
+
+<section class="svc" aria-label="Service">
+  <h2>Service <span class="m" id="svc-n"></span></h2>
+  <ul id="svc-list" aria-label="Service items"></ul>
+</section>
+
+<main class="mid">
+  <div class="panel" id="p-service">
+    <h2><span class="title" id="mid-title"></span><span class="sp"></span>
+      <button class="btn" id="golive" hidden>Go to live</button><span class="m" id="mid-meta"></span></h2>
+    <div class="arr" id="arr" role="group" aria-label="Arrangement"></div>
+    <div class="gridwrap"><div class="grid" id="grid" role="list" aria-label="Slides"></div></div>
+  </div>
+  <div class="panel" id="p-songs" hidden>
+    <h2>Songs <span class="m" id="songs-n"></span></h2>
+    <ul class="songs" id="songs" aria-label="All songs"></ul>
+  </div>
+  <div class="panel" id="p-other" hidden>
+    <h2 id="other-h"></h2>
+    <p class="note">Not in this trial.</p>
+  </div>
+</main>
+
+<aside class="right" aria-label="On screen">
+  <h2>On screen <span class="m">3 screens</span></h2>
+  <div id="scr-room"></div>
+  <div class="two"><div id="scr-stream"></div><div id="scr-stage"></div></div>
+  <p class="note s">Stand-in pictures</p>
+  <h2 class="bt">Signals <span class="m">this slide</span></h2>
+  <div class="m sig" id="signals"><div id="sig1"></div><div id="sig2"></div></div>
+</aside>
+
+<footer class="bot">
+  <div class="ctl">
+    <div class="cmd">
+      <div class="fieldwrap">
+        <div class="res" id="res" role="listbox" aria-label="Search results" hidden></div>
+        <input id="q" class="m" type="text" autocomplete="off" spellcheck="false" role="combobox"
+               aria-expanded="false" aria-controls="res" aria-label="Find a song" placeholder="Find a song" >
+        <span class="hint m" id="q-hint"></span>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="keys" id="keys"></div>
+  </div>
+  <div class="go" aria-label="Go">
+    <div class="m where" id="go-where"></div>
+    <div class="now" id="go-now"></div>
+    <button class="gob" id="go-btn"><b>GO</b><small class="m" id="go-next"></small></button>
+  </div>
+</footer>
+
+<div id="solo" hidden></div>
+<div class="sr" id="sr" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
