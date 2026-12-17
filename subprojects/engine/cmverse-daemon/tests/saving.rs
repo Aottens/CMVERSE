@@ -80,15 +80,14 @@ fn eng_08_every_change_is_saved_within_a_second_and_only_whole() {
     app.state();
     for n in 0..30 {
         let state = song(&mut app, n % 4);
-        // What is there is a whole file at any moment, the one before or a newer one.
-        if n > 0 {
-            assert!(saved(&data).is_some(), "half a file");
-        }
-        if n % 4 == 3 || n == 0 {
+        if n == 0 {
             saved_at(&data, &state["live"]);
         }
+        // What is there is a whole file at any moment, the one before or a newer one.
+        assert!(saved(&data).is_some(), "half a file");
     }
-    let state = song(&mut app, 2);
+    // A place that was not live before, so no older file can be taken for it.
+    let state = app.after(json!({"cmd": "part", "part": "B"}));
     saved_at(&data, &state["live"]);
     assert!(!data.join("live.json.tmp").exists());
 }
