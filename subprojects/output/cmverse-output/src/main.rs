@@ -17,7 +17,7 @@ use cmverse_output::paint::{keep_drawing, Job};
 use cmverse_output::system::{self, Cover};
 
 const SCREEN: (u32, u32) = (1920, 1080);
-const USAGE: &str = "Use: cmverse-output displays | numbers [seconds] | show [--display N|IDENTITY] [--scene FILE.json] [--minutes M] [--lead MS] [--report FILE]";
+const USAGE: &str = "Use: cmverse-output displays | numbers [seconds] | show [--display N|IDENTITY] [--scene FILE.json] [--minutes M] [--lead MS] [--report FILE] [--video FILE] [--screens N]";
 
 /// Said to the operator; a closed terminal does not stop anything.
 fn out(line: &str) {
@@ -131,6 +131,8 @@ struct Options {
     minutes: Option<f64>,
     lead: Option<f64>,
     report: Option<String>,
+    video: Option<String>,
+    screens: Option<u32>,
 }
 
 fn options(args: &[String]) -> Result<Options, String> {
@@ -151,6 +153,16 @@ fn options(args: &[String]) -> Result<Options, String> {
             "--minutes" => o.minutes = Some(number(value()?)?),
             "--lead" => o.lead = Some(number(value()?)?),
             "--report" => o.report = Some(value()?.clone()),
+            "--video" => o.video = Some(value()?.clone()),
+            "--screens" => {
+                let v = value()?;
+                o.screens = Some(
+                    v.parse::<u32>()
+                        .ok()
+                        .filter(|n| (1..=16).contains(n))
+                        .ok_or_else(|| format!("“{v}” is not a number of screens from 1 to 16."))?,
+                );
+            }
             other => return Err(format!("“{other}” is not known. {USAGE}")),
         }
     }
@@ -234,10 +246,19 @@ fn show(args: &[String]) -> Result<(), String> {
         return Err("There is no such display.".into());
     };
     let (rate, say) = (chosen.rate, printer());
+    // A clip that cannot be opened ends the program before any window opens.
+    let (gpu, clip) = (gpu()?, o.video.as_deref().map(std::path::Path::new));
+    let video = clip
+        .map(|path| system::video(path, &gpu, say.clone()))
+        .transpose()?;
+    let fps = video.as_ref().map(|v| v.fps);
+    let screens = o.screens.unwrap_or(1);
+    let also = (1..screens)
+        .map(|_| gpu.target(SCREEN).map_err(|e| e.to_string()))
+        .collect::<Result<Vec<_>, _>>()?;
     describe(&displays).iter().for_each(|l| out(l));
     out(&format!("Using display {}: {}", at + 1, chosen.name));
     let _awake = system::stay_awake();
-    let gpu = gpu()?;
     let (orders, from) = channel();
     let (stage, mut glasses) = system::Stage::open(
         &gpu,
@@ -254,7 +275,7 @@ fn show(args: &[String]) -> Result<(), String> {
     let (log, rows) = match o.minutes {
         Some(_) => {
             let (log, rows) = channel::<Row>();
-            (Some(log), Some(collect(rows)))
+            (Some(log), Some(collect(rows, fps, rate)))
         }
         None => (None, None),
     };
@@ -264,6 +285,8 @@ fn show(args: &[String]) -> Result<(), String> {
         move || {
             let mut feed = Feed::new(feed_gpu, glass, SCREEN, rate, from, feed_say);
             feed.log = log;
+            feed.video = video;
+            feed.also = also;
             if let Some(ms) = lead {
                 feed.clock.lead = ms / 1000.0;
             }
@@ -316,7 +339,7 @@ fn show(args: &[String]) -> Result<(), String> {
 
     if let (Some(minutes), Some(rows)) = (o.minutes, rows) {
         let settings = format!(
-            "Display: {} ({} × {}, {} Hz)\nScene: {}\nLead: {} ms\nMinutes: {minutes}",
+            "Display: {} ({} × {}, {} Hz)\nScene: {}\nVideo: {}\nScreens: {screens}\nLead: {}\nMinutes: {minutes}",
             chosen.name,
             chosen.width,
             chosen.height,
@@ -324,7 +347,13 @@ fn show(args: &[String]) -> Result<(), String> {
             o.scene
                 .as_deref()
                 .unwrap_or("made-up slides, one every 5 seconds"),
-            o.lead.map_or("standard".to_string(), |l| l.to_string()),
+            clip.and_then(|p| p.file_name())
+                .map_or("none".to_string(), |n| format!(
+                    "{} at {} fps",
+                    n.to_string_lossy(),
+                    fps.unwrap_or_default()
+                )),
+            o.lead.map_or("standard".to_string(), |l| format!("{l} ms")),
         );
         let report = o.report.clone();
         std::thread::spawn(move || {
@@ -333,7 +362,7 @@ fn show(args: &[String]) -> Result<(), String> {
             let _ = feeding.join();
             let rows = rows.join().unwrap_or_default();
             let mut text = vec![settings];
-            text.extend(Summary::of(&rows, None, rate).lines());
+            text.extend(Summary::of(&rows, fps, rate).lines());
             if let Ok(over) = over.lock() {
                 text.extend(over.lines());
             }
@@ -343,6 +372,9 @@ fn show(args: &[String]) -> Result<(), String> {
                 if let Err(e) = std::fs::write(&file, format!("{text}\n")) {
                     out(&format!("The report cannot be written to “{file}”: {e}."));
                 }
+                if let Err(e) = write_rows(&format!("{file}.csv"), &rows) {
+                    out(&format!("The rows cannot be written to “{file}.csv”: {e}."));
+                }
             }
             std::process::exit(0)
         });
@@ -350,22 +382,34 @@ fn show(args: &[String]) -> Result<(), String> {
     stage.run()
 }
 
-/// Keeps the rows and says each minute how many pictures were lost: refreshes with no picture, and pictures that
-/// never got to the display.
-fn collect(rows: Receiver<Row>) -> std::thread::JoinHandle<Vec<Row>> {
+fn write_rows(file: &str, rows: &[Row]) -> std::io::Result<()> {
+    let mut w = std::io::BufWriter::new(std::fs::File::create(file)?);
+    writeln!(w, "ticks,frame,target,start,handed,shown,asked")?;
+    for r in rows {
+        let frame = r.frame.map_or(String::new(), |f| f.to_string());
+        writeln!(
+            w,
+            "{},{frame},{:.6},{:.6},{:.6},{:.6},{:.6}",
+            r.ticks, r.target, r.start, r.handed, r.shown, r.asked
+        )?;
+    }
+    w.flush()
+}
+
+/// Keeps the rows and says each minute how the run goes so far.
+fn collect(rows: Receiver<Row>, fps: Option<f64>, rate: f64) -> std::thread::JoinHandle<Vec<Row>> {
     std::thread::spawn(move || {
-        let (mut all, mut minute, mut lost, mut before): (Vec<Row>, u32, u64, Option<u64>) =
-            (vec![], 1, 0, None);
-        let mut first = None;
+        let (mut all, mut minute): (Vec<Row>, u32) = (vec![], 1);
         for row in rows {
-            let begun = *first.get_or_insert(row.target);
-            while row.target - begun >= f64::from(minute) * 60.0 {
-                out(&format!("Minute {minute}: {lost} pictures lost"));
-                (minute, lost) = (minute + 1, 0);
+            let begun = all.first().map_or(row.target, |r| r.target);
+            if row.target - begun >= f64::from(minute) * 60.0 {
+                let so_far = Summary::of(&all, fps, rate).lines();
+                out(&format!(
+                    "Minute {minute}: {}",
+                    so_far.first().map_or("", |l| l)
+                ));
+                minute += 1;
             }
-            let gap = before.map_or(0, |b| row.ticks.saturating_sub(b + 1));
-            lost += gap + u64::from(row.shown <= 0.0);
-            before = Some(row.ticks);
             all.push(row);
         }
         all

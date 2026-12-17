@@ -16,6 +16,13 @@ pub struct Area {
     pub h: f32,
 }
 
+impl Area {
+    pub fn holds(&self, (x, y): (f64, f64)) -> bool {
+        let (left, top) = (f64::from(self.x), f64::from(self.y));
+        left <= x && x < left + f64::from(self.w) && top <= y && y < top + f64::from(self.h)
+    }
+}
+
 /// Which part of a screen of `screen` pixels goes to which place on the output.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Route {

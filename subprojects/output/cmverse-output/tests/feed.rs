@@ -28,6 +28,8 @@ struct Fake {
     time: f64,
     /// The steps at which asking for the next picture panics.
     broken: Vec<usize>,
+    /// The steps at which the display keeps us waiting for the next picture, and for how many refreshes.
+    slow: Vec<(usize, f64)>,
     asked: usize,
     waiting: Option<wgpu::Texture>,
     shown: Arc<Mutex<Vec<wgpu::Texture>>>,
@@ -47,6 +49,8 @@ impl Glass for Fake {
     fn next(&mut self) -> Option<wgpu::Texture> {
         self.asked += 1;
         assert!(!self.broken.contains(&self.asked), "a made-up fault");
+        let slow = self.slow.iter().find(|s| s.0 == self.asked);
+        self.time += slow.map_or(0.0, |s| s.1 * STEP);
         let t = self.gpu.as_ref()?.target((64, 36)).ok()?;
         self.waiting = Some(t.clone());
         Some(t)
@@ -72,19 +76,17 @@ struct Desk {
 }
 
 fn desk(broken: &[usize], video: Option<Video>) -> Desk {
-    desk_that(broken, &[], video)
-}
-
-fn desk_that(broken: &[usize], lost: &[u64], video: Option<Video>) -> Desk {
-    let gpu = Arc::new(Gpu::new().unwrap());
-    let shown = Arc::default();
     let glass = Fake {
         broken: broken.to_vec(),
-        lost: lost.to_vec(),
-        shown: Arc::clone(&shown),
-        gpu: Some(gpu.clone()),
         ..Default::default()
     };
+    desk_with(glass, video)
+}
+
+fn desk_with(mut glass: Fake, video: Option<Video>) -> Desk {
+    let gpu = Arc::new(Gpu::new().unwrap());
+    let shown = Arc::default();
+    (glass.shown, glass.gpu) = (Arc::clone(&shown), Some(gpu.clone()));
     let (orders, from) = channel();
     let (say, said) = channel();
     let (log, rows) = channel();
@@ -316,7 +318,11 @@ fn out_01_the_feed_stops_only_when_told() {
 
 #[test]
 fn med_06_a_picture_the_system_never_showed_does_not_disturb_the_pace() {
-    let mut d = desk_that(&[], &[5, 6, 9], None);
+    let glass = Fake {
+        lost: vec![5, 6, 9],
+        ..Default::default()
+    };
+    let mut d = desk_with(glass, None);
     d.steps(20);
     let rows: Vec<Row> = d.rows.try_iter().collect();
     assert_eq!(rows.iter().filter(|r| r.shown == 0.0).count(), 3);
@@ -338,4 +344,20 @@ fn med_06_a_display_that_changes_its_rate_does_not_make_the_video_jump() {
     for pair in red[29..].windows(2) {
         assert!((1..=3).contains(&(pair[1] - pair[0])), "{red:?}");
     }
+}
+
+#[test]
+fn med_06_a_display_that_holds_a_picture_too_long_costs_the_video_no_frame() {
+    // Seen on the owner's Mac: the display keeps one picture a refresh longer, and the next one comes late.
+    let glass = Fake {
+        slow: vec![(5, 1.2), (9, 2.3), (14, 60.0)],
+        ..Default::default()
+    };
+    let mut d = desk_with(glass, None);
+    d.feed.video = Some(clip(d.gpu.clone(), 60.0, 999));
+    d.steps(16);
+    let red: Vec<u8> = d.seen().iter().map(|c| c[0]).collect();
+    assert_eq!(red[..14], (0..14).collect::<Vec<u8>>());
+    // A display that was away for a second is something else: the video is where it would be.
+    assert!((70..80).contains(&red[14]), "{red:?}");
 }

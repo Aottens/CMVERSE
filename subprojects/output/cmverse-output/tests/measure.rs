@@ -82,6 +82,7 @@ fn med_06_the_judge_sees_a_skip_a_hold_and_a_picture_that_never_came() {
     // Handed over, and never shown: at 60 that frame is gone, and the one before it stayed too long.
     let s = sum(&run(60.0, 60.0, |r| (r, r != 900)), 60.0, 60.0);
     assert_eq!((s.missing, s.late, s.never_shown), (1, 1, 1));
+    assert_eq!(s.lines()[0], "Not smooth: 1 picture of the video was lost.");
     // An earlier frame that comes back.
     let s = sum(
         &run(60.0, 60.0, |r| (if r == 900 { 898 } else { r }, true)),

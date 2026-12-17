@@ -124,7 +124,11 @@ impl Summary {
         } else if self.fps.is_some() {
             out.push(match self.missing + self.repeated {
                 0 => "Smooth: no picture of the video was lost.".to_string(),
-                n => format!("Not smooth: {n} pictures of the video were lost."),
+                n => format!(
+                    "Not smooth: {} of the video {} lost.",
+                    pictures(n),
+                    if n == 1 { "was" } else { "were" }
+                ),
             });
         }
         if let Some(fps) = self.fps.filter(|f| f.round() > self.rate.round()) {
@@ -136,27 +140,31 @@ impl Summary {
         }
         let mut say = |n: usize, what: &str| {
             if n > 0 {
-                out.push(format!("{n} {what}"));
+                out.push(format!("{} {what}", pictures(n)));
             }
         };
-        say(self.missing, "pictures of the video were left out.");
+        say(self.missing, "of the video left out.");
         say(
             self.repeated,
-            "pictures of the video came back after later ones.",
+            "of the video that came back after later ones.",
         );
         say(
             self.late,
-            "pictures of the video stayed on for too long or too short a time.",
+            "of the video on for too long or too short a time.",
         );
-        say(self.never_shown, "pictures were made but never shown.");
+        say(self.never_shown, "made but never shown.");
         if self.handed.count > 0 {
             out.push(format!(
-                "Go took {:.0} ms to reach the display, {:.0} ms or less in 95 of 100 times, {:.0} ms at most. The picture was handed over after {:.0} ms.",
-                self.shown.middle, self.shown.most, self.shown.longest, self.handed.middle
+                "Go took {:.0} ms to reach the display, {:.0} ms or less in 95 of 100 times, {:.0} ms at most. The picture was handed over after {:.0} ms, {:.0} ms or less in 95 of 100 times.",
+                self.shown.middle, self.shown.most, self.shown.longest, self.handed.middle, self.handed.most
             ));
         }
         out
     }
+}
+
+fn pictures(n: usize) -> String {
+    format!("{n} {}", if n == 1 { "picture" } else { "pictures" })
 }
 
 /// What lay over the picture, as it was seen once a second.

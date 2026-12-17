@@ -211,16 +211,7 @@ pub fn number_scene(n: usize, d: &Display) -> Scene {
 /// Where the pointer goes when it is on an output: 2 units inside the nearest other display, or nowhere when it is
 /// not on an output or there is no other.
 pub fn pointer_home(at: (f64, f64), outputs: &[Area], others: &[Area]) -> Option<(f64, f64)> {
-    let inside = |a: &Area| {
-        let (x, y, w, h) = (
-            f64::from(a.x),
-            f64::from(a.y),
-            f64::from(a.w),
-            f64::from(a.h),
-        );
-        x <= at.0 && at.0 < x + w && y <= at.1 && at.1 < y + h
-    };
-    if !outputs.iter().any(inside) {
+    if !outputs.iter().any(|a| a.holds(at)) {
         return None;
     }
     // max before min: a display narrower than 4 units must not panic.

@@ -67,7 +67,14 @@ impl Glass for SystemGlass {
                 u32::try_from(raw.width()).ok()?,
                 u32::try_from(raw.height()).ok()?,
             );
-            let texture = wrap(&self.gpu, raw, width, height);
+            let texture = wrap(
+                &self.gpu,
+                raw,
+                wgpu::TextureFormat::Bgra8Unorm,
+                (width, height),
+                wgpu::TextureUsages::RENDER_ATTACHMENT,
+                None,
+            );
             self.drawable = Some(drawable);
             texture
         })
@@ -105,16 +112,18 @@ impl Glass for SystemGlass {
     }
 }
 
-/// A Metal texture that somebody else made becomes a wgpu texture to draw on.
-fn wrap(
+/// The one way in: a Metal texture that somebody else made becomes a wgpu texture. `done` runs when wgpu is finished
+/// with it.
+pub(super) fn wrap(
     gpu: &Gpu,
     raw: Retained<ProtocolObject<dyn MTLTexture>>,
-    width: u32,
-    height: u32,
+    format: wgpu::TextureFormat,
+    (width, height): (u32, u32),
+    usage: wgpu::TextureUsages,
+    done: Option<wgpu::hal::DropCallback>,
 ) -> Option<wgpu::Texture> {
     use wgpu::hal::{api::Metal, metal, CopyExtent};
-    let format = wgpu::TextureFormat::Bgra8Unorm;
-    // SAFETY: the texture is of this device, with this format and size, and wgpu keeps it for as long as it needs it.
+    // SAFETY: the texture is of this device, with this format and size, and is kept until `done` runs.
     unsafe {
         let texture = metal::Device::texture_from_raw(
             raw,
@@ -127,7 +136,7 @@ fn wrap(
                 height,
                 depth: 1,
             },
-            None,
+            done,
         );
         Some(gpu.device.create_texture_from_hal::<Metal>(
             texture,
@@ -142,7 +151,7 @@ fn wrap(
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format,
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                usage,
                 view_formats: &[],
                 texture_binding_view_dimension: None,
             },

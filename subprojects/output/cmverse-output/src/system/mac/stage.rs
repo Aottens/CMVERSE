@@ -342,10 +342,11 @@ fn keep_pointer_away(s: &mut Inner) {
         .map(|id| area(CGDisplayBounds(id)))
         .collect();
     let outputs: Vec<Area> = outputs.into_iter().map(|o| o.1).collect();
+    // Counted also when there is no other display to send it to.
+    s.pointer_seen |= outputs.iter().any(|o| o.holds((at.x, at.y)));
     if let Some((x, y)) = pointer_home((at.x, at.y), &outputs, &others) {
         CGWarpMouseCursorPosition(CGPoint::new(x, y));
         CGAssociateMouseAndMouseCursorPosition(true);
-        s.pointer_seen = true;
     }
 }
 

@@ -1,10 +1,11 @@
 //! A system without a piece of its own yet: everything says so in words, nothing is shown.
 
+use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use crate::display::Display;
-use crate::feed::{Glass, Order};
+use crate::feed::{Glass, Order, Video};
 use crate::gpu::Gpu;
 use crate::measure::Over;
 
@@ -13,6 +14,10 @@ use super::Cover;
 const NO: &str = "CMVERSE cannot put pictures on a display of this system yet.";
 
 pub fn displays() -> Result<Vec<Display>, String> {
+    Err(NO.into())
+}
+
+pub fn video(_path: &Path, _gpu: &Arc<Gpu>, _say: Sender<String>) -> Result<Video, String> {
     Err(NO.into())
 }
 

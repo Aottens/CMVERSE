@@ -42,10 +42,15 @@ pub struct Video {
 /// Rows that wait for the time they were shown; more than this are let go as never shown.
 const WAITING: usize = 32;
 
+/// After more refreshes without a picture than this, the video goes on where it would have been.
+const HELD: u64 = 6;
+
 pub struct Feed<G: Glass> {
     pub clock: Clock,
     pub log: Option<Sender<Row>>,
     pub video: Option<Video>,
+    /// Targets drawn with the same pictures before the display's own: the other screens of a measuring run.
+    pub also: Vec<wgpu::Texture>,
     gpu: Arc<Gpu>,
     glass: G,
     screen: (u32, u32),
@@ -55,7 +60,9 @@ pub struct Feed<G: Glass> {
     slide: Option<Picture>,
     asked: f64,
     last_shown: Option<f64>,
-    /// The refresh and the frame from which the due frame is counted; moved when the rate changes.
+    /// The last refresh; how many the video has had; and from which of those, at which frame, it counts.
+    last: u64,
+    played: u64,
     base: (u64, u64),
     waiting: VecDeque<Row>,
     troubled: bool,
@@ -74,6 +81,7 @@ impl<G: Glass> Feed<G> {
             clock: Clock::new(rate, glass.now()),
             log: None,
             video: None,
+            also: Vec::new(),
             gpu,
             glass,
             screen,
@@ -83,6 +91,8 @@ impl<G: Glass> Feed<G> {
             slide: None,
             asked: 0.0,
             last_shown: None,
+            last: 0,
+            played: 0,
             base: (0, 0),
             waiting: VecDeque::new(),
             troubled: false,
@@ -102,14 +112,19 @@ impl<G: Glass> Feed<G> {
         let refresh = self.clock.next(self.glass.now(), self.last_shown);
         self.glass.wait_until(self.clock.wake(&refresh));
         let start = self.glass.now();
+        // A display that held a picture a little too long costs the video no frame: it goes on with the next one.
+        // ponytail: so each hold leaves the video a refresh later for good; sound (VSA-07) has to take that back.
+        let gap = refresh.ticks - self.last;
+        self.played += if gap <= HELD { gap.min(1) } else { gap };
+        self.last = refresh.ticks;
         while let Ok(order) = self.orders.try_recv() {
             match order {
                 Order::Show { picture, asked } => (self.slide, self.asked) = (Some(picture), asked),
                 Order::Rate(rate) => {
                     if let Some(v) = &self.video {
-                        let ticks = refresh.ticks.saturating_sub(self.base.0);
+                        let ticks = self.played - self.base.0;
                         self.base = (
-                            refresh.ticks,
+                            self.played,
                             self.base.1 + due(ticks, v.fps, self.clock.rate),
                         );
                     }
@@ -119,7 +134,7 @@ impl<G: Glass> Feed<G> {
             }
         }
         if let Some(video) = &mut self.video {
-            let ticks = refresh.ticks.saturating_sub(self.base.0);
+            let ticks = self.played - self.base.0;
             let frame = self.base.1 + due(ticks, video.fps, self.clock.rate);
             match catch_unwind(AssertUnwindSafe(|| (video.next)(frame))) {
                 Ok(Some(f)) => self.held = Some(f),
@@ -193,6 +208,10 @@ impl<G: Glass> Feed<G> {
             .into_iter()
             .flatten()
             .collect();
+        for other in &self.also {
+            let route = Route::whole(self.screen, (other.width(), other.height()));
+            self.gpu.draw(other, &route, &pictures);
+        }
         self.gpu.draw(&texture, &route, &pictures);
         if let Some(fault) = self.gpu.fault() {
             return Err(fault);

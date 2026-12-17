@@ -2,8 +2,10 @@
 
 mod glass;
 mod stage;
+mod video;
 
 pub use glass::SystemGlass;
+pub use video::video;
 
 /// Seconds on the clock of the display's own refreshes; the feed and whoever says Go count on this one.
 pub fn now() -> f64 {
