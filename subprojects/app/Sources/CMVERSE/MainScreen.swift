@@ -74,6 +74,13 @@ private struct StatusBar: View {
         HStack(spacing: 14) {
             Text(name.isEmpty ? Words.noService : name).font(Typo.legend(Typo.body, .semibold))
                 .foregroundStyle(online && !name.isEmpty ? t.fg : t.fg2).lineLimit(1)
+            // UI-05: whether the service is on disk.
+            if online, !name.isEmpty, let saved = engine.state?.saved, let word = Words.saved(saved) {
+                HStack(spacing: 5) {
+                    if !saved { Circle().fill(t.amber).frame(width: 6, height: 6) }
+                    Text(word).font(Typo.legend(Typo.body, saved ? .regular : .semibold)).foregroundStyle(saved ? t.fg2 : t.amber).lineLimit(1)
+                }
+            }
             Dot(color: online ? t.green : t.fg3, label: online ? Words.engine : Words.noEngine).fixedSize().layoutPriority(1)
             Spacer(minLength: 0)
             Group {
@@ -103,7 +110,8 @@ private struct Rail: View {
         VStack(spacing: 1) {
             ForEach(Array(Words.railItems.enumerated()), id: \.offset) { index, title in
                 // Service is the one place there is; the rest come with their windows.
-                RailItem(title: title, key: Words.railKey(index + 1), on: index == 0, off: index == 0 ? nil : Words.notBuilt)
+                RailItem(title: title, key: Words.railKey(index + 1), shortcut: KeyEquivalent(Character(String(index + 1))),
+                         on: index == 0, off: index == 0 ? nil : Words.notBuilt)
             }
             Spacer(minLength: 0)
         }

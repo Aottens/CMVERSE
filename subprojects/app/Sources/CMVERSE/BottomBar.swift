@@ -100,7 +100,7 @@ struct GoBlock: View {
             Button { engine.send(.go) } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(Words.go).font(Typo.legend(Typo.go, .semibold)).tracking(2.9).foregroundStyle(go)
-                    Text(under(state)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(2)
+                    Text(state?.goLine ?? "").font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(2)
                 }
                 .padding(.horizontal, 10).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -111,7 +111,7 @@ struct GoBlock: View {
             .buttonStyle(FlatButton())
             .off(engine.goOff, dimmed: false)
             .accessibilityLabel(Words.go)
-            .accessibilityValue(under(state))
+            .accessibilityValue(state?.goLine ?? "")
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -119,10 +119,5 @@ struct GoBlock: View {
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Words.goBlock)
-    }
-
-    /// What Go brings, or why it brings nothing.
-    private func under(_ state: EngineState?) -> String {
-        state?.coming.map { Words.nextLine($0.label, $0.first) } ?? state?.why ?? ""
     }
 }

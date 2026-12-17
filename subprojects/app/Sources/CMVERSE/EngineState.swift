@@ -45,6 +45,16 @@ struct EngineState: Decodable, Equatable {
     /// The middle shows the live item, before the first Go the one Go brings.
     var shown: Item? { item(live) ?? item(next) }
 
+    /// UI-07: the item stands before the live one in the service. The place counts also while black.
+    func isPast(_ item: Item) -> Bool {
+        guard let live, let at = service.items.firstIndex(where: { $0.id == live.item }),
+              let this = service.items.firstIndex(where: { $0.id == item.id }) else { return false }
+        return this < at
+    }
+
+    /// A slide is past when its item is, or it comes before the live one in the live item.
+    func isPast(_ item: Item, _ index: Int) -> Bool { isPast(item) || (live?.item == item.id && index < (live?.index ?? 0)) }
+
     var itemCount: Int { service.items.filter { $0.kind != "heading" }.count }
 
     func mark(_ item: Item, _ index: Int) -> Mark? {
@@ -68,14 +78,29 @@ struct EngineState: Decodable, Equatable {
     private func words(_ place: Place?) -> Words? {
         guard let place, let item = item(place) else { return nil }
         let title = item.title.isEmpty ? CMVERSE.Words.untitled : item.title
-        if let aside = place.aside { return Words(place: title, label: aside, first: "") }
+        if let aside = place.aside {
+            return Words(place: title, label: aside, first: item.aside?.first { $0.label == aside }.map(firstLine) ?? "")
+        }
         guard let slide = item.slides[safe: place.index] else { return nil }
-        let first = slide.text.split(separator: "\n").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        let first = firstLine(slide)
         return Words(place: CMVERSE.Words.place(title, place.index + 1, item.slides.count), label: slide.label, first: first)
     }
 
-    // ponytail: the contract does not yet say which screen is the room; it is the one named "room". Change when it does.
+    private func firstLine(_ slide: Slide) -> String {
+        slide.text.split(separator: "\n").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+    }
+
+    /// UI-10: what the GO block says under GO: the next slide, with its item when Go leaves this one, else why Go brings nothing.
+    var goLine: String? {
+        guard let coming, let next else { return why }
+        if live?.item != next.item, let title = item(next)?.title {
+            return CMVERSE.Words.nextItemLine(title.isEmpty ? CMVERSE.Words.untitled : title, coming.label, coming.first)
+        }
+        return CMVERSE.Words.nextLine(coming.label, coming.first)
+    }
+
+    /// UI-05: the leading screen first, the rest by name.
     var orderedScreens: [Screen] {
-        screens.keys.sorted { ($0 == "room" ? 0 : 1, $0) < ($1 == "room" ? 0 : 1, $1) }.map { Screen(name: $0, scene: screens[$0] ?? nil) }
+        screens.keys.sorted { ($0 == leading ? 0 : 1, $0) < ($1 == leading ? 0 : 1, $1) }.map { Screen(name: $0, scene: screens[$0] ?? nil) }
     }
 }

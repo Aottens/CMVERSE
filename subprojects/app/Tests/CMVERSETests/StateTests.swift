@@ -84,7 +84,7 @@ final class StateTests: XCTestCase {
         let state = try decoded(changed(["live": ["item": "song1", "index": 0, "aside": "B"] as [String: Any]]))
         let item = try XCTUnwrap(state.shown)
         XCTAssertEqual(item.slides.indices.map { state.mark(item, $0) }, [nil, .next, nil, nil])
-        XCTAssertEqual(state.now, EngineState.Words(place: "Morning Over Water", label: "B", first: ""))
+        XCTAssertEqual(state.now, EngineState.Words(place: "Morning Over Water", label: "B", first: "Hold on, hold on"))
         XCTAssertEqual(state.progress(item), "B")
         XCTAssertTrue(state.isLive(item), "the item is live all the same")
     }
