@@ -1,0 +1,148 @@
+import AppKit
+import SwiftUI
+
+// Small controls, after CMDMX's `MainScreen.swift` (Dot, BarToggle, RailItem, LayerClock) and `ProgrammerViews.swift` (KeyButton).
+
+/// A dot and a word: never only colour (UI-03).
+struct Dot: View {
+    @Environment(\.theme) private var t
+    let color: Color
+    let label: String
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(label).foregroundStyle(t.fg2)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A switch of the status bar. `off` is the reason it does nothing yet.
+struct BarToggle: View {
+    @Environment(\.theme) private var t
+    let title: String
+    var on = false
+    var off: String?
+    var action: () -> Void = {}
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(Typo.legend(Typo.body, .regular)).foregroundStyle(on ? t.fg : t.fg2)
+                .padding(.horizontal, 7).padding(.vertical, 2)
+                .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(on ? t.fg2 : t.line, lineWidth: 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatButton())
+        .off(off)
+    }
+}
+
+/// A place of the rail: its name and its key. Only the open one is on.
+struct RailItem: View {
+    @Environment(\.theme) private var t
+    let title: String
+    let key: String
+    var on = false
+    var off: String?
+
+    var body: some View {
+        Button {} label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Typo.legend(Typo.body)).foregroundStyle(on ? t.fg : t.fg2).lineLimit(1)
+                Text(key).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: radius).fill(on ? t.surf2 : Color.clear))
+            .overlay(alignment: .leading) { if on { Rectangle().fill(t.fg).frame(width: 2) } }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatButton())
+        .off(off)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// A key of the bottom bar, as a cell: its name top left, its key bottom left (UI-12).
+struct KeyButton: View {
+    @Environment(\.theme) private var t
+    let name: String
+    let spec: String
+    var off: String?
+    var action: () -> Void = {}
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).lineLimit(1)
+                Spacer(minLength: 0)
+                Text(spec).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3).lineLimit(1)
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: radius).fill(t.surf2))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(t.line, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatButton())
+        .off(off)
+    }
+}
+
+/// A title row of a zone: 22 high, uppercase, with something small and mono on the right.
+struct TitleRow: View {
+    @Environment(\.theme) private var t
+    let title: String
+    let right: String?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).textCase(.uppercase).lineLimit(1)
+            Spacer(minLength: 0)
+            if let right { Text(right).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).layoutPriority(1) }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 22)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A once-a-second label that sets its own string, so a tick costs no SwiftUI update (CMDMX UI-71).
+struct LayerClock: NSViewRepresentable {
+    let text: (Date) -> String
+    let font: NSFont
+    let color: NSColor
+
+    final class Coordinator {
+        var timer: Timer?
+        var text: (Date) -> String = { _ in "" }
+        weak var label: NSTextField?
+        func tick() {
+            let s = text(Date())
+            if let l = label, l.stringValue != s { l.stringValue = s }
+        }
+        deinit { timer?.invalidate() }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeNSView(context: Context) -> NSTextField {
+        let l = NSTextField(labelWithString: "")
+        l.setContentHuggingPriority(.required, for: .horizontal)
+        l.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let c = context.coordinator
+        c.label = l
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak c] _ in c?.tick() }
+        RunLoop.main.add(timer, forMode: .common)
+        c.timer = timer
+        return l
+    }
+    func updateNSView(_ l: NSTextField, context: Context) {
+        l.font = font
+        l.textColor = color
+        context.coordinator.text = text
+        context.coordinator.tick()
+    }
+    static func dismantleNSView(_ l: NSTextField, coordinator: Coordinator) { coordinator.timer?.invalidate() }
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSTextField, context: Context) -> CGSize? { nsView.intrinsicContentSize }
+}

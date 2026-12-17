@@ -1,0 +1,76 @@
+import Foundation
+
+/// Every word the user sees (English; Dutch comes with VSA-13, UI-16).
+enum Words {
+    static let appName = "CMVERSE"
+    // Status bar
+    static let noService = "No service"
+    static let engine = "Engine"
+    static let noEngine = "No engine"
+    static let prepare = "Prepare"
+    static let rehearse = "Rehearse"
+    static let signals = "Signals"
+    static let lock = "Lock"
+    static let day = "Day"
+    static let night = "Night"
+    static let notBuilt = "Not built yet"
+    static let statusBar = "Status bar"
+    // Rail
+    static let railItems = ["Service", "Songs", "Media", "Layouts", "Screens", "Control"]
+    static func railKey(_ n: Int) -> String { "⌘\(n)" }
+    static let rail = "Sections"
+    // Service
+    static let service = "Service"
+    static func items(_ n: Int) -> String { n == 1 ? "1 item" : "\(n) items" }
+    static func slides(_ n: Int) -> String { n == 1 ? "1 slide" : "\(n) slides" }
+    static let missingSong = "Song not in the library"
+    static func kindTag(_ kind: String) -> String {
+        switch kind {
+        case "song": return "SNG"
+        case "slides": return "SLD"
+        default: return String(kind.prefix(3)).uppercased()
+        }
+    }
+    static func itemLabel(_ title: String, _ kind: String, _ slides: Int) -> String { "\(title), \(kindTag(kind)), \(Words.slides(slides))" }
+    // Slides
+    static let live = "LIVE"
+    static let next = "NEXT"
+    static let slidesZone = "Slides"
+    static let nothingToShow = "Nothing to show yet."
+    static func slideLabel(_ n: Int, _ label: String?, _ text: String) -> String { "Slide \(n)\(label.map { ", " + $0 } ?? ""): \(text)" }
+    // Screens
+    static let onScreen = "On screen"
+    static let textOnly = "text only"
+    static let noScreens = "No screens."
+    static let cannotDraw = "Cannot be drawn"
+    static func size(_ w: Double, _ h: Double) -> String { "\(Int(w)) × \(Int(h))" }
+    static let screensZone = "Screens"
+    // Bottom bar
+    static let findPlaceholder = "Find a song or media"
+    static let find = "Search"
+    static let keys: [(name: String, spec: String)] = [
+        ("Clear all", "F1"), ("Slide", "F2"), ("Background", "F3"), ("Overlay", "F4"), ("Message", "F5"),
+        ("Logo", "L"), ("Black", "."), ("Back", "←"),
+    ]
+    static func more(_ n: Int) -> String { "+\(n)" }
+    static let messages = "Messages"
+    static let bottomBar = "Search, layers and keys"
+    // GO block
+    static let go = "GO"
+    static let goBlock = "Now and next"
+    static let nothingOn = "Nothing is on"
+    static func nowLine(_ label: String?, _ first: String) -> String { [label, first].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
+    static func nextLine(_ label: String?, _ first: String) -> String { "Next: " + nowLine(label, first) }
+    static let untitled = "Untitled"
+    static func place(_ title: String, _ index: Int, _ count: Int) -> String { "\(title) · \(index) of \(count)" }
+    // The link with the engine (ENG-12)
+    static let connecting = "Connecting to the engine…"
+    static let engineLost = "No connection with the engine: what you see is the last it said. Trying again."
+    static func stranger(_ port: UInt16) -> String { "Another program than CMVERSE's engine has port \(port), so the engine cannot be reached." }
+    static func otherVersion(_ v: Int) -> String { "The engine speaks version \(v) and this app version 1. Install the app and the engine from the same release." }
+    static let unreadable = "The engine said something this app cannot read: what you see is the last it could."
+    // The daemon's launcher
+    static let noDaemon = "There is no engine program next to this app."
+    static func cannotStart(_ why: String) -> String { "The engine could not be started: \(why)" }
+    static func stopped(_ code: Int32) -> String { "The engine stopped (code \(code)) and is started again. Log: ~/Library/Logs/CMVERSE/daemon.log" }
+}

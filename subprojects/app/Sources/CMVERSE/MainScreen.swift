@@ -1,0 +1,113 @@
+import SwiftUI
+
+/// UI-05: where the zones are. Flush; only the middle grows.
+struct Zones {
+    let status: CGFloat = 26, rail: CGFloat = 78, bottom: CGFloat = 168
+    let service: CGFloat, screens: CGFloat, columns: Int
+
+    init(width: CGFloat) {
+        let wide = width >= 1440
+        service = wide ? 268 : 234
+        screens = wide ? 372 : 320
+        // The middle is what is left after the three lines between the zones.
+        let middle = width - rail - service - screens - 3
+        columns = Int(min(8, max(3, (middle / 210).rounded(.down))))
+    }
+}
+
+/// The main window (UI-05): status bar, rail, service, slides, screens, bottom bar and GO block.
+struct MainScreen: View {
+    @EnvironmentObject private var engine: EngineClient
+    @AppStorage("dayTheme") private var day = false
+    /// What is wrong with starting the engine, from the launcher.
+    var launcherNote: String?
+
+    var body: some View {
+        let theme = day ? Theme.day : Theme.dark
+        GeometryReader { geometry in
+            let zones = Zones(width: geometry.size.width)
+            VStack(spacing: 0) {
+                StatusBar().frame(height: zones.status).clipped()
+                HLine()
+                HStack(spacing: 0) {
+                    Rail().frame(width: zones.rail)
+                    VLine()
+                    ServiceZone().frame(width: zones.service)
+                    VLine()
+                    SlidesZone(columns: zones.columns).frame(maxWidth: .infinity)
+                    VLine()
+                    ScreensZone().frame(width: zones.screens)
+                }
+                .frame(maxHeight: .infinity)
+                HLine()
+                HStack(spacing: 0) {
+                    BottomBar(launcherNote: launcherNote).frame(maxWidth: .infinity)
+                    VLine()
+                    GoBlock().frame(width: zones.screens)
+                }
+                .frame(height: zones.bottom)
+            }
+        }
+        .background(theme.bg)
+        .environment(\.theme, theme)
+        .preferredColorScheme(day ? .light : .dark)
+    }
+}
+
+private struct StatusBar: View {
+    @Environment(\.theme) private var t
+    @EnvironmentObject private var engine: EngineClient
+    @AppStorage("dayTheme") private var day = false
+
+    private static let clock: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    var body: some View {
+        let online = engine.link == .online
+        let name = engine.state?.service.name ?? ""
+        HStack(spacing: 14) {
+            Text(name.isEmpty ? Words.noService : name).font(Typo.legend(Typo.body, .semibold))
+                .foregroundStyle(online && !name.isEmpty ? t.fg : t.fg3).lineLimit(1)
+            Dot(color: online ? t.green : t.fg3, label: online ? Words.engine : Words.noEngine).fixedSize().layoutPriority(1)
+            Spacer(minLength: 0)
+            Group {
+                BarToggle(title: Words.prepare, off: Words.notBuilt)
+                BarToggle(title: Words.rehearse, off: Words.notBuilt)
+                BarToggle(title: Words.signals, off: Words.notBuilt)
+                BarToggle(title: Words.lock, off: Words.notBuilt)
+                BarToggle(title: day ? Words.night : Words.day) { day.toggle() }
+                LayerClock(text: { Self.clock.string(from: $0) }, font: Typo.nsMono(Typo.body), color: NSColor(t.fg))
+            }
+            .fixedSize().layoutPriority(1)
+        }
+        .font(Typo.legend(Typo.body, .regular))
+        .foregroundStyle(t.fg2)
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity)
+        .background(t.bg)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Words.statusBar)
+    }
+}
+
+private struct Rail: View {
+    @Environment(\.theme) private var t
+
+    var body: some View {
+        VStack(spacing: 1) {
+            ForEach(Array(Words.railItems.enumerated()), id: \.offset) { index, title in
+                // Service is the one place there is; the rest come with their windows.
+                RailItem(title: title, key: Words.railKey(index + 1), on: index == 0, off: index == 0 ? nil : Words.notBuilt)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(t.bg)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Words.rail)
+    }
+}
