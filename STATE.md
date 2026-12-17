@@ -31,7 +31,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
-- A typed line that is wider than its box: it breaks first, as LAY-03 says now, or gets smaller and stays one line?
+- A typed line wider than its box: breaks first, as built, or gets smaller and stays one line? LAY-03 does not say.
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 
 ## Good to know

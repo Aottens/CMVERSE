@@ -198,7 +198,9 @@ impl Painter {
             cx.fill_path(&plates(&[area], radius));
         }
         if let Some(laid) = laid {
-            if laid.size < style.smallest - 0.01 {
+            // A size that was set below the smallest is as it was asked for.
+            let asked = if style.fill_box { f32::MAX } else { style.size };
+            if laid.size < style.smallest.min(asked) - 0.01 {
                 problems.push(Problem::TooSmall {
                     place,
                     size: laid.size,

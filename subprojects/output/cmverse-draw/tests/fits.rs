@@ -200,6 +200,26 @@ fn lay_03_one_size_for_a_whole_item() {
     assert_eq!(drawing.rows().len(), 20);
 }
 
+/// A slide without end is a fault of its own, named when it comes on. It may not take the others with it.
+#[test]
+fn lay_03_a_slide_that_fits_at_no_size_leaves_the_others_as_they_are() {
+    let endless = "x".repeat(5000);
+    let style = json!({"size": 120});
+    let alone = clean(&[text(BOX, "Hold on", style.clone())]);
+    let mut one = text(BOX, "Hold on", style.clone());
+    one["same_size_as"] = json!(["Hold on", endless]);
+    assert!(clean(&[one]).pixels == alone.pixels);
+    assert_eq!(
+        draw(&[text(BOX, &endless, style)]).problems,
+        [Problem::NoRoom { place: 0 }]
+    );
+}
+
+#[test]
+fn lay_03_a_size_set_below_the_smallest_is_no_text_that_does_not_fit() {
+    clean(&[text(BOX, "Hold on", json!({"size": 40, "smallest": 60}))]);
+}
+
 #[test]
 fn lay_03_text_below_the_smallest_size_is_shown_and_named() {
     let at = |smallest: f64| {

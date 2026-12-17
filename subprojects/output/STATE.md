@@ -25,6 +25,8 @@ What is true now, for the next build. History is in git.
 - Fonts are read when a `Painter` is made: a font installed later needs a new one.
 
 ## Known limits
+- Text in a box that lies wholly outside the safe area is shown there and named (`DECISIONS.md`, 2026-12-17).
+- A line breaks at the same word on every system only in Inter, or in a font both have: letters that Inter lacks come from the system.
 - A font without the weight asked for gets its nearest; no false bold is drawn.
 - The outline shows through letters that are not opaque.
 - An emoji gets a cell that is a little too large, so *Fill the box* leaves some room around it.

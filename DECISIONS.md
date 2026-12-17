@@ -9,7 +9,8 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 **Decision:** Inter is in the program and replaces a font that is missing. Outline, shadow, plate margin and line and letter
 spacing are parts of the text's size, so text that gets smaller keeps its look. The safe area is 5 % of the width and height at
-every edge, EBU's advice for graphics (R 95), and a layout can set another.
+every edge, EBU's advice for graphics (R 95), and a layout can set another. A box that lies wholly outside it is drawn where it is, and
+the operator is told: text that is gone is worse.
 
 **Alternatives considered:** Source Sans and Noto Sans, under the same licence: a file per weight, or less like the app's
 own type. A font of the system: Mac and Windows would break a line elsewhere. An outline in points: it swallows small letters.

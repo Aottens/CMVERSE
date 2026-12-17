@@ -117,10 +117,10 @@ impl Fonts {
         for other in &b.same_size_as {
             let other = prepare(other, st.capitals);
             if !other.trim().is_empty() {
-                size = size.min(
-                    self.largest(&other, font, st, room, top)
-                        .map_or(SMALLEST, |l| l.size),
-                );
+                // One that fits at no size is named when it comes on, and does not take the others with it.
+                if let Some(other) = self.largest(&other, font, st, room, top) {
+                    size = size.min(other.size);
+                }
             }
         }
         if size < laid.size {
