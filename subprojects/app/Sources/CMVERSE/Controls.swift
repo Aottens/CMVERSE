@@ -22,14 +22,16 @@ struct BarToggle: View {
     @Environment(\.theme) private var t
     let title: String
     var on = false
+    /// The colour of a switch that is on, when it is not the plain one.
+    var tint: Color?
     var off: String?
     var action: () -> Void = {}
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(Typo.legend(Typo.body, .regular)).foregroundStyle(on ? t.fg : t.fg2)
+            Text(title).font(Typo.legend(Typo.body, .regular)).foregroundStyle(on ? tint ?? t.fg : t.fg2)
                 .padding(.horizontal, 7).padding(.vertical, 2)
-                .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(on ? t.fg2 : t.line, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(on ? tint ?? t.fg2 : t.line, lineWidth: tint != nil && on ? 2 : 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(FlatButton())

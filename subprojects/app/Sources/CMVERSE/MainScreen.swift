@@ -18,6 +18,7 @@ struct Zones {
 /// The main window (UI-05): status bar, rail, service, slides, screens, bottom bar and GO block.
 struct MainScreen: View {
     @EnvironmentObject private var engine: EngineClient
+    @EnvironmentObject private var ui: UIState
     @AppStorage("dayTheme") private var day = false
     /// What is wrong with starting the engine, from the launcher.
     var launcherNote: String?
@@ -51,12 +52,14 @@ struct MainScreen: View {
         .background(theme.bg)
         .environment(\.theme, theme)
         .preferredColorScheme(day ? .light : .dark)
+        .onChange(of: engine.state) { old, new in if let new { ui.follow(from: old, to: new) } }
     }
 }
 
 private struct StatusBar: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
+    @EnvironmentObject private var ui: UIState
     @AppStorage("dayTheme") private var day = false
 
     private static let clock: DateFormatter = {
@@ -74,7 +77,7 @@ private struct StatusBar: View {
             Dot(color: online ? t.green : t.fg3, label: online ? Words.engine : Words.noEngine).fixedSize().layoutPriority(1)
             Spacer(minLength: 0)
             Group {
-                BarToggle(title: Words.prepare, off: Words.notBuilt)
+                BarToggle(title: Words.prepare, on: ui.prepare, tint: t.blue) { ui.prepare.toggle() }
                 BarToggle(title: Words.rehearse, off: Words.notBuilt)
                 BarToggle(title: Words.signals, off: Words.notBuilt)
                 BarToggle(title: Words.lock, off: Words.notBuilt)

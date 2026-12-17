@@ -45,10 +45,11 @@ struct PartKeys {
 /// The keys of a service (LIV-01, 02, 04, 05): Go, Back and parts. Which slide they bring is the engine's.
 @MainActor final class LiveKeys {
     private let send: (Command) -> Void
+    private let ui: UIState
     private var parts = PartKeys()
     private var timer: Task<Void, Never>?
 
-    init(send: @escaping (Command) -> Void) { self.send = send }
+    init(ui: UIState = UIState(), send: @escaping (Command) -> Void) { self.ui = ui; self.send = send }
 
     /// `true`: the key was ours and the Mac gets nothing.
     func handle(_ event: NSEvent, in window: NSWindow?, state: EngineState?) -> Bool {
@@ -60,17 +61,21 @@ struct PartKeys {
         let command: Command?
         if flags.intersection([.command, .option, .control, .shift]).isEmpty, let go = Self.navigation[event.keyCode] {
             command = go
+        } else if ui.prepare, flags.intersection([.command, .option, .control, .shift]).isEmpty, event.keyCode == 36 || event.keyCode == 76 {
+            // Enter makes the chosen slide live (UI-09); nothing chosen is nothing, but still ours.
+            command = ui.enter()
         } else if part != nil {
             command = nil
         } else {
             return false
         }
         if event.isARepeat { return true }
-        timer?.cancel()
         if let command {
+            timer?.cancel()
             if let waiting = parts.take() { send(.part(waiting)) }
             send(command)
         } else if let part {
+            timer?.cancel()
             switch parts.key(part, labels: state?.liveParts ?? [], now: event.timestamp) {
             case .send(let label): send(.part(label))
             case .wait where parts.waiting:

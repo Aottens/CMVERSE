@@ -8,6 +8,8 @@ enum Words {
     static let engine = "Engine"
     static let noEngine = "No engine"
     static let prepare = "Prepare"
+    static let prepareLine = "Prepare: a click chooses, Enter makes live"
+    static let chosen = "CHOSEN"
     static let rehearse = "Rehearse"
     static let signals = "Signals"
     static let lock = "Lock"

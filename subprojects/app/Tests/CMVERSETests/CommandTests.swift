@@ -235,6 +235,17 @@ import XCTest
         XCTAssertEqual(sent, [.part("C"), .go])
     }
 
+    /// With *Prepare* on Enter is ours, also when nothing is chosen: it may not take the chorus with it.
+    func test_liv_02_an_enter_that_does_nothing_leaves_a_chorus_that_waits() async throws {
+        let ui = UIState()
+        ui.prepare = true
+        keys = LiveKeys(ui: ui) { [weak self] in self?.sent.append($0) }
+        try sing("V1 C V2 C2")
+        try type("c")
+        XCTAssertTrue(try press("\r", code: 36))
+        await eventually("the chorus") { self.sent == [.part("C")] }
+    }
+
     /// Whether there is such a part, and what is said when there is none, is the engine's.
     func test_liv_02_a_part_that_is_not_there_is_left_to_the_engine() throws {
         try type("v7")

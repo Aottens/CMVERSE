@@ -67,13 +67,13 @@ func near(_ a: UInt32, _ b: UInt32) -> Bool {
     let window: NSWindow
     private let view: NSView
 
-    init(_ engine: EngineClient, width: CGFloat = 1280, height: CGFloat = 800, mac: NSAppearance.Name = .darkAqua) {
+    init(_ engine: EngineClient, _ ui: UIState = UIState(), width: CGFloat = 1280, height: CGFloat = 800, mac: NSAppearance.Name = .darkAqua) {
         let frame = CGRect(x: 0, y: 0, width: width, height: height)
         window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: mac)
         window.colorSpace = .sRGB
-        view = NSHostingView(rootView: MainScreen().environmentObject(engine))
+        view = NSHostingView(rootView: MainScreen().environmentObject(engine).environmentObject(ui))
         view.frame = frame
         window.contentView = view
         view.layoutSubtreeIfNeeded()
@@ -120,11 +120,11 @@ func near(_ a: UInt32, _ b: UInt32) -> Bool {
 }
 
 /// The window's content drawn in memory, one pixel per point; nothing comes on the screen.
-@MainActor func picture(of engine: EngineClient, day: Bool = false, width: CGFloat = 1280, height: CGFloat = 800,
+@MainActor func picture(of engine: EngineClient, _ ui: UIState = UIState(), day: Bool = false, width: CGFloat = 1280, height: CGFloat = 800,
                         mac: NSAppearance.Name = .darkAqua) throws -> Picture {
     UserDefaults.standard.set(day, forKey: "dayTheme")
     defer { UserDefaults.standard.removeObject(forKey: "dayTheme") }
-    let desk = Desk(engine, width: width, height: height, mac: mac)
+    let desk = Desk(engine, ui, width: width, height: height, mac: mac)
     defer { desk.close() }
     let seen = try desk.picture()
     // To look at what a test saw: CMVERSE_PICTURES=<folder> swift test
