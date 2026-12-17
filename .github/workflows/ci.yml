@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
 
-# VSA-02 adds the output and app (Swift) jobs.
+# VSA-03 adds the app (Swift) job.
 jobs:
   engine:
     name: engine (Rust)
@@ -42,6 +42,29 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: subprojects/engine
+      - run: cargo test
+
+  # VSA-02a: the pictures are measured on both systems, with the same font file. One job per system does it all.
+  output:
+    name: output on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: subprojects/output
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: subprojects/output
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
   harness:
