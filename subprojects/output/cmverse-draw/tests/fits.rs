@@ -68,6 +68,31 @@ fn lay_03_a_line_breaks_before_the_text_gets_smaller() {
     assert!(rows.len() >= 3, "{rows:?}");
 }
 
+/// The owner's case (2026-12-17): a box made for two lines, and one typed line.
+#[test]
+fn lay_03_in_a_box_two_lines_high_a_long_line_breaks_before_it_shrinks() {
+    let two_high = [300.0, 200.0, 1200.0, 250.0];
+    let rows = |words: usize| {
+        let line = vec!["HHHH"; words].join(" ");
+        let drawing = clean(&[text(two_high, &line, json!({"size": 100}))]);
+        inside(&drawing, two_high, &line);
+        drawing.rows()
+    };
+    let capital = |rows: &[(f64, f64)]| rows[0].1 - rows[0].0;
+    // Three words are as much as goes on a line at this size.
+    let (one, two, more) = (rows(3), rows(6), rows(9));
+    assert_eq!((one.len(), two.len(), more.len()), (1, 2, 2));
+    near(capital(&one), 100.0 * CAP, 1.0, "fits on one line");
+    near(
+        capital(&two),
+        100.0 * CAP,
+        1.0,
+        "two lines, at the size that was set",
+    );
+    let smaller = capital(&more);
+    assert!(smaller < 90.0 * CAP && smaller > 60.0 * CAP, "{smaller}");
+}
+
 #[test]
 fn lay_03_fill_the_box_grows_until_it_is_full() {
     let grown = |words: &str| clean(&[text(BOX, words, json!({"size": 20, "fill_box": true}))]);

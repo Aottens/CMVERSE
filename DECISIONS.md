@@ -5,6 +5,18 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — A line that is too wide breaks first, then the text gets smaller (LAY-03, owner)
+
+**Decision:** The box and its font size decide. A typed line wider than its box continues on the next line at the size that was set; only
+when the lines do not fit in the box does the text get smaller. There is no setting for it.
+
+**Alternatives considered:** a typed line that stays one line and makes the whole text smaller.
+
+**Why:** owner: "Afhankelijk van hoe het is ingesteld, wij hebben in ProPresenter bijvoorbeeld 2 regels altijd als tekst, dus hij breekt
+eerst af en dan gaat hij naar de 2e regel en dan verkleint hij."
+
+**Reversal trigger:** one word left alone on a line bothers the operators in real services.
+
 ## 2026-12-17 — The app's own font is Inter, and what goes with the letters is measured in their size (LAY-02, LAY-03)
 
 **Decision:** Inter is in the program and replaces a font that is missing. Outline, shadow, plate margin and line and letter
