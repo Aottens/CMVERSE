@@ -2,7 +2,8 @@
 //! the output (OUT-01), and nothing is changed in the colours (OUT-05). Everything stays in sRGB-encoded values: Unorm
 //! formats, no linear blending, premultiplied alpha.
 
-use std::sync::{Arc, Mutex};
+use std::cell::RefCell;
+use std::sync::Arc;
 
 use cmverse_draw::Drawing;
 use thiserror::Error;
@@ -69,6 +70,13 @@ pub enum Fault {
     Incomplete { wanted: usize, got: usize },
     #[error("The graphics card could not hand over the picture: {0}")]
     Read(String),
+    #[error("The graphics card refused the picture: {0}.")]
+    Refused(String),
+}
+
+thread_local! {
+    /// The first thing that went wrong in the GPU on this thread since it was last asked.
+    static FAULT: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 const SHADER: &str = "
@@ -103,7 +111,6 @@ pub struct Gpu {
     layouts: [wgpu::BindGroupLayout; 2],
     sampler: wgpu::Sampler,
     limit: u32,
-    fault: Arc<Mutex<Option<String>>>,
 }
 
 impl Gpu {
@@ -121,13 +128,14 @@ impl Gpu {
             ..Default::default()
         }))
         .map_err(|e| no(&e))?;
-        // wgpu panics on an error nobody asked for; here it is kept, and the feed says it once.
-        let fault = Arc::new(Mutex::new(None));
-        let keep = Arc::clone(&fault);
-        device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| {
-            if let Ok(mut f) = keep.lock() {
-                f.get_or_insert_with(|| e.to_string());
-            }
+        // wgpu panics on an error nobody asked for; here it is kept for the thread whose call made it (the handler runs
+        // on that thread, and the painter and every feed have a thread of their own), and its user says it once.
+        device.on_uncaptured_error(Arc::new(|e: wgpu::Error| {
+            let _ = FAULT.try_with(|f| {
+                if let Ok(mut f) = f.try_borrow_mut() {
+                    f.get_or_insert_with(|| e.to_string());
+                }
+            });
         }));
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: None,
@@ -211,13 +219,12 @@ impl Gpu {
             layouts,
             sampler,
             limit,
-            fault,
         })
     }
 
-    /// The first thing that went wrong inside the GPU since it was last asked.
+    /// The first thing that went wrong inside the GPU, in a call of this thread, since it was last asked.
     pub fn fault(&self) -> Option<String> {
-        self.fault.try_lock().ok()?.take()
+        FAULT.try_with(|f| f.try_borrow_mut().ok()?.take()).ok()?
     }
 
     fn group(&self, views: &[&wgpu::TextureView]) -> wgpu::BindGroup {
@@ -292,10 +299,15 @@ impl Gpu {
         );
         // Starts the upload now and not with the next picture.
         self.queue.submit([]);
-        Ok(Picture {
+        let picture = Picture {
             group: self.group(&[&texture.create_view(&Default::default())]),
             video: false,
-        })
+        };
+        // A slide the card refused is never shown.
+        match self.fault() {
+            Some(why) => Err(Fault::Refused(why)),
+            None => Ok(picture),
+        }
     }
 
     /// A frame of video as the luma and the chroma plane of NV12 (BT.709, video range).

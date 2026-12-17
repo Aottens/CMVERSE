@@ -33,8 +33,8 @@ use objc2_metal::MTLPixelFormat;
 use objc2_quartz_core::CAMetalLayer;
 
 use super::glass::SystemGlass;
-use super::{online_ids, screen_number};
-use crate::display::{known_again, pointer_home, Display, Identity};
+use super::{every_display, online_ids, screen_number};
+use crate::display::{follow, pointer_home, Display, Identity};
 use crate::feed::Order;
 use crate::gpu::{Area, Gpu};
 use crate::measure::Over;
@@ -62,6 +62,8 @@ struct Inner {
     say: Sender<String>,
     named: BTreeSet<String>,
     pointer_seen: bool,
+    /// The system could not say everything; ask again at the next second.
+    again: bool,
 }
 
 /// The windows and what keeps them right. Lives on the main thread.
@@ -206,6 +208,7 @@ impl Stage {
             say,
             named: BTreeSet::new(),
             pointer_seen: false,
+            again: false,
         }));
         let changed = {
             let inner = inner.clone();
@@ -225,6 +228,9 @@ impl Stage {
             let inner = inner.clone();
             RcBlock::new(move |_: NonNull<NSTimer>| {
                 on(&inner, |s| {
+                    if s.again {
+                        screens_changed(s);
+                    }
                     keep_pointer_away(s);
                     look_over(s);
                 })
@@ -281,27 +287,32 @@ impl Stage {
 
 /// The displays changed: every window follows its own display, or goes off the screen when that is gone.
 fn screens_changed(s: &mut Inner) {
-    let Ok(now) = super::displays() else { return };
-    let found = known_again(&s.saved, &now);
+    // The windows stay as they are when the system cannot list the displays: asking again is better than a guess.
+    let Ok(now) = every_display() else {
+        s.again = true;
+        return;
+    };
+    let (found, unread) = follow(&s.saved, &now);
+    s.again = unread;
     for w in &mut s.wins {
         let display = found
             .get(w.saved)
             .copied()
             .flatten()
-            .and_then(|i| now.get(i))
-            .filter(|d| d.mirrors.is_none());
+            .and_then(|i| now.get(i));
         let name = s.names.get(w.saved).cloned().unwrap_or_default();
         match display.and_then(|d| Some((d, frame_of(s.mtm, d.handle, w.cover)?))) {
             Some((d, (frame, scale))) => {
                 w.handle = d.handle;
                 w.window.setFrame_display(frame, true);
+                // A size or a rate the system does not say yet is not taken over.
                 let size = pixels(d, w.cover);
-                if size != w.size {
+                if d.width > 0 && d.height > 0 && size != w.size {
                     w.size = size;
                     tune(&w.layer, size, scale);
                 }
                 w.window.orderFrontRegardless();
-                if (d.rate - w.rate).abs() > f64::EPSILON {
+                if d.rate > 0.0 && (d.rate - w.rate).abs() > f64::EPSILON {
                     w.rate = d.rate;
                     let _ = w.orders.send(Order::Rate(d.rate));
                 }
@@ -312,6 +323,8 @@ fn screens_changed(s: &mut Inner) {
                 }
             }
             None => {
+                // Found but without a frame: not there yet, so ask again.
+                s.again |= display.is_some();
                 w.window.orderOut(None);
                 if !std::mem::replace(&mut w.gone, true) {
                     let _ = s.say.send(format!(

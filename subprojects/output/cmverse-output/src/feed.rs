@@ -128,7 +128,7 @@ impl<G: Glass> Feed<G> {
                             self.base.1 + due(ticks, v.fps, self.clock.rate),
                         );
                     }
-                    self.clock.set_rate(rate);
+                    self.clock.rate = rate;
                 }
                 Order::Stop => return false,
             }

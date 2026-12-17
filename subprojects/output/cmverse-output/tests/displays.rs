@@ -8,7 +8,9 @@
 )]
 
 use cmverse_draw::Painter;
-use cmverse_output::display::{choose, known_again, lines, number_scene, Display, Identity};
+use cmverse_output::display::{
+    choose, follow, known_again, lines, number_scene, Display, Identity,
+};
 
 fn id(system: &str, serial: u32) -> Identity {
     Identity {
@@ -135,4 +137,44 @@ fn out_02_the_picture_goes_to_the_display_that_is_not_the_operators() {
         let said = choose(&[desk.clone(), mirror.clone()], wanted).unwrap_err();
         assert!(said.contains("same picture as “Desk”"), "{said}");
     }
+}
+
+#[test]
+fn out_03_a_display_that_cannot_be_read_for_a_moment_does_not_hold_up_the_others() {
+    let mut desk = display("Desk", id("AAAA", 1));
+    desk.main = true;
+    let hall = display("Hall", id("BBBB", 2));
+    let saved = [desk.id.clone(), hall.id.clone()];
+    assert_eq!(
+        follow(&saved, &[desk.clone(), hall.clone()]),
+        (vec![Some(0), Some(1)], false)
+    );
+    // The hall is pulled out while the system cannot say yet how large or how fast the desk is. The hall's window has
+    // to go now: its picture may not land on the desk. And the system is asked again.
+    for (width, rate) in [(0, 60.0), (1920, 0.0)] {
+        let unread = Display {
+            width,
+            rate,
+            ..desk.clone()
+        };
+        assert_eq!(follow(&saved, &[unread]), (vec![Some(0), None], true));
+    }
+    // The hall itself cannot be read: it is still there, so its picture stays, and the system is asked again.
+    let unread = Display {
+        height: 0,
+        ..hall.clone()
+    };
+    assert_eq!(
+        follow(&saved, &[desk.clone(), unread]),
+        (vec![Some(0), Some(1)], true)
+    );
+    // A mirror shows somebody else's picture, so it is no place for an output.
+    let mirror = Display {
+        mirrors: Some("Desk".into()),
+        ..hall
+    };
+    assert_eq!(
+        follow(&saved, &[desk, mirror]),
+        (vec![Some(0), None], false)
+    );
 }

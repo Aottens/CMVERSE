@@ -110,6 +110,10 @@ follows after it (ADR-004).
 | FIX-03 | `docs/research/rust-output.md:66` says the display link gives "95 % within 66 ms at best"; 66 ms is the best median, the 95 % is 81-82 ms, as its own table says. | ENG-03, SPK-02 (#10) | S | todo |
 | FIX-04 | `trials/spk-02/src/video.rs:88`: the wait at the seam counts opening the next reader in both ways of looping, so `docs/research/rust-output.md:44` may not say that opening ahead gains time. The 144 clean seams stand. Measure it right in VSA-07, or take the sentence out. | MED-03, SPK-02 (#10) | S | todo |
 | FIX-05 | The split of VSA-02 left the rest of OUT-01, several screens and routes, without a row (`BACKLOG.md:75`). Now in VSA-05. | OUT-01 | S | done (2026-12-17, #12) |
+| FIX-06 | `subprojects/output/cmverse-output/src/system/mac/stage.rs:284`: one display that could not be read for a moment kept every window from following the displays, and nothing asked again; a picture could land on the operator's display. | OUT-03 (#17) | S | done (2026-12-17, #18) |
+| FIX-07 | `subprojects/output/cmverse-output/src/gpu.rs:220`: one slot for all faults of the graphics card, so a fault of the painter or of one display could cost another display a picture and its warning. | OUT-05 (#17) | S | done (2026-12-17, #18) |
+| FIX-08 | `subprojects/output/cmverse-output/src/main.rs:301`: a scene that cannot be used ended the program when its window was already up. | OUT-03 (#17) | S | done (2026-12-17, #18) |
+| FIX-09 | `subprojects/output/cmverse-output/src/pace.rs:41`: a display that changed its rate dropped the `--lead` that was asked for, and the report still named it. | OUT-05 (#17) | S | done (2026-12-17, #18) |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps

@@ -49,8 +49,9 @@ pub(super) fn online_ids() -> Result<Vec<u32>, String> {
     Ok(ids.get(..count as usize).unwrap_or_default().to_vec())
 }
 
-/// Every display the system knows, mirrors too: main first, then by left, then by top.
-pub fn displays() -> Result<Vec<Display>, String> {
+/// Every display the system knows, mirrors too: main first, then by left, then by top. For a size or a rate the system
+/// does not say there is 0: the stage still needs to know the others.
+pub(super) fn every_display() -> Result<Vec<Display>, String> {
     let mtm =
         MainThreadMarker::new().ok_or("The displays can only be listed from the main thread.")?;
     let ids = online_ids()?;
@@ -73,12 +74,6 @@ pub fn displays() -> Result<Vec<Display>, String> {
         };
         if rate <= 0.0 {
             rate = screen_of(id).map_or(0.0, |s| s.maximumFramesPerSecond() as f64);
-        }
-        if width == 0 || height == 0 || rate <= 0.0 {
-            return Err(format!(
-                "The system did not say how large display {} is.",
-                n + 1
-            ));
         }
         // SAFETY: the function follows the create rule, so the result is ours to release.
         let uuid = unsafe { CGDisplayCreateUUIDFromDisplayID(id) }
@@ -117,6 +112,18 @@ pub fn displays() -> Result<Vec<Display>, String> {
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     Ok(found.into_iter().map(|f| f.0).collect())
+}
+
+/// Every display, or an error when one of them did not say how large it is or how fast.
+pub fn displays() -> Result<Vec<Display>, String> {
+    let all = every_display()?;
+    match all.iter().position(Display::unread) {
+        Some(n) => Err(format!(
+            "The system did not say how large display {} is.",
+            n + 1
+        )),
+        None => Ok(all),
+    }
 }
 
 /// The number the system gives a screen, which is also its display id.

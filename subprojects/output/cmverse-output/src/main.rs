@@ -240,6 +240,17 @@ fn painting(work: Receiver<Job>, gpu: Arc<Gpu>, to: Sender<Order>, say: Sender<S
 
 fn show(args: &[String]) -> Result<(), String> {
     let o = options(args)?;
+    // A scene that cannot be used ends the program before any display is looked at.
+    let scene = match &o.scene {
+        Some(file) => {
+            let text = std::fs::read_to_string(file)
+                .map_err(|e| format!("The scene “{file}” cannot be read: {e}."))?;
+            let scene = serde_json::from_str(&text)
+                .map_err(|e| format!("The scene “{file}” is not a scene: {e}."))?;
+            Some(scene)
+        }
+        None => None,
+    };
     let displays = system::displays()?;
     let at = choose(&displays, o.display.as_deref())?;
     let Some(chosen) = displays.get(at) else {
@@ -279,7 +290,7 @@ fn show(args: &[String]) -> Result<(), String> {
         }
         None => (None, None),
     };
-    let lead = o.lead;
+    let lead = o.lead.map(|ms| ms / 1000.0);
     let (feed_gpu, feed_say) = (gpu.clone(), say.clone());
     let feeding = feed_on(
         move || {
@@ -287,21 +298,15 @@ fn show(args: &[String]) -> Result<(), String> {
             feed.log = log;
             feed.video = video;
             feed.also = also;
-            if let Some(ms) = lead {
-                feed.clock.lead = ms / 1000.0;
-            }
+            feed.clock.lead = lead;
             feed
         },
         rate,
     );
 
     let (work, jobs) = channel();
-    match &o.scene {
-        Some(file) => {
-            let text = std::fs::read_to_string(file)
-                .map_err(|e| format!("The scene “{file}” cannot be read: {e}."))?;
-            let scene = serde_json::from_str(&text)
-                .map_err(|e| format!("The scene “{file}” is not a scene: {e}."))?;
+    match scene {
+        Some(scene) => {
             painting(jobs, gpu.clone(), orders.clone(), say.clone());
             work.send(job(scene)).map_err(|e| e.to_string())?;
         }
