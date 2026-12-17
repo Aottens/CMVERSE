@@ -74,6 +74,12 @@ pub fn judge(seen: &[(u64, Option<u32>)], fps: u64, frames: u64, hz: u64) -> Loo
     l
 }
 
+/// The display's real rate. Each gap is rounded to refreshes by itself, so a rate that is off nominal adds up and shows.
+fn rate(shown: &[f64], hz: u64) -> f64 {
+    let refreshes: f64 = shown.windows(2).map(|w| ((w[1] - w[0]) * hz as f64).round()).sum();
+    refreshes / (shown.last().unwrap_or(&0.0) - shown.first().unwrap_or(&0.0))
+}
+
 pub fn report(rows: &[Row], csv: &str, fps: u64, frames: u64, hz: u64) {
     if !csv.is_empty() {
         let mut s = String::from("ticks,want,frame,slide_want,slide,target,start,committed,shown,sent,gpu_us,queue\n");
@@ -119,12 +125,10 @@ pub fn report(rows: &[Row], csv: &str, fps: u64, frames: u64, hz: u64) {
         rows.iter().filter(|r| r.slide != Some(r.slide_want)).count()
     );
     println!("{}", spread("interval", shown.windows(2).map(|w| (w[1].shown - w[0].shown) * 1e3).collect()));
-    if let (Some(a), Some(b)) = (shown.first(), shown.last()) {
-        println!(
-            "display      {:.4} Hz by its own present times",
-            (seen.last().unwrap().0) as f64 / (b.shown - a.shown)
-        );
-    }
+    println!(
+        "display      {:.4} Hz by its own present times",
+        rate(&shown.iter().map(|r| r.shown).collect::<Vec<_>>(), hz)
+    );
     println!("{}", spread("draw", rows.iter().map(|r| (r.committed - r.start) * 1e3).collect()));
     println!("{}", spread("gpu", rows.iter().map(|r| r.gpu_us / 1e3).collect()));
     let cmd: Vec<_> = all.iter().filter(|r| r.sent > 0.0).collect();
@@ -159,5 +163,12 @@ mod tests {
         // 25 a second on 60 Hz holds 2 and 3 refreshes in turn: that is even.
         let seen: Vec<_> = (0..240).map(|r| (r, Some((r * 25 / 60 % 50) as u32))).collect();
         assert_eq!(judge(&seen, 25, 50, 60), Loop { seams: 1, ..Default::default() });
+    }
+
+    #[test]
+    fn spk_02_the_rate_is_the_displays_own_not_the_nominal_one() {
+        // 59.94 Hz for ten minutes, with one refresh in a hundred left out.
+        let shown: Vec<f64> = (0..36_000).filter(|r| r % 100 != 50).map(|r| r as f64 / 59.94).collect();
+        assert!((rate(&shown, 60) - 59.94).abs() < 1e-6);
     }
 }
