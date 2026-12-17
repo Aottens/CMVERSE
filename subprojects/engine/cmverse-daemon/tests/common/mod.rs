@@ -3,11 +3,13 @@
 
 #![allow(dead_code)] // each test file uses its own part of it
 
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::time::Duration;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tungstenite::{Message, WebSocket};
@@ -25,24 +27,41 @@ pub fn changed(name: &str, change: impl FnOnce(&mut Value)) -> PathBuf {
 }
 
 pub fn written(name: &str, text: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("cmverse-daemon-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join(name);
+    let path = folder().join(name);
     std::fs::write(&path, text).unwrap();
     path
 }
 
-/// The real program on a free port, stopped when the test ends.
+/// An empty folder, another one each time.
+pub fn folder() -> PathBuf {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("cmverse-daemon-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// The real program on a free port, killed when the test ends: to it that is a power cut.
 pub struct Daemon {
     child: Child,
     pub addr: SocketAddr,
 }
 
 impl Daemon {
+    /// One that never ran before.
     pub fn start(file: &Path) -> Daemon {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_cmverse-daemon"))
-            .args(["--port", "0", "--file"])
-            .arg(file)
+        Daemon::start_in(&folder(), Some(file))
+    }
+
+    /// One that finds in `data` what the last one there saved.
+    pub fn start_in(data: &Path, file: Option<&Path>) -> Daemon {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cmverse-daemon"));
+        command.args(["--port", "0", "--data"]).arg(data);
+        if let Some(file) = file {
+            command.arg("--file").arg(file);
+        }
+        let mut child = command
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
@@ -63,12 +82,26 @@ impl Daemon {
     }
 
     pub fn app(&self) -> App {
+        self.connect("/")
+    }
+
+    pub fn output(&self) -> Output {
+        Output {
+            link: self.connect("/output"),
+            on: BTreeMap::new(),
+            ready: Vec::new(),
+            failed: Vec::new(),
+        }
+    }
+
+    fn connect(&self, path: &str) -> App {
         let stream = TcpStream::connect(self.addr).unwrap();
         // Shorter than the 2 s the daemon may wait for one app, so that another app's wait is seen.
         stream
             .set_read_timeout(Some(Duration::from_secs(1)))
             .unwrap();
-        App(tungstenite::client("ws://127.0.0.1/", stream).unwrap().0)
+        let url = format!("ws://127.0.0.1{path}");
+        App(tungstenite::client(url, stream).unwrap().0)
     }
 }
 
@@ -93,6 +126,23 @@ impl App {
         let message = self.next();
         assert_eq!(message["type"], "state", "{message}");
         message
+    }
+
+    /// The first state that `wanted` is true for, within `time`.
+    pub fn until(&mut self, time: Duration, wanted: impl Fn(&Value) -> bool) -> Value {
+        let end = Instant::now() + time;
+        self.0.get_ref().set_read_timeout(Some(time)).unwrap();
+        loop {
+            let state = self.state();
+            if wanted(&state) {
+                self.0
+                    .get_ref()
+                    .set_read_timeout(Some(Duration::from_secs(1)))
+                    .unwrap();
+                return state;
+            }
+            assert!(Instant::now() < end, "not within {time:?}: {state}");
+        }
     }
 
     pub fn error(&mut self) -> String {
@@ -121,6 +171,68 @@ impl App {
         self.text("are you there");
         self.error();
     }
+}
+
+/// A small fake output: it holds what the contract asks an output to hold, and draws nothing.
+pub struct Output {
+    pub link: App,
+    /// Screen to the id of the scene that is on.
+    pub on: BTreeMap<String, String>,
+    pub ready: Vec<String>,
+    pub failed: Vec<String>,
+}
+
+impl Output {
+    /// Its whole state, as it is sent first thing and after every change.
+    pub fn say(&mut self) {
+        let failed: Vec<Value> = self.failed.iter().map(|t| json!({"text": t})).collect();
+        self.link
+            .send(json!({"type": "output", "on": self.on, "ready": self.ready, "failed": failed}));
+    }
+
+    pub fn scenes(&mut self) -> Value {
+        let message = self.link.next();
+        assert_eq!(message["type"], "scenes", "{message}");
+        message
+    }
+
+    /// Does what the daemon asks: a `now` of null leaves the picture, a screen that is not named goes.
+    pub fn take(&mut self, scenes: &Value) {
+        let id = |scene: &Value| scene["id"].as_str().map(String::from);
+        let screens = scenes["screens"].as_object().unwrap();
+        self.on.retain(|name, _| screens.contains_key(name));
+        for (name, screen) in screens {
+            if let Some(id) = id(&screen["now"]) {
+                self.on.insert(name.clone(), id);
+            }
+        }
+        self.ready = screens.values().filter_map(|s| id(&s["next"])).collect();
+    }
+
+    pub fn follow(&mut self) -> Value {
+        let scenes = self.scenes();
+        self.take(&scenes);
+        self.say();
+        scenes
+    }
+
+    /// The daemon says nothing for this long.
+    pub fn silent(&mut self, time: Duration) {
+        let set = |s: &TcpStream, time| s.set_read_timeout(Some(time)).unwrap();
+        set(self.link.0.get_ref(), time);
+        let heard = self.link.0.read();
+        assert!(heard.is_err(), "{heard:?}");
+        set(self.link.0.get_ref(), Duration::from_secs(1));
+    }
+}
+
+/// What is wrong, as the operator reads it.
+pub fn lines(state: &Value) -> Vec<&str> {
+    let messages = state["messages"].as_array().expect("a list of messages");
+    messages
+        .iter()
+        .map(|m| m["text"].as_str().unwrap())
+        .collect()
 }
 
 /// The text of the slide on a screen.

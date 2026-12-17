@@ -9,11 +9,11 @@ complete without it.
 *A sketch: there is no program to download yet.*
 
 ## Status
-The specs are approved and the engine runs: a program in the background that holds a service, handles Go and tells
-an app what each screen shows. There is no picture on a screen yet. Next for the engine: saving what is on (VSA-01e)
-and the contract with the program that draws (VSA-01f). A trial on a real Mac showed that this second program can be
-written in Rust; it brings the first song on a screen (VSA-02c). Still to try: whether two displays refresh in step,
-which edge blending needs (SPK-01).
+The specs are approved and the engine runs: a program in the background that holds a service, handles Go, tells an app
+and the program that draws what each screen shows, and opens where it was after a power cut, with black screens.
+There is no picture on a screen yet. Next for the engine: it and the program that draws start each other again when
+one stops (VSA-01g). That second program is made in Rust and brings the first song on a screen (VSA-02c).
+Still to try: whether two displays refresh in step, which edge blending needs (SPK-01).
 The app for the Mac has its window, in SwiftUI like CMDMX's; running a service from it comes next (VSA-03b).
 The first service at the owner's own venue comes when all three phases are built.
 

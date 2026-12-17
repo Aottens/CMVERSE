@@ -669,3 +669,144 @@ fn liv_05_the_longest_time_is_2_seconds() {
     desk.run(Command::SetGoGuard(2000)).unwrap();
     assert_eq!(desk.refused(Command::SetGoGuard(2001)), CoreError::GoGuard);
 }
+
+/// The show as a file that was saved and read again holds it, after a start.
+fn started_again(desk: &Desk) -> Desk {
+    let saved = serde_json::to_string(&(desk.show.service(), desk.show.air())).unwrap();
+    let (service, air) = serde_json::from_str(&saved).unwrap();
+    Desk {
+        show: Show::restore(library(), service, air).unwrap(),
+        now: 0,
+    }
+}
+
+#[test]
+fn eng_08_after_a_start_the_place_is_there_and_the_screens_are_black() {
+    for (item, index, next) in [("hello", 0, "hello 2"), ("a", 3, "b V1")] {
+        let before = Desk::at(item, index);
+        let mut desk = started_again(&before);
+        assert_eq!(desk.show.live().slide, before.show.live().slide);
+        assert!(desk.show.live().black);
+        assert_eq!(desk.show.next(), before.show.next());
+        for scene in desk.scenes() {
+            assert_eq!(scene, Ok(Scene::default()));
+        }
+        // Go brings the next slide as it would have (LIV-06), on every screen.
+        assert_eq!(desk.go(), next);
+        assert!(!desk.show.live().black);
+        let mut without = before;
+        without.go();
+        assert_eq!(desk.scenes(), without.scenes());
+    }
+}
+
+#[test]
+fn eng_08_any_live_command_takes_the_black_away_and_a_refused_one_does_not() {
+    let mut desk = started_again(&Desk::at("a", 2));
+    assert_eq!(desk.refused(to_part("B4")), {
+        CoreError::NoPart("B4".parse().unwrap())
+    });
+    for edit in not_live() {
+        let _ = desk.run(edit);
+        assert_eq!(desk.room(), "-");
+    }
+    let mut desk = started_again(&Desk::at("a", 2));
+    assert_eq!(desk.back(), "a C");
+    let mut desk = started_again(&Desk::at("a", 2));
+    assert_eq!(desk.part("V2"), "a V2");
+    let mut desk = started_again(&Desk::at("b", 1));
+    assert_eq!(desk.refused(Command::Go), CoreError::LastSlide);
+    // The slide that was on comes back with a click.
+    desk.run(to_slide("b", 1)).unwrap();
+    assert_eq!(desk.room(), "b C");
+    // And a start while it is still black leaves the place alone.
+    let desk = started_again(&started_again(&Desk::at("a", 2)));
+    assert_eq!(
+        desk.show.live(),
+        started_again(&Desk::at("a", 2)).show.live()
+    );
+}
+
+#[test]
+fn eng_08_before_the_first_go_there_is_nothing_to_cover() {
+    let mut desk = started_again(&Desk::sunday());
+    assert!(!desk.show.live().black);
+    assert_eq!(desk.go(), "hello 1");
+}
+
+#[test]
+fn eng_08_the_copy_the_screens_draw_from_is_saved_too() {
+    // The live song is gone from the library after the start: it is sung to its end.
+    let air = Desk::at("a", 1).show.air().clone();
+    let mut gone = library();
+    gone.songs.remove("a");
+    let mut desk = Desk {
+        show: Show::restore(gone, sunday(), air).unwrap(),
+        now: 0,
+    };
+    assert_eq!(desk.go(), "a V2");
+}
+
+#[test]
+fn eng_08_a_saved_place_that_cannot_be_is_an_error() {
+    let saved = serde_json::to_value(Desk::at("a", 1).show.air()).unwrap();
+    for (key, value) in [("item", json!("nowhere")), ("index", json!(99))] {
+        let mut air = saved.clone();
+        air["live"]["slide"][key] = value;
+        let air = from_value(air).unwrap();
+        assert!(Show::restore(library(), sunday(), air).is_err(), "{key}");
+    }
+    let twice = json!([{"id": "x", "kind": "heading", "title": ""}, {"id": "x", "kind": "heading", "title": ""}]);
+    let air = from_value(saved).unwrap();
+    assert!(Show::restore(library(), service("sunday", twice), air).is_err());
+}
+
+#[test]
+fn eng_04_what_comes_is_what_go_brings_on_every_screen() {
+    let mut desk = Desk::sunday();
+    let mut changed = library();
+    changed
+        .songs
+        .insert("a".into(), song("a", "V1 V3", "V1 V3"));
+    for (n, text) in ORDER.iter().enumerate() {
+        if n == 3 {
+            // An edit is in what comes, not in what is on.
+            let before = desk.scenes();
+            desk.run(Command::SetSong(changed.songs["a"].clone()))
+                .unwrap();
+            assert_eq!(desk.scenes(), before);
+            assert_eq!(ahead(&desk)[0], Ok("a V3".into()));
+            desk.run(Command::SetSong(library().songs["a"].clone()))
+                .unwrap();
+        }
+        let coming = desk.show.ahead().unwrap();
+        assert_eq!(coming.screens().collect::<Vec<_>>(), ["room", "stream"]);
+        assert_eq!(ahead(&desk)[0], Ok(text.to_string()));
+        let scenes = ["room", "stream", "stage"].map(|s| coming.scene(s));
+        desk.go();
+        assert_eq!(desk.scenes(), scenes);
+    }
+    assert_eq!(desk.show.ahead(), Err(CoreError::LastSlide));
+}
+
+#[test]
+fn eng_04_a_go_that_would_be_refused_has_nothing_to_prepare() {
+    let mut desk = Desk::at("a", 0);
+    desk.run(Command::RemoveLook("look".into())).unwrap();
+    assert_eq!(desk.show.ahead(), Err(CoreError::NoLook("look".into())));
+    // A layout that is gone is the trouble of its own screen.
+    let mut desk = Desk::at("a", 0);
+    desk.run(Command::RemoveLayout("lower".into())).unwrap();
+    let texts = ahead(&desk);
+    assert_eq!(texts[0], Ok("a C".into()));
+    assert!(matches!(texts[1], Err(CoreError::NoLayout { .. })));
+}
+
+/// The first text of each screen after the next Go.
+fn ahead(desk: &Desk) -> Vec<Result<String, CoreError>> {
+    let coming = desk.show.ahead().unwrap();
+    coming
+        .screens()
+        .map(|s| Ok(coming.scene(s)?.slide.unwrap().boxes[0].text.clone()))
+        .collect()
+}

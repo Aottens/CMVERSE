@@ -47,6 +47,7 @@ fn live(item: &str, index: usize) -> LiveState {
             index,
             aside: None,
         }),
+        black: false,
     }
 }
 
@@ -159,7 +160,10 @@ fn eng_01_what_does_not_exist_is_an_error_in_words() {
         index: 0,
         aside: Some(b),
     };
-    let error = at(LiveState { slide: Some(aside) });
+    let error = at(LiveState {
+        slide: Some(aside),
+        black: false,
+    });
     assert_eq!(error, CoreError::NoPart(b));
     assert_eq!(error.to_string(), "This song has no B.");
 }

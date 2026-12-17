@@ -5,24 +5,30 @@ What is true now, for the next build. History is in git.
 ## Now
 - `cmverse-core`: `model.rs` (song, service, look, layout), `scene.rs` (`scene()`, the live state), `show.rs` (`Show`: the
   running service, its commands). No I/O, no clock: time comes in as milliseconds.
+- `Air` (`show.rs`) is that copy: `Show::air()` is what is on, `Show::ahead()` what the next Go will make of it.
 - `Show` computes scenes from a copy taken at the last live command (`DECISIONS.md`, 2026-12-16). Only live commands write it.
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
-  (connections), `state.rs` (the JSON out and in).
+  (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
+- Every event ends in one place of the main loop: the saver, then the outputs, then the apps each get what changed for them.
+- After a start `LiveState::black` is set and every screen is empty until a live command works (ENG-08).
 - The main loop owns everything and never waits: each app has a thread that reads, one that writes and a queue of 64 messages. An app
   whose queue is full is let go.
 - `tests/scenarios/*.json` at the root of the repo are replayed by `cmverse-core/tests/scenarios.rs`; the daemon's tests run the
   real program on `cmverse-daemon/tests/service.json`. CI runs all of it on Linux, macOS and Windows.
-- Try it: `cargo run -p cmverse-daemon -- --file cmverse-daemon/tests/service.json`.
+- Try it: `cargo run -p cmverse-daemon -- --data target/try --file cmverse-daemon/tests/service.json`. Without `--data` it saves
+  in the place of the real CMVERSE.
 
 ## For the next builds
 - Write log lines with `log()`: `eprintln!` panics when the process that started the daemon is gone.
-- Nothing in the main loop may wait for a disk or a socket. Saving (VSA-01e) goes to a thread of its own, its failure
-  back as an `Event`.
-- VSA-01e, 01g: after a start the clock begins at 0 again; the core allows that. A new failure is a line in `state()`'s `messages`
-  for as long as it is true.
-- VSA-01f: `Show::screens()` and `Show::scene()` are what the output gets. `--file` and the output's contract are not
-  in each other's way: the output may use the same server or its own.
-- VSA-01g: there is no *Quit* command yet; the daemon stops when it is stopped from outside.
+- Nothing in the main loop may wait for a disk or a socket. What does, gets a thread of its own and comes back as an `Event`.
+- After a start the clock begins at 0 again; the core allows that. A new failure is a line in `state()`'s `messages` for as long
+  as it is true.
+- VSA-01g: **a daemon that starts again still makes every screen black**, also when the output has a picture on. The output's
+  first message says what is on, by id; compare that with the ids of the saved `Air` without its `black`, and with those of the Go after it (a crash
+  can come before the save), before the first `scenes` is sent. There is no *Quit* command yet; the daemon stops when it is stopped from outside.
+- VSA-02c: the fake output in `cmverse-daemon/tests/common/mod.rs` does what the contract asks of the real one.
+- VSA-06: *Restore* (LIV-07) after a start: a live command that takes `black` away and leaves the slide. Until then a click on the live
+  slide does it, or Go for the next one. *Black* and *Logo* (LIV-08) are per screen, so `black` becomes that.
 - VSA-03: no command that edits is in the contract yet. With the first one, `live.index` counts in the copy that is on air
   and no longer in the items the app sees; the core finds the place back in `Show::here()`.
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.

@@ -10,7 +10,7 @@ pub use model::{
     Song,
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Scene, TextBox};
-pub use show::{Command, Show};
+pub use show::{Air, Command, Show};
 
 use thiserror::Error;
 
