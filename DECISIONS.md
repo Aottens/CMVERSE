@@ -5,6 +5,44 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — A video never skips to catch up, and the display's queue stays as it is (MED-06, VSA-02b)
+
+**Decision:** When the display holds a picture a refresh too long, the video goes on with the next frame, a refresh later than before. The
+pictures that wait for the display are never emptied, also not at a change of slide. After more than six refreshes without a picture,
+the video goes on where it would have been.
+
+**Alternatives considered:** the trial's way, which skips a video frame after each slip so that Go stays a refresh or two faster:
+130 frames in ten minutes in a window; the same only at a change of slide.
+
+**Why:** a hold of macOS is one small hiccup; skipping after it makes two. ENG-03 counts until the picture is handed over, and that stays
+within 50 ms. Until it is seen, Go takes 45 to 70 ms, measured full screen.
+
+**Reversal trigger:** operators feel Go as slow (VSA-02c measures it), or sound that has to stay with its picture (MED-05, VSA-07).
+
+## 2026-12-17 — The pointer is sent back, not hidden (OUT-03, VSA-02b)
+
+**Decision:** The output is a plain window over the whole display, above everything else of the Mac, that never takes the keyboard. A pointer that comes on
+it is put back on the nearest other display. Once a second the program looks which windows lie above its own and names them.
+
+**Alternatives considered:** hiding the pointer: the Mac lets only the program in front do that; from the background it takes a private call that can
+stop working with any update. macOS's own full screen: one setting of *separate Spaces* then turns the other displays black. Taking the
+display over altogether: no other program can use it, and a crash can leave it dark.
+
+**Why:** it works the same with *separate Spaces* on and off, with public calls only. No page was found that says how ProPresenter does it (?).
+
+**Reversal trigger:** the owner's run shows a flash of the pointer that the room can see, or a window of the Mac above the picture.
+
+## 2026-12-17 — A display is known by maker, model and number, then by the system's own name for it (OUT-02, VSA-02b)
+
+**Decision:** First the display that is the same in all four; then, on another cable, the one with the same maker, model and number, only when it is the only
+one left over. Two of a kind without a number on other cables are not guessed: the operator chooses.
+
+**Alternatives considered:** the system's name alone: no page says that it stays with another port. The order: it changes.
+
+**Why:** a picture on the wrong wall is worse than a question.
+
+**Reversal trigger:** displays that tell another number over HDMI than over DisplayPort, in the owner's run.
+
 ## 2026-12-17 — The word GO is 24 points (UI-02, owner)
 
 **Decision:** The word GO stays 24 points, as in CMDMX. UI-02 names it beside 10, 12 and 16; nothing else in the app may have that size.

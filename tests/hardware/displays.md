@@ -13,7 +13,7 @@ ten minutes without losing one picture? The program counts and writes down; you 
 
     ~/Documents/Projects/CMVERSE/subprojects/output/scripts/try.sh stop
 
-The first start takes some minutes: it builds the program and makes the test video. The picture comes on the **second** display only;
+The first start takes some minutes: it builds the program and makes the test video, which needs `ffmpeg` (it is on the owner's Mac). The picture comes on the **second** display only;
 your own display keeps your windows. It stops by itself.
 
 ## 1. Before
@@ -23,10 +23,12 @@ your own display keeps your windows. It stops by itself.
 
 ## 2. Ten minutes, hands off (MED-06, ENG-13)
 - [ ] Start with `scripts/try.sh`. Each display first shows its number for a few seconds, with its name, size and rate (OUT-02). They are right.
-- [ ] A moving pattern fills the second display from edge to edge, with a counting number, and a slide that changes every few seconds.
+- [ ] A moving pattern fills the second display, with a small counting number at the top left, and a slide that changes every few seconds.
+      A display that is not 16:9 has black bars above and below it, or beside it. That is right.
 - [ ] Letters are sharp and the colours look right (OUT-05).
 - [ ] Do not touch the Mac until it stops by itself. Neither display went dark and no screen saver came.
-- [ ] Terminal ends with **Smooth: no picture was lost**. If it says something else, that is an answer too: do not repeat it until it is right.
+- [ ] Terminal says after *Minutes: 10*: **Smooth: no picture of the video was lost.** If it says something else, that is an answer too: do
+      not repeat it until it is right.
 - [ ] Copy the lines from Terminal, or the file it names, to Claude.
 - [ ] Put *Turn display off* back to what it was.
 
@@ -38,7 +40,7 @@ Start again with `scripts/try.sh 8`. Look at the **second** display while you do
 - [ ] In another Terminal window: `osascript -e 'display notification "Test" with title "Test"'`. It does not show on the picture.
 - [ ] Open Mission Control (swipe up with three fingers), and go to another desktop. The picture stays as it is.
 - [ ] Make a window on your own display full screen, and back. The picture stays as it is.
-- [ ] Terminal says at the end: **Nothing lay over the picture**, or names what did.
+- [ ] Terminal says at the end: **Nothing lay over the picture.**, or it names what did. The pointer is named too when you pushed it there.
 
 ## 4. The same with *separate Spaces* the other way round (OUT-03)
 - [ ] System Settings › Desktop & Dock › *Displays have separate Spaces*: turn it the other way. Log out and in again.
@@ -48,7 +50,7 @@ Start again with `scripts/try.sh 8`. Look at the **second** display while you do
 ## 5. Known again (OUT-02)
 - [ ] `scripts/try.sh displays` shows each display with a long code. Copy the lines.
 - [ ] Pull the cable out during `scripts/try.sh 2`. The picture does **not** jump to your own display. Put it back: the picture is back.
-- [ ] Use another port of the Mac, or another cable, and restart the Mac. `scripts/try.sh displays` shows the same code up to the third dash.
+- [ ] Use another port of the Mac, or another cable, and restart the Mac. `scripts/try.sh displays` shows the same code, at least up to the third dash.
 - [ ] Turn mirroring on in System Settings › Displays. `scripts/try.sh displays` says which display mirrors which. Turn it off again.
 
 ## After
