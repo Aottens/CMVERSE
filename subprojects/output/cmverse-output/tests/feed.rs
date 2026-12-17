@@ -116,7 +116,13 @@ fn plain(gpu: &Gpu, colour: [u8; 4]) -> Picture {
 impl Desk {
     fn slide(&self, colour: [u8; 4], asked: f64) {
         let picture = plain(&self.gpu, colour);
-        self.orders.send(Order::Show { picture, asked }).unwrap();
+        let scene = format!("{colour:?}");
+        let order = Order::Show {
+            picture,
+            asked,
+            scene,
+        };
+        self.orders.send(order).unwrap();
     }
     fn steps(&mut self, n: usize) {
         for _ in 0..n {
@@ -240,6 +246,21 @@ fn eng_03_a_slide_is_in_the_first_picture_after_it_came_and_the_last_one_wins() 
     assert_eq!(go.len(), 1, "one refresh brought it: {rows:?}");
     assert_eq!(go[0].asked, 0.031);
     assert!(go[0].handed >= go[0].asked && go[0].shown >= go[0].handed);
+}
+
+#[test]
+fn eng_04_the_first_picture_with_a_slide_says_which_one_it_is() {
+    // The third picture fails, so the slide is in the fourth.
+    let mut d = desk(&[3], None);
+    d.steps(2);
+    d.slide([200, 0, 0, 255], 0.0);
+    d.slide([0, 0, 200, 255], 0.0);
+    d.steps(4);
+    let scenes: Vec<Option<String>> = d.rows.try_iter().map(|r| r.scene).collect();
+    assert_eq!(
+        scenes,
+        [None, None, Some("[0, 0, 200, 255]".into()), None, None]
+    );
 }
 
 #[test]

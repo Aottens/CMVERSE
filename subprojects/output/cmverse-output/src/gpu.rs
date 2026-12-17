@@ -99,6 +99,7 @@ struct V { @builtin(position) p: vec4f, @location(0) uv: vec2f }
 const TARGET: wgpu::TextureFormat = wgpu::TextureFormat::Bgra8Unorm;
 
 /// Something that can be drawn over a screen: a slide, or a frame of video.
+#[derive(Clone)]
 pub struct Picture {
     group: wgpu::BindGroup,
     video: bool,

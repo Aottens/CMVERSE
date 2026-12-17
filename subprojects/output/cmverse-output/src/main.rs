@@ -2,7 +2,6 @@
 //! one and judges the run. Nothing here names an operating system (ADR-004).
 
 use std::io::Write;
-use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::Duration;
@@ -10,14 +9,16 @@ use std::time::Duration;
 use cmverse_core::{Layer, Outline, Scene, TextBox, TextStyle};
 use cmverse_draw::Painter;
 use cmverse_output::display::{choose, lines, number_scene, Display};
-use cmverse_output::feed::{Feed, Order};
+use cmverse_output::feed::{Feed, Glass, Order};
 use cmverse_output::gpu::Gpu;
+use cmverse_output::live;
 use cmverse_output::measure::{Row, Summary};
-use cmverse_output::paint::{keep_drawing, Job};
+use cmverse_output::memory::{MemoryGlass, RATE};
+use cmverse_output::paint::{keep_drawing, renewing, Job};
 use cmverse_output::system::{self, Cover};
 
 const SCREEN: (u32, u32) = (1920, 1080);
-const USAGE: &str = "Use: cmverse-output displays | numbers [seconds] | show [--display N|IDENTITY] [--scene FILE.json] [--minutes M] [--lead MS] [--report FILE] [--video FILE] [--screens N]";
+const USAGE: &str = "Use: cmverse-output displays | numbers [seconds] | show [--display N|IDENTITY] [--scene FILE.json] [--minutes M] [--lead MS] [--report FILE] [--video FILE] [--screens N] | live [--port N] [--screen NAME] [--display N|IDENTITY | --memory FILE]";
 
 /// Said to the operator; a closed terminal does not stop anything.
 fn out(line: &str) {
@@ -31,6 +32,7 @@ fn main() {
         Some("displays") => list(),
         Some("numbers") => numbers(rest),
         Some("show") => show(rest),
+        Some("live") => live(rest),
         _ => Err(USAGE.to_string()),
     };
     if let Err(why) = done {
@@ -68,8 +70,8 @@ fn gpu() -> Result<Arc<Gpu>, String> {
 }
 
 /// The feeding thread of one display: the system is told what it has to do first.
-fn feed_on(
-    feed: impl FnOnce() -> Feed<system::SystemGlass> + Send + 'static,
+fn feed_on<G: Glass + Send + 'static>(
+    feed: impl FnOnce() -> Feed<G> + Send + 'static,
     rate: f64,
 ) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
@@ -102,6 +104,7 @@ fn numbers(args: &[String]) -> Result<(), String> {
             .send(Order::Show {
                 picture,
                 asked: 0.0,
+                scene: String::new(),
             })
             .map_err(|e| e.to_string())?;
         on.push((i, Cover::Middle, orders.clone()));
@@ -221,21 +224,8 @@ fn job(scene: Scene) -> Job {
     }
 }
 
-/// Draws jobs; a new painter after one failed, as the old one may be in a state nobody knows.
 fn painting(work: Receiver<Job>, gpu: Arc<Gpu>, to: Sender<Order>, say: Sender<String>) {
-    std::thread::spawn(move || {
-        let mut painter = Painter::new();
-        let draw = move |scene: &Scene, w: u16, h: u16| match catch_unwind(AssertUnwindSafe(|| {
-            painter.draw(scene, w, h)
-        })) {
-            Ok(drawing) => drawing,
-            Err(why) => {
-                painter = Painter::new();
-                resume_unwind(why)
-            }
-        };
-        keep_drawing(&work, draw, &gpu, &to, &say);
-    });
+    std::thread::spawn(move || keep_drawing(&work, renewing(), &gpu, &to, &say));
 }
 
 fn show(args: &[String]) -> Result<(), String> {
@@ -327,6 +317,7 @@ fn show(args: &[String]) -> Result<(), String> {
                             .send(Order::Show {
                                 picture,
                                 asked: system::now(),
+                                scene: String::new(),
                             })
                             .is_err()
                         {
@@ -419,4 +410,105 @@ fn collect(rows: Receiver<Row>, fps: Option<f64>, rate: f64) -> std::thread::Joi
         }
         all
     })
+}
+
+struct Live {
+    port: u16,
+    screen: Option<String>,
+    display: Option<String>,
+    memory: Option<String>,
+}
+
+fn live_options(args: &[String]) -> Result<Live, String> {
+    let mut o = Live {
+        port: 7330,
+        screen: None,
+        display: None,
+        memory: None,
+    };
+    let mut args = args.iter();
+    while let Some(flag) = args.next() {
+        let mut value = || {
+            args.next()
+                .cloned()
+                .ok_or_else(|| format!("{flag} needs a value. {USAGE}"))
+        };
+        match flag.as_str() {
+            "--port" => {
+                let v = value()?;
+                o.port = v
+                    .parse()
+                    .map_err(|_| format!("“{v}” is not a port number."))?;
+            }
+            "--screen" => o.screen = Some(value()?),
+            "--display" => o.display = Some(value()?),
+            "--memory" => o.memory = Some(value()?),
+            other => return Err(format!("“{other}” is not known. {USAGE}")),
+        }
+    }
+    if o.display.is_some() && o.memory.is_some() {
+        return Err(format!(
+            "--display cannot go with --memory, which has no display. {USAGE}"
+        ));
+    }
+    Ok(o)
+}
+
+/// The feed of `live`: its rows and its lines go back to the loop of `live::start`.
+fn feed_live<G: Glass + Send + 'static>(
+    gpu: &Arc<Gpu>,
+    glass: G,
+    rate: f64,
+    from: Receiver<Order>,
+    say: Sender<String>,
+    log: Sender<Row>,
+) {
+    let gpu = gpu.clone();
+    feed_on(
+        move || {
+            let mut feed = Feed::new(gpu, glass, SCREEN, rate, from, say);
+            feed.log = Some(log);
+            feed
+        },
+        rate,
+    );
+}
+
+/// Follows the daemon: the screen it is told to show goes on one display, or into a file.
+fn live(args: &[String]) -> Result<(), String> {
+    let o = live_options(args)?;
+    let gpu = gpu()?;
+    let (orders, from) = channel();
+    let (log, rows) = channel();
+    let (feed_say, said) = channel();
+    if let Some(file) = &o.memory {
+        feed_live(
+            &gpu,
+            MemoryGlass::new(gpu.clone(), file.into())?,
+            RATE,
+            from,
+            feed_say,
+            log,
+        );
+        live::start(gpu, o.port, o.screen, orders, rows, said);
+        loop {
+            std::thread::park();
+        }
+    }
+    let displays = system::displays()?;
+    let at = choose(&displays, o.display.as_deref())?;
+    let Some(chosen) = displays.get(at) else {
+        return Err("There is no such display.".into());
+    };
+    let (rate, say) = (chosen.rate, printer());
+    out(&format!("Using display {}: {}", at + 1, chosen.name));
+    let _awake = system::stay_awake();
+    let (stage, mut glasses) =
+        system::Stage::open(&gpu, &displays, vec![(at, Cover::All, orders.clone())], say)?;
+    let Some(glass) = glasses.pop() else {
+        return Err("The output has no window.".into());
+    };
+    feed_live(&gpu, glass, rate, from, feed_say, log);
+    live::start(gpu, o.port, o.screen, orders, rows, said);
+    stage.run()
 }

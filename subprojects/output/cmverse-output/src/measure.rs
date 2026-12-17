@@ -10,6 +10,8 @@ pub struct Row {
     pub shown: f64,
     pub frame: Option<u64>,
     pub asked: f64,
+    /// The scene that came with the slide handed over in this refresh; only in the first one.
+    pub scene: Option<String>,
 }
 
 /// Milliseconds.

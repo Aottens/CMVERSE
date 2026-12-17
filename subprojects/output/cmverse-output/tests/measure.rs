@@ -25,6 +25,7 @@ fn run(fps: f64, rate: f64, edit: impl Fn(u64) -> (u64, bool)) -> Vec<Row> {
                 shown: if shown { at } else { 0.0 },
                 frame: Some(cmverse_output::pace::due(from, fps, rate)),
                 asked: 0.0,
+                scene: None,
             }
         })
         .collect()

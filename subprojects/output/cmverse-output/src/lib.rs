@@ -4,8 +4,11 @@
 
 pub mod display;
 pub mod feed;
+pub mod follow;
 pub mod gpu;
+pub mod live;
 pub mod measure;
+pub mod memory;
 pub mod pace;
 pub mod paint;
 pub mod system;
