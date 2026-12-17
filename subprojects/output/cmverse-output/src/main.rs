@@ -18,7 +18,7 @@ use cmverse_output::paint::{keep_drawing, renewing, Job};
 use cmverse_output::system::{self, Cover};
 
 const SCREEN: (u32, u32) = (1920, 1080);
-const USAGE: &str = "Use: cmverse-output displays | numbers [seconds] | show [--display N|IDENTITY] [--scene FILE.json] [--minutes M] [--lead MS] [--report FILE] [--video FILE] [--screens N] | live [--port N] [--screen NAME] [--display N|IDENTITY | --memory FILE]";
+const USAGE: &str = "Use: cmverse-output displays | numbers [seconds] | show [--display N|IDENTITY] [--scene FILE.json] [--minutes M] [--lead MS] [--report FILE] [--video FILE] [--screens N] | live [--port N] [--screen NAME] [--display N|IDENTITY | --memory FILE | --window]";
 
 /// Said to the operator; a closed terminal does not stop anything.
 fn out(line: &str) {
@@ -417,6 +417,8 @@ struct Live {
     screen: Option<String>,
     display: Option<String>,
     memory: Option<String>,
+    /// For trying only: the picture in a window on the main display.
+    window: bool,
 }
 
 fn live_options(args: &[String]) -> Result<Live, String> {
@@ -425,6 +427,7 @@ fn live_options(args: &[String]) -> Result<Live, String> {
         screen: None,
         display: None,
         memory: None,
+        window: false,
     };
     let mut args = args.iter();
     while let Some(flag) = args.next() {
@@ -443,6 +446,7 @@ fn live_options(args: &[String]) -> Result<Live, String> {
             "--screen" => o.screen = Some(value()?),
             "--display" => o.display = Some(value()?),
             "--memory" => o.memory = Some(value()?),
+            "--window" => o.window = true,
             other => return Err(format!("“{other}” is not known. {USAGE}")),
         }
     }
@@ -450,6 +454,14 @@ fn live_options(args: &[String]) -> Result<Live, String> {
         return Err(format!(
             "--display cannot go with --memory, which has no display. {USAGE}"
         ));
+    }
+    if o.window && (o.display.is_some() || o.memory.is_some()) {
+        let with = if o.display.is_some() {
+            "--display"
+        } else {
+            "--memory"
+        };
+        return Err(format!("--window cannot go with {with}. {USAGE}"));
     }
     Ok(o)
 }
@@ -496,15 +508,24 @@ fn live(args: &[String]) -> Result<(), String> {
         }
     }
     let displays = system::displays()?;
-    let at = choose(&displays, o.display.as_deref())?;
+    let at = match o.window {
+        true => displays.iter().position(|d| d.main).unwrap_or_default(),
+        false => choose(&displays, o.display.as_deref())?,
+    };
     let Some(chosen) = displays.get(at) else {
         return Err("There is no such display.".into());
     };
     let (rate, say) = (chosen.rate, printer());
-    out(&format!("Using display {}: {}", at + 1, chosen.name));
-    let _awake = system::stay_awake();
+    // A real output keeps the Mac awake; a trial does not need to.
+    let (cover, _awake) = if o.window {
+        out("Trial: the picture is in a window, not on an output.");
+        (Cover::Window, None)
+    } else {
+        out(&format!("Using display {}: {}", at + 1, chosen.name));
+        (Cover::All, Some(system::stay_awake()))
+    };
     let (stage, mut glasses) =
-        system::Stage::open(&gpu, &displays, vec![(at, Cover::All, orders.clone())], say)?;
+        system::Stage::open(&gpu, &displays, vec![(at, cover, orders.clone())], say)?;
     let Some(glass) = glasses.pop() else {
         return Err("The output has no window.".into());
     };

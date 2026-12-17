@@ -380,6 +380,9 @@ fn out_03_words_that_are_not_understood_end_the_program_before_any_window() {
             &["live", "--memory", "x.ppm", "--display", "1"],
             "--display",
         ),
+        // The window is for trying only: never by accident, and never together with a real display.
+        (&["live", "--window", "--display", "1"], "--window"),
+        (&["live", "--memory", "x.ppm", "--window"], "--window"),
     ] {
         let run = Command::new(env!("CARGO_BIN_EXE_cmverse-output"))
             .args(words)
