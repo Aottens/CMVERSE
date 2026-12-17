@@ -38,7 +38,7 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01, the 
 | VSA-05 | Layouts, looks, several screens, the stage, the editor. | LAY-04..11, OUT-02, 04, 08..11 | L | todo |
 | VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
 | VSA-07 | Media: library, backgrounds, video with sound. | MED-01..06, 08 | L | todo |
-| VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12 | M | todo |
+| VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
 | VSA-08 | NDI out with transparency, and in. | OUT-06, 07, MED-07 | M | todo |
 | VSA-09 | Control and signals, with a run beside CMDMX on Art-Net. | LNK-01..06, UI-12 | M | todo |
 | VSA-11 | Imports and export of songs. | SNG-10, 11 | L | todo |

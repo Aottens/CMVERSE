@@ -30,7 +30,7 @@ For before and after a service, and under a moment in it. Own files only: no str
 - **MED-10** **With the service.** An item can start a playlist: the announcements, the countdown, the collection. By default it
   fades out when Go leaves that item, so that nobody sings over it; with *Keep playing* it goes on until it is stopped or
   another one starts. Tests `med_10_…`.
-- **MED-11** **By hand.** Play, pause, the next piece, the volume and *Fade out* (F6) are live commands (LNK-01). The app shows what
+- **MED-11** **By hand.** Play, pause, the next piece, the volume and *Fade out* (F6) are live commands (LIV-15). The app shows what
   plays and how long it still has. Music is not a picture: the clears, Black and Logo leave it. A video with sound fades it
   away and brings it back at its end. Rehearsal (LIV-10) starts no music. Tests `med_11_…`.
 - **MED-12** **It plays on** when the app or the daemon stops, as a video does (ENG-05, ENG-06). It has its own sound device. When that is
