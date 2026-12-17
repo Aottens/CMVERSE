@@ -23,7 +23,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 4. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner
-- HAR-02: the review runs. Make `risk-gate` a required check on `main`; after five PRs in shadow, decide on `AUTOMERGE`.
+- HAR-02: green PRs may merge by themselves. Five steps on GitHub: `tests/manual/runs/2026-12-17-HAR-02.md`.
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
