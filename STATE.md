@@ -5,7 +5,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 `BACKLOG.md` (`specs/modules/tracking.md`).
 
 ## Now
-- The engine has its core: what each screen shows, and Go, Back and jumps. Nothing runs yet: no daemon, output or app.
+- The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
+  words what is wrong (`subprojects/engine/INTERFACE.md`). No output or app yet, so nothing is on a screen.
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
@@ -15,7 +16,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Next
 1. SPK-02: text and a looping video from Rust on the owner's Mac. It decides how the output is made (ADR-004).
 2. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
-3. VSA-01c and VSA-01d: the daemon, its contract with the app, and errors in plain words. They need no trial.
+3. VSA-01e and VSA-01f: saving the live state, and the contract with the output. They need no trial.
 
 ## Waiting on the owner
 - SPK-05: try the window beside CMDMX, `trials/spk-05/open.sh`, with `tests/hardware/spk-05-window.md`; then choose.

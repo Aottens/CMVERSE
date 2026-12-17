@@ -57,8 +57,8 @@ Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g; VSA-01
 | --- | --- | --- | --- | --- |
 | VSA-01a | The workspace with its lints and CI job; in the core a small song, service, look and layout, and `scene()` as a pure function, with the runner for `tests/scenarios/`. | ENG-01 | M | done (2026-12-16, #5) |
 | VSA-01b | Live commands in the core: Go, Back, a jump to any slide or part, a second Go that is ignored. Every other command leaves the scenes as they were. | ENG-02, LIV-01, 02, 04, 05 (the core's half) | S | done (2026-12-16, #5) |
-| VSA-01c | The daemon and its contract with the app (`INTERFACE.md`): state out, commands in, on this Mac alone, a browser refused. An app that goes and comes back changes nothing and gets the state at once. CI runs the engine's tests on Windows too (ADR-004). | ENG-05, 11 | M | todo |
-| VSA-01d | Errors as one line in plain words, once, until solved. | ENG-12 | S | todo |
+| VSA-01c | The daemon and its contract with the app (`INTERFACE.md`): state out, commands in, on this Mac alone, a browser refused. An app that goes and comes back changes nothing and gets the state at once. CI runs the engine's tests on Windows too (ADR-004). | ENG-05, 11 | M | done (2026-12-17, #8) |
+| VSA-01d | Errors as one line in plain words, once, until solved. | ENG-12 | S | done (2026-12-17, #8) |
 | VSA-01e | Saving the service and the live state within 1 s; after a power cut it opens where it was, with the screens black. | ENG-08 | S | todo |
 | VSA-01f | The contract with the output (`INTERFACE.md`): the scene, the next one ahead of time, answers back. With a small fake output that the tests use. | ENG-04 (the daemon's half) | M | todo |
 | VSA-01g | Daemon and output watch each other: whichever stops is started again by the other and nothing changes on screen; a real quit stops both. The daemon's half, tried with the fake output. | ENG-05, 06, 07 | M | todo |

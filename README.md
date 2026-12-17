@@ -9,11 +9,11 @@ complete without it.
 *A sketch: there is no program to download yet.*
 
 ## Status
-The specs are approved and the first code is there: the engine's core knows what each screen shows and handles Go.
-Nothing can be run yet. Next for the engine is the background program that the app talks to (VSA-01c).
-Beside it, small trials on a real Mac: text and looping video drawn from Rust (SPK-02), and whether two displays
-refresh in step, which edge blending needs (SPK-01). A trial of the main window as one app for Mac and Windows
-is there for the owner to judge (SPK-05).
+The specs are approved and the engine runs: a program in the background that holds a service, handles Go and tells
+an app what each screen shows. There is no app and no picture yet. Next for the engine: saving what is on (VSA-01e)
+and the contract with the program that draws (VSA-01f). Beside it, small trials on a real Mac: text and looping
+video drawn from Rust (SPK-02), and whether two displays refresh in step, which edge blending needs (SPK-01).
+A trial of the main window as one app for Mac and Windows is there for the owner to judge (SPK-05).
 Then the first song on a screen (VSA-02).
 The first service at the owner's own venue comes when all three phases are built.
 
