@@ -26,6 +26,34 @@ one stopped. It keeps no pid file and stops nothing when it closes; *Quit* that 
 
 **Reversal trigger:** two daemons at once in practice, or VSA-01g's watch from the output asks for a pid.
 
+## 2026-12-17 — A line that is too wide breaks first, then the text gets smaller (LAY-03, owner)
+
+**Decision:** The box and its font size decide. A typed line wider than its box continues on the next line at the size that was set; only
+when the lines do not fit in the box does the text get smaller. There is no setting for it.
+
+**Alternatives considered:** a typed line that stays one line and makes the whole text smaller.
+
+**Why:** owner: "Afhankelijk van hoe het is ingesteld, wij hebben in ProPresenter bijvoorbeeld 2 regels altijd als tekst, dus hij breekt
+eerst af en dan gaat hij naar de 2e regel en dan verkleint hij."
+
+**Reversal trigger:** one word left alone on a line bothers the operators in real services.
+
+## 2026-12-17 — The app's own font is Inter, and what goes with the letters is measured in their size (LAY-02, LAY-03)
+
+**Decision:** Inter is in the program and replaces a font that is missing. Outline, shadow, plate margin and line and letter
+spacing are parts of the text's size, so text that gets smaller keeps its look. The safe area is 5 % of the width and height at
+every edge, EBU's advice for graphics (R 95), and a layout can set another. A box that lies wholly outside it is drawn where it is, and
+the operator is told: text that is gone is worse.
+
+**Alternatives considered:** Source Sans and Noto Sans, under the same licence: a file per weight, or less like the app's
+own type. A font of the system: Mac and Windows would break a line elsewhere. An outline in points: it swallows small letters.
+No safe area by default, as screens no longer cut off an edge: then LAY-03 would promise nothing.
+
+**Why:** Inter comes as one file with every weight, reads well from afar and has the letters of all European languages, Greek and
+Cyrillic. The SIL Open Font License 1.1 lets it be shipped with any program, paid or not, and leaves the licence of ours open.
+
+**Reversal trigger:** users turn the safe area off nearly every time, or miss a script that a font of the system does not give.
+
 ## 2026-12-17 — The output connects to the daemon, and both always say everything (VSA-01f)
 
 **Decision:** The output is a client on the daemon's own port, at `/output`. It speaks first and says what is on. The daemon sends all

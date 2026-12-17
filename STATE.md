@@ -7,8 +7,10 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Now
 - The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
   words what is wrong. It saves where the service is, and after a power cut opens there with black screens.
-- What it tells the program that draws, and hears back, is fixed too (`subprojects/engine/INTERFACE.md`) tried with a
-  fake one. No output yet, so nothing is on a screen.
+- What it tells the program that draws, and hears back, is fixed too (`subprojects/engine/INTERFACE.md`), tried with a
+  fake one.
+- The output draws a slide to a picture in memory, with text that always fits (`subprojects/output/STATE.md`). It is not
+  connected yet, so nothing is on a screen.
 - The Mac app has its window: it starts the daemon and shows its state, and commands nothing yet.
   Open it with `subprojects/app/scripts/try.sh`.
 - The specs of all three phases are approved.
@@ -18,8 +20,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - CMVERSE is built beside CMDMX and waits for nothing there.
 
 ## Next
-1. At the same time, each in its own session: VSA-02a (text drawn in memory) and VSA-01g (daemon and output watch
-   each other). They share no code.
+1. VSA-01g (daemon and output watch each other), in its own session.
 2. VSA-02b: the picture on a real display. The owner's run must show MED-06 (`docs/research/rust-output.md`).
 3. VSA-03b: running a service from the app. Then VSA-02c, which brings the first song on a screen.
 4. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
@@ -37,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 
 ## Good to know
-- What the next build of the engine and of the app must know: their own `STATE.md` in `subprojects/`.
+- What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.
 - CMVERSE runs complete without CMDMX; nothing may depend on it (`PROJECT.md`, the ecosystem).
 - Xcode is on the owner's Mac, so Swift tests work here, unlike what CMDMX's rules say.
 - The repo is public: no song texts under copyright, names or details of a venue's network.

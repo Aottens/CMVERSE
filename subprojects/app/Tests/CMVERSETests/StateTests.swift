@@ -6,12 +6,15 @@ final class StateTests: XCTestCase {
     /// The example in the contract itself, so that a change there is seen here.
     func test_ui_05_the_contracts_example_is_read() throws {
         let contract = try String(contentsOf: repo.appendingPathComponent("subprojects/engine/INTERFACE.md"), encoding: .utf8)
-        let block = try XCTUnwrap(contract.components(separatedBy: "```json\n").dropFirst().first?.components(separatedBy: "```").first)
-        let state = try decoded(block)
+        let blocks = contract.components(separatedBy: "```json\n").dropFirst().compactMap { $0.components(separatedBy: "```").first }
+        // `, …}` says that a box has more keys; the whole layer is an example of its own.
+        let state = try decoded(try XCTUnwrap(blocks.first).replacingOccurrences(of: ", …}", with: "}"))
         XCTAssertEqual(state.service.name, "Sunday")
         XCTAssertEqual(state.live, EngineState.Place(item: "song1", index: 0, aside: nil))
         XCTAssertEqual(state.messages.count, 1)
         XCTAssertEqual(state.orderedScreens.map(\.name), ["room"])
+        let layer = try JSONDecoder().decode(EngineState.Picture.self, from: Data(try XCTUnwrap(blocks.first { $0.hasPrefix("{\"width\"") }).utf8))
+        XCTAssertEqual(layer.boxes.map(\.text), ["The morning …"])
     }
 
     func test_ui_05_an_engine_without_a_service_is_read() throws {

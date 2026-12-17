@@ -1,0 +1,21 @@
+[package]
+name = "cmverse-draw"
+description = "CMVERSE output: a scene in, a picture in memory out. No window, no GPU."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cmverse-core = { workspace = true }
+parley = "0.14"
+skrifa = "0.50"
+thiserror = { workspace = true }
+vello_common = "0.5"
+vello_cpu = "0.5"
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
