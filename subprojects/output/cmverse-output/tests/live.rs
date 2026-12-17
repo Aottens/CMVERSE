@@ -240,6 +240,32 @@ fn eng_03_a_whole_service_goes_by_from_the_app_to_the_picture() {
 }
 
 #[test]
+fn eng_03_every_picture_that_changed_is_written_down_with_its_times() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let (_daemon, port) = daemon(0, &dir);
+    let rows = dir.join("rows.csv");
+    let _output = output(port, &dir, &["--rows", rows.to_str().unwrap()]);
+    let mut app = Link::app(port);
+    app.until(in_step);
+    for index in [0, 1, 2] {
+        app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": index}));
+        app.until(|s| s["live"]["index"] == index && s["live"]["item"] == "song1" && in_step(s));
+    }
+    // The empty start and three slides; the refreshes between them are not in it.
+    let text = std::fs::read_to_string(&rows).unwrap();
+    let mut lines = text.lines();
+    assert_eq!(lines.next(), Some("asked,handed,shown"));
+    let times: Vec<Vec<f64>> = lines
+        .map(|l| l.split(',').map(|n| n.parse().unwrap()).collect())
+        .collect();
+    assert_eq!(times.len(), 4, "{text}");
+    for t in &times {
+        assert!(0.0 < t[0] && t[0] <= t[1] && t[1] <= t[2], "{text}");
+    }
+}
+
+#[test]
 fn eng_04_the_output_shows_the_screen_it_is_told_to() {
     let dir = folder();
     service(&dir, |f| {

@@ -3,6 +3,7 @@
 //! painter, the feed (made by the caller) and this loop, which owns the decisions and talks only through channels. A
 //! thread that stops changes nothing on the screens: the feed goes on with the picture it has.
 
+use std::fs::File;
 use std::io::Write;
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -48,6 +49,7 @@ pub fn start(
     orders: Sender<Order>,
     rows: Receiver<Row>,
     said: Receiver<String>,
+    written: Option<File>,
 ) {
     let (events, from) = channel();
     let (jobs, work) = channel::<(String, Scene)>();
@@ -66,7 +68,7 @@ pub fn start(
     let e = events.clone();
     std::thread::spawn(move || said.iter().for_each(|l| drop(e.send(Event::Said(l)))));
     std::thread::spawn(move || link(port, &events));
-    std::thread::spawn(move || Loop::new(told, orders, jobs).run(from));
+    std::thread::spawn(move || Loop::new(told, orders, jobs, written).run(from));
 }
 
 /// The two halves of a connection: one reads (the link thread), one writes (the loop). The daemon never pings, so only
@@ -122,10 +124,17 @@ struct Loop {
     sent: Option<String>,
     /// When the last scenes came: the Go that the slides to be shown now belong to.
     asked: f64,
+    /// The rows that brought a picture, written as they come: `asked,handed,shown` (ENG-03).
+    written: Option<File>,
 }
 
 impl Loop {
-    fn new(told: Option<String>, orders: Sender<Order>, jobs: Sender<(String, Scene)>) -> Loop {
+    fn new(
+        told: Option<String>,
+        orders: Sender<Order>,
+        jobs: Sender<(String, Scene)>,
+        written: Option<File>,
+    ) -> Loop {
         Loop {
             follow: Follow::new(told),
             orders,
@@ -133,6 +142,7 @@ impl Loop {
             writer: None,
             sent: None,
             asked: 0.0,
+            written,
         }
     }
 
@@ -150,6 +160,13 @@ impl Loop {
                 Event::Heard(text, at) => self.heard(&text, at),
                 Event::Drawn(id, picture, lines) => self.follow.drawn(&id, picture, lines),
                 Event::Row(row) => {
+                    // Before the answer that says it is on, so whoever waits for that finds the line.
+                    if let (Some(file), Some(_)) = (&mut self.written, &row.scene) {
+                        let line = format!("{:.6},{:.6},{:.6}\n", row.asked, row.handed, row.shown);
+                        if file.write_all(line.as_bytes()).is_err() {
+                            self.written = None;
+                        }
+                    }
                     self.follow.handed(row.handed, row.scene.as_deref());
                     vec![]
                 }

@@ -14,6 +14,25 @@ pub struct Row {
     pub scene: Option<String>,
 }
 
+/// What each command brought (ENG-03, ENG-04): for every moment of asking the first row with a scene that was handed
+/// over at or after it and before the next asking, with `asked` set to that moment; and how many brought no picture.
+/// `asked` and `rows` are in time order.
+pub fn answers(asked: &[f64], rows: &[Row]) -> (Vec<Row>, usize) {
+    let mut found = Vec::new();
+    for (i, &at) in asked.iter().enumerate() {
+        let before = asked.get(i + 1).copied().unwrap_or(f64::INFINITY);
+        let first = rows
+            .iter()
+            .find(|r| r.scene.is_some() && r.handed >= at && r.handed < before);
+        found.extend(first.map(|r| Row {
+            asked: at,
+            ..r.clone()
+        }));
+    }
+    let lost = asked.len() - found.len();
+    (found, lost)
+}
+
 /// Milliseconds.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spread {

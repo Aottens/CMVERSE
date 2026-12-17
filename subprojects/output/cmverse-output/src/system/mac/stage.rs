@@ -91,12 +91,12 @@ fn frame_of(mtm: MainThreadMarker, handle: u32, cover: Cover) -> Option<(NSRect,
     let f = screen.frame();
     let frame = match cover {
         Cover::All => f,
-        // 640 × 360 points of content at the right bottom of what the menu bar and the dock leave, 20 from the edges.
+        // The content at the right, above the GO block of an app that fills the display. It can be dragged larger.
         Cover::Window => {
             let v = screen.visibleFrame();
             NSRect::new(
-                NSPoint::new(v.origin.x + v.size.width - 660.0, v.origin.y + 20.0),
-                NSSize::new(640.0, 360.0),
+                NSPoint::new(v.origin.x + v.size.width - 372.0, v.origin.y + 190.0),
+                NSSize::new(352.0, 198.0),
             )
         }
         Cover::Middle => NSRect::new(
@@ -129,7 +129,6 @@ fn trial_panel(mtm: MainThreadMarker, frame: NSRect) -> Retained<NSWindow> {
     panel.setLevel(NSFloatingWindowLevel);
     panel.setTitle(&NSString::from_str("CMVERSE trial, not a real output"));
     panel.setContentAspectRatio(NSSize::new(16.0, 9.0));
-    panel.setFrame_display(frame, false);
     Retained::into_super(panel)
 }
 

@@ -18,7 +18,7 @@ use cmverse_output::paint::{keep_drawing, renewing, Job};
 use cmverse_output::system::{self, Cover};
 
 const SCREEN: (u32, u32) = (1920, 1080);
-const USAGE: &str = "Use: cmverse-output displays | numbers [seconds] | show [--display N|IDENTITY] [--scene FILE.json] [--minutes M] [--lead MS] [--report FILE] [--video FILE] [--screens N] | live [--port N] [--screen NAME] [--display N|IDENTITY | --memory FILE | --window]";
+const USAGE: &str = "Use: cmverse-output displays | numbers [seconds] | show [--display N|IDENTITY] [--scene FILE.json] [--minutes M] [--lead MS] [--report FILE] [--video FILE] [--screens N] | live [--port N] [--screen NAME] [--display N|IDENTITY | --memory FILE | --window] [--rows FILE]";
 
 /// Said to the operator; a closed terminal does not stop anything.
 fn out(line: &str) {
@@ -419,6 +419,7 @@ struct Live {
     memory: Option<String>,
     /// For trying only: the picture in a window on the main display.
     window: bool,
+    rows: Option<String>,
 }
 
 fn live_options(args: &[String]) -> Result<Live, String> {
@@ -428,6 +429,7 @@ fn live_options(args: &[String]) -> Result<Live, String> {
         display: None,
         memory: None,
         window: false,
+        rows: None,
     };
     let mut args = args.iter();
     while let Some(flag) = args.next() {
@@ -447,6 +449,7 @@ fn live_options(args: &[String]) -> Result<Live, String> {
             "--display" => o.display = Some(value()?),
             "--memory" => o.memory = Some(value()?),
             "--window" => o.window = true,
+            "--rows" => o.rows = Some(value()?),
             other => return Err(format!("“{other}” is not known. {USAGE}")),
         }
     }
@@ -489,6 +492,17 @@ fn feed_live<G: Glass + Send + 'static>(
 /// Follows the daemon: the screen it is told to show goes on one display, or into a file.
 fn live(args: &[String]) -> Result<(), String> {
     let o = live_options(args)?;
+    // A file that cannot be made ends the program before any display is looked at.
+    let written = match &o.rows {
+        Some(file) => {
+            let made = std::fs::File::create(file).and_then(|mut f| {
+                f.write_all(b"asked,handed,shown\n")?;
+                Ok(f)
+            });
+            Some(made.map_err(|e| format!("The rows cannot be written to “{file}”: {e}."))?)
+        }
+        None => None,
+    };
     let gpu = gpu()?;
     let (orders, from) = channel();
     let (log, rows) = channel();
@@ -502,7 +516,7 @@ fn live(args: &[String]) -> Result<(), String> {
             feed_say,
             log,
         );
-        live::start(gpu, o.port, o.screen, orders, rows, said);
+        live::start(gpu, o.port, o.screen, orders, rows, said, written);
         loop {
             std::thread::park();
         }
@@ -530,6 +544,6 @@ fn live(args: &[String]) -> Result<(), String> {
         return Err("The output has no window.".into());
     };
     feed_live(&gpu, glass, rate, from, feed_say, log);
-    live::start(gpu, o.port, o.screen, orders, rows, said);
+    live::start(gpu, o.port, o.screen, orders, rows, said, written);
     stage.run()
 }
