@@ -60,6 +60,13 @@ pub struct Display {
     pub handle: u32,
 }
 
+impl Display {
+    /// The system does not say yet how large it is or how fast: it can do so for a moment while the displays change.
+    pub fn unread(&self) -> bool {
+        self.width == 0 || self.height == 0 || self.rate <= 0.0
+    }
+}
+
 /// For every saved identity the display it is now, if it can be told. A display is used once.
 pub fn known_again(saved: &[Identity], displays: &[Display]) -> Vec<Option<usize>> {
     let mut found = vec![None; saved.len()];
@@ -95,6 +102,21 @@ pub fn known_again(saved: &[Identity], displays: &[Display]) -> Vec<Option<usize
         }
     }
     found
+}
+
+/// Like `known_again`, but a mirror is no place for an output. The flag says the system must be asked again: some
+/// display has no size or rate yet.
+pub fn follow(saved: &[Identity], now: &[Display]) -> (Vec<Option<usize>>, bool) {
+    let mut found = known_again(saved, now);
+    for at in &mut found {
+        if at
+            .and_then(|i| now.get(i))
+            .is_some_and(|d| d.mirrors.is_some())
+        {
+            *at = None;
+        }
+    }
+    (found, now.iter().any(Display::unread))
 }
 
 fn mirror_line(name: &str, other: &str) -> String {

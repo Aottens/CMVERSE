@@ -361,3 +361,98 @@ fn med_06_a_display_that_holds_a_picture_too_long_costs_the_video_no_frame() {
     // A display that was away for a second is something else: the video is where it would be.
     assert!((70..80).contains(&red[14]), "{red:?}");
 }
+
+/// Asks the graphics card for something it refuses.
+fn upset(gpu: &Gpu) {
+    let _ = gpu.device.create_buffer(&wgpu::BufferDescriptor {
+        label: None,
+        size: 4,
+        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::MAP_WRITE,
+        mapped_at_creation: false,
+    });
+}
+
+#[test]
+fn out_05_a_fault_of_the_graphics_card_is_told_to_the_one_that_made_it() {
+    let mut d = desk(&[], None);
+    d.slide([0, 200, 0, 255], 0.0);
+    d.steps(1);
+    // Somebody else's fault, on a thread of its own as the painter and every other display have: no picture is lost.
+    let gpu = d.gpu.clone();
+    let theirs = std::thread::spawn(move || {
+        upset(&gpu);
+        gpu.fault()
+    });
+    assert!(theirs.join().unwrap().is_some());
+    let gpu = d.gpu.clone();
+    std::thread::spawn(move || upset(&gpu)).join().unwrap();
+    d.steps(1);
+    assert_eq!(d.seen(), [[0, 200, 0]; 2]);
+    assert_eq!(d.said.try_iter().count(), 0);
+    // Its own costs one picture, and is said once.
+    upset(&d.gpu);
+    d.steps(2);
+    assert_eq!(d.seen(), [[0, 200, 0]; 3]);
+    assert_eq!(d.said.try_iter().count(), 1);
+}
+
+#[test]
+fn out_05_a_slide_the_graphics_card_refuses_is_said_and_never_shown() {
+    let gpu = Arc::new(Gpu::new().unwrap());
+    let (jobs, work) = channel();
+    let (orders, from) = channel();
+    let (say, said) = channel();
+    for asked in [1.0, 2.0, 3.0] {
+        let (scene, size) = (Scene::default(), (64, 36));
+        jobs.send(Job { scene, size, asked }).unwrap();
+    }
+    drop(jobs);
+    let (mut n, broken) = (0, gpu.clone());
+    let draw = move |_: &Scene, width: u16, height: u16| {
+        n += 1;
+        if n == 2 {
+            upset(&broken);
+        }
+        Drawing {
+            width,
+            height,
+            pixels: vec![0; usize::from(width) * usize::from(height) * 4],
+            problems: vec![],
+        }
+    };
+    keep_drawing(&work, draw, &gpu, &orders, &say);
+    drop((orders, say));
+    let asked: Vec<f64> = from
+        .iter()
+        .map(|o| match o {
+            Order::Show { asked, .. } => asked,
+            _ => panic!("only slides were asked for"),
+        })
+        .collect();
+    assert_eq!(asked, [1.0, 3.0]);
+    let said: Vec<String> = said.iter().collect();
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(
+        said[0].contains("The one on the screens stays."),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn out_05_a_lead_that_was_asked_for_stays_when_the_display_changes_its_rate() {
+    let mut d = desk(&[], None);
+    d.feed.clock.lead = Some(0.003);
+    d.steps(5);
+    d.orders.send(Order::Rate(30.0)).unwrap();
+    d.steps(5);
+    let rows: Vec<Row> = d.rows.try_iter().collect();
+    assert_eq!(rows.len(), 10);
+    for r in &rows {
+        assert!((r.target - r.start - 0.003).abs() < 1e-9, "{r:?}");
+    }
+    // Nobody asked for one: half a refresh, and never more than 8 ms.
+    let mut clock = Clock::new(60.0, 0.0);
+    assert_eq!(clock.lead(), 0.008);
+    clock.rate = 120.0;
+    assert_eq!(clock.lead(), 0.5 / 120.0);
+}

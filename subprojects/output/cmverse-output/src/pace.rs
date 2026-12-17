@@ -18,8 +18,8 @@ pub struct Refresh {
 /// Follows the display's own clock, not ours: the phase comes from the last picture known to be shown.
 pub struct Clock {
     pub rate: f64,
-    /// How long before the refresh to wake up.
-    pub lead: f64,
+    /// How long before the refresh to wake up, when somebody asked; otherwise half a refresh, 8 ms at most.
+    pub lead: Option<f64>,
     last: Option<f64>,
     ticks: u64,
     origin: f64,
@@ -27,20 +27,18 @@ pub struct Clock {
 
 impl Clock {
     pub fn new(rate: f64, now: f64) -> Clock {
-        let mut clock = Clock {
+        Clock {
             rate,
-            lead: 0.0,
+            lead: None,
             last: None,
             ticks: 0,
             origin: now,
-        };
-        clock.set_rate(rate);
-        clock
+        }
     }
 
-    pub fn set_rate(&mut self, rate: f64) {
-        self.rate = rate;
-        self.lead = (0.5 / rate).min(0.008);
+    /// Follows the rate, which changes with the display.
+    pub fn lead(&self) -> f64 {
+        self.lead.unwrap_or_else(|| (0.5 / self.rate).min(0.008))
     }
 
     /// The next refresh that can still be made in time. One that was missed is counted, never caught up.
@@ -50,7 +48,7 @@ impl Clock {
         if let Some(shown) = last_shown {
             target = shown + ((target - shown) / step).round() * step;
         }
-        while target - self.lead < now {
+        while target - self.lead() < now {
             target += step;
         }
         if let Some(last) = self.last {
@@ -64,6 +62,6 @@ impl Clock {
     }
 
     pub fn wake(&self, refresh: &Refresh) -> f64 {
-        refresh.target - self.lead
+        refresh.target - self.lead()
     }
 }
