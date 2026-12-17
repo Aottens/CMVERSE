@@ -111,5 +111,5 @@ goes on where the last one was. A file that is damaged is kept as `live.json.dam
 ## Until the library is there (VSA-04)
 `--file <path>` reads songs, layouts, looks and the service from one file: `{"library": …, "service": …}`, as in
 `cmverse-daemon/tests/service.json`. Without it, or with a file that cannot be used (`messages` then names it), the library is empty.
-What was saved goes before the service in the file; a file with another service, by its `id`, opens that one at its start. A daemon that cannot have its port says so on stderr and stops with exit
-code 1.
+What was saved goes before the service in the file; a file with another service, by its `id`, opens that one at its start. A
+daemon that cannot have its port says so on stderr and stops with exit code 1.
