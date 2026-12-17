@@ -10,7 +10,8 @@ complete without it.
 
 ## Status
 The specs are approved and the engine runs: a program in the background that holds a service, handles Go and tells
-an app what each screen shows. There is no app and no picture yet. Next for the engine: saving (VSA-01e, VSA-01f).
+an app what each screen shows. There is no app and no picture yet. Next for the engine: saving what is on (VSA-01e)
+and the contract with the program that draws (VSA-01f).
 Beside it, small trials on a real Mac: text and looping video drawn from Rust (SPK-02), one app for Mac and
 Windows (SPK-05), and whether two displays refresh in step, which edge blending needs (SPK-01).
 Then the first song on a screen (VSA-02).
