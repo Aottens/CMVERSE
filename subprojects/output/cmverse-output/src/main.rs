@@ -1,0 +1,417 @@
+//! The output program: `displays` lists what there is, `numbers` shows a number on each display, `show` puts slides on
+//! one and judges the run. Nothing here names an operating system (ADR-004).
+
+use std::io::Write;
+use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
+use std::time::Duration;
+
+use cmverse_core::{Layer, Outline, Scene, TextBox, TextStyle};
+use cmverse_draw::Painter;
+use cmverse_output::display::{choose, lines, number_scene, Display};
+use cmverse_output::feed::{Feed, Order};
+use cmverse_output::gpu::Gpu;
+use cmverse_output::measure::{Row, Summary};
+use cmverse_output::paint::{keep_drawing, Job};
+use cmverse_output::system::{self, Cover};
+
+const SCREEN: (u32, u32) = (1920, 1080);
+const USAGE: &str = "Use: cmverse-output displays | numbers [seconds] | show [--display N|IDENTITY] [--scene FILE.json] [--minutes M] [--lead MS] [--report FILE] [--video FILE] [--screens N]";
+
+/// Said to the operator; a closed terminal does not stop anything.
+fn out(line: &str) {
+    let _ = writeln!(std::io::stdout(), "{line}");
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let rest = args.get(1..).unwrap_or_default();
+    let done = match args.first().map(String::as_str) {
+        Some("displays") => list(),
+        Some("numbers") => numbers(rest),
+        Some("show") => show(rest),
+        _ => Err(USAGE.to_string()),
+    };
+    if let Err(why) = done {
+        let _ = writeln!(std::io::stderr(), "{why}");
+        std::process::exit(1);
+    }
+}
+
+fn list() -> Result<(), String> {
+    let displays = system::displays()?;
+    describe(&displays).iter().for_each(|l| out(l));
+    Ok(())
+}
+
+fn describe(displays: &[Display]) -> Vec<String> {
+    let mut all = lines(displays);
+    let own = if system::separate_spaces() {
+        "on"
+    } else {
+        "off"
+    };
+    all.push(format!("Each display has its own space: {own}"));
+    all
+}
+
+/// Everything that is said is printed by this one thread.
+fn printer() -> Sender<String> {
+    let (say, said) = channel::<String>();
+    std::thread::spawn(move || said.iter().for_each(|l| out(&l)));
+    say
+}
+
+fn gpu() -> Result<Arc<Gpu>, String> {
+    Gpu::new().map(Arc::new).map_err(|e| e.to_string())
+}
+
+/// The feeding thread of one display: the system is told what it has to do first.
+fn feed_on(
+    feed: impl FnOnce() -> Feed<system::SystemGlass> + Send + 'static,
+    rate: f64,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        system::feed_thread(rate);
+        feed().run();
+    })
+}
+
+fn numbers(args: &[String]) -> Result<(), String> {
+    let seconds: f64 = match args.first() {
+        Some(s) => s
+            .parse()
+            .map_err(|_| format!("“{s}” is not a number of seconds."))?,
+        None => 4.0,
+    };
+    let displays = system::displays()?;
+    let gpu = gpu()?;
+    let (say, mut painter) = (printer(), Painter::new());
+    let mut on = Vec::new();
+    let mut ready = Vec::new();
+    for (i, d) in displays
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| d.mirrors.is_none())
+    {
+        let (orders, from) = channel();
+        let drawing = painter.draw(&number_scene(i + 1, d), SCREEN.0 as u16, SCREEN.1 as u16);
+        let picture = gpu.picture(&drawing).map_err(|e| e.to_string())?;
+        orders
+            .send(Order::Show {
+                picture,
+                asked: 0.0,
+            })
+            .map_err(|e| e.to_string())?;
+        on.push((i, Cover::Middle, orders.clone()));
+        ready.push((from, d.rate, orders));
+    }
+    let (stage, glasses) = system::Stage::open(&gpu, &displays, on, say.clone())?;
+    let orders: Vec<Sender<Order>> = ready.iter().map(|r| r.2.clone()).collect();
+    for (glass, (from, rate, _)) in glasses.into_iter().zip(ready) {
+        let (gpu, say) = (gpu.clone(), say.clone());
+        feed_on(move || Feed::new(gpu, glass, SCREEN, rate, from, say), rate);
+    }
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs_f64(seconds.max(0.0)));
+        orders.iter().for_each(|o| {
+            let _ = o.send(Order::Stop);
+        });
+        std::thread::sleep(Duration::from_millis(200));
+        std::process::exit(0)
+    });
+    stage.run()
+}
+
+#[derive(Default)]
+struct Options {
+    display: Option<String>,
+    scene: Option<String>,
+    minutes: Option<f64>,
+    lead: Option<f64>,
+    report: Option<String>,
+    video: Option<String>,
+    screens: Option<u32>,
+}
+
+fn options(args: &[String]) -> Result<Options, String> {
+    let mut o = Options::default();
+    let mut args = args.iter();
+    while let Some(flag) = args.next() {
+        let mut value = || {
+            args.next()
+                .ok_or_else(|| format!("{flag} needs a value. {USAGE}"))
+        };
+        let number = |v: &String| {
+            v.parse::<f64>()
+                .map_err(|_| format!("“{v}” is not a number."))
+        };
+        match flag.as_str() {
+            "--display" => o.display = Some(value()?.clone()),
+            "--scene" => o.scene = Some(value()?.clone()),
+            "--minutes" => o.minutes = Some(number(value()?)?),
+            "--lead" => o.lead = Some(number(value()?)?),
+            "--report" => o.report = Some(value()?.clone()),
+            "--video" => o.video = Some(value()?.clone()),
+            "--screens" => {
+                let v = value()?;
+                o.screens = Some(
+                    v.parse::<u32>()
+                        .ok()
+                        .filter(|n| (1..=16).contains(n))
+                        .ok_or_else(|| format!("“{v}” is not a number of screens from 1 to 16."))?,
+                );
+            }
+            other => return Err(format!("“{other}” is not known. {USAGE}")),
+        }
+    }
+    Ok(o)
+}
+
+/// Slides of three lengths, in plain English, white with an outline and nothing behind them.
+fn slide(n: u32) -> Scene {
+    let words = [
+        "A short line.",
+        "A line of middle length, that takes a little more of the screen.",
+        "A longer text, to see that the picture stays calm when the words need more room: three lines of words, one after the other, and every one of them in the same place.",
+    ];
+    let text = format!(
+        "Slide {n}\n{}",
+        words
+            .get(n as usize % words.len())
+            .copied()
+            .unwrap_or_default()
+    );
+    let style = TextStyle {
+        size: 110.0,
+        outline: Some(Outline {
+            width: 0.04,
+            color: [0, 0, 0, 255],
+        }),
+        ..Default::default()
+    };
+    let boxed = TextBox {
+        x: 96.0,
+        y: 54.0,
+        w: 1728.0,
+        h: 972.0,
+        text,
+        opacity: 1.0,
+        radius: 0.0,
+        style,
+        fill: None,
+        same_size_as: vec![],
+    };
+    Scene {
+        slide: Some(Layer {
+            width: 1920.0,
+            height: 1080.0,
+            safe: 0.05,
+            boxes: vec![boxed],
+        }),
+    }
+}
+
+fn job(scene: Scene) -> Job {
+    Job {
+        scene,
+        size: (SCREEN.0 as u16, SCREEN.1 as u16),
+        asked: 0.0,
+    }
+}
+
+/// Draws jobs; a new painter after one failed, as the old one may be in a state nobody knows.
+fn painting(work: Receiver<Job>, gpu: Arc<Gpu>, to: Sender<Order>, say: Sender<String>) {
+    std::thread::spawn(move || {
+        let mut painter = Painter::new();
+        let draw = move |scene: &Scene, w: u16, h: u16| match catch_unwind(AssertUnwindSafe(|| {
+            painter.draw(scene, w, h)
+        })) {
+            Ok(drawing) => drawing,
+            Err(why) => {
+                painter = Painter::new();
+                resume_unwind(why)
+            }
+        };
+        keep_drawing(&work, draw, &gpu, &to, &say);
+    });
+}
+
+fn show(args: &[String]) -> Result<(), String> {
+    let o = options(args)?;
+    let displays = system::displays()?;
+    let at = choose(&displays, o.display.as_deref())?;
+    let Some(chosen) = displays.get(at) else {
+        return Err("There is no such display.".into());
+    };
+    let (rate, say) = (chosen.rate, printer());
+    // A clip that cannot be opened ends the program before any window opens.
+    let (gpu, clip) = (gpu()?, o.video.as_deref().map(std::path::Path::new));
+    let video = clip
+        .map(|path| system::video(path, &gpu, say.clone()))
+        .transpose()?;
+    let fps = video.as_ref().map(|v| v.fps);
+    let screens = o.screens.unwrap_or(1);
+    let also = (1..screens)
+        .map(|_| gpu.target(SCREEN).map_err(|e| e.to_string()))
+        .collect::<Result<Vec<_>, _>>()?;
+    describe(&displays).iter().for_each(|l| out(l));
+    out(&format!("Using display {}: {}", at + 1, chosen.name));
+    let _awake = system::stay_awake();
+    let (orders, from) = channel();
+    let (stage, mut glasses) = system::Stage::open(
+        &gpu,
+        &displays,
+        vec![(at, Cover::All, orders.clone())],
+        say.clone(),
+    )?;
+    let over = stage.over();
+    let Some(glass) = glasses.pop() else {
+        return Err("The output has no window.".into());
+    };
+
+    // With a time to run, the rows are kept by a thread of their own, never by the feed.
+    let (log, rows) = match o.minutes {
+        Some(_) => {
+            let (log, rows) = channel::<Row>();
+            (Some(log), Some(collect(rows, fps, rate)))
+        }
+        None => (None, None),
+    };
+    let lead = o.lead;
+    let (feed_gpu, feed_say) = (gpu.clone(), say.clone());
+    let feeding = feed_on(
+        move || {
+            let mut feed = Feed::new(feed_gpu, glass, SCREEN, rate, from, feed_say);
+            feed.log = log;
+            feed.video = video;
+            feed.also = also;
+            if let Some(ms) = lead {
+                feed.clock.lead = ms / 1000.0;
+            }
+            feed
+        },
+        rate,
+    );
+
+    let (work, jobs) = channel();
+    match &o.scene {
+        Some(file) => {
+            let text = std::fs::read_to_string(file)
+                .map_err(|e| format!("The scene “{file}” cannot be read: {e}."))?;
+            let scene = serde_json::from_str(&text)
+                .map_err(|e| format!("The scene “{file}” is not a scene: {e}."))?;
+            painting(jobs, gpu.clone(), orders.clone(), say.clone());
+            work.send(job(scene)).map_err(|e| e.to_string())?;
+        }
+        None => {
+            // Each slide is drawn ahead and given to the feed at the moment of Go.
+            let (ready, picture) = channel();
+            painting(jobs, gpu.clone(), ready, say.clone());
+            let orders = orders.clone();
+            std::thread::spawn(move || {
+                let mut n = 1;
+                let mut wait = 0.5;
+                let _ = work.send(job(slide(n)));
+                loop {
+                    std::thread::sleep(Duration::from_secs_f64(wait));
+                    wait = 5.0;
+                    if let Ok(Order::Show { picture, .. }) = picture.try_recv() {
+                        if orders
+                            .send(Order::Show {
+                                picture,
+                                asked: system::now(),
+                            })
+                            .is_err()
+                        {
+                            break;
+                        }
+                    }
+                    n += 1;
+                    if work.send(job(slide(n))).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+    }
+
+    if let (Some(minutes), Some(rows)) = (o.minutes, rows) {
+        let settings = format!(
+            "Display: {} ({} × {}, {} Hz)\nScene: {}\nVideo: {}\nScreens: {screens}\nLead: {}\nMinutes: {minutes}",
+            chosen.name,
+            chosen.width,
+            chosen.height,
+            rate,
+            o.scene
+                .as_deref()
+                .unwrap_or("made-up slides, one every 5 seconds"),
+            clip.and_then(|p| p.file_name())
+                .map_or("none".to_string(), |n| format!(
+                    "{} at {} fps",
+                    n.to_string_lossy(),
+                    fps.unwrap_or_default()
+                )),
+            o.lead.map_or("standard".to_string(), |l| format!("{l} ms")),
+        );
+        let report = o.report.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs_f64(minutes.max(0.0) * 60.0));
+            let _ = orders.send(Order::Stop);
+            let _ = feeding.join();
+            let rows = rows.join().unwrap_or_default();
+            let mut text = vec![settings];
+            text.extend(Summary::of(&rows, fps, rate).lines());
+            if let Ok(over) = over.lock() {
+                text.extend(over.lines());
+            }
+            let text = text.join("\n");
+            out(&text);
+            if let Some(file) = report {
+                if let Err(e) = std::fs::write(&file, format!("{text}\n")) {
+                    out(&format!("The report cannot be written to “{file}”: {e}."));
+                }
+                if let Err(e) = write_rows(&format!("{file}.csv"), &rows) {
+                    out(&format!("The rows cannot be written to “{file}.csv”: {e}."));
+                }
+            }
+            std::process::exit(0)
+        });
+    }
+    stage.run()
+}
+
+fn write_rows(file: &str, rows: &[Row]) -> std::io::Result<()> {
+    let mut w = std::io::BufWriter::new(std::fs::File::create(file)?);
+    writeln!(w, "ticks,frame,target,start,handed,shown,asked")?;
+    for r in rows {
+        let frame = r.frame.map_or(String::new(), |f| f.to_string());
+        writeln!(
+            w,
+            "{},{frame},{:.6},{:.6},{:.6},{:.6},{:.6}",
+            r.ticks, r.target, r.start, r.handed, r.shown, r.asked
+        )?;
+    }
+    w.flush()
+}
+
+/// Keeps the rows and says each minute how the run goes so far.
+fn collect(rows: Receiver<Row>, fps: Option<f64>, rate: f64) -> std::thread::JoinHandle<Vec<Row>> {
+    std::thread::spawn(move || {
+        let (mut all, mut minute): (Vec<Row>, u32) = (vec![], 1);
+        for row in rows {
+            let begun = all.first().map_or(row.target, |r| r.target);
+            if row.target - begun >= f64::from(minute) * 60.0 {
+                let so_far = Summary::of(&all, fps, rate).lines();
+                out(&format!(
+                    "Minute {minute}: {}",
+                    so_far.first().map_or("", |l| l)
+                ));
+                minute += 1;
+            }
+            all.push(row);
+        }
+        all
+    })
+}

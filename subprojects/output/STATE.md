@@ -14,10 +14,22 @@ What is true now, for the next build. History is in git.
 - CI draws and measures on the Mac and on Windows; `lay_03_a_line_breaks_at_the_same_word_on_every_system` holds the numbers.
 - Try it: `cargo run --release --example draw -- scene.json out.png`. A scene as the daemon sends it.
 
+- `cmverse-output` is the program, and a library for its tests. It has no contract with the daemon yet. `displays` lists them, `numbers` puts a number on each, and
+  `show` puts slides, and a looping video when asked, full screen on one display and judges the run. A second display by itself; the main one only with `--display 1`.
+  - No system in it: `display.rs` (who is who, `known_again`, `choose`), `gpu.rs` (wgpu, `Route`, pictures to a texture), `pace.rs` (when to wake, which
+    frame is due), `feed.rs` (one thread per display; on an error the display keeps its last picture), `paint.rs` (`cmverse-draw` on a thread of its own),
+    `measure.rs` (the judge). `system/` has what only the Mac has, with the same names on every system; on Windows each says in words that it cannot yet.
+  - The window lies over the whole display at the level of macOS's shield, in every Space, and lets clicks through. The pointer is sent back. Once a second it looks
+    what lies above it. A display that goes takes its window off the screen, and gets it back when it returns (the rest of OUT-04 is VSA-05).
+- wgpu is pinned to 31.0.1 (ADR-004). The calls into its open side are in `system/mac/glass.rs` and `video.rs`.
+- Try it: `scripts/try.sh`, and `scripts/try.sh stop`. What was measured: `tests/manual/runs/2026-12-17-VSA-02b.md`.
+
 ## For the next builds
-- VSA-02b: the GPU starts here; until now nothing needed it. `draw` is for a thread of its own, never the one that feeds the display: 2 to 42 ms in
-  the trial. Catch a panic there and keep the last picture: Parley and vello_cpu are young. No picture over 16384 wide is asked for yet, and
-  `draw` does not refuse one.
+- VSA-02c: `feed::Order::Show` is Go: a picture that `paint::keep_drawing` made ahead, with the moment of the command on the clock of `system::now`. `Row` has *handed*
+  and *shown*, which is what `scripts/latency.sh` has to print. Two or three pictures wait for the display, so Go is seen 45 to 70 ms later (`DECISIONS.md`, 2026-12-17).
+- VSA-02c: no picture over 16384 wide is asked for yet; the GPU refuses one in words, `draw` does not.
+- VSA-05: one feed per display; `Route` takes a part of a screen to a place, and a display with several routes needs one `draw` that takes them all.
+- VSA-07: `system/mac/video.rs` is only for the run: whole frame rates, 8 bits, no sound, and each hold of the display leaves it a refresh later for good (MED-05).
 - VSA-02c: `Problem`'s lines are for `failed` in the contract. The keys of a scene are in `../engine/INTERFACE.md`, *A layer*. With one size for an item all its slides are fitted at every draw: 60 ms for twenty full
   slides on the owner's Mac. It is drawn ahead, so that is enough; keep the size per item if a jump (ENG-04) gets slow.
 - VSA-04: `Problem::TooSmall` says a slide has to break (SNG-06).
@@ -32,7 +44,7 @@ What is true now, for the next build. History is in git.
 - An emoji gets a cell that is a little too large, so *Fill the box* leaves some room around it.
 
 ## Licences
-Parley, vello_cpu, vello_common and skrifa: Apache-2.0 or MIT. Inter: SIL Open Font License 1.1, `fonts/OFL.txt` goes with it.
+Parley, vello_cpu, vello_common, skrifa, wgpu and pollster: Apache-2.0 or MIT. objc2 and its frameworks: MIT, Zlib or Apache-2.0. Inter: SIL Open Font License 1.1, `fonts/OFL.txt` goes with it.
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.

@@ -92,7 +92,15 @@ rest comes from is not known (?). Three of the trial's missing frames were its o
 for 58 ms, cause unknown (?). The 130 of the quick way come from its own rule for emptying the queue, on top of those
 slips; that way was not tried in Swift (?). On a display of its own, full screen, macOS may do without the compositor,
 and Go may be a refresh faster (?): no display was taken over for this trial. **MED-06, no frame dropped in ten minutes,
-is therefore still open.** The first run of VSA-02 on a real output must show it.
+was therefore still open** after the trial. VSA-02b's run is below.
+
+### Full screen (VSA-02b, 2026-12-17)
+**Ten minutes of 1080p at 60, with three pictures per refresh: none of 36,000 frames lost, none held too long**, on the Mac's own display, with a window over
+all of it (`tests/manual/runs/2026-12-17-VSA-02b.md`). What differs from the trial: the window covers the whole display; the thread has macOS's time
+constraint policy; the queue is never emptied, and a video never skips to catch up. Which of these did it was not tried (?). Go was handed over within 25 ms and
+shown within 57 ms, 95 % of the time. A second display is still to be tried, so MED-06 waits for the owner's run.
+
+A thread of ours has no autorelease pool: opening a reader for each time round left some 90 MB an hour behind, until it got one.
 
 ## Load while it plays
 | | One 1080p picture | Three and a full readback |

@@ -9,8 +9,9 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   words what is wrong. It saves where the service is, and after a power cut opens there with black screens.
 - What it tells the program that draws, and hears back, is fixed too (`subprojects/engine/INTERFACE.md`), tried with a
   fake one.
-- The output draws a slide to a picture in memory, with text that always fits (`subprojects/output/STATE.md`). It is not
-  connected yet, so nothing is on a screen.
+- The output puts a slide and a looping video on a display, full screen, with nothing of the Mac on it
+  (`subprojects/output/STATE.md`). It is not connected to the engine yet.
+  Try it with `subprojects/output/scripts/try.sh`.
 - The Mac app has its window: it starts the daemon and shows its state, and commands nothing yet.
   Open it with `subprojects/app/scripts/try.sh`.
 - The specs of all three phases are approved.
@@ -22,11 +23,12 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 
 ## Next
 1. VSA-01g (daemon and output watch each other), in its own session.
-2. VSA-02b: the picture on a real display. The owner's run must show MED-06 (`docs/research/rust-output.md`).
-3. VSA-03b: running a service from the app. Then VSA-02c, which brings the first song on a screen.
+2. VSA-03b: running a service from the app.
+3. VSA-02c: Go changes the display, which brings the first song on a screen.
 4. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner
+- VSA-02b: the picture on a second display or projector, about 40 minutes with `tests/hardware/displays.md`.
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
