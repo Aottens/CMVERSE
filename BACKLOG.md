@@ -109,6 +109,7 @@ follows after it (ADR-004).
 | FIX-02 | No row built the output's half of the watch (`BACKLOG.md:63`): VSA-01g left it to VSA-02, whose criteria did not name it. Now VSA-01h. | ENG-05, 06 | S | done (2026-12-16, #4) |
 | FIX-03 | `docs/research/rust-output.md:66` says the display link gives "95 % within 66 ms at best"; 66 ms is the best median, the 95 % is 81-82 ms, as its own table says. | ENG-03, SPK-02 (#10) | S | todo |
 | FIX-04 | `trials/spk-02/src/video.rs:88`: the wait at the seam counts opening the next reader in both ways of looping, so `docs/research/rust-output.md:44` may not say that opening ahead gains time. The 144 clean seams stand. Measure it right in VSA-07, or take the sentence out. | MED-03, SPK-02 (#10) | S | todo |
+| FIX-05 | The split of VSA-02 left the rest of OUT-01, several screens and routes, without a row (`BACKLOG.md:75`). Now in VSA-05. | OUT-01 | S | done (2026-12-17, #12) |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
