@@ -81,11 +81,28 @@ fn eng_04_the_message_is_the_one_in_the_contract() {
     let state = app.state();
     assert_eq!(
         scenes,
-        json!({"v": 1, "type": "scenes", "screens": {
+        json!({"v": 1, "type": "scenes", "leading": "room", "screens": {
             "room": {"now": {"id": null, "scene": state["screens"]["room"]}, "next": null},
             "stream": {"now": {"id": null, "scene": state["screens"]["stream"]}, "next": null}
         }})
     );
+}
+
+#[test]
+fn eng_04_the_scenes_name_the_screen_that_leads() {
+    // The output has no look: it is told which screen goes to its display when nobody chose one.
+    for (name, change, leads) in [
+        ("leads.json", json!("stream"), json!("stream")),
+        ("nobody-leads.json", Value::Null, json!("room")),
+    ] {
+        let file = changed(name, |f| {
+            f["library"]["looks"]["service"]["leading"] = change;
+        });
+        let daemon = Daemon::start(&file);
+        let mut output = daemon.output();
+        output.say();
+        assert_eq!(output.scenes()["leading"], leads, "{name}");
+    }
 }
 
 #[test]

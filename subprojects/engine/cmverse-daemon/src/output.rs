@@ -2,9 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cmverse_core::{Air, Scene, Show};
-use serde::Deserialize;
-use serde_json::{json, Map, Value};
+pub use cmverse_core::Answer;
+use cmverse_core::{Air, Coming, Ready, Scene, Scenes as Message, Show};
+use serde_json::{json, Value};
 
 use crate::state::{self, VERSION};
 
@@ -14,19 +14,6 @@ pub struct Scenes {
     /// Screen to the id of its `now`, for the screens that can be drawn.
     now: BTreeMap<String, String>,
     next: Vec<String>,
-}
-
-#[derive(Deserialize)]
-pub struct Failed {
-    pub text: String,
-}
-
-/// What an output says it has on, what is ready and what it cannot do.
-#[derive(Deserialize)]
-pub struct Answer {
-    on: BTreeMap<String, String>,
-    ready: Vec<String>,
-    pub failed: Vec<Failed>,
 }
 
 /// FNV-1a over the text, as 16 hex digits. By hand because std's hasher promises nothing across versions,
@@ -39,10 +26,9 @@ fn id(text: &str) -> String {
 }
 
 /// A scene as the message holds it, with its id.
-fn picture(scene: Scene) -> (String, Value) {
-    let scene = json!(scene);
-    let id = id(&scene.to_string());
-    (id.clone(), json!({"id": id, "scene": scene}))
+fn picture(scene: Scene) -> Ready {
+    let id = id(&json!(scene).to_string());
+    Ready { id, scene }
 }
 
 /// What every screen shows and what Go will bring, as one message. `now` and `next` are null where a
@@ -51,21 +37,39 @@ pub fn scenes(show: &Show) -> Scenes {
     let ahead = show.ahead().ok();
     let mut names: BTreeSet<&str> = show.screens().collect();
     names.extend(ahead.iter().flat_map(Air::screens));
-    let (mut screens, mut now, mut next) = (Map::new(), BTreeMap::new(), Vec::new());
+    // Before the first live command only the look that Go would bring has screens, and a leading one.
+    let leading = show
+        .leading()
+        .or_else(|| ahead.as_ref().and_then(Air::leading));
+    let mut message = Message {
+        leading: leading.map(str::to_string),
+        screens: BTreeMap::new(),
+    };
+    let (mut now, mut next) = (BTreeMap::new(), Vec::new());
     for name in names {
         let live = show.scene(name).ok().map(picture);
         let coming = ahead.as_ref().and_then(|a| a.scene(name).ok()).map(picture);
-        if let Some((id, _)) = &live {
-            now.insert(name.to_string(), id.clone());
+        if let Some(r) = &live {
+            now.insert(name.to_string(), r.id.clone());
         }
-        next.extend(coming.iter().map(|(id, _)| id.clone()));
-        screens.insert(
+        next.extend(coming.iter().map(|r| r.id.clone()));
+        message.screens.insert(
             name.to_string(),
-            json!({"now": live.map(|p| p.1), "next": coming.map(|p| p.1)}),
+            Coming {
+                now: live,
+                next: coming,
+            },
         );
     }
-    let text = json!({"v": VERSION, "type": "scenes", "screens": screens}).to_string();
-    Scenes { text, now, next }
+    let mut value = json!({"v": VERSION, "type": "scenes"});
+    if let (Some(envelope), Value::Object(body)) = (value.as_object_mut(), json!(message)) {
+        envelope.extend(body);
+    }
+    Scenes {
+        text: value.to_string(),
+        now,
+        next,
+    }
 }
 
 impl Scenes {

@@ -82,12 +82,14 @@ goes to which display with the output's own rows; both can be added without rais
 ## Scenes, from the daemon
 
 ```json
-{"v": 1, "type": "scenes", "screens": {
+{"v": 1, "type": "scenes", "leading": "room", "screens": {
   "room": {"now": {"id": "0f3a…", "scene": {"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …", "opacity": 1, …}]}}},
            "next": {"id": "77c1…", "scene": {"slide": null}}},
   "stage": {"now": null, "next": null}}}
 ```
 
+- `leading`: the screen of the live look that leads, before the first Go that of the look that comes. An output shows it when it was not told
+  another. `null` when there are no screens.
 - `screens`: every screen of the look that is live and of the one that comes. One that is not named any more shows nothing.
 - `now`: what the screen shows. The `now`s of one message go on in the same frame (OUT-11). Of two messages only the newest counts.
   `null`: it cannot be drawn, so the picture that is on stays; the daemon has told the operator.
@@ -124,7 +126,7 @@ Also in the app's `screens`. Units are those of the canvas, `width` by `height`;
 ```
 
 First thing on every connection, then after every change. All three are always there.
-- `on`: the scene that each screen shows, by its `id`. A screen that shows nothing yet is left out. After a connection was lost it is still what is
+- `on`: the scene that each screen shows, by its `id`. A screen that shows nothing yet is left out, and so is one that this output has no display for. After a connection was lost it is still what is
   on, so a daemon that started again can compare it with what it saved and leave the screens alone (ENG-06, VSA-01g).
 - `ready`: the ids of the `next`s that can go on without waiting: text drawn, media opened.
 - `failed`: what the output cannot do now, one line each in words for the operator. They are in the app's `messages` for as long as they are here (ENG-12).
