@@ -1,10 +1,12 @@
 //! The core of CMVERSE: the data model and the scene a screen shows. Pure: no I/O, no clock; time and
 //! everything else comes in as a parameter. Errors are values, worded for the operator.
 
+mod contract;
 mod model;
 mod scene;
 mod show;
 
+pub use contract::{Answer, Coming, Failed, Ready, Scenes};
 pub use model::{
     Align, BoxContent, Color, Content, Item, Layout, LayoutBox, Library, Look, Outline, Part,
     PartLabel, Plate, Service, Shadow, Slide, Song, TextStyle, VerticalAlign,

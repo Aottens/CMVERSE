@@ -2,7 +2,8 @@
 
 use std::path::Path;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Instant;
 
 use crate::display::Display;
 use crate::feed::{Glass, Order, Video};
@@ -21,8 +22,10 @@ pub fn video(_path: &Path, _gpu: &Arc<Gpu>, _say: Sender<String>) -> Result<Vide
     Err(NO.into())
 }
 
+/// Seconds since the first call: a clock that only goes on.
 pub fn now() -> f64 {
-    0.0
+    static FIRST: OnceLock<Instant> = OnceLock::new();
+    FIRST.get_or_init(Instant::now).elapsed().as_secs_f64()
 }
 
 pub struct Awake;

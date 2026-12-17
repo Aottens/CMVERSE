@@ -1,7 +1,7 @@
 # Checklist: the picture on a real display (VSA-02b)
 
 Only the owner ticks this (gate 3). It shows OUT-02, OUT-03, OUT-05, ENG-13 and the open question of MED-06: does a video play for
-ten minutes without losing one picture? The program counts and writes down; you look and tick. About 40 minutes, 10 of them hands off.
+ten minutes without losing one picture? The program counts and writes down; you look and tick. About 45 minutes, 10 of them hands off.
 
 **You need:** this Mac on its charger, a second display or projector with its cable, a phone for photos, and Terminal.
 
@@ -52,6 +52,12 @@ Start again with `scripts/try.sh 8`. Look at the **second** display while you do
 - [ ] Pull the cable out during `scripts/try.sh 2`. The picture does **not** jump to your own display. Put it back: the picture is back.
 - [ ] Use another port of the Mac, or another cable, and restart the Mac. `scripts/try.sh displays` shows the same code, at least up to the third dash.
 - [ ] Turn mirroring on in System Settings › Displays. `scripts/try.sh displays` says which display mirrors which. Turn it off again.
+
+## 6. The first song (ENG-03, ENG-04)
+- [ ] In Terminal: `~/Documents/Projects/CMVERSE/scripts/try.sh`. The app opens on your own display; the second display is black.
+- [ ] Press GO through the first song. The second display shows each slide at once, the same as *room* in the app.
+- [ ] Click a slide further on, and go back. The right slide is there.
+- [ ] `~/Documents/Projects/CMVERSE/scripts/latency.sh`, about two minutes. Copy its lines. Then `scripts/try.sh stop`.
 
 ## After
 - [ ] The photos and the copied lines go to Claude, who writes the run file in `tests/hardware/runs/`.

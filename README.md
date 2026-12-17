@@ -9,12 +9,11 @@ complete without it.
 *A sketch: there is no program to download yet.*
 
 ## Status
-The specs are approved and the engine runs: a program in the background that holds a service, handles Go, tells an app
-and the program that draws what each screen shows, and opens where it was after a power cut, with black screens.
-The app for the Mac runs a service: GO, any slide by a click, keys, and a switch to choose first. It shows text only.
-The program that draws puts a slide over a looping video on a display, full screen; the run on a second display is
-to do (VSA-02b). Next Go brings the first song on a screen (VSA-02c), and then the two restart each other (VSA-01g).
-Still to try: whether two displays refresh in step, which edge blending needs (SPK-01).
+The first song is on a screen: GO in the Mac app changes the picture of the program that draws, full screen on a second
+display. It is one screen with text, on a made-up service; `scripts/try.sh` opens all of it.
+The engine in the background holds the service, and opens where it was after a power cut, with black screens.
+When the engine stops the picture stays; that the two restart each other comes next (VSA-01g). The long run on a second
+display is to do (VSA-02b), and whether two displays refresh in step, which edge blending needs (SPK-01).
 The first service at the owner's own venue comes when all three phases are built.
 
 ## What it will do
@@ -36,7 +35,7 @@ The first service at the owner's own venue comes when all three phases are built
 | `subprojects/app/` | The Mac app, in SwiftUI: `scripts/try.sh` there opens it |
 | `docs/research/` | How other programs do it, with sources |
 | `trials/` | Small trials that are thrown away after their choice |
-| `scripts/` | Tracking check, risk gate and dashboard (Python, ported from CMDMX) |
+| `scripts/` | `try.sh` opens the whole, `latency.sh` measures Go; tracking check, risk gate and dashboard (Python, from CMDMX) |
 | `tests/` | Scenarios for the engine, checklists and runs |
 
 How we work: `CLAUDE.md`. How it will be built: `ARCHITECTURE.md`.

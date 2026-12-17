@@ -12,6 +12,7 @@ cmverse-draw = { path = "../cmverse-draw" }
 pollster = "1"
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+tungstenite = "0.30"
 wgpu = { workspace = true }
 
 # The piece per system (ADR-004).

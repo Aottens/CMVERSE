@@ -1,0 +1,421 @@
+//! The real program on the daemon's contract (`../engine/INTERFACE.md`), without a display: it keeps its picture in a
+//! file. With the real daemon, and with a small fake one where the daemon has to misbehave. ENG-03, ENG-04, ENG-06,
+//! ENG-12.
+
+#![allow(
+    clippy::panic,
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::indexing_slicing
+)]
+
+use std::io::{BufRead, BufReader};
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::OnceLock;
+use std::time::{Duration, Instant};
+
+use cmverse_core::Scene;
+use cmverse_draw::Painter;
+use cmverse_output::gpu::{Gpu, Route};
+use serde_json::{json, Value};
+use tungstenite::{Message, WebSocket};
+
+const ENGINE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../engine");
+/// What `--memory` makes of a screen, whatever the display would be.
+const SIZE: (u32, u32) = (480, 270);
+/// Generous: the Mac may be busy, and CI draws without a graphics card.
+const LONG: Duration = Duration::from_secs(20);
+
+/// The daemon of this checkout, built once.
+fn daemon_program() -> &'static Path {
+    static BUILT: OnceLock<PathBuf> = OnceLock::new();
+    BUILT.get_or_init(|| {
+        let target = Path::new(ENGINE).join("target");
+        let built = Command::new(env!("CARGO"))
+            .args(["build", "--package", "cmverse-daemon", "--target-dir"])
+            .arg(&target)
+            .current_dir(ENGINE)
+            .status()
+            .unwrap();
+        assert!(built.success(), "the daemon does not build");
+        let name = format!("cmverse-daemon{}", std::env::consts::EXE_SUFFIX);
+        target.join("debug").join(name)
+    })
+}
+
+/// An empty folder, another one each time.
+fn folder() -> PathBuf {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("cmverse-output-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+struct Running(Child);
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// The daemon's own test service after `change`, with the room as its only screen: this output has one display.
+fn service(dir: &Path, change: impl FnOnce(&mut Value)) -> PathBuf {
+    let text = std::fs::read_to_string(Path::new(ENGINE).join("cmverse-daemon/tests/service.json"));
+    let mut file: Value = serde_json::from_str(&text.unwrap()).unwrap();
+    file["library"]["looks"]["service"]["screens"] = json!({"room": "full"});
+    change(&mut file);
+    let path = dir.join("service.json");
+    std::fs::write(&path, file.to_string()).unwrap();
+    path
+}
+
+/// The real daemon on `port` (0 is a free one), and the port it has.
+fn daemon(port: u16, dir: &Path) -> (Running, u16) {
+    let mut child = Command::new(daemon_program())
+        .args(["--port", &port.to_string(), "--data"])
+        .arg(dir.join("data"))
+        .arg("--file")
+        .arg(dir.join("service.json"))
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    let mut said = BufReader::new(child.stdout.take().unwrap());
+    said.read_line(&mut line).unwrap();
+    let port = line.trim().rsplit(':').next().unwrap().parse();
+    (Running(child), port.unwrap_or_else(|_| panic!("“{line}”")))
+}
+
+/// The output program, with its picture in `dir`.
+struct Output {
+    program: Running,
+    picture: PathBuf,
+}
+
+fn output(port: u16, dir: &Path, more: &[&str]) -> Output {
+    let picture = dir.join("picture.ppm");
+    let child = Command::new(env!("CARGO_BIN_EXE_cmverse-output"))
+        .args(["live", "--port", &port.to_string(), "--memory"])
+        .arg(&picture)
+        .args(more)
+        .spawn()
+        .unwrap();
+    Output {
+        program: Running(child),
+        picture,
+    }
+}
+
+impl Output {
+    fn seen(&self) -> Vec<u8> {
+        std::fs::read(&self.picture).unwrap_or_default()
+    }
+
+    fn shows(&self, scene: &Value) {
+        let wanted = drawn(scene);
+        let end = Instant::now() + LONG;
+        while self.seen() != wanted {
+            assert!(Instant::now() < end, "the picture did not come: {scene}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+/// The file that belongs to a scene: drawn at its own size and scaled once, as on a display.
+fn drawn(scene: &Value) -> Vec<u8> {
+    let scene: Scene = serde_json::from_value(scene.clone()).unwrap();
+    let gpu = Gpu::new().unwrap();
+    let picture = gpu.picture(&Painter::new().draw(&scene, 1920, 1080));
+    let route = Route::whole((1920, 1080), SIZE);
+    let pixels = gpu.to_memory(SIZE, &route, &[&picture.unwrap()]).unwrap();
+    let mut file = format!("P6\n{} {}\n255\n", SIZE.0, SIZE.1).into_bytes();
+    file.extend(pixels.chunks(4).flat_map(|p| [p[0], p[1], p[2]]));
+    file
+}
+
+/// One end of a connection with the daemon's contract: an app, or the fake daemon.
+struct Link(WebSocket<TcpStream>);
+
+impl Link {
+    fn app(port: u16) -> Link {
+        let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        stream.set_read_timeout(Some(LONG)).unwrap();
+        Link(
+            tungstenite::client("ws://127.0.0.1/", stream)
+                .expect("the daemon answers")
+                .0,
+        )
+    }
+
+    /// The output as a fake daemon sees it come.
+    fn output(listener: &TcpListener) -> Link {
+        let (stream, _) = listener.accept().unwrap();
+        stream.set_nonblocking(false).unwrap();
+        stream.set_read_timeout(Some(LONG)).unwrap();
+        let mut path = String::new();
+        let check = |req: &tungstenite::handshake::server::Request, resp| {
+            path = req.uri().path().to_string();
+            assert!(!req.headers().contains_key("origin"));
+            Ok(resp)
+        };
+        let socket = tungstenite::accept_hdr(stream, check).expect("the output says hello");
+        assert_eq!(path, "/output");
+        Link(socket)
+    }
+
+    fn next(&mut self) -> Value {
+        let message = self.0.read().expect("a message in time");
+        serde_json::from_str(message.to_text().unwrap()).unwrap()
+    }
+
+    fn until(&mut self, wanted: impl Fn(&Value) -> bool) -> Value {
+        loop {
+            let message = self.next();
+            if wanted(&message) {
+                return message;
+            }
+        }
+    }
+
+    fn send(&mut self, message: Value) {
+        self.0.send(Message::text(message.to_string())).unwrap();
+    }
+
+    fn silent(&mut self, time: Duration) {
+        self.0.get_ref().set_read_timeout(Some(time)).unwrap();
+        let heard = self.0.read();
+        assert!(heard.is_err(), "{heard:?}");
+        self.0.get_ref().set_read_timeout(Some(LONG)).unwrap();
+    }
+}
+
+fn in_step(state: &Value) -> bool {
+    state["output"] == json!({"on": true, "ready": true})
+}
+
+fn lines(state: &Value) -> Vec<&str> {
+    let all = state["messages"].as_array().unwrap();
+    all.iter().map(|m| m["text"].as_str().unwrap()).collect()
+}
+
+#[test]
+fn eng_03_a_whole_service_goes_by_from_the_app_to_the_picture() {
+    let dir = folder();
+    service(&dir, |_| {});
+    // The output may come first: it goes on trying until there is a daemon.
+    let port = {
+        let free = TcpListener::bind("127.0.0.1:0").unwrap();
+        free.local_addr().unwrap().port()
+    };
+    let output = output(port, &dir, &[]);
+    std::thread::sleep(Duration::from_millis(300));
+    let (_daemon, _) = daemon(port, &dir);
+    let mut app = Link::app(port);
+    let mut state = app.until(in_step);
+    let mut slides = 0;
+    while !state["next"].is_null() {
+        app.send(json!({"v": 1, "cmd": "go"}));
+        let next = state["next"].clone();
+        state = app.until(|s| s["live"] == next && in_step(s));
+        output.shows(&state["screens"]["room"]);
+        slides += 1;
+        std::thread::sleep(Duration::from_millis(160)); // LIV-05
+    }
+    assert_eq!(slides, 6);
+    // Back, and a jump to a slide that nobody prepared.
+    app.send(json!({"v": 1, "cmd": "back"}));
+    let state = app.until(|s| s["live"]["index"] == 2 && in_step(s));
+    output.shows(&state["screens"]["room"]);
+    app.send(json!({"v": 1, "cmd": "slide", "item": "welcome", "index": 0}));
+    let state = app.until(|s| s["live"]["item"] == "welcome" && in_step(s));
+    output.shows(&state["screens"]["room"]);
+    assert!(lines(&state).is_empty(), "{state}");
+}
+
+#[test]
+fn eng_03_every_picture_that_changed_is_written_down_with_its_times() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let (_daemon, port) = daemon(0, &dir);
+    let rows = dir.join("rows.csv");
+    let _output = output(port, &dir, &["--rows", rows.to_str().unwrap()]);
+    let mut app = Link::app(port);
+    app.until(in_step);
+    for index in [0, 1, 2] {
+        app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": index}));
+        app.until(|s| s["live"]["index"] == index && s["live"]["item"] == "song1" && in_step(s));
+    }
+    // The empty start and three slides; the refreshes between them are not in it.
+    let text = std::fs::read_to_string(&rows).unwrap();
+    let mut lines = text.lines();
+    assert_eq!(lines.next(), Some("asked,handed,shown"));
+    let times: Vec<Vec<f64>> = lines
+        .map(|l| l.split(',').map(|n| n.parse().unwrap()).collect())
+        .collect();
+    assert_eq!(times.len(), 4, "{text}");
+    for t in &times {
+        assert!(0.0 < t[0] && t[0] <= t[1] && t[1] <= t[2], "{text}");
+    }
+}
+
+#[test]
+fn eng_04_the_output_shows_the_screen_it_is_told_to() {
+    let dir = folder();
+    service(&dir, |f| {
+        f["library"]["looks"]["service"]["screens"] = json!({"room": "full", "stream": "lower"});
+    });
+    let (_daemon, port) = daemon(0, &dir);
+    let output = output(port, &dir, &["--screen", "stream"]);
+    let mut app = Link::app(port);
+    app.until(|s| s["output"].is_object());
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
+    let state = app.until(|s| s["live"]["item"] == "song1");
+    output.shows(&state["screens"]["stream"]);
+}
+
+#[test]
+fn eng_06_the_picture_stays_when_the_daemon_is_killed_and_follows_when_it_is_back() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let (first, port) = daemon(0, &dir);
+    let mut output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.until(in_step);
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
+    let state = app.until(|s| s["live"]["item"] == "song1" && in_step(s));
+    output.shows(&state["screens"]["room"]);
+    drop(first);
+    let on = output.seen();
+    std::thread::sleep(Duration::from_millis(800));
+    assert_eq!(output.seen(), on);
+    assert!(output.program.0.try_wait().unwrap().is_none());
+
+    let (_second, _) = daemon(port, &dir);
+    let mut app = Link::app(port);
+    let since = Instant::now();
+    app.until(|s| s["output"].is_object());
+    assert!(since.elapsed() < Duration::from_secs(5));
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 2}));
+    let state = app.until(|s| s["live"]["index"] == 2 && in_step(s));
+    output.shows(&state["screens"]["room"]);
+}
+
+/// A scene with one line of text.
+fn scene(text: &str) -> Value {
+    json!({"slide": {"width": 1920, "height": 1080, "boxes": [
+        {"x": 160, "y": 140, "w": 1600, "h": 800, "text": text, "later": true}]}})
+}
+
+fn said(on: Value, ready: Value) -> Value {
+    json!({"v": 1, "type": "output", "on": on, "ready": ready, "failed": []})
+}
+
+#[test]
+fn eng_06_the_output_says_first_what_is_on_and_keeps_it() {
+    let dir = folder();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut output = output(listener.local_addr().unwrap().port(), &dir, &[]);
+    // Somebody who takes the connection and says nothing does not hold it up for ever.
+    let (silent, _) = listener.accept().unwrap();
+    let mut daemon = Link::output(&listener);
+    drop(silent);
+    assert_eq!(daemon.next(), said(json!({}), json!([])));
+    let (a, b) = (scene("The first"), scene("The second"));
+    let scenes = json!({"v": 1, "type": "scenes", "leading": "room", "screens": {
+        "room": {"now": {"id": "a", "scene": a}, "next": {"id": "b", "scene": b}}}});
+    daemon.send(scenes.clone());
+    let whole = said(json!({"room": "a"}), json!(["b"]));
+    daemon.until(|m| *m == whole);
+    output.shows(&a);
+
+    // It is gone and another one comes: the output tells what is on, and the same scenes ask for nothing.
+    drop(daemon);
+    let mut daemon = Link::output(&listener);
+    assert_eq!(daemon.next(), whole);
+    let written = std::fs::metadata(&output.picture).unwrap().modified();
+    daemon.send(scenes);
+    daemon.silent(Duration::from_millis(400));
+
+    // What cannot be drawn, and what cannot be read, leave the picture.
+    daemon.send(json!({"v": 1, "type": "scenes", "leading": "room", "screens": {"room": {"now": null, "next": null}}}));
+    assert_eq!(daemon.next(), said(json!({"room": "a"}), json!([])));
+    for nonsense in [
+        json!({"v": 1, "type": "scenes", "screens": []}),
+        json!({"v": 2, "type": "scenes", "screens": {}}),
+        json!("scenes"),
+    ] {
+        daemon.send(nonsense);
+    }
+    let answer = daemon.next();
+    assert_eq!(answer["failed"].as_array().unwrap().len(), 1, "{answer}");
+    assert_eq!(answer["on"], json!({"room": "a"}));
+    // The daemon's word that something was wrong is not for the operator.
+    daemon.send(json!({"v": 1, "type": "error", "message": "No."}));
+    daemon.silent(Duration::from_millis(300));
+    let after = std::fs::metadata(&output.picture).unwrap().modified();
+    assert_eq!(written.unwrap(), after.unwrap());
+
+    daemon.send(
+        json!({"v": 1, "type": "scenes", "leading": "room", "screens": {
+        "room": {"now": {"id": "b", "scene": b}, "next": null}}}),
+    );
+    daemon.until(|m| *m == said(json!({"room": "b"}), json!([])));
+    output.shows(&b);
+    assert!(output.program.0.try_wait().unwrap().is_none());
+}
+
+#[test]
+fn eng_12_what_the_drawing_names_reaches_the_operator_once_until_it_is_solved() {
+    let dir = folder();
+    service(&dir, |f| {
+        // The longest slide of the song does not fit at this size; the welcome does.
+        f["library"]["layouts"]["full"]["boxes"][0]["style"] =
+            json!({"size": 300, "smallest": 200, "same_size": true});
+        f["service"]["items"][1]["slides"] = json!(["Hi", "Yo"]);
+        f["library"]["songs"]["morning"]["parts"][0]["text"] =
+            json!("The morning comes over the water and every window is gold ".repeat(6));
+    });
+    let (_daemon, port) = daemon(0, &dir);
+    let _output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.until(in_step);
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
+    let state = app.until(|s| s["live"]["item"] == "song1" && in_step(s));
+    let said = lines(&state);
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].starts_with("Screen room: "), "{said:?}");
+    assert!(said[0].contains("smallest size is 200"), "{said:?}");
+    app.send(json!({"v": 1, "cmd": "slide", "item": "welcome", "index": 0}));
+    let state = app.until(|s| s["live"]["item"] == "welcome" && in_step(s));
+    assert!(lines(&state).is_empty(), "{state}");
+}
+
+#[test]
+fn out_03_words_that_are_not_understood_end_the_program_before_any_window() {
+    for (words, why) in [
+        (&["live", "--port", "many"][..], "many"),
+        (&["live", "--nonsense"], "--nonsense"),
+        (
+            &["live", "--memory", "x.ppm", "--display", "1"],
+            "--display",
+        ),
+        // The window is for trying only: never by accident, and never together with a real display.
+        (&["live", "--window", "--display", "1"], "--window"),
+        (&["live", "--memory", "x.ppm", "--window"], "--window"),
+    ] {
+        let run = Command::new(env!("CARGO_BIN_EXE_cmverse-output"))
+            .args(words)
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&run.stderr);
+        assert_eq!(run.status.code(), Some(1), "{said}");
+        assert!(said.contains(why), "{said}");
+    }
+}

@@ -26,7 +26,8 @@ What is true now, for the next build. History is in git.
 - VSA-01g: **a daemon that starts again still makes every screen black**, also when the output has a picture on. The output's
   first message says what is on, by id; compare that with the ids of the saved `Air` without its `black`, and with those of the Go after it (a crash
   can come before the save), before the first `scenes` is sent. There is no *Quit* command yet; the daemon stops when it is stopped from outside.
-- VSA-02c: the fake output in `cmverse-daemon/tests/common/mod.rs` does what the contract asks of the real one.
+- The types of the contract with the output are in `cmverse-core/src/contract.rs`, used by both programs. The real output is tried with this daemon in
+  `../output/cmverse-output/tests/live.rs`; the fake one in `cmverse-daemon/tests/common/mod.rs` is for what a real one never does.
 - VSA-06: *Restore* (LIV-07) after a start: a live command that takes `black` away and leaves the slide. Until then a click on the live
   slide does it, or Go for the next one. *Black* and *Logo* (LIV-08) are per screen, so `black` becomes that.
 - VSA-03c: no command that edits is in the contract yet. With the first one, `live.index` counts in the copy that is on air

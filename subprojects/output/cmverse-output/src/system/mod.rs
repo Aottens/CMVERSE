@@ -17,4 +17,6 @@ pub enum Cover {
     All,
     /// The middle third in both directions, for the numbers: the operator keeps the rest of the picture.
     Middle,
+    /// An ordinary window beside the app, for trying only: it keeps its own place and size.
+    Window,
 }

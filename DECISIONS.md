@@ -5,6 +5,17 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The output shows the screen that leads, and the trial has a window (ENG-04, VSA-02c)
+
+**Decision:** The daemon names the leading screen in what it tells the output, and an output that was not told another shows that one. Which screen
+goes to which display is VSA-05. To try CMVERSE on one display the picture can be in a small window, plainly named a trial; it is asked for by a word.
+
+**Alternatives considered:** the first screen by name; a screen that must always be told. Full screen on the only display: it covers the app.
+
+**Why:** the app shows that screen largest already, so both show the same. A new key needs no new version of the contract.
+
+**Reversal trigger:** VSA-05's routes, which then say it for every display.
+
 ## 2026-12-17 — A part's letter goes at once when no number can follow (LIV-02, VSA-03b)
 
 **Decision:** `C` is sent the moment it is pressed when the live song has one chorus. With a second one it waits half a second for its number, and

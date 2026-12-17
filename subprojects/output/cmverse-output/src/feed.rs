@@ -24,10 +24,11 @@ pub trait Glass {
 }
 
 pub enum Order {
-    /// A slide; `asked` is when the operator said Go, or 0.
+    /// A slide; `asked` is when the operator said Go, or 0; `scene` names it in the first row it is handed over in.
     Show {
         picture: Picture,
         asked: f64,
+        scene: String,
     },
     Rate(f64),
     Stop,
@@ -59,6 +60,7 @@ pub struct Feed<G: Glass> {
     held: Option<(u64, Picture)>,
     slide: Option<Picture>,
     asked: f64,
+    scene: Option<String>,
     last_shown: Option<f64>,
     /// The last refresh; how many the video has had; and from which of those, at which frame, it counts.
     last: u64,
@@ -90,6 +92,7 @@ impl<G: Glass> Feed<G> {
             held: None,
             slide: None,
             asked: 0.0,
+            scene: None,
             last_shown: None,
             last: 0,
             played: 0,
@@ -119,7 +122,14 @@ impl<G: Glass> Feed<G> {
         self.last = refresh.ticks;
         while let Ok(order) = self.orders.try_recv() {
             match order {
-                Order::Show { picture, asked } => (self.slide, self.asked) = (Some(picture), asked),
+                Order::Show {
+                    picture,
+                    asked,
+                    scene,
+                } => {
+                    (self.slide, self.asked) = (Some(picture), asked);
+                    self.scene = Some(scene);
+                }
                 Order::Rate(rate) => {
                     if let Some(v) = &self.video {
                         let ticks = self.played - self.base.0;
@@ -157,6 +167,7 @@ impl<G: Glass> Feed<G> {
                     shown: 0.0,
                     frame: self.held.as_ref().map(|h| h.0),
                     asked: std::mem::take(&mut self.asked),
+                    scene: self.scene.take(),
                 };
                 self.waiting.push_back(row);
                 if self.waiting.len() > WAITING {

@@ -11,13 +11,14 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use block2::RcBlock;
+use objc2::msg_send;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationPolicy,
     NSApplicationDidChangeScreenParametersNotification, NSBackingStoreType, NSColor, NSEvent,
-    NSEventMask, NSScreen, NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior,
-    NSWindowStyleMask,
+    NSEventMask, NSFloatingWindowLevel, NSPanel, NSScreen, NSWindow, NSWindowAnimationBehavior,
+    NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_core_foundation::{CFArray, CGPoint, CGSize};
 use objc2_core_graphics::{
@@ -90,6 +91,14 @@ fn frame_of(mtm: MainThreadMarker, handle: u32, cover: Cover) -> Option<(NSRect,
     let f = screen.frame();
     let frame = match cover {
         Cover::All => f,
+        // The content at the right, above the GO block of an app that fills the display. It can be dragged larger.
+        Cover::Window => {
+            let v = screen.visibleFrame();
+            NSRect::new(
+                NSPoint::new(v.origin.x + v.size.width - 372.0, v.origin.y + 190.0),
+                NSSize::new(352.0, 198.0),
+            )
+        }
         Cover::Middle => NSRect::new(
             NSPoint::new(
                 f.origin.x + f.size.width / 3.0,
@@ -101,9 +110,32 @@ fn frame_of(mtm: MainThreadMarker, handle: u32, cover: Cover) -> Option<(NSRect,
     Some((frame, screen.backingScaleFactor()))
 }
 
+/// The trial window: a panel that never takes the keyboard from the app, floating beside it, 16:9, with no close button.
+fn trial_panel(mtm: MainThreadMarker, frame: NSRect) -> Retained<NSWindow> {
+    // SAFETY: a panel made and used on the main thread only; the arguments are those of NSWindow's own initializer.
+    let panel: Retained<NSPanel> = unsafe {
+        msg_send![
+            mtm.alloc::<NSPanel>(),
+            initWithContentRect: frame,
+            styleMask: NSWindowStyleMask::Titled
+                | NSWindowStyleMask::Resizable
+                | NSWindowStyleMask::NonactivatingPanel,
+            backing: NSBackingStoreType::Buffered,
+            defer: false
+        ]
+    };
+    panel.setBecomesKeyOnlyIfNeeded(true);
+    panel.setHidesOnDeactivate(false);
+    panel.setLevel(NSFloatingWindowLevel);
+    panel.setTitle(&NSString::from_str("CMVERSE trial, not a real output"));
+    panel.setContentAspectRatio(NSSize::new(16.0, 9.0));
+    Retained::into_super(panel)
+}
+
 fn pixels(d: &Display, cover: Cover) -> (u32, u32) {
     match cover {
         Cover::All => (d.width, d.height),
+        Cover::Window => (1920, 1080),
         Cover::Middle => (d.width / 3, d.height / 3),
     }
 }
@@ -146,31 +178,36 @@ impl Stage {
             let (frame, scale) = frame_of(mtm, d.handle, cover)
                 .ok_or_else(|| format!("The system has no screen for “{}”.", d.name))?;
             let size = pixels(d, cover);
-            // SAFETY: a window made and used on the main thread only.
-            let window = unsafe {
-                NSWindow::initWithContentRect_styleMask_backing_defer(
-                    mtm.alloc(),
-                    frame,
-                    NSWindowStyleMask::Borderless,
-                    NSBackingStoreType::Buffered,
-                    false,
-                )
+            let window = if cover == Cover::Window {
+                trial_panel(mtm, frame)
+            } else {
+                // SAFETY: a window made and used on the main thread only.
+                let window = unsafe {
+                    NSWindow::initWithContentRect_styleMask_backing_defer(
+                        mtm.alloc(),
+                        frame,
+                        NSWindowStyleMask::Borderless,
+                        NSBackingStoreType::Buffered,
+                        false,
+                    )
+                };
+                window.setLevel(CGShieldingWindowLevel() as isize);
+                window.setCollectionBehavior(
+                    NSWindowCollectionBehavior::CanJoinAllSpaces
+                        | NSWindowCollectionBehavior::Stationary
+                        | NSWindowCollectionBehavior::IgnoresCycle
+                        | NSWindowCollectionBehavior::FullScreenAuxiliary,
+                );
+                window.setHasShadow(false);
+                window.setIgnoresMouseEvents(true);
+                window.setFrame_display(frame, false);
+                window
             };
             // SAFETY: the window is held by `Win`, not by the system.
             unsafe { window.setReleasedWhenClosed(false) };
-            window.setLevel(CGShieldingWindowLevel() as isize);
-            window.setCollectionBehavior(
-                NSWindowCollectionBehavior::CanJoinAllSpaces
-                    | NSWindowCollectionBehavior::Stationary
-                    | NSWindowCollectionBehavior::IgnoresCycle
-                    | NSWindowCollectionBehavior::FullScreenAuxiliary,
-            );
             window.setOpaque(true);
             window.setBackgroundColor(Some(&NSColor::blackColor()));
-            window.setHasShadow(false);
-            window.setIgnoresMouseEvents(true);
             window.setAnimationBehavior(NSWindowAnimationBehavior::None);
-            window.setFrame_display(frame, false);
             let layer = CAMetalLayer::new();
             layer.setDevice(Some(&device));
             layer.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
@@ -304,7 +341,10 @@ fn screens_changed(s: &mut Inner) {
         match display.and_then(|d| Some((d, frame_of(s.mtm, d.handle, w.cover)?))) {
             Some((d, (frame, scale))) => {
                 w.handle = d.handle;
-                w.window.setFrame_display(frame, true);
+                // A trial window stays where the operator put it.
+                if w.cover != Cover::Window {
+                    w.window.setFrame_display(frame, true);
+                }
                 // A size or a rate the system does not say yet is not taken over.
                 let size = pixels(d, w.cover);
                 if d.width > 0 && d.height > 0 && size != w.size {

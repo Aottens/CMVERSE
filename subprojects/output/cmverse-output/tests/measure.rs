@@ -7,7 +7,7 @@
     clippy::indexing_slicing
 )]
 
-use cmverse_output::measure::{Over, Row, Summary};
+use cmverse_output::measure::{answers, Over, Row, Summary};
 
 const ZERO: f64 = 1000.0;
 
@@ -25,6 +25,7 @@ fn run(fps: f64, rate: f64, edit: impl Fn(u64) -> (u64, bool)) -> Vec<Row> {
                 shown: if shown { at } else { 0.0 },
                 frame: Some(cmverse_output::pace::due(from, fps, rate)),
                 asked: 0.0,
+                scene: None,
             }
         })
         .collect()
@@ -136,4 +137,33 @@ fn out_03_what_lay_over_the_picture_is_named() {
     );
     assert!(said.contains("pointer"), "{said}");
     assert!(!said.contains("Nothing"), "{said}");
+}
+
+#[test]
+fn eng_03_each_command_is_measured_by_the_picture_it_brought() {
+    let picture = |handed: f64, shown: f64| Row {
+        handed,
+        shown,
+        asked: 99.0,
+        scene: Some("a".into()),
+        ..Default::default()
+    };
+    let rows = [
+        picture(0.5, 0.55), // before anybody asked
+        picture(1.02, 1.06),
+        Row {
+            handed: 1.9,
+            ..Default::default()
+        }, // a refresh with nothing new
+        picture(2.03, 0.0), // never shown
+        picture(4.01, 4.05),
+        picture(4.40, 4.45), // what a command brings is its first picture
+    ];
+    let (found, lost) = answers(&[1.0, 2.0, 3.0, 4.0], &rows);
+    let asked: Vec<f64> = found.iter().map(|r| r.asked).collect();
+    assert_eq!((asked, lost), (vec![1.0, 2.0, 4.0], 1));
+    let s = Summary::of(&found, None, 60.0);
+    assert_eq!((s.handed.count, s.shown.count), (3, 2));
+    assert_eq!(s.handed.longest.round(), 30.0);
+    assert_eq!(s.shown.longest.round(), 60.0);
 }
