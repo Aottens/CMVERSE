@@ -6,7 +6,9 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 
 ## Now
 - The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
-  words what is wrong (`subprojects/engine/INTERFACE.md`). No output or app yet, so nothing is on a screen.
+  words what is wrong. It saves where the service is, and after a power cut opens there with black screens.
+- What it tells the program that draws, and hears back, is fixed too (`subprojects/engine/INTERFACE.md`) tried with a
+  fake one. No output or app yet, so nothing is on a screen.
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
@@ -14,11 +16,11 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - CMVERSE is built beside CMDMX and waits for nothing there.
 
 ## Next
-1. VSA-02: the output, in Rust with wgpu (ADR-004). It is an L, so its builds are proposed to the owner first.
-   What the trial learned for it: `docs/research/rust-output.md`. Its first run on a real display must show MED-06.
-2. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
-3. VSA-01e and VSA-01f: saving the live state, and the contract with the output. They need no trial.
-4. VSA-03: the app. It is an L too, so its builds are proposed first. Nothing holds it up.
+1. At the same time, each in its own session: VSA-02a (text drawn in memory) and VSA-03a (the app's window). They
+   share no code. VSA-01g (daemon and output watch each other) can start beside them.
+2. VSA-02b: the picture on a real display. The owner's run must show MED-06 (`docs/research/rust-output.md`).
+3. VSA-03b: running a service from the app. Then VSA-02c, which brings the first song on a screen.
+4. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner
 - HAR-02: the review runs. Make `risk-gate` a required check on `main`; after five PRs in shadow, decide on `AUTOMERGE`.

@@ -5,6 +5,34 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The output connects to the daemon, and both always say everything (VSA-01f)
+
+**Decision:** The output is a client on the daemon's own port, at `/output`. It speaks first and says what is on. The daemon sends all
+screens, each with its scene and the one Go will bring; the output sends all that is on, ready and wrong. A scene is known by
+an id made from its content.
+
+**Alternatives considered:** a port or pipe of its own, which needs a second server and, for a pipe, a piece per system; the daemon as the
+client, but it is the one that comes back (ENG-06); separate messages for a change, an acknowledgement and an error; numbers as
+ids, which mean nothing to a daemon that started again.
+
+**Why:** a connection that is new and one that was never lost are the same case, as with the app. The same scene twice has
+one id, so a repeated chorus cannot flicker and a daemon that comes back can see that what is on is what it saved.
+
+**Reversal trigger:** something that must reach the output many times a second, or scenes so large that one message is felt in ENG-03.
+
+## 2026-12-17 — After a power cut: the place is kept, black lies over it (ENG-08, VSA-01e)
+
+**Decision:** One file holds the open service and the copy the screens are drawn from. After a start the live slide is still the live one, with
+black over every screen; any live command that works takes the black away. Go brings the next slide, as after a clear (LIV-06).
+A damaged file is set aside and the service starts at its beginning.
+
+**Alternatives considered:** Go that first brings back the slide that was on, which is what *Restore* is for; saving only the place,
+but then an edit of the live song would show after a restart (ENG-02); nothing live after a start.
+
+**Why:** Go does the same thing everywhere. Until *Restore* is built (VSA-06) a click on the live slide brings it back.
+
+**Reversal trigger:** operators press Go after a restart and miss a slide.
+
 ## 2026-12-17 — The Mac app is SwiftUI, as CMDMX's; Windows gets its own (ADR-004, owner)
 
 **Decision:** CMVERSE is built as close to CMDMX as possible: the same architecture, languages and tools. So the app on the Mac is

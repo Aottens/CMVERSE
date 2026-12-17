@@ -45,9 +45,11 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
                 ]}
             ]},
             "live": null,
+            "black": false,
             "next": {"item": "welcome", "index": 0, "aside": null},
             "why": null,
             "screens": {},
+            "output": null,
             "messages": []
         })
     );
@@ -191,8 +193,14 @@ fn liv_05_the_daemon_gives_the_core_its_time_in_milliseconds() {
 #[test]
 fn eng_11_a_browser_is_refused() {
     let daemon = Daemon::start(&fixture());
-    for origin in ["http://evil.example", "http://127.0.0.1:7330", "null"] {
-        let mut request = "ws://127.0.0.1/".into_client_request().unwrap();
+    for (path, origin) in [
+        ("/", "http://evil.example"),
+        ("/", "http://127.0.0.1:7330"),
+        ("/", "null"),
+        ("/output", "http://evil.example"),
+    ] {
+        let url = format!("ws://127.0.0.1{path}");
+        let mut request = url.into_client_request().unwrap();
         request
             .headers_mut()
             .insert("Origin", origin.parse().unwrap());
