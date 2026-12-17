@@ -13,7 +13,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - CMVERSE is built beside CMDMX and waits for nothing there.
 
 ## Next
-1. SPK-02: text and a looping video from Rust on the owner's Mac. It decides how the output is made (ADR-004).
+1. VSA-02: the output, in Rust with wgpu (ADR-004). It is an L, so its builds are proposed to the owner first.
+   What the trial learned for it: `docs/research/rust-output.md`. Its first run on a real display must show MED-06.
 2. SPK-05: the main window as one app for Mac and Windows, for the owner to judge. It decides how the app is made.
 3. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 4. VSA-01c and VSA-01d: the daemon, its contract with the app, and errors in plain words. They need no trial.

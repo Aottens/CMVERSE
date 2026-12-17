@@ -15,7 +15,7 @@ Volunteers prepare at home, and most have Windows. They make songs and services 
   in CI.
 - **WIN-04** **The same look** (UI-01..04, 13) and the same words, in Dutch and English, with Ctrl where the Mac has ⌘.
 - **WIN-05** **Slides as they will look,** in the chosen layout with its card as background. When both lay text
-  out with the same library (ADR-004, after SPK-02) and the layout's font is installed, the lines break as on the screens
+  out with the same library (ADR-004) and the layout's font is installed, the lines break as on the screens
   Mac. Otherwise breaks the user put in are exact and the automatic ones are marked *about*; the screens Mac decides,
   and *Ready?* names a slide that came out otherwise.
 - **WIN-06** **Safe.** Nothing done here changes a screen (ENG-02, LIB-11). What is not yet at the venue is marked until the

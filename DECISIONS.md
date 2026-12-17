@@ -5,6 +5,21 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The output is written in Rust with wgpu (SPK-02, ADR-004)
+
+**Decision:** The trial says yes, so VSA-02 is built in Rust: wgpu draws, Parley and vello_cpu make the text, AVFoundation decodes
+on the Mac. wgpu is pinned to one version; a newer one is a PR of its own in which the loop and the latency are measured again.
+
+**Alternatives considered:** Swift and Metal for the Mac (ADR-001), the way back if the trial had failed; not built, because
+Rust did not fall short. cosmic-text and glyphon for text: no outline or shadow.
+
+**Why:** measured on the owner's Mac: no frame is lost or repeated where the video starts again, the decoded picture is not
+copied, and Go is handed to the display within 18 ms, 95 of 100 times, where ENG-03 allows 50. Still
+open: ten minutes at 60 fps without one dropped frame (MED-06). In a window 23 of 36,000 were lost, most of them to
+macOS's window compositor; a real display must show it. `docs/research/rust-output.md`.
+
+**Reversal trigger:** that of ADR-004: VSA-02 cannot hold ENG-03 or MED-06 with real displays and NDI.
+
 ## 2026-12-16 — Text fits its box, set per box, and nothing is cut off (LAY-03, LAY-06, owner)
 
 **Decision:** As in ProPresenter: every text box has its own font size and adapts the text to the box. Nothing is cut off or left
