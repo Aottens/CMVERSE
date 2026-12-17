@@ -169,6 +169,13 @@ import XCTest
         kill(pid, SIGTERM)
     }
 
+    /// A try or a test gives the daemon a folder of its own, or it goes on where the last service was.
+    func test_eng_08_the_file_and_the_data_folder_go_to_the_daemon() {
+        XCTAssertEqual(DaemonLauncher.arguments(port: 7461, from: ["CMVERSE", "--data", "/tmp/a folder", "-dayTheme", "YES", "--file", "/tmp/s.json"]),
+                       ["--port", "7461", "--file", "/tmp/s.json", "--data", "/tmp/a folder"])
+        XCTAssertEqual(DaemonLauncher.arguments(port: 7330, from: ["CMVERSE", "--data"]), ["--port", "7330"])
+    }
+
     func test_eng_12_a_daemon_that_stops_is_named_and_started_again_but_not_in_a_loop() async throws {
         let launcher = try launcher("echo x >> '\(folder.path)/starts'; exit 3")
         launcher.start()

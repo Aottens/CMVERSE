@@ -65,6 +65,19 @@ import XCTest
         }
     }
 
+    /// After a start with a live slide the screens are black until a live command: only what Go brings
+    /// keeps its thin green edge (UI-03, UI-08).
+    func test_eng_08_with_the_screens_black_nothing_is_green_but_what_comes() throws {
+        let black = try changed(["black": true, "screens": ["room": ["slide": NSNull()]] as [String: Any]])
+        for (day, green) in [(false, 0x46A758), (true, 0x1F7A35)] as [(Bool, UInt32)] {
+            let seen = try picture(of: engine(black), day: day), zones = Zones(width: 1280)
+            let service = CGRect(x: zones.rail + 1, y: zones.status + 1, width: zones.service, height: 500)
+            let screensAndGo = CGRect(x: 1280 - zones.screens, y: zones.status + 1, width: zones.screens, height: 799 - zones.status)
+            XCTAssertEqual(seen.count(green, in: service), 0, "day \(day)")
+            XCTAssertEqual(seen.count(green, in: screensAndGo), 0, "day \(day)")
+        }
+    }
+
     /// UI-13: what is off is at 30 %, measured, not at SwiftUI's own dimming on top of it. CMDMX's picture measures the same.
     func test_ui_13_off_measures_30_percent_and_what_go_brings_stays_readable() throws {
         func mix(_ over: UInt32, _ under: UInt32) -> UInt32 {

@@ -21,9 +21,10 @@ What is true now, for the next build. History is in git.
   button (SwiftUI dims its label by itself, on top of UI-13's 30 %), no shadow, gradient or animation.
 - URLSession drops a web socket that is silent for `timeoutInterval` and refuses messages over 1 MiB; both are set in `EngineClient`.
 - The GO block's word is 24 points, as CMDMX's; UI-02 names 10, 12 and 16.
-- VSA-03b needs from the contract: whether the service is saved, the state of each output, the song's key, which screen is the room (now
-  the one called `room`), and what a part beside the arrangement says (now only its name is known). From PR 13 come `black`, which the GO block
-  and the screens have to say in words, and the daemon's `--data`, which `try.sh` has to fill with a folder of its own.
+- VSA-03b needs from the contract: whether the service is saved (a failure is in `messages`), the state of each output (`output` is one for
+  all, and the window does not show it yet), the song's key, which screen is the room (now the one called `room`), and what a part beside
+  the arrangement says (now only its name is known).
+- `black` (ENG-08): nothing is green or marked live, and the GO block and the screens say it. The GO block's top line keeps the place.
 - VSA-03b: the live slide does not scroll into view yet, and past items are not dim (UI-07, UI-08).
 - VSA-03d: the screens are text at its place, in a size that fits; the real pictures replace `ScreensZone.Picture`.
 - VSA-13: VoiceOver names are there, but nobody has listened to them.

@@ -83,12 +83,12 @@ struct GoBlock: View {
         let state = engine.state
         VStack(alignment: .leading, spacing: 4) {
             Text(state?.now?.place ?? "").font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).truncationMode(.middle).frame(height: 14)
-            if let now = state?.now {
+            if let state, let now = state.now, !state.isBlack {
                 Text(Words.nowLine(now.label, now.first)).font(Typo.legend(Typo.large, .semibold)).foregroundStyle(t.green).lineLimit(1)
                     .padding(.leading, 8).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
                     .overlay(alignment: .leading) { Rectangle().fill(t.green).frame(width: 3) }
             } else {
-                Text(Words.nothingOn).font(Typo.legend(Typo.large)).foregroundStyle(t.fg2).lineLimit(1)
+                Text(state?.isBlack == true ? Words.allBlack : Words.nothingOn).font(Typo.legend(Typo.large)).foregroundStyle(t.fg2).lineLimit(1)
                     .padding(.leading, 8).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
             }
             // Only the word GO and its border are off: what is under them stays readable.

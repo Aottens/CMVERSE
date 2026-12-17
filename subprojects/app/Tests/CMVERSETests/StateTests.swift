@@ -41,6 +41,19 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(state.itemCount, 2, "a heading is not an item")
     }
 
+    /// After a start the engine knows where the service was, and every screen is black: nothing is live then.
+    func test_eng_08_with_the_screens_black_nothing_is_marked_live_and_the_place_stays() throws {
+        let state = try decoded(try changed(["black": true])), song = try XCTUnwrap(state.shown)
+        XCTAssertEqual(song.id, "song1", "the middle still shows where the service was")
+        XCTAssertTrue(state.isBlack)
+        XCTAssertNil(state.mark(song, 0))
+        XCTAssertEqual(state.mark(song, 1), .next)
+        XCTAssertFalse(state.isLive(song))
+        XCTAssertNotNil(state.now)
+        XCTAssertFalse(try decoded(running).isBlack, "an engine that does not say it")
+        XCTAssertEqual(try decoded(try changed(["black": false])).mark(song, 0), .live)
+    }
+
     func test_ui_05_before_the_first_go_the_middle_shows_what_go_brings() throws {
         let state = try decoded(changed(["live": NSNull(), "next": ["item": "welcome", "index": 0, "aside": NSNull()] as [String: Any], "screens": [:] as [String: Any]]))
         XCTAssertEqual(state.shown?.id, "welcome")

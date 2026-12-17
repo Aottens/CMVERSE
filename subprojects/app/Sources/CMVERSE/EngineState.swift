@@ -17,6 +17,8 @@ struct EngineState: Decodable, Equatable {
 
     let service: Service
     let live, next: Place?
+    /// After a start (ENG-08): `live` says where the service was, and every screen is black until a live command.
+    let black: Bool?
     let why: String?
     /// By name; `nil` when the screen cannot be drawn.
     let screens: [String: Scene?]
@@ -29,18 +31,20 @@ struct EngineState: Decodable, Equatable {
 
     private func item(_ place: Place?) -> Item? { place.flatMap { p in service.items.first { $0.id == p.item } } }
 
+    var isBlack: Bool { black == true }
+
     /// The middle shows the live item, before the first Go the one Go brings.
     var shown: Item? { item(live) ?? item(next) }
 
     var itemCount: Int { service.items.filter { $0.kind != "heading" }.count }
 
     func mark(_ item: Item, _ index: Int) -> Mark? {
-        if let live, live.item == item.id, live.index == index, live.aside == nil { return .live }
+        if isLive(item), let live, live.index == index, live.aside == nil { return .live }
         if let next, next.item == item.id, next.index == index { return .next }
         return nil
     }
 
-    func isLive(_ item: Item) -> Bool { live?.item == item.id }
+    func isLive(_ item: Item) -> Bool { !isBlack && live?.item == item.id }
 
     /// How far the live item is: `1/4`, or the part's name when it is shown beside the arrangement.
     func progress(_ item: Item) -> String? {

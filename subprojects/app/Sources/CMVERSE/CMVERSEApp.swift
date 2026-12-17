@@ -13,12 +13,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 
     init() {
         let arguments = CommandLine.arguments
-        let value = { (flag: String) in arguments.firstIndex(of: flag).flatMap { arguments[safe: $0 + 1] } }
-        let port = value("--port").flatMap { UInt16($0) } ?? 7330
+        let port = DaemonLauncher.value("--port", in: arguments).flatMap { UInt16($0) } ?? 7330
         let home = FileManager.default.homeDirectoryForCurrentUser
         let launcher = DaemonLauncher(
             program: Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/cmverse-daemon"),
-            arguments: ["--port", String(port)] + (value("--file").map { ["--file", $0] } ?? []),
+            arguments: DaemonLauncher.arguments(port: port, from: arguments),
             log: home.appendingPathComponent("Library/Logs/CMVERSE/daemon.log"))
         _launcher = StateObject(wrappedValue: launcher)
         _engine = StateObject(wrappedValue: EngineClient(port: port, nobodyListens: { launcher.start() }))

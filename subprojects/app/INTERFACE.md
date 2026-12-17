@@ -19,7 +19,8 @@
 - Draw what a screen really looks like. Until VSA-03d the screens' texts stand at their place, without the layout's type.
 
 ## Arguments
-`--port <n>` (7330) and `--file <path>`, which goes to the daemon the app starts. An engine that runs already keeps its own file.
+`--port <n>` (7330), and `--file <path>` and `--data <folder>`, which go to the daemon the app starts. An engine that runs already keeps
+its own.
 
 ## Environment
 macOS 14 or later, Apple Silicon or Intel. Built with SwiftPM, no `.xcodeproj`. `swift test` needs Xcode.

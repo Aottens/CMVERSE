@@ -15,6 +15,9 @@ scripts/bundle-app.sh debug
 # A program opened from Finder may not read ~/Documents without asking.
 FILE="${TMPDIR:-/tmp}/cmverse-try.json"
 cp ../engine/cmverse-daemon/tests/service.json "$FILE"
-open -n "$APP" --args --file "$FILE" "$@"
+# A folder of its own, empty at every try: the real one is where CMVERSE goes on after a power cut (ENG-08).
+DATA="${TMPDIR:-/tmp}/cmverse-try"
+rm -rf "$DATA"
+open -n "$APP" --args --file "$FILE" --data "$DATA" "$@"
 echo "Open: $APP with the example service $FILE; the engine goes on running when the app is closed."
 echo "Stop: scripts/try.sh stop"

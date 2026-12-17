@@ -59,6 +59,7 @@ enum Words {
     static let go = "GO"
     static let goBlock = "Now and next"
     static let nothingOn = "Nothing is on"
+    static let allBlack = "All screens are black"
     static func nowLine(_ label: String?, _ first: String) -> String { [label, first].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
     static func nextLine(_ label: String?, _ first: String) -> String { "Next: " + nowLine(label, first) }
     static let untitled = "Untitled"

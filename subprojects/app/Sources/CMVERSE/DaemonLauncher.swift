@@ -21,6 +21,15 @@ import Foundation
         self.log = log
     }
 
+    /// What the daemon gets: the port, and from the app's own arguments the file and the data folder.
+    nonisolated static func arguments(port: UInt16, from own: [String]) -> [String] {
+        ["--port", String(port)] + ["--file", "--data"].flatMap { flag in value(flag, in: own).map { [flag, $0] } ?? [] }
+    }
+
+    nonisolated static func value(_ flag: String, in arguments: [String]) -> String? {
+        arguments.firstIndex(of: flag).flatMap { arguments[safe: $0 + 1] }
+    }
+
     /// Seconds to wait after the nth failure in a row: 2, 4, 8, 16, then 30.
     nonisolated static func wait(_ failures: Int) -> TimeInterval { [2, 4, 8, 16][safe: failures - 1] ?? 30 }
 

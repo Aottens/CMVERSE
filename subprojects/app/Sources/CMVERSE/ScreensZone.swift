@@ -8,7 +8,7 @@ struct ScreensZone: View {
     var body: some View {
         let screens = engine.state?.orderedScreens ?? []
         VStack(spacing: 0) {
-            TitleRow(title: Words.onScreen, right: Words.textOnly)
+            TitleRow(title: Words.onScreen, right: engine.state?.isBlack == true ? Words.allBlack : Words.textOnly)
             HLine()
             if let first = screens.first {
                 ScrollView {
