@@ -45,6 +45,7 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
                 ]}
             ]},
             "live": null,
+            "black": false,
             "next": {"item": "welcome", "index": 0, "aside": null},
             "why": null,
             "screens": {},

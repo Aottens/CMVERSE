@@ -6,8 +6,9 @@ use serde_json::{json, Value};
 
 const VERSION: u64 = 1;
 
-/// The whole state as one JSON text. `file` is the line about the file, `refused` that of the last refused command.
-pub fn state(show: &Show, file: Option<&str>, refused: Option<&str>) -> String {
+/// The whole state as one JSON text. `lines` are those of the daemon itself (the file, the saved state,
+/// saving), `refused` that of the last refused command.
+pub fn state(show: &Show, lines: &[String], refused: Option<&str>) -> String {
     let items: Vec<Value> = show
         .service()
         .items
@@ -28,10 +29,12 @@ pub fn state(show: &Show, file: Option<&str>, refused: Option<&str>) -> String {
         .collect::<serde_json::Map<_, _>>()
         .into();
     // Screens are asked again each time, so their line goes by itself when they can be drawn.
-    let mut messages: Vec<String> = file.map(str::to_string).into_iter().collect();
+    let mut messages: Vec<String> = Vec::new();
     let screen_errors = show.screens().filter_map(|name| show.scene(name).err());
-    for line in screen_errors
-        .map(|e| e.to_string())
+    for line in lines
+        .iter()
+        .cloned()
+        .chain(screen_errors.map(|e| e.to_string()))
         .chain(refused.map(str::to_string))
     {
         if !messages.contains(&line) {
@@ -46,6 +49,7 @@ pub fn state(show: &Show, file: Option<&str>, refused: Option<&str>) -> String {
         "v": VERSION, "type": "state",
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
         "live": show.live().slide,
+        "black": show.live().black,
         "next": show.next().ok(),
         "why": show.next().err().map(|e| e.to_string()),
         "screens": screens,
@@ -110,7 +114,7 @@ mod tests {
         };
         let mut show = Show::new(library, service).unwrap();
         let messages = |show: &Show| {
-            let state: Value = serde_json::from_str(&state(show, None, None)).unwrap();
+            let state: Value = serde_json::from_str(&state(show, &[], None)).unwrap();
             state["messages"].clone()
         };
         let line = "The screen stage has no layout: “notes” does not exist any more.";

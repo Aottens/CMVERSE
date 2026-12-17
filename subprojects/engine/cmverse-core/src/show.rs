@@ -7,6 +7,8 @@
 use std::collections::BTreeSet;
 use std::mem::discriminant;
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
     scene, Content, CoreError, Item, Layout, Library, LiveSlide, LiveState, Look, PartLabel, Scene,
     Service, Slide, Song,
@@ -32,9 +34,9 @@ pub enum Command {
     SetGoGuard(u64),
 }
 
-/// What the screens draw from. Never edited, only replaced as a whole.
-#[derive(Debug, Clone, PartialEq, Default)]
-struct Air {
+/// What the screens draw from. Never edited, only replaced as a whole. It is saved with the service (ENG-08).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct Air {
     library: Library,
     service: Service,
     look: Look,
@@ -82,6 +84,21 @@ impl Show {
             last_go: None,
             air: Air::default(),
         })
+    }
+
+    /// A show after a start (ENG-08): what was saved, with the screens black until a live command. An error
+    /// when the saved place is not in the saved service.
+    pub fn restore(library: Library, service: Service, mut air: Air) -> Result<Show, CoreError> {
+        let mut show = Show::new(library, service)?;
+        air.live.black = air.live.slide.is_some();
+        show.air = air;
+        show.here()?;
+        Ok(show)
+    }
+
+    /// What the screens draw from, for saving.
+    pub fn air(&self) -> &Air {
+        &self.air
     }
 
     /// The open service, as it is edited.
@@ -229,7 +246,10 @@ impl Show {
             library,
             service,
             look,
-            live: LiveState { slide: Some(slide) },
+            live: LiveState {
+                slide: Some(slide),
+                black: false,
+            },
         };
         Ok(())
     }

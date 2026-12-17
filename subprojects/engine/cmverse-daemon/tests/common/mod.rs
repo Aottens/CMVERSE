@@ -7,7 +7,8 @@ use std::io::{BufRead, BufReader};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::time::Duration;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tungstenite::{Message, WebSocket};
@@ -25,24 +26,41 @@ pub fn changed(name: &str, change: impl FnOnce(&mut Value)) -> PathBuf {
 }
 
 pub fn written(name: &str, text: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("cmverse-daemon-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join(name);
+    let path = folder().join(name);
     std::fs::write(&path, text).unwrap();
     path
 }
 
-/// The real program on a free port, stopped when the test ends.
+/// An empty folder, another one each time.
+pub fn folder() -> PathBuf {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("cmverse-daemon-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// The real program on a free port, killed when the test ends: to it that is a power cut.
 pub struct Daemon {
     child: Child,
     pub addr: SocketAddr,
 }
 
 impl Daemon {
+    /// One that never ran before.
     pub fn start(file: &Path) -> Daemon {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_cmverse-daemon"))
-            .args(["--port", "0", "--file"])
-            .arg(file)
+        Daemon::start_in(&folder(), Some(file))
+    }
+
+    /// One that finds in `data` what the last one there saved.
+    pub fn start_in(data: &Path, file: Option<&Path>) -> Daemon {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cmverse-daemon"));
+        command.args(["--port", "0", "--data"]).arg(data);
+        if let Some(file) = file {
+            command.arg("--file").arg(file);
+        }
+        let mut child = command
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
@@ -95,6 +113,23 @@ impl App {
         message
     }
 
+    /// The first state that `wanted` is true for, within `time`.
+    pub fn until(&mut self, time: Duration, wanted: impl Fn(&Value) -> bool) -> Value {
+        let end = Instant::now() + time;
+        self.0.get_ref().set_read_timeout(Some(time)).unwrap();
+        loop {
+            let state = self.state();
+            if wanted(&state) {
+                self.0
+                    .get_ref()
+                    .set_read_timeout(Some(Duration::from_secs(1)))
+                    .unwrap();
+                return state;
+            }
+            assert!(Instant::now() < end, "not within {time:?}: {state}");
+        }
+    }
+
     pub fn error(&mut self) -> String {
         let message = self.next();
         assert_eq!(message["type"], "error", "{message}");
@@ -121,6 +156,15 @@ impl App {
         self.text("are you there");
         self.error();
     }
+}
+
+/// What is wrong, as the operator reads it.
+pub fn lines(state: &Value) -> Vec<&str> {
+    let messages = state["messages"].as_array().expect("a list of messages");
+    messages
+        .iter()
+        .map(|m| m["text"].as_str().unwrap())
+        .collect()
 }
 
 /// The text of the slide on a screen.

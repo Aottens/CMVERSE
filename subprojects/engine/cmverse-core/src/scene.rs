@@ -7,6 +7,9 @@ use crate::CoreError;
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct LiveState {
     pub slide: Option<LiveSlide>,
+    /// Every screen is black although `slide` is live: set after a start (ENG-08), taken away by any live command.
+    #[serde(default)]
+    pub black: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -59,6 +62,9 @@ pub fn scene(
     live: &LiveState,
     screen: &str,
 ) -> Result<Scene, CoreError> {
+    if live.black {
+        return Ok(Scene::default());
+    }
     let Some(live) = &live.slide else {
         return Ok(Scene::default());
     };

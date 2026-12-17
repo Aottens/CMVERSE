@@ -20,6 +20,8 @@ pub enum Event {
     Connected(u64, SyncSender<Message>),
     Message(u64, Message),
     Gone(u64),
+    /// The saver: `true` when what is on cannot be saved, `false` when it can again.
+    Saving(bool),
 }
 
 /// Messages waiting for one app; a full queue means it does not keep up.
