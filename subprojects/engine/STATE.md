@@ -28,7 +28,7 @@ What is true now, for the next build. History is in git.
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 
 ## Not in the model yet
-Breaking a part by what fits (VSA-04: now a part is one slide), type and the other boxes (VSA-02, VSA-05), a layout per item
+Breaking a part by what fits (VSA-04: now a part is one slide), the boxes that wait for their content (VSA-02d), a layout per item
 kind (VSA-05), media, countdown and blank items (VSA-03, VSA-07), the other layers (VSA-06).
 
 ## Checks

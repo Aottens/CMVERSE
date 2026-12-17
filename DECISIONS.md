@@ -5,6 +5,21 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The app's own font is Inter, and what goes with the letters is measured in their size (LAY-02, LAY-03)
+
+**Decision:** Inter is in the program and replaces a font that is missing. Outline, shadow, plate margin and line and letter
+spacing are parts of the text's size, so text that gets smaller keeps its look. The safe area is 5 % of the width and height at
+every edge, EBU's advice for graphics (R 95), and a layout can set another.
+
+**Alternatives considered:** Source Sans and Noto Sans, under the same licence: a file per weight, or less like the app's
+own type. A font of the system: Mac and Windows would break a line elsewhere. An outline in points: it swallows small letters.
+No safe area by default, as screens no longer cut off an edge: then LAY-03 would promise nothing.
+
+**Why:** Inter comes as one file with every weight, reads well from afar and has the letters of all European languages, Greek and
+Cyrillic. The SIL Open Font License 1.1 lets it be shipped with any program, paid or not, and leaves the licence of ours open.
+
+**Reversal trigger:** users turn the safe area off nearly every time, or miss a script that a font of the system does not give.
+
 ## 2026-12-17 — The Mac app is SwiftUI, as CMDMX's; Windows gets its own (ADR-004, owner)
 
 **Decision:** CMVERSE is built as close to CMDMX as possible: the same architecture, languages and tools. So the app on the Mac is

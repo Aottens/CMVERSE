@@ -30,7 +30,7 @@ fn layer(layout: Value, live: LiveSlide) -> Layer {
     .unwrap();
     let look: Look =
         from_value(json!({"id": "l", "name": "Service", "screens": {"room": "full"}})).unwrap();
-    let live = LiveState { slide: Some(live) };
+    let live: LiveState = from_value(json!({ "slide": live })).unwrap();
     scene(&library, &service, &look, &live, "room")
         .unwrap()
         .slide
