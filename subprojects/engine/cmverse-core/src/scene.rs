@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-use crate::model::{BoxContent, Library, Look, PartLabel, Service};
+use crate::model::{
+    default_safe, one, BoxContent, Color, Library, Look, PartLabel, Service, TextStyle,
+};
 use crate::CoreError;
 
 /// What is live. Later commands change it; nothing else does.
@@ -42,9 +44,13 @@ pub struct Scene {
 pub struct Layer {
     pub width: f32,
     pub height: f32,
+    /// The part of the width and of the height that text keeps free at every edge.
+    #[serde(default = "default_safe")]
+    pub safe: f32,
     pub boxes: Vec<TextBox>,
 }
 
+/// A box with its text, or a shape when `fill` is set.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TextBox {
     pub x: f32,
@@ -52,6 +58,18 @@ pub struct TextBox {
     pub w: f32,
     pub h: f32,
     pub text: String,
+    #[serde(default = "one")]
+    pub opacity: f32,
+    #[serde(default)]
+    pub radius: f32,
+    #[serde(default)]
+    pub style: TextStyle,
+    #[serde(default)]
+    pub fill: Option<Color>,
+    /// The texts of all the slides of the item, each once, in order: the size they share. Only for a slide box whose
+    /// style has `same_size`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub same_size_as: Vec<String>,
 }
 
 /// What `screen` shows now. Order of checks: nothing live, item and slide, then look and layout.
@@ -88,24 +106,46 @@ pub fn scene(
             screen: screen.to_string(),
             layout: layout_id.clone(),
         })?;
+    // Each text once, in order: the slides of the item, not a part from aside that its arrangement leaves out.
+    let every_text = || {
+        let mut all: Vec<String> = Vec::new();
+        for slide in &slides {
+            if !all.iter().any(|t| t == slide.text) {
+                all.push(slide.text.to_string());
+            }
+        }
+        all
+    };
     let boxes = layout
         .boxes
         .iter()
-        .map(|b| TextBox {
-            x: b.x,
-            y: b.y,
-            w: b.w,
-            h: b.h,
-            text: match b.content {
-                BoxContent::Slide => text.to_string(),
-                BoxContent::Title => title.to_string(),
-            },
+        .map(|b| {
+            let (text, fill) = match &b.content {
+                BoxContent::Slide => (text.to_string(), None),
+                BoxContent::Title => (title.to_string(), None),
+                BoxContent::Text(t) => (t.clone(), None),
+                BoxContent::Shape(c) => (String::new(), Some(*c)),
+            };
+            let same = b.style.same_size && b.content == BoxContent::Slide;
+            TextBox {
+                x: b.x,
+                y: b.y,
+                w: b.w,
+                h: b.h,
+                text,
+                opacity: b.opacity,
+                radius: b.radius,
+                style: b.style.clone(),
+                fill,
+                same_size_as: if same { every_text() } else { Vec::new() },
+            }
         })
         .collect();
     Ok(Scene {
         slide: Some(Layer {
             width: layout.width,
             height: layout.height,
+            safe: layout.safe,
             boxes,
         }),
     })

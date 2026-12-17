@@ -11,8 +11,9 @@ complete without it.
 ## Status
 The specs are approved and the engine runs: a program in the background that holds a service, handles Go, tells an app
 and the program that draws what each screen shows, and opens where it was after a power cut, with black screens.
-There is no app and no picture yet. Next for the engine: it and the program that draws start each other again when
-one stops (VSA-01g). That second program is made in Rust and brings the first song on a screen (VSA-02c).
+That second program draws a slide to a picture in memory, with text that always fits; next it goes to a real display
+(VSA-02b), and then the first song is on a screen (VSA-02c). There is no app yet. The two will start each other again
+when one stops (VSA-01g).
 Still to try: whether two displays refresh in step, which edge blending needs (SPK-01).
 The app for the Mac is made in SwiftUI, like CMDMX's; its window comes first (VSA-03a).
 The first service at the owner's own venue comes when all three phases are built.
@@ -32,6 +33,7 @@ The first service at the owner's own venue comes when all three phases are built
 | --- | --- |
 | `specs/` | Product requirements, module specs with numbered criteria, ADRs, the sketch |
 | `subprojects/engine/` | The engine, in Rust: `cargo test` runs it |
+| `subprojects/output/` | The drawing of the screens, in Rust: `cargo test` measures its pictures |
 | `docs/research/` | How other programs do it, with sources |
 | `trials/` | Small trials that are thrown away after their choice |
 | `scripts/` | Tracking check, risk gate and dashboard (Python, ported from CMDMX) |
