@@ -12,6 +12,8 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(state.service.name, "Sunday")
         XCTAssertEqual(state.live, EngineState.Place(item: "song1", index: 0, aside: nil))
         XCTAssertEqual(state.messages.count, 1)
+        XCTAssertEqual(state.saved, true)
+        XCTAssertEqual(state.service.items.map(\.key), [nil, "G"])
         XCTAssertEqual(state.orderedScreens.map(\.name), ["room"])
         let layer = try JSONDecoder().decode(EngineState.Picture.self, from: Data(try XCTUnwrap(blocks.first { $0.hasPrefix("{\"width\"") }).utf8))
         XCTAssertEqual(layer.boxes.map(\.text), ["The morning …"])
@@ -70,12 +72,19 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(state.coming, EngineState.Words(place: "Morning Over Water · 2 of 4", label: "C", first: "Sing, for the night is behind us"))
     }
 
+    /// Every part a key can reach: also what the arrangement leaves out (LIV-02).
+    func test_liv_02_the_parts_of_the_live_song_are_known() throws {
+        XCTAssertEqual(try decoded(running).liveParts, ["V1", "C", "V2", "C", "B"])
+        XCTAssertEqual(try decoded(changed(["live": NSNull()])).liveParts, [])
+        XCTAssertEqual(try decoded(changed(["live": ["item": "welcome", "index": 0, "aside": NSNull()] as [String: Any]])).liveParts, [])
+    }
+
     /// A part the arrangement leaves out: `index` is where Go goes on from, not what is on (INTERFACE.md).
     func test_ui_05_a_part_beside_the_arrangement_marks_no_slide_as_live() throws {
         let state = try decoded(changed(["live": ["item": "song1", "index": 0, "aside": "B"] as [String: Any]]))
         let item = try XCTUnwrap(state.shown)
         XCTAssertEqual(item.slides.indices.map { state.mark(item, $0) }, [nil, .next, nil, nil])
-        XCTAssertEqual(state.now, EngineState.Words(place: "Morning Over Water", label: "B", first: ""))
+        XCTAssertEqual(state.now, EngineState.Words(place: "Morning Over Water", label: "B", first: "Hold on, hold on"))
         XCTAssertEqual(state.progress(item), "B")
         XCTAssertTrue(state.isLive(item), "the item is live all the same")
     }

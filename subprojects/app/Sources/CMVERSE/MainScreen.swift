@@ -18,6 +18,7 @@ struct Zones {
 /// The main window (UI-05): status bar, rail, service, slides, screens, bottom bar and GO block.
 struct MainScreen: View {
     @EnvironmentObject private var engine: EngineClient
+    @EnvironmentObject private var ui: UIState
     @AppStorage("dayTheme") private var day = false
     /// What is wrong with starting the engine, from the launcher.
     var launcherNote: String?
@@ -51,12 +52,14 @@ struct MainScreen: View {
         .background(theme.bg)
         .environment(\.theme, theme)
         .preferredColorScheme(day ? .light : .dark)
+        .onChange(of: engine.state) { old, new in if let new { ui.follow(from: old, to: new) } }
     }
 }
 
 private struct StatusBar: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
+    @EnvironmentObject private var ui: UIState
     @AppStorage("dayTheme") private var day = false
 
     private static let clock: DateFormatter = {
@@ -71,10 +74,17 @@ private struct StatusBar: View {
         HStack(spacing: 14) {
             Text(name.isEmpty ? Words.noService : name).font(Typo.legend(Typo.body, .semibold))
                 .foregroundStyle(online && !name.isEmpty ? t.fg : t.fg2).lineLimit(1)
+            // UI-05: whether the service is on disk.
+            if online, !name.isEmpty, let saved = engine.state?.saved, let word = Words.saved(saved) {
+                HStack(spacing: 5) {
+                    if !saved { Circle().fill(t.amber).frame(width: 6, height: 6) }
+                    Text(word).font(Typo.legend(Typo.body, saved ? .regular : .semibold)).foregroundStyle(saved ? t.fg2 : t.amber).lineLimit(1)
+                }
+            }
             Dot(color: online ? t.green : t.fg3, label: online ? Words.engine : Words.noEngine).fixedSize().layoutPriority(1)
             Spacer(minLength: 0)
             Group {
-                BarToggle(title: Words.prepare, off: Words.notBuilt)
+                BarToggle(title: Words.prepare, on: ui.prepare, tint: t.blue) { ui.prepare.toggle() }
                 BarToggle(title: Words.rehearse, off: Words.notBuilt)
                 BarToggle(title: Words.signals, off: Words.notBuilt)
                 BarToggle(title: Words.lock, off: Words.notBuilt)
@@ -100,7 +110,8 @@ private struct Rail: View {
         VStack(spacing: 1) {
             ForEach(Array(Words.railItems.enumerated()), id: \.offset) { index, title in
                 // Service is the one place there is; the rest come with their windows.
-                RailItem(title: title, key: Words.railKey(index + 1), on: index == 0, off: index == 0 ? nil : Words.notBuilt)
+                RailItem(title: title, key: Words.railKey(index + 1), shortcut: KeyEquivalent(Character(String(index + 1))),
+                         on: index == 0, off: index == 0 ? nil : Words.notBuilt)
             }
             Spacer(minLength: 0)
         }

@@ -72,14 +72,15 @@ import XCTest
         for (day, green) in [(false, 0x46A758), (true, 0x1F7A35)] as [(Bool, UInt32)] {
             let seen = try picture(of: engine(black), day: day), zones = Zones(width: 1280)
             let service = CGRect(x: zones.rail + 1, y: zones.status + 1, width: zones.service, height: 500)
-            let screensAndGo = CGRect(x: 1280 - zones.screens, y: zones.status + 1, width: zones.screens, height: 799 - zones.status)
+            // Down to the GO button, which is green whenever it works.
+            let screensAndNow = CGRect(x: 1280 - zones.screens, y: zones.status + 1, width: zones.screens, height: 800 - zones.bottom + 54 - zones.status)
             XCTAssertEqual(seen.count(green, in: service), 0, "day \(day)")
-            XCTAssertEqual(seen.count(green, in: screensAndGo), 0, "day \(day)")
+            XCTAssertEqual(seen.count(green, in: screensAndNow), 0, "day \(day)")
         }
     }
 
     /// UI-13: what is off is at 30 %, measured, not at SwiftUI's own dimming on top of it. CMDMX's picture measures the same.
-    func test_ui_13_off_measures_30_percent_and_what_go_brings_stays_readable() throws {
+    func test_ui_13_off_measures_30_percent_and_what_go_says_stays_readable() throws {
         func mix(_ over: UInt32, _ under: UInt32) -> UInt32 {
             [16, 8, 0].reduce(0) { sum, shift in
                 let a = Double(over >> shift & 0xFF), b = Double(under >> shift & 0xFF)
@@ -88,8 +89,10 @@ import XCTest
         }
         for (day, bg, surf, surf2, green, fg2) in [(false, 0x121314, 0x1A1C1E, 0x222427, 0x46A758, 0x8A8E93),
                                                    (true, 0xE9EAEB, 0xF7F7F8, 0xFFFFFF, 0x1F7A35, 0x4D5156)] as [(Bool, UInt32, UInt32, UInt32, UInt32, UInt32)] {
-            let seen = try picture(of: engine(), day: day), zones = Zones(width: 1280)
+            let end = try changed(["next": NSNull(), "why": "This is the last slide of the service."])
+            let seen = try picture(of: engine(end), day: day), zones = Zones(width: 1280)
             let go = CGRect(x: 1280 - zones.screens, y: 800 - zones.bottom, width: zones.screens, height: zones.bottom)
+            XCTAssertGreaterThan(try picture(of: engine(), day: day).count(green, in: go), 1_500, "GO is on, day \(day)")
             let keys = CGRect(x: 0, y: 800 - 100, width: 1280 - zones.screens - 1, height: 90)
             XCTAssertGreaterThan(seen.count(mix(surf2, bg), in: keys), 20_000, "the fill of the keys, day \(day)")
             XCTAssertGreaterThan(seen.count(mix(green, surf), in: go), 400, "the border of GO, day \(day)")
@@ -97,7 +100,7 @@ import XCTest
             let darkest = stride(from: under.minY, to: under.maxY, by: 1).flatMap { y in
                 stride(from: under.minX, to: under.maxX, by: 1).map { x in abs(Int(seen[x, y] >> 8 & 0xFF) - Int(surf >> 8 & 0xFF)) }
             }.max() ?? 0
-            XCTAssertGreaterThan(darkest, abs(Int(fg2 >> 8 & 0xFF) - Int(surf >> 8 & 0xFF)) * 7 / 10, "what Go brings, day \(day)")
+            XCTAssertGreaterThan(darkest, abs(Int(fg2 >> 8 & 0xFF) - Int(surf >> 8 & 0xFF)) * 7 / 10, "why Go brings nothing, day \(day)")
         }
     }
 

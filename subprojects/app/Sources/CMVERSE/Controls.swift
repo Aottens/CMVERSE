@@ -22,14 +22,16 @@ struct BarToggle: View {
     @Environment(\.theme) private var t
     let title: String
     var on = false
+    /// The colour of a switch that is on, when it is not the plain one.
+    var tint: Color?
     var off: String?
     var action: () -> Void = {}
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(Typo.legend(Typo.body, .regular)).foregroundStyle(on ? t.fg : t.fg2)
+            Text(title).font(Typo.legend(Typo.body, .regular)).foregroundStyle(on ? tint ?? t.fg : t.fg2)
                 .padding(.horizontal, 7).padding(.vertical, 2)
-                .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(on ? t.fg2 : t.line, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(on ? tint ?? t.fg2 : t.line, lineWidth: tint != nil && on ? 2 : 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(FlatButton())
@@ -42,6 +44,8 @@ struct RailItem: View {
     @Environment(\.theme) private var t
     let title: String
     let key: String
+    /// ⌘ and this; a place that is off keeps its key off with it.
+    let shortcut: KeyEquivalent
     var on = false
     var off: String?
 
@@ -58,6 +62,7 @@ struct RailItem: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatButton())
+        .keyboardShortcut(shortcut, modifiers: .command)
         .off(off)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -94,17 +99,30 @@ struct TitleRow: View {
     @Environment(\.theme) private var t
     let title: String
     let right: String?
+    /// *Go to live* at the very right (UI-08), when the middle is away from the service.
+    var goToLive: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).textCase(.uppercase).lineLimit(1)
-            Spacer(minLength: 0)
-            if let right { Text(right).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).layoutPriority(1) }
+            HStack(spacing: 8) {
+                Text(title).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).textCase(.uppercase).lineLimit(1)
+                Spacer(minLength: 0)
+                if let right { Text(right).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).layoutPriority(1) }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            if let goToLive {
+                Button(action: goToLive) {
+                    Text(Words.goToLive).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.green).lineLimit(1)
+                        .padding(.horizontal, 7).padding(.vertical, 1)
+                        .overlay(Rectangle().strokeBorder(t.green, lineWidth: 1))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(FlatButton())
+            }
         }
         .padding(.horizontal, 8)
         .frame(height: 22)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 

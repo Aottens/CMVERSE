@@ -3,7 +3,7 @@
     "songs": {
       "morning": {
         "id": "morning",
-        "title": "Morning Over Water",
+        "title": "Morning Over Water", "key": "G",
         "parts": [
           {"label": "V1", "text": "The morning comes over the water\nand every window is gold"},
           {"label": "C", "text": "Sing, for the night is behind us"},
@@ -27,7 +27,7 @@
       }
     },
     "looks": {
-      "service": {"id": "service", "name": "Service", "screens": {"room": "full", "stream": "lower"}}
+      "service": {"id": "service", "name": "Service", "leading": "room", "screens": {"room": "full", "stream": "lower"}}
     }
   },
   "service": {

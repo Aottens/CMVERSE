@@ -11,10 +11,10 @@ complete without it.
 ## Status
 The specs are approved and the engine runs: a program in the background that holds a service, handles Go, tells an app
 and the program that draws what each screen shows, and opens where it was after a power cut, with black screens.
-That second program puts a slide over a looping video on a display, full screen; the run on a second display is to do
-(VSA-02b), and then Go brings the first song on a screen (VSA-02c). The two will restart each other (VSA-01g).
+The app for the Mac runs a service: GO, any slide by a click, keys, and a switch to choose first. It shows text only.
+The program that draws puts a slide over a looping video on a display, full screen; the run on a second display is
+to do (VSA-02b). Next Go brings the first song on a screen (VSA-02c), and then the two restart each other (VSA-01g).
 Still to try: whether two displays refresh in step, which edge blending needs (SPK-01).
-The app for the Mac has its window, in SwiftUI like CMDMX's; running a service from it comes next (VSA-03b).
 The first service at the owner's own venue comes when all three phases are built.
 
 ## What it will do

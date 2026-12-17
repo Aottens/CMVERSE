@@ -20,19 +20,25 @@ draws that.
 ```json
 {"v": 1, "type": "state",
  "service": {"id": "sunday", "name": "Sunday", "look": "service", "items": [
-   {"id": "welcome", "kind": "slides", "title": "Welcome", "slides": [{"label": null, "text": "Good morning"}]},
-   {"id": "song1", "kind": "song", "title": "Morning Over Water", "slides": [{"label": "V1", "text": "The morning …"}]}]},
+   {"id": "welcome", "kind": "slides", "title": "Welcome", "key": null, "slides": [{"label": null, "text": "Good morning"}], "aside": []},
+   {"id": "song1", "kind": "song", "title": "Morning Over Water", "key": "G", "slides": [{"label": "V1", "text": "The morning …"}],
+    "aside": [{"label": "B", "text": "Hold on, hold on"}]}]},
+ "saved": true,
  "live": {"item": "song1", "index": 0, "aside": null},
  "black": false,
  "next": {"item": "song1", "index": 1, "aside": null},
  "why": null,
  "screens": {"room": {"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …", "opacity": 1, …}]}}},
+ "leading": "room",
  "output": {"on": true, "ready": false},
  "messages": [{"text": "The screen stage has no layout: “notes” does not exist any more."}]}
 ```
 
 - `service`: the open one, its items in order. `kind` is `song`, `slides` or `heading`. `slides` are in the order Go takes them.
-  A song that the library does not have has an empty `title` and no slides; Go passes it by.
+  A song that the library does not have has an empty `title` and no slides; Go passes it by. `key` is the song's, as it was typed;
+  `null` when it has none. `aside`: the parts of the song that its arrangement leaves out, each with its text; `part` brings them (LIV-02).
+- `saved`: `false` while the service and what is on cannot be saved; a line in `messages` then says where. `true`: they are on the
+  disk, or will be within a second (ENG-08).
 - `live`: the slide that is on, `null` before the first Go. `index` counts in the `slides` of its item. `aside` names a part that
   is shown although the arrangement leaves it out; `index` is then the place Go goes on from (LIV-02).
 - `black`: `true` after a start that found a live slide (ENG-08): `live` says where the service was and every screen is black,
@@ -40,6 +46,7 @@ draws that.
 - `next`: what Go will bring. `null` when it brings nothing; `why` then says why, in words for the operator.
 - `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. `slide` is `null` when empty. The keys
   of a layer and its boxes are under *A layer*.
+- `leading`: the screen of the live look that leads, normally the room (SNG-06); `null` when there are no screens.
 - `output`: what the output says back; `null` when there is none. `on`: every screen shows what `screens` says. `ready`: what Go will bring is
   prepared on every screen, or there is nothing to prepare.
 - `messages`: what is wrong now, one line each in words for the operator (ENG-12). A line is there once, however often the same thing

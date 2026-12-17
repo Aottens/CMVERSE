@@ -1,0 +1,53 @@
+import Foundation
+
+/// What the operator has open in this window and nobody else knows (UI-08, UI-09). Never what is live: that is the engine's.
+@MainActor final class UIState: ObservableObject {
+    /// With Prepare on a click only chooses; off at every start.
+    @Published var prepare = false { didSet { if !prepare { chosen = nil } } }
+    @Published private(set) var chosen: EngineState.Place?
+    /// The item looked at while the middle does not follow the service (UI-08).
+    @Published private(set) var looking: String?
+
+    nonisolated init() {}
+
+    /// A click: the slide command, or with Prepare on only the choice.
+    func click(_ item: String, _ index: Int) -> Command? {
+        guard prepare else { return .slide(item: item, index: index) }
+        chosen = EngineState.Place(item: item, index: index, aside: nil)
+        return nil
+    }
+
+    /// Enter makes the choice live. It stays chosen until the engine says so: a command can get lost.
+    func enter() -> Command? {
+        guard prepare, let chosen else { return nil }
+        return .slide(item: chosen.item, index: chosen.index)
+    }
+
+    /// What the middle shows: the item looked at when the service has it, else what the engine's state says.
+    func shown(_ state: EngineState) -> EngineState.Item? {
+        looking.flatMap { id in state.service.items.first { $0.id == id } } ?? state.shown
+    }
+
+    /// A click on an item of the service: only the view changes, nothing is sent. Another item forgets the choice (UI-09).
+    func look(at id: String, in state: EngineState) {
+        let before = shown(state)?.id
+        looking = id == state.shown?.id ? nil : id
+        if shown(state)?.id != before { chosen = nil }
+    }
+
+    func goToLive() { looking = nil; chosen = nil }
+
+    /// Looking at another item while something is live: *Go to live* shows.
+    func isAway(_ state: EngineState) -> Bool { looking != nil && looking != state.shown?.id && state.live != nil && !state.isBlack }
+
+    /// The look goes when that item is live, gone or in another service. The choice goes when it is live, when the
+    /// service changed or when the middle shows another item.
+    func follow(from old: EngineState?, to new: EngineState) {
+        if let looking, new.live?.item == looking || !new.service.items.contains(where: { $0.id == looking })
+            || old.map({ $0.service.id != new.service.id }) == true { self.looking = nil }
+        guard let chosen else { return }
+        let live = new.live == chosen && !new.isBlack
+        let changed = old.map { $0.service != new.service } ?? false
+        if live || changed || shown(new)?.id != chosen.item { self.chosen = nil }
+    }
+}

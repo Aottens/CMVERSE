@@ -4,20 +4,42 @@ import SwiftUI
 struct SlidesZone: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
+    @EnvironmentObject private var ui: UIState
     let columns: Int
 
     var body: some View {
         VStack(spacing: 0) {
-            if let state = engine.state, let item = state.shown {
-                TitleRow(title: item.title.isEmpty ? Words.missingSong : item.title, right: Words.slides(item.slides.count))
+            if let state = engine.state, let item = ui.shown(state) {
+                TitleRow(title: item.title.isEmpty ? Words.missingSong : item.title, right: Words.slides(item.slides.count),
+                         goToLive: ui.isAway(state) ? { ui.goToLive() } : nil)
                 HLine()
-                ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: columns), spacing: 2) {
-                        ForEach(Array(item.slides.enumerated()), id: \.offset) { index, slide in
-                            Cell(number: index + 1, slide: slide, mark: state.mark(item, index))
+                if ui.prepare {
+                    // UI-09: so nobody overlooks that a click only chooses.
+                    Text(Words.prepareLine).font(Typo.legend(Typo.large, .bold)).foregroundStyle(t.blue).lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: 22)
+                        .overlay(alignment: .leading) { Rectangle().fill(t.blue).frame(width: 3) }
+                    HLine()
+                }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: columns), spacing: 2) {
+                            ForEach(Array(item.slides.enumerated()), id: \.offset) { index, slide in
+                                Button { if let command = ui.click(item.id, index) { engine.send(command) } } label: {
+                                    Cell(number: index + 1, slide: slide, mark: state.mark(item, index), past: state.isPast(item, index),
+                                         chosen: ui.chosen?.item == item.id && ui.chosen?.index == index)
+                                }
+                                .buttonStyle(FlatButton())
+                                .off(engine.commandsOff, dimmed: false)
+                                .id(index)
+                            }
                         }
+                        .padding(3)
                     }
-                    .padding(3)
+                    // UI-08: what comes into view; a hand that scrolls is left alone until this changes.
+                    .onAppear { proxy.scrollTo(target(state, item), anchor: .center) }
+                    .onChange(of: "\(item.id)/\(target(state, item))") { proxy.scrollTo(target(state, item), anchor: .center) }
                 }
             } else {
                 TitleRow(title: Words.slidesZone, right: nil)
@@ -34,19 +56,31 @@ struct SlidesZone: View {
         .accessibilityLabel(Words.slidesZone)
     }
 
+    /// The live slide; in an item that is not live the next one, else the first.
+    private func target(_ state: EngineState, _ item: EngineState.Item) -> Int {
+        if let live = state.live, live.item == item.id { return live.index }
+        if let next = state.next, next.item == item.id { return next.index }
+        return 0
+    }
+
     private struct Cell: View {
         @Environment(\.theme) private var t
         let number: Int
         let slide: EngineState.Slide
         let mark: EngineState.Mark?
+        /// UI-08: darker, not gone: the words stay readable.
+        let past: Bool
+        let chosen: Bool
 
         var body: some View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(String(number)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3)
-                    if let label = slide.label { Text(label).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg) }
+                    if let label = slide.label { Text(label).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(past ? t.fg2 : t.fg) }
                     if let mark { Text(mark == .live ? Words.live : Words.next).font(Typo.mono(Typo.small, .semibold)).foregroundStyle(mark == .live ? t.green : t.fg) }
+                    if chosen { Text(Words.chosen).font(Typo.mono(Typo.small, .semibold)).foregroundStyle(t.blue) }
                     Spacer(minLength: 0)
+                    if let key = Words.partKey(slide.label) { Text(key).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3) }
                 }
                 .lineLimit(1)
                 Text(slide.text).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg2).lineLimit(4)
@@ -55,13 +89,14 @@ struct SlidesZone: View {
             }
             .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 9)
             .frame(height: 96)
-            .background(t.surf)
+            .background(past ? t.bg : t.surf)
             .overlay(alignment: .bottom) { Rectangle().fill(mark == .live ? t.green : t.line2).frame(height: 3) }
             .overlay(Rectangle().strokeBorder(mark == nil ? t.line : t.green, lineWidth: mark == .live ? 2 : 1))
+            .overlay { if chosen { Rectangle().strokeBorder(t.blue, lineWidth: 2) } }
             .clipped()
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Words.slideLabel(number, slide.label, slide.text))
-            .accessibilityValue(mark == .live ? Words.live : mark == .next ? Words.next : "")
+            .accessibilityValue([mark == .live ? Words.live : mark == .next ? Words.next : nil, chosen ? Words.chosen : nil].compactMap { $0 }.joined(separator: ", "))
         }
     }
 }

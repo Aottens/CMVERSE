@@ -5,6 +5,29 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — A part's letter goes at once when no number can follow (LIV-02, VSA-03b)
+
+**Decision:** `C` is sent the moment it is pressed when the live song has one chorus. With a second one it waits half a second for its number, and
+`V` alone, which is no part, waits three seconds and then does nothing. Every part counts, also those the arrangement leaves out.
+
+**Alternatives considered:** the part at once and the number as a correction: the room sees the first chorus for a moment. Always waiting: the key
+that is used most is then always late. `C` and then Enter, as EasyWorship: one key more, and Enter is *Prepare*'s.
+
+**Why:** what is on the screens has to be right first and quick second, and in most songs this gives both.
+
+**Reversal trigger:** operators miss the number often, or feel the half second in songs with two choruses.
+
+## 2026-12-17 — A click on an item looks, a click on a slide is live (UI-07, UI-08, UI-09, VSA-03b)
+
+**Decision:** Choosing an item in the service only shows its slides in the middle; nothing goes to a screen. The middle then stays there,
+also when Go moves on, until *Go to live* or until something of that item is live.
+
+**Alternatives considered:** a click on an item that brings its first slide: one click less, and a slip of the hand is in the room.
+
+**Why:** UI-08 speaks of *looking at another item*, and ProPresenter's playlist works the same way.
+
+**Reversal trigger:** operators click an item and wait for it to be on the screen.
+
 ## 2026-12-17 — A video never skips to catch up, and the display's queue stays as it is (MED-06, VSA-02b)
 
 **Decision:** When the display holds a picture a refresh too long, the video goes on with the next frame, a refresh later than before. The

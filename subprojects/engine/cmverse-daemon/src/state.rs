@@ -15,6 +15,7 @@ pub fn state(
     failed: &[String],
     output: Option<(bool, bool)>,
     refused: Option<&str>,
+    saved: bool,
 ) -> String {
     let items: Vec<Value> = show
         .service()
@@ -26,7 +27,8 @@ pub fn state(
                 Content::Slides { .. } => "slides",
                 Content::Heading { .. } => "heading",
             };
-            json!({"id": item.id, "kind": kind, "title": show.title(item), "slides": show.slides(item)})
+            json!({"id": item.id, "kind": kind, "title": show.title(item), "key": show.key(item),
+                   "slides": show.slides(item), "aside": show.aside(item)})
         })
         .collect();
     let service = show.service();
@@ -56,11 +58,13 @@ pub fn state(
     json!({
         "v": VERSION, "type": "state",
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
+        "saved": saved,
         "live": show.live().slide,
         "black": show.live().black,
         "next": show.next().ok(),
         "why": show.next().err().map(|e| e.to_string()),
         "screens": screens,
+        "leading": show.leading(),
         "output": output.map(|(on, ready)| json!({"on": on, "ready": ready})),
         "messages": messages,
     })
@@ -127,7 +131,8 @@ mod tests {
         };
         let mut show = Show::new(library, service).unwrap();
         let messages = |show: &Show| {
-            let state: Value = serde_json::from_str(&state(show, &[], &[], None, None)).unwrap();
+            let state: Value =
+                serde_json::from_str(&state(show, &[], &[], None, None, true)).unwrap();
             state["messages"].clone()
         };
         let line = "The screen stage has no layout: “notes” does not exist any more.";

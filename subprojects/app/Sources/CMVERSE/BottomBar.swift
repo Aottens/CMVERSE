@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// UI-05: search, the messages of the engine, and the keys for the layers, Logo, Black and Back. All keys are off until VSA-03b.
+/// UI-05: search, the messages of the engine, and the keys for the layers, Logo, Black and Back. Back works (LIV-04); the other keys are off until their build.
 struct BottomBar: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
@@ -23,7 +23,11 @@ struct BottomBar: View {
                 ForEach(Array(Words.keys.enumerated()), id: \.offset) { index, key in
                     // Gaps after the layers and after Black.
                     if index == 5 || index == 7 { Color.clear.frame(width: 10) }
-                    KeyButton(name: key.name, spec: key.spec, off: Words.notBuilt)
+                    if key.name == Words.back {
+                        KeyButton(name: key.name, spec: key.spec, off: engine.commandsOff) { engine.send(.back) }
+                    } else {
+                        KeyButton(name: key.name, spec: key.spec, off: Words.notBuilt)
+                    }
                 }
             }
             .frame(maxHeight: .infinity)
@@ -74,13 +78,14 @@ private struct MessageZone: View {
     }
 }
 
-/// UI-10: what was on, what is on and what Go brings, and the GO button (off until VSA-03b).
+/// UI-10: what was on, what is on and what Go brings, and the GO button (LIV-01).
 struct GoBlock: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
 
     var body: some View {
         let state = engine.state
+        let go = engine.goOff == nil ? t.green : t.dim(t.green)
         VStack(alignment: .leading, spacing: 4) {
             Text(state?.now?.place ?? "").font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).truncationMode(.middle).frame(height: 14)
             if let state, let now = state.now, !state.isBlack {
@@ -92,21 +97,21 @@ struct GoBlock: View {
                     .padding(.leading, 8).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
             }
             // Only the word GO and its border are off: what is under them stays readable.
-            Button {} label: {
+            Button { engine.send(.go) } label: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(Words.go).font(Typo.legend(Typo.go, .semibold)).tracking(2.9).foregroundStyle(t.dim(t.green))
-                    Text(under(state)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(2)
+                    Text(Words.go).font(Typo.legend(Typo.go, .semibold)).tracking(2.9).foregroundStyle(go)
+                    Text(state?.goLine ?? "").font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(2)
                 }
                 .padding(.horizontal, 10).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(t.surf)
-                .overlay(Rectangle().strokeBorder(t.dim(t.green), lineWidth: 2))
+                .overlay(Rectangle().strokeBorder(go, lineWidth: 2))
                 .contentShape(Rectangle())
             }
             .buttonStyle(FlatButton())
-            .off(Words.notBuilt, dimmed: false)
+            .off(engine.goOff, dimmed: false)
             .accessibilityLabel(Words.go)
-            .accessibilityValue(under(state))
+            .accessibilityValue(state?.goLine ?? "")
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -114,10 +119,5 @@ struct GoBlock: View {
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Words.goBlock)
-    }
-
-    /// What Go brings, or why it brings nothing.
-    private func under(_ state: EngineState?) -> String {
-        state?.coming.map { Words.nextLine($0.label, $0.first) } ?? state?.why ?? ""
     }
 }

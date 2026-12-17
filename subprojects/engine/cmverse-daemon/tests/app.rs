@@ -32,27 +32,43 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
             "v": 1,
             "type": "state",
             "service": {"id": "sunday", "name": "Sunday", "look": "service", "items": [
-                {"id": "h1", "kind": "heading", "title": "Before the service", "slides": []},
-                {"id": "welcome", "kind": "slides", "title": "Welcome", "slides": [
+                {"id": "h1", "kind": "heading", "title": "Before the service", "key": null, "slides": [], "aside": []},
+                {"id": "welcome", "kind": "slides", "title": "Welcome", "key": null, "aside": [], "slides": [
                     {"label": null, "text": "Good morning"},
                     {"label": null, "text": "Coffee after the service"}
                 ]},
-                {"id": "song1", "kind": "song", "title": "Morning Over Water", "slides": [
+                {"id": "song1", "kind": "song", "title": "Morning Over Water", "key": "G",
+                 "aside": [{"label": "B", "text": "Hold on, hold on"}], "slides": [
                     {"label": "V1", "text": v1},
                     {"label": "C", "text": c},
                     {"label": "V2", "text": v2},
                     {"label": "C", "text": c}
                 ]}
             ]},
+            "saved": true,
             "live": null,
             "black": false,
             "next": {"item": "welcome", "index": 0, "aside": null},
             "why": null,
             "screens": {},
+            "leading": null,
             "output": null,
             "messages": []
         })
     );
+}
+
+/// UI-05: the app puts the room first and largest, and may not guess which screen that is (SNG-06).
+#[test]
+fn ui_05_the_state_says_which_screen_leads() {
+    let file = changed("leading.json", |f| {
+        let look = &mut f["library"]["looks"]["service"];
+        look["leading"] = json!("stream");
+    });
+    let daemon = Daemon::start(&file);
+    let mut app = daemon.app();
+    assert_eq!(app.state()["leading"], Value::Null);
+    assert_eq!(app.after(json!({"cmd": "go"}))["leading"], "stream");
 }
 
 #[test]

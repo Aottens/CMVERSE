@@ -1,0 +1,80 @@
+{
+  "library": {
+    "songs": {
+      "morning": {
+        "id": "morning", "title": "Morning Over Water", "key": "G",
+        "parts": [
+          {"label": "V1", "text": "The morning comes over the water\nand every window is gold"},
+          {"label": "C", "text": "Sing, for the night is behind us\nsing, for the day has begun"},
+          {"label": "V2", "text": "The harbour is waking in silence\nthe gulls are the first to know"},
+          {"label": "B", "text": "Hold on, hold on\nthe light is on its way"},
+          {"label": "T", "text": "The day has begun"}
+        ],
+        "arrangements": {"Standard": "V1 C V2 C C"}
+      },
+      "lanterns": {
+        "id": "lanterns", "title": "Lanterns on the Hill", "key": "E♭",
+        "parts": [
+          {"label": "I", "text": "(guitar)"},
+          {"label": "V1", "text": "We carried our lanterns up the hill\nand waited for the snow"},
+          {"label": "P", "text": "One by one, one by one"},
+          {"label": "C", "text": "Light upon light, the valley is burning\nbright as a summer night"},
+          {"label": "V2", "text": "The children were counting out loud\nthe lights that stayed below"},
+          {"label": "C2", "text": "Light upon light, the valley is singing\nnobody sleeps tonight"},
+          {"label": "B", "text": "And if the wind should rise\nwe stand a little closer"},
+          {"label": "B2", "text": "And if the dark should come\nwe start the song again"}
+        ],
+        "arrangements": {"Standard": "I V1 P C V2 P C2 B B2 C C2"}
+      },
+      "river": {
+        "id": "river", "title": "The River Knows the Way", "key": "D",
+        "parts": [
+          {"label": "V1", "text": "From the first small spring in the stones"},
+          {"label": "V2", "text": "Past the mill where the wheel stands still"},
+          {"label": "V3", "text": "Under bridges nobody built"},
+          {"label": "V4", "text": "Through the town with its lamps all lit"},
+          {"label": "V5", "text": "By the fields that are waiting for rain"},
+          {"label": "V6", "text": "Round the bend where the willows lean"},
+          {"label": "V7", "text": "Over gravel and over clay"},
+          {"label": "V8", "text": "Slow and wide where the cattle drink"},
+          {"label": "V9", "text": "Past the last of the garden walls"},
+          {"label": "V10", "text": "Into reeds and a paler sky"},
+          {"label": "V11", "text": "Till it tastes for the first time salt"},
+          {"label": "V12", "text": "And the river has come to the sea"},
+          {"label": "C", "text": "The river knows the way\nthe river knows the way"}
+        ],
+        "arrangements": {"Standard": "V1 C V2 C V3 C V4 C V5 C V6 C V7 C V8 C V9 C V10 C V11 C V12 C C"}
+      }
+    },
+    "layouts": {
+      "full": {
+        "id": "full", "name": "Full text", "width": 1920, "height": 1080,
+        "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "content": "slide"}]
+      },
+      "lower": {
+        "id": "lower", "name": "Lower third", "width": 1920, "height": 1080,
+        "boxes": [{"x": 200, "y": 820, "w": 1520, "h": 160, "content": "slide"}]
+      }
+    },
+    "looks": {
+      "service": {"id": "service", "name": "Service", "leading": "room", "screens": {"lobby": "full", "room": "full", "stream": "lower"}}
+    }
+  },
+  "service": {
+    "id": "try", "name": "Sunday 10:00", "look": "service",
+    "items": [
+      {"id": "h1", "kind": "heading", "title": "Before the service"},
+      {"id": "news", "kind": "slides", "title": "Announcements", "slides": ["Good morning", "Coffee after the service", "The choir looks for tenors", "Please turn off your phone"]},
+      {"id": "h2", "kind": "heading", "title": "Songs"},
+      {"id": "s1", "kind": "song", "song": "morning"},
+      {"id": "s2", "kind": "song", "song": "lanterns"},
+      {"id": "gone", "kind": "song", "song": "a-song-that-was-deleted"},
+      {"id": "h3", "kind": "heading", "title": "Sermon"},
+      {"id": "sermon", "kind": "slides", "title": "Light in a Dark Place", "slides": ["Light in a dark place", "1. Where it starts", "2. Who carries it", "3. What it costs", "4. Where it goes", "Questions for this week"]},
+      {"id": "s3", "kind": "song", "song": "river"},
+      {"id": "h4", "kind": "heading", "title": "Close"},
+      {"id": "s4", "kind": "song", "song": "morning"},
+      {"id": "bye", "kind": "slides", "title": "Goodbye", "slides": ["Have a good week"]}
+    ]
+  }
+}

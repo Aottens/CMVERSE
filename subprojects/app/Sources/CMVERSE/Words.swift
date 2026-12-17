@@ -8,12 +8,16 @@ enum Words {
     static let engine = "Engine"
     static let noEngine = "No engine"
     static let prepare = "Prepare"
+    static let prepareLine = "Prepare: a click chooses, Enter makes live"
+    static let chosen = "CHOSEN"
     static let rehearse = "Rehearse"
     static let signals = "Signals"
     static let lock = "Lock"
     static let day = "Day"
     static let night = "Night"
     static let notBuilt = "Not built yet"
+    static let commandsOff = "No engine to give this to."
+    static let goNothing = "Go brings nothing now."
     static let statusBar = "Status bar"
     // Rail
     static let railItems = ["Service", "Songs", "Media", "Layouts", "Screens", "Control"]
@@ -32,7 +36,15 @@ enum Words {
         }
     }
     static func itemLabel(_ title: String, _ kind: String, _ slides: Int) -> String { "\(title), \(kindTag(kind)), \(Words.slides(slides))" }
+    static func itemLine(_ item: EngineState.Item) -> String { [item.key, slides(item.slides.count)].compactMap { $0 }.joined(separator: " · ") }
+    static func saved(_ saved: Bool?) -> String? { saved.map { $0 ? "Saved" : "Not saved" } }
     // Slides
+    static let goToLive = "Go to live"
+    /// LIV-02's key of a part, spaced as on the cell; Intro, Ending, Other and no label have none.
+    static func partKey(_ label: String?) -> String? {
+        guard let label, let letter = label.first, "VCBPT".contains(letter), label.dropFirst().allSatisfy(\.isNumber) else { return nil }
+        return label.count == 1 ? label : "\(letter) \(label.dropFirst())"
+    }
     static let live = "LIVE"
     static let next = "NEXT"
     static let slidesZone = "Slides"
@@ -48,9 +60,10 @@ enum Words {
     // Bottom bar
     static let findPlaceholder = "Find a song or media"
     static let find = "Search"
+    static let back = "Back"
     static let keys: [(name: String, spec: String)] = [
         ("Clear all", "F1"), ("Slide", "F2"), ("Background", "F3"), ("Overlay", "F4"), ("Message", "F5"),
-        ("Logo", "L"), ("Black", "."), ("Back", "←"),
+        ("Logo", "L"), ("Black", "."), (back, "←"),
     ]
     static func more(_ n: Int) -> String { "+\(n)" }
     static let messages = "Messages"
@@ -62,6 +75,7 @@ enum Words {
     static let allBlack = "All screens are black"
     static func nowLine(_ label: String?, _ first: String) -> String { [label, first].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
     static func nextLine(_ label: String?, _ first: String) -> String { "Next: " + nowLine(label, first) }
+    static func nextItemLine(_ title: String, _ label: String?, _ first: String) -> String { "Next: \(title) · " + nowLine(label, first) }
     static let untitled = "Untitled"
     static func place(_ title: String, _ index: Int, _ count: Int) -> String { "\(title) · \(index) of \(count)" }
     // The link with the engine (ENG-12)
