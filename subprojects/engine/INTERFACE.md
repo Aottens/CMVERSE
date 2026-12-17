@@ -26,7 +26,7 @@ draws that.
  "black": false,
  "next": {"item": "song1", "index": 1, "aside": null},
  "why": null,
- "screens": {"room": {"slide": {"width": 1920, "height": 1080, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …"}]}}},
+ "screens": {"room": {"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …", "opacity": 1, …}]}}},
  "output": {"on": true, "ready": false},
  "messages": [{"text": "The screen stage has no layout: “notes” does not exist any more."}]}
 ```
@@ -38,7 +38,8 @@ draws that.
 - `black`: `true` after a start that found a live slide (ENG-08): `live` says where the service was and every screen is black,
   until a live command works. Go then brings `next`; `live` itself comes back with the command `slide`, until *Restore* is there (VSA-06).
 - `next`: what Go will bring. `null` when it brings nothing; `why` then says why, in words for the operator.
-- `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. `slide` is `null` when empty.
+- `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. `slide` is `null` when empty. The keys
+  of a layer and its boxes are under *A layer*.
 - `output`: what the output says back; `null` when there is none. `on`: every screen shows what `screens` says. `ready`: what Go will bring is
   prepared on every screen, or there is nothing to prepare.
 - `messages`: what is wrong now, one line each in words for the operator (ENG-12). A line is there once, however often the same thing
@@ -75,7 +76,7 @@ goes to which display with the output's own rows; both can be added without rais
 
 ```json
 {"v": 1, "type": "scenes", "screens": {
-  "room": {"now": {"id": "0f3a…", "scene": {"slide": {"width": 1920, "height": 1080, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …"}]}}},
+  "room": {"now": {"id": "0f3a…", "scene": {"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …", "opacity": 1, …}]}}},
            "next": {"id": "77c1…", "scene": {"slide": null}}},
   "stage": {"now": null, "next": null}}}
 ```
@@ -87,6 +88,27 @@ goes to which display with the output's own rows; both can be added without rais
 - `scene`: as in the app's `screens`; a layer that is `null` is empty, and a scene without layers is black. Skip a key you do not know.
 - `id`: says which scene this is, and nothing else. The same scene has the same id on every message, also after the daemon started
   again, and two that differ do not. So an `id` that is on already asks for nothing: a chorus after itself does not flicker.
+
+## A layer
+Also in the app's `screens`. Units are those of the canvas, `width` by `height`; colours are `[red, green, blue, alpha]`, 0 to 255.
+
+```json
+{"width": 1920, "height": 1080, "safe": 0.05, "boxes": [
+  {"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …", "opacity": 1, "radius": 0, "fill": null,
+   "style": {"font": "", "weight": 700, "size": 80, "smallest": 0, "fill_box": false, "same_size": true,
+             "line_spacing": 1.2, "letter_spacing": 0, "capitals": false, "color": [255, 255, 255, 255],
+             "align": "center", "vertical": "middle",
+             "outline": {"width": 0.03, "color": [0, 0, 0, 255]},
+             "shadow": {"x": 0.04, "y": 0.04, "blur": 0.08, "color": [0, 0, 0, 200]},
+             "plate": {"per_line": false, "margin": 0.2, "color": [0, 0, 0, 160]}},
+   "same_size_as": ["The morning …", "Sing, for …"]}]}
+```
+
+- `safe`: the part of the width and height that text keeps free at every edge. `boxes`: in the order they are drawn, the last on top.
+- `fill`: the box is a shape of this colour and its `text` is empty. `radius` rounds a shape and a plate.
+- `font`: a family on the computer, empty is CMVERSE's own. `smallest` 0 is no limit. `align`: `left`, `center`, `right`; `vertical`: `top`, `middle`, `bottom`.
+  `outline`, `shadow` and `plate` may be `null`. Their numbers and both spacings are parts of the text's size.
+- `same_size_as`: the texts of all slides of the item, which share one size (LAY-03). Left out when there is nothing to share.
 
 ## What is on, from the output
 

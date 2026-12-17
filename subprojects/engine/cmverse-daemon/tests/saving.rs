@@ -92,6 +92,25 @@ fn eng_08_every_change_is_saved_within_a_second_and_only_whole() {
     assert!(!data.join("live.json.tmp").exists());
 }
 
+/// The file is what the daemon wrote before a layout had type (VSA-02a): an update may not lose the service.
+#[test]
+fn eng_08_a_file_from_before_the_type_still_opens() {
+    let data = folder();
+    std::fs::create_dir_all(&data).unwrap();
+    let old = include_str!("live-without-type.json");
+    std::fs::write(data.join("live.json"), old).unwrap();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    let state = app.state();
+    assert_eq!(state["messages"], json!([]));
+    assert_eq!(
+        state["live"],
+        json!({"item": "song1", "index": 1, "aside": null})
+    );
+    let state = app.after(json!({"cmd": "go"}));
+    assert_eq!(on(&state, "room"), "The harbour is waking in silence");
+}
+
 #[test]
 fn eng_08_what_was_saved_needs_no_file() {
     // The library comes from the file until VSA-04, so the song is gone; the service and the place are not.

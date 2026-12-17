@@ -67,13 +67,14 @@ Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g; VSA-01
 
 In Rust with wgpu (ADR-004). What the trial learned: `docs/research/rust-output.md`; its code in `trials/spk-02/` goes when VSA-02 and VSA-07 have what they need.
 VSA-02a can be built beside the engine; VSA-02c needs VSA-01f.
-Builds: VSA-02a; VSA-02b; VSA-02c. Apart: each is an M, and VSA-02b waits for the owner's run.
+Builds: VSA-02a; VSA-02b; VSA-02c; VSA-02d. Apart: the first three are an M each, VSA-02b waits for the owner's run, and VSA-02d is done a kind at a time.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-02a | The output's crates with their lints and CI job; a scene in, a picture in memory out: boxes and type as the layout says, and text that always fits. The type joins the layout in the core. | LAY-01, 02, 03 | M | todo |
+| VSA-02a | The output's crates with their lints and CI job; a scene in, a picture in memory out: boxes and type as the layout says, and text that always fits. The type joins the layout in the core. | LAY-01, 02, 03 | M | done (2026-12-17, #14) |
 | VSA-02b | The picture on a real display, full screen, with nothing of the Mac on it and the Mac awake. The owner's run also plays the trial's video for ten minutes at 60 fps without a lost frame (MED-06). | OUT-01 (one route), 02, 03, 05, ENG-13 | M | todo |
 | VSA-02c | On the daemon's contract: Go changes the display, the next slide is ready ahead. `scripts/latency.sh` prints when a picture was handed over and when it was shown. First thing on a wall. | ENG-03, 04 | M | todo |
+| VSA-02d | The boxes of LAY-01 that wait for what they show, each in the build that brings it: rights (VSA-04), next slide and operator's note (VSA-05), clock and countdown (VSA-06), image (VSA-07). Slide text, title, free text and shapes are there since VSA-02a. | LAY-01 | S | todo |
 
 ### The app (VSA-03, split 2026-12-17)
 
@@ -82,8 +83,8 @@ Builds: VSA-03a; VSA-03b; VSA-03c; VSA-03d. Apart: the first three are an M each
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-03a | The Swift package and its CI job, CMDMX's theme and type, the main window with its zones, the connection with the daemon and what is wrong in plain words. | UI-01..05, 13 | M | todo |
-| VSA-03b | Running a service: the rail, the service, the slides, the GO block, the keys, a click is live, *Prepare*. | UI-06..10, LIV-01, 02, 04, 05 (the app's half) | M | todo |
+| VSA-03a | The Swift package and its CI job, CMDMX's theme and type, the main window with its zones, the connection with the daemon and what is wrong in plain words. | UI-01..05, 13 | M | done (2026-12-17, #15) |
+| VSA-03b | Running a service: the rail, the service, the slides, the GO block, the keys, a click is live, *Prepare*. The contract first gets what the app found missing (`subprojects/app/STATE.md`). | UI-06..10, LIV-01, 02, 04, 05 (the app's half) | M | todo |
 | VSA-03c | Item kinds, and adding, moving and removing items, also while live: core, contract and app. | SVC-01, 03 | M | todo |
 | VSA-03d | After VSA-02c and VSA-01h: the real pictures of the screens in the app, and *Quit* that asks first. | UI-11, 14 | S | todo |
 

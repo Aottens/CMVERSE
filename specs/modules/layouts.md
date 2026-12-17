@@ -18,12 +18,14 @@ line on the stage. Made once by the builder, right every week.
 - **LAY-02** **Type.** Font, weight, size, smallest size, line and letter spacing, capitals, colour, alignment in both
   directions, outline, shadow, and a plate behind the text (per line or per block) with colour, opacity and margin.
   Fonts come from the Mac; one that is missing is named and replaced by the app's own. Tests `lay_02_…`.
-- **LAY-03** **It always fits.** Each text box has a font size of its own and takes care of the rest: by default the text has
-  that size and gets smaller when it does not fit; with *Fill the box* it also grows until the box is full. Nothing is cut
-  off or left out, and nothing runs outside its box or the safe area. A box can keep one size for a whole item, that of its
-  fullest slide, so that the text does not jump. Text below the box's smallest size: on the screen that leads, the slide
-  breaks (SNG-06); on any other it gets smaller still, and *Ready?* (SVC-08) names the slide. *Borrowed:* ProPresenter,
-  FreeShow; one size per item: EasyWorship. Tests `lay_03_…` measure the drawn pixels.
+- **LAY-03** **It always fits.** Each text box has a font size of its own and takes care of the rest: by default the
+  text has that size and gets smaller when it does not fit; with *Fill the box* it also grows until the box is full. A
+  typed line wider than the box first continues on the next line at that size, and only when the lines do not fit does
+  the text get smaller (owner, 2026-12-17): in a box two lines high, a long line becomes two lines before it shrinks.
+  Nothing is cut off or left out, and nothing runs outside its box or the safe area. A box can keep one size for a whole
+  item, that of its fullest slide, so that the text does not jump. Text below the box's smallest size: on the screen
+  that leads, the slide breaks (SNG-06); on any other it gets smaller still, and *Ready?* (SVC-08) names the slide.
+  *Borrowed:* ProPresenter, FreeShow; one size per item: EasyWorship. Tests `lay_03_…` measure the drawn pixels.
 - **LAY-04** **Languages.** A text box shows the first language, the second, or both, line by line or under each other,
   each with its own type. Tests `lay_04_…`.
 - **LAY-05** **Looks.** A look gives each screen a layout per item kind and the layers it shows. *Service* may put full text

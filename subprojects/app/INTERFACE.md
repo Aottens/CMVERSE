@@ -1,0 +1,26 @@
+# app — Interface
+
+## Consumes
+- The daemon's `state` message (`subprojects/engine/INTERFACE.md`), whole, on connecting and after every change. The app keeps the last one
+  and draws that. Keys, messages and item kinds it does not know are skipped. A `v` other than 1 is named and not drawn.
+
+## Publishes
+- Nothing yet. The live commands come with VSA-03b, editing with VSA-03c.
+
+## Owns
+- The window, the theme (kept on this Mac) and the words on screen: one file, `Words.swift`, so that Dutch can be added (UI-16).
+- What is wrong with the connection, in plain words, beside the daemon's own `messages`.
+- Starting `cmverse-daemon` from its own bundle when nobody listens on the port, and again when it stopped, after 2, 4, 8, 16 and then
+  30 s. Its output goes to `~/Library/Logs/CMVERSE/daemon.log`.
+
+## Does not do
+- Stop anything. Closing the app leaves the daemon and what is on the screens as they are (ENG-05); *Quit* that asks first is VSA-03d.
+- Presentation logic: what is live, what Go brings and what a screen shows come from the state. If it is decided here, it is a review failure.
+- Draw what a screen really looks like. Until VSA-03d the screens' texts stand at their place, without the layout's type.
+
+## Arguments
+`--port <n>` (7330), and `--file <path>` and `--data <folder>`, which go to the daemon the app starts. An engine that runs already keeps
+its own.
+
+## Environment
+macOS 14 or later, Apple Silicon or Intel. Built with SwiftPM, no `.xcodeproj`. `swift test` needs Xcode.

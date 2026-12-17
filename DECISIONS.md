@@ -5,6 +5,55 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The word GO is 24 points (UI-02, owner)
+
+**Decision:** The word GO stays 24 points, as in CMDMX. UI-02 names it beside 10, 12 and 16; nothing else in the app may have that size.
+
+**Alternatives considered:** GO at 16, the largest of the three sizes.
+
+**Why:** the GO block is at the same place and looks the same in both programs (UI-10); found by the review of PR 15.
+
+**Reversal trigger:** CMDMX changes the size of its GO.
+
+## 2026-12-17 — The app starts the daemon when nobody listens, and never stops it (VSA-03a)
+
+**Decision:** The app connects first. Only when the connection is refused does it start the daemon from its own bundle, and again when that
+one stopped. It keeps no pid file and stops nothing when it closes; *Quit* that asks and stops all three comes with VSA-03d.
+
+**Alternatives considered:** CMDMX's way: start at launch, keep a pid file, adopt and watch a daemon that still runs, stop it on quit.
+
+**Why:** here the daemon must outlive the app (ENG-05), so a daemon that runs already is the normal case and needs no code of its own.
+
+**Reversal trigger:** two daemons at once in practice, or VSA-01g's watch from the output asks for a pid.
+
+## 2026-12-17 — A line that is too wide breaks first, then the text gets smaller (LAY-03, owner)
+
+**Decision:** The box and its font size decide. A typed line wider than its box continues on the next line at the size that was set; only
+when the lines do not fit in the box does the text get smaller. There is no setting for it.
+
+**Alternatives considered:** a typed line that stays one line and makes the whole text smaller.
+
+**Why:** owner: "Afhankelijk van hoe het is ingesteld, wij hebben in ProPresenter bijvoorbeeld 2 regels altijd als tekst, dus hij breekt
+eerst af en dan gaat hij naar de 2e regel en dan verkleint hij."
+
+**Reversal trigger:** one word left alone on a line bothers the operators in real services.
+
+## 2026-12-17 — The app's own font is Inter, and what goes with the letters is measured in their size (LAY-02, LAY-03)
+
+**Decision:** Inter is in the program and replaces a font that is missing. Outline, shadow, plate margin and line and letter
+spacing are parts of the text's size, so text that gets smaller keeps its look. The safe area is 5 % of the width and height at
+every edge, EBU's advice for graphics (R 95), and a layout can set another. A box that lies wholly outside it is drawn where it is, and
+the operator is told: text that is gone is worse.
+
+**Alternatives considered:** Source Sans and Noto Sans, under the same licence: a file per weight, or less like the app's
+own type. A font of the system: Mac and Windows would break a line elsewhere. An outline in points: it swallows small letters.
+No safe area by default, as screens no longer cut off an edge: then LAY-03 would promise nothing.
+
+**Why:** Inter comes as one file with every weight, reads well from afar and has the letters of all European languages, Greek and
+Cyrillic. The SIL Open Font License 1.1 lets it be shipped with any program, paid or not, and leaves the licence of ours open.
+
+**Reversal trigger:** users turn the safe area off nearly every time, or miss a script that a font of the system does not give.
+
 ## 2026-12-17 — The output connects to the daemon, and both always say everything (VSA-01f)
 
 **Decision:** The output is a client on the daemon's own port, at `/output`. It speaks first and says what is on. The daemon sends all

@@ -138,18 +138,43 @@ pub struct Look {
 pub struct Layout {
     pub id: String,
     pub name: String,
+    /// Canvas units.
     pub width: f32,
     pub height: f32,
+    /// The part of the width and of the height that text keeps free at every edge (EBU R 95).
+    #[serde(default = "default_safe")]
+    pub safe: f32,
+    /// Drawn in this order, the last one on top.
     pub boxes: Vec<LayoutBox>,
 }
 
+pub(crate) fn default_safe() -> f32 {
+    0.05
+}
+
+/// Red, green, blue and alpha, not premultiplied.
+pub type Color = [u8; 4];
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LayoutBox {
+    /// Place and size in canvas units.
     pub x: f32,
     pub y: f32,
     pub w: f32,
     pub h: f32,
     pub content: BoxContent,
+    /// 0 to 1, for the box as a whole.
+    #[serde(default = "one")]
+    pub opacity: f32,
+    /// Corner radius in canvas units, for a shape and a plate.
+    #[serde(default)]
+    pub radius: f32,
+    #[serde(default)]
+    pub style: TextStyle,
+}
+
+pub(crate) fn one() -> f32 {
+    1.0
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -157,6 +182,97 @@ pub struct LayoutBox {
 pub enum BoxContent {
     Slide,
     Title,
+    /// Text typed into the layout.
+    Text(String),
+    Shape(Color),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Align {
+    Left,
+    Center,
+    Right,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VerticalAlign {
+    Top,
+    Middle,
+    Bottom,
+}
+
+/// Line spacing, letter spacing, outline width, shadow and plate margin are parts of the size, so that they shrink with it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TextStyle {
+    /// A font family of the computer; empty is the app's own.
+    pub font: String,
+    pub weight: u16,
+    /// Canvas units.
+    pub size: f32,
+    /// Canvas units; 0 is no limit.
+    pub smallest: f32,
+    pub fill_box: bool,
+    pub same_size: bool,
+    pub line_spacing: f32,
+    pub letter_spacing: f32,
+    pub capitals: bool,
+    pub color: Color,
+    pub align: Align,
+    pub vertical: VerticalAlign,
+    pub outline: Option<Outline>,
+    pub shadow: Option<Shadow>,
+    pub plate: Option<Plate>,
+}
+
+impl Default for TextStyle {
+    fn default() -> Self {
+        TextStyle {
+            font: String::new(),
+            weight: 700,
+            size: 80.0,
+            smallest: 0.0,
+            fill_box: false,
+            same_size: false,
+            line_spacing: 1.2,
+            letter_spacing: 0.0,
+            capitals: false,
+            color: [255; 4],
+            align: Align::Center,
+            vertical: VerticalAlign::Middle,
+            outline: None,
+            shadow: None,
+            plate: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Outline {
+    /// A part of the size.
+    pub width: f32,
+    pub color: Color,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Shadow {
+    /// Offset and blur, parts of the size.
+    pub x: f32,
+    pub y: f32,
+    pub blur: f32,
+    pub color: Color,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Plate {
+    /// One plate behind each line instead of one behind the block.
+    #[serde(default)]
+    pub per_line: bool,
+    /// A part of the size.
+    pub margin: f32,
+    pub color: Color,
 }
 
 /// One thing the room can show, not stored.

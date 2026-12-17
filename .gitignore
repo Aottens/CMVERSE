@@ -1,5 +1,6 @@
 # Rust
 subprojects/engine/target/
+subprojects/output/target/
 trials/*/target/
 # Swift
 .build/
