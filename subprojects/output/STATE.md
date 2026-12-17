@@ -28,6 +28,7 @@ What is true now, for the next build. History is in git.
 - VSA-02c: `feed::Order::Show` is Go: a picture that `paint::keep_drawing` made ahead, with the moment of the command on the clock of `system::now`. `Row` has *handed*
   and *shown*, which is what `scripts/latency.sh` has to print. Two or three pictures wait for the display, so Go is seen 45 to 70 ms later (`DECISIONS.md`, 2026-12-17).
 - VSA-02c: no picture over 16384 wide is asked for yet; the GPU refuses one in words, `draw` does not.
+- VSA-05: `Gpu::fault` is kept per thread, so whoever uses the GPU needs a thread of its own.
 - VSA-05: one feed per display; `Route` takes a part of a screen to a place, and a display with several routes needs one `draw` that takes them all.
 - VSA-07: `system/mac/video.rs` is only for the run: whole frame rates, 8 bits, no sound, and each hold of the display leaves it a refresh later for good (MED-05).
 - VSA-02c: `Problem`'s lines are for `failed` in the contract. The keys of a scene are in `../engine/INTERFACE.md`, *A layer*. With one size for an item all its slides are fitted at every draw: 60 ms for twenty full
