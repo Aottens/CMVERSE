@@ -82,6 +82,15 @@ but then an edit of the live song would show after a restart (ENG-02); nothing l
 
 **Reversal trigger:** operators press Go after a restart and miss a slide.
 
+## 2026-12-17 — Green PRs merge by themselves; the licence waits (ARV-16, owner)
+**Context:** ARV-16 asks for five PRs in shadow and a look back after a week. Fifteen went through in two days; two were green and
+nothing in those needed a repair (`tests/manual/runs/2026-12-17-HAR-02.md`).
+**Decision:** `AUTOMERGE` goes on now, without the week. What counts as green stays as it is: the engine, the output and changed
+criteria stay the owner's. The licence, for CMDMX and CMVERSE together, is decided before the first public release (VSA-14).
+**Alternatives considered:** deciding after the week, around 24 December; leaving it off.
+**Why:** a PR with only texts and tables costs the owner a question and carries little risk; what the room sees is never green.
+**Reversal trigger:** a PR that merged by itself needs a repair.
+
 ## 2026-12-17 — The Mac app is SwiftUI, as CMDMX's; Windows gets its own (ADR-004, owner)
 
 **Decision:** CMVERSE is built as close to CMDMX as possible: the same architecture, languages and tools. So the app on the Mac is

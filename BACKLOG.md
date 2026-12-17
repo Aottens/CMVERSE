@@ -9,7 +9,7 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 | --- | --- | --- | --- | --- |
 | HAR-01 | Port the CMDMX harness: tracking check, risk gate, review, dashboard, orchestrator, working rules. | TRK, ARV, RSC | S | done (2026-12-16) |
 | SPC-01 | Product requirements, ADR-001, the module specs of all phases and the sketch of the main window, after field research. Owner approves. | all | L | done (2026-12-16, #1) |
-| HAR-02 | Turn the review on: the secret `CLAUDE_CODE_OAUTH_TOKEN` is set (2026-12-16) and #2 is the first PR reviewed; add `risk-gate` to the required checks; five PRs in shadow, a run file, then the owner decides on `AUTOMERGE`. | ARV-16 | S | doing |
+| HAR-02 | Turn the review on: the secret `CLAUDE_CODE_OAUTH_TOKEN` is set (2026-12-16) and #2 is the first PR reviewed; fifteen PRs in shadow are in `tests/manual/runs/2026-12-17-HAR-02.md`. The owner turned `AUTOMERGE` on (2026-12-17). | ARV-16 | S | done (2026-12-17, #16) |
 
 ## Trials
 

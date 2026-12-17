@@ -18,6 +18,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
 - The Mac app is SwiftUI, built as CMDMX's; Windows gets its own app, chosen once for both programs (owner, ADR-004).
 - CMVERSE is built beside CMDMX and waits for nothing there.
+- A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
 1. VSA-01g (daemon and output watch each other), in its own session.
@@ -26,7 +27,6 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 4. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner
-- HAR-02: the review runs. Make `risk-gate` a required check on `main`; after five PRs in shadow, decide on `AUTOMERGE`.
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
