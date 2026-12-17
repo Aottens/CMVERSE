@@ -50,7 +50,7 @@ struct ServiceZone: View {
         var body: some View {
             let missing = item.title.isEmpty
             HStack(spacing: 8) {
-                Text(Words.kindTag(item.kind)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3).frame(width: 28, alignment: .leading)
+                Text(Words.kindTag(item.kind)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).frame(width: 28, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(missing ? Words.missingSong : item.title).font(Typo.legend(Typo.body, .semibold))
                         .foregroundStyle(missing ? t.amber : t.fg).lineLimit(1)

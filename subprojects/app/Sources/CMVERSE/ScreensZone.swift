@@ -25,7 +25,7 @@ struct ScreensZone: View {
                     .padding(10)
                 }
             } else {
-                Text(Words.noScreens).font(Typo.legend()).foregroundStyle(t.fg3).padding(10)
+                Text(Words.noScreens).font(Typo.legend()).foregroundStyle(t.fg2).padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 0)
             }

@@ -22,7 +22,7 @@ struct SlidesZone: View {
             } else {
                 TitleRow(title: Words.slidesZone, right: nil)
                 HLine()
-                Text(Words.nothingToShow).font(Typo.legend()).foregroundStyle(t.fg3).padding(10)
+                Text(Words.nothingToShow).font(Typo.legend()).foregroundStyle(t.fg2).padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 0)
             }

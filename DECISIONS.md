@@ -5,6 +5,17 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The app starts the daemon when nobody listens, and never stops it (VSA-03a)
+
+**Decision:** The app connects first. Only when the connection is refused does it start the daemon from its own bundle, and again when that
+one stopped. It keeps no pid file and stops nothing when it closes; *Quit* that asks and stops all three comes with VSA-03d.
+
+**Alternatives considered:** CMDMX's way: start at launch, keep a pid file, adopt and watch a daemon that still runs, stop it on quit.
+
+**Why:** here the daemon must outlive the app (ENG-05), so a daemon that runs already is the normal case and needs no code of its own.
+
+**Reversal trigger:** two daemons at once in practice, or VSA-01g's watch from the output asks for a pid.
+
 ## 2026-12-17 — The Mac app is SwiftUI, as CMDMX's; Windows gets its own (ADR-004, owner)
 
 **Decision:** CMVERSE is built as close to CMDMX as possible: the same architecture, languages and tools. So the app on the Mac is

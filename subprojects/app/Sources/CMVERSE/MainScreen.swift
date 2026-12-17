@@ -70,7 +70,7 @@ private struct StatusBar: View {
         let name = engine.state?.service.name ?? ""
         HStack(spacing: 14) {
             Text(name.isEmpty ? Words.noService : name).font(Typo.legend(Typo.body, .semibold))
-                .foregroundStyle(online && !name.isEmpty ? t.fg : t.fg3).lineLimit(1)
+                .foregroundStyle(online && !name.isEmpty ? t.fg : t.fg2).lineLimit(1)
             Dot(color: online ? t.green : t.fg3, label: online ? Words.engine : Words.noEngine).fixedSize().layoutPriority(1)
             Spacer(minLength: 0)
             Group {
