@@ -5,6 +5,16 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The word GO is 24 points (UI-02, owner)
+
+**Decision:** The word GO stays 24 points, as in CMDMX. UI-02 names it beside 10, 12 and 16; nothing else in the app may have that size.
+
+**Alternatives considered:** GO at 16, the largest of the three sizes.
+
+**Why:** the GO block is at the same place and looks the same in both programs (UI-10); found by the review of PR 15.
+
+**Reversal trigger:** CMDMX changes the size of its GO.
+
 ## 2026-12-17 — The app starts the daemon when nobody listens, and never stops it (VSA-03a)
 
 **Decision:** The app connects first. Only when the connection is refused does it start the daemon from its own bundle, and again when that

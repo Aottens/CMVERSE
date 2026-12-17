@@ -12,7 +12,7 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
   `#2A2C2F` and `#3A3D41`, text `#D8DADC`, `#8A8E93`, `#55595E`. A day theme beside it with CMDMX's values. The app never follows the
   Mac's appearance. The values come from CMDMX's `Theme.swift` with their origin noted.
 - **UI-02** **Type.** Condensed SF Pro for names and titles, SF Mono with even digits for every number and time, in three
-  sizes (10, 12, 16). Slides in the app are pictures of the screen, so their type is the layout's.
+  sizes (10, 12, 16); only the word GO is larger, 24, as in CMDMX. Slides in the app are pictures of the screen, so their type is the layout's.
 - **UI-03** **Colour means state, the same as in CMDMX:** green is on now, blue is chosen, red is armed or covers a screen
   (Black, Logo, a clear that can be restored), amber is a warning or not for real (rehearsal, a test picture), cyan comes
   from the song, violet is a look. Never only colour: each state has a word or a shape too.

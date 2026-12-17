@@ -20,7 +20,6 @@ What is true now, for the next build. History is in git.
 - `LookTests` reads the sources: colours, fonts, `.opacity`, `.disabled` only in `Theme.swift`, literal words only in `Words.swift`, no `.plain`
   button (SwiftUI dims its label by itself, on top of UI-13's 30 %), no shadow, gradient or animation.
 - URLSession drops a web socket that is silent for `timeoutInterval` and refuses messages over 1 MiB; both are set in `EngineClient`.
-- The GO block's word is 24 points, as CMDMX's; UI-02 names 10, 12 and 16.
 - VSA-03b needs from the contract: whether the service is saved (a failure is in `messages`), the state of each output (`output` is one for
   all, and the window does not show it yet), the song's key, which screen is the room (now the one called `room`), and what a part beside
   the arrangement says (now only its name is known).

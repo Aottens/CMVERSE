@@ -40,8 +40,17 @@ final class LookTests: XCTestCase {
         }
     }
 
-    func test_ui_02_three_sizes() {
-        XCTAssertEqual([Typo.small, Typo.body, Typo.large], [10, 12, 16])
+    /// The sizes that exist, read from the sources: 24 is there for the word GO and for nothing else.
+    func test_ui_02_three_sizes_and_24_only_for_the_word_go() throws {
+        XCTAssertEqual([Typo.small, Typo.body, Typo.large, Typo.go], [10, 12, 16, 24])
+        let folder = repo.appendingPathComponent("subprojects/app/Sources/CMVERSE")
+        let lines = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "swift" }
+            .flatMap { try String(contentsOf: $0, encoding: .utf8).components(separatedBy: "\n") }
+        XCTAssertEqual(lines.filter { $0.contains(": CGFloat = ") && $0.contains("static let") }.count, 4, "a size more or less")
+        let go = lines.filter { $0.contains("Typo.go") }
+        XCTAssertEqual(go.count, 1)
+        XCTAssertTrue(go.allSatisfy { $0.contains("Text(Words.go)") }, "\(go)")
+        for line in lines where line.range(of: #"(legend|mono)\([0-9]"#, options: .regularExpression) != nil { XCTFail("a size of its own: \(line)") }
     }
 
     func test_ui_13_off_is_one_dim_level_cmdmxs() {

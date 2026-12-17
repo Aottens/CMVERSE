@@ -34,8 +34,6 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
-- The word GO is 24 points, as in CMDMX, while UI-02 names 10, 12 and 16. Add it to UI-02 (advice), or make GO 16?
-  Review of PR 15, minor: `subprojects/app/Sources/CMVERSE/Theme.swift:61`.
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 
 ## Good to know
