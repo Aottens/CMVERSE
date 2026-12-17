@@ -20,7 +20,7 @@ in CMDMX doen, ik wil niet een nieuw platform hier opzetten. Architectuur moet o
 
 ## 2026-12-17 — Music in phase 1, from own files (IDEA-01, owner)
 
-**Decision:** Playlists of sound files are in phase 1 (MED-09..12, VSA-16). Music that belongs to an item fades out when Go leaves it.
+**Decision:** Playlists of sound files are in phase 1 (MED-09..12, VSA-16). Music that belongs to an item fades out when another item is live.
 
 **Alternatives considered:** playing Spotify inside CMVERSE: its rules forbid it (IDEA-01). Music that plays until someone stops it:
 kept as a choice, not the default.
