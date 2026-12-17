@@ -18,8 +18,7 @@ What is true now, for the next build. History is in git.
 - VSA-02b: the GPU starts here; until now nothing needed it. `draw` is for a thread of its own, never the one that feeds the display: 2 to 42 ms in
   the trial. Catch a panic there and keep the last picture: Parley and vello_cpu are young. No picture over 16384 wide is asked for yet, and
   `draw` does not refuse one.
-- VSA-02c: `Problem`'s lines are for `failed` in the contract. The examples in `../engine/INTERFACE.md` do not show the new keys of a scene yet: `safe`, and per box
-  `opacity`, `radius`, `style`, `fill` and `same_size_as`; add them there. With one size for an item all its slides are fitted at every draw: 60 ms for twenty full
+- VSA-02c: `Problem`'s lines are for `failed` in the contract. The keys of a scene are in `../engine/INTERFACE.md`, *A layer*. With one size for an item all its slides are fitted at every draw: 60 ms for twenty full
   slides on the owner's Mac. It is drawn ahead, so that is enough; keep the size per item if a jump (ENG-04) gets slow.
 - VSA-04: `Problem::TooSmall` says a slide has to break (SNG-06).
 - VSA-05: text from right to left is laid out, but not measured by any test; a line of it may stand half a space off.

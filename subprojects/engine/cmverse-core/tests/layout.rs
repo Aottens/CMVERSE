@@ -9,8 +9,8 @@
 )]
 
 use cmverse_core::{
-    scene, Align, Layer, Layout, Library, LiveSlide, LiveState, Look, Service, TextStyle,
-    VerticalAlign,
+    scene, Air, Align, Command, Layer, Layout, Library, LiveSlide, LiveState, Look, Service, Show,
+    TextStyle, VerticalAlign,
 };
 use serde_json::{from_value, json, to_value, Value};
 
@@ -140,4 +140,29 @@ fn lay_03_one_size_for_an_item_brings_the_texts_of_all_its_slides() {
     let aside = layer(boxes(true), aside);
     assert_eq!(aside.boxes[0].text, "three");
     assert_eq!(aside.boxes[0].same_size_as, ["one", "two"]);
+}
+
+/// What is on is saved as JSON (ENG-08): the type comes back from it to the last digit.
+#[test]
+fn lay_02_the_type_survives_saving() {
+    let library: Library = from_value(json!({
+        "layouts": {"full": {"id": "full", "name": "Full", "width": 1920, "height": 1080, "safe": 0.02, "boxes": [
+            {"x": 1, "y": 2, "w": 3, "h": 4, "content": {"shape": [1, 2, 3, 4]}, "opacity": 0.3, "radius": 1.1},
+            {"x": 1, "y": 2, "w": 3, "h": 4, "content": "slide", "style": {"size": 96.1, "same_size": true,
+                "outline": {"width": 0.03, "color": [0, 0, 0, 255]}}}]}},
+        "looks": {"l": {"id": "l", "name": "Service", "screens": {"room": "full"}}}
+    }))
+    .unwrap();
+    let service: Service = from_value(json!({"id": "svc", "name": "Sunday", "look": "l",
+        "items": [{"id": "i", "kind": "slides", "title": "Welcome", "slides": ["one", "two"]}]}))
+    .unwrap();
+    let mut show = Show::new(library, service).unwrap();
+    show.apply(0, Command::Go).unwrap();
+    // By way of a value, as the daemon writes it.
+    let text = to_value(show.air()).unwrap().to_string();
+    let air: Air = serde_json::from_str(&text).unwrap();
+    assert_eq!(&air, show.air());
+    assert_eq!(air.scene("room"), show.scene("room"));
+    let boxes = air.scene("room").unwrap().slide.unwrap().boxes;
+    assert_eq!(boxes[1].same_size_as, ["one", "two"]);
 }
