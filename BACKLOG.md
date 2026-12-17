@@ -28,12 +28,10 @@ Builds: each apart; they share nothing.
 ## Phase 1: a whole service, at the desk
 
 Built beside CMDMX (`specs/PRD.md`, 5). Each row is a build of its own unless a `Builds:` line
-says otherwise; the L rows are split into tasks when they are next. VSA-01, the engine, comes first and has its own table below.
+says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) come first and have their own tables below.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-02 | The output: one display, text from a scene, Go within ENG-03. First thing on a wall. | OUT-01..03, 05, LAY-01..03, ENG-03, 04, 13 | L | todo |
-| VSA-03 | The app in SwiftUI, as CMDMX's: theme, main window, service list, slides, GO, previews. What the trial learned: `docs/research/app-toolkits.md`. | UI-01..11, 13, 14, SVC-01, 03, LIV-01, 02, 04, 05 | L | todo |
 | VSA-04 | The library: edits as files, the own database, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, LIB-03..06, 08, ENG-09, 10 | L | todo |
 | VSA-05 | Layouts, looks, several screens, the stage, the editor. | LAY-04..11, OUT-02, 04, 08..11 | L | todo |
 | VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
@@ -64,6 +62,30 @@ Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g; VSA-01
 | VSA-01f | The contract with the output (`INTERFACE.md`): the scene, the next one ahead of time, answers back. With a small fake output that the tests use. | ENG-04 (the daemon's half) | M | todo |
 | VSA-01g | Daemon and output watch each other: whichever stops is started again by the other and nothing changes on screen; a real quit stops both. The daemon's half, tried with the fake output. | ENG-05, 06, 07 | M | todo |
 | VSA-01h | After VSA-01g and VSA-02: the same watch in the real output. It starts the daemon again, stops on *Quit*, and is tried by killing each process with a picture on a display. | ENG-05, 06, 07 | S | todo |
+
+### The output (VSA-02, split 2026-12-17)
+
+In Rust with wgpu (ADR-004). What the trial learned: `docs/research/rust-output.md`; its code in `trials/spk-02/` goes when VSA-02 and VSA-07 have what they need.
+VSA-02a can be built beside the engine; VSA-02c needs VSA-01f.
+Builds: VSA-02a; VSA-02b; VSA-02c. Apart: each is an M, and VSA-02b waits for the owner's run.
+
+| Id | Task | Spec | Size | Status |
+| --- | --- | --- | --- | --- |
+| VSA-02a | The output's crates with their lints and CI job; a scene in, a picture in memory out: boxes and type as the layout says, and text that always fits. The type joins the layout in the core. | LAY-01, 02, 03 | M | todo |
+| VSA-02b | The picture on a real display, full screen, with nothing of the Mac on it and the Mac awake. The owner's run also plays the trial's video for ten minutes at 60 fps without a lost frame (MED-06). | OUT-01 (one route), 02, 03, 05, ENG-13 | M | todo |
+| VSA-02c | On the daemon's contract: Go changes the display, the next slide is ready ahead. `scripts/latency.sh` prints when a picture was handed over and when it was shown. First thing on a wall. | ENG-03, 04 | M | todo |
+
+### The app (VSA-03, split 2026-12-17)
+
+SwiftUI, built as CMDMX's app, with its code copied where it fits and the origin noted (ADR-004). What the trial learned: `docs/research/app-toolkits.md`.
+Builds: VSA-03a; VSA-03b; VSA-03c; VSA-03d. Apart: the first three are an M each, and the last waits for the output.
+
+| Id | Task | Spec | Size | Status |
+| --- | --- | --- | --- | --- |
+| VSA-03a | The Swift package and its CI job, CMDMX's theme and type, the main window with its zones, the connection with the daemon and what is wrong in plain words. | UI-01..05, 13 | M | todo |
+| VSA-03b | Running a service: the rail, the service, the slides, the GO block, the keys, a click is live, *Prepare*. | UI-06..10, LIV-01, 02, 04, 05 (the app's half) | M | todo |
+| VSA-03c | Item kinds, and adding, moving and removing items, also while live: core, contract and app. | SVC-01, 03 | M | todo |
+| VSA-03d | After VSA-02c and VSA-01h: the real pictures of the screens in the app, and *Quit* that asks first. | UI-11, 14 | S | todo |
 
 ## Phases 2 and 3
 Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LNK-07..11, `projectors.md` PRJ-01..11,
