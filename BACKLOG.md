@@ -33,11 +33,11 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | VSA-04 | The library: edits as files, the own database, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, LIB-03..06, 08, ENG-09, 10 | L | todo |
-| VSA-05 | Layouts, looks, several screens, the stage, the editor. | LAY-04..11, OUT-01 (several screens and routes), 02, 04, 08..11 | L | todo |
+| VSA-05 | Layouts, looks, several screens, the stage, the editor. `scripts/latency.sh` again, with three screens. | LAY-04..11, OUT-01 (several screens and routes), 02, 04, 08..11, ENG-03 | L | todo |
 | VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
-| VSA-07 | Media: library, backgrounds, video with sound. | MED-01..06, 08 | L | todo |
+| VSA-07 | Media: library, backgrounds, video with sound. `scripts/latency.sh` again, with a background that plays. | MED-01..06, 08, ENG-03 | L | todo |
 | VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
-| VSA-08 | NDI out with transparency, and in. | OUT-06, 07, MED-07 | M | todo |
+| VSA-08 | NDI out with transparency, and in. `scripts/latency.sh` again, with an NDI output: the whole of ENG-03. | OUT-06, 07, MED-07, ENG-03 | M | todo |
 | VSA-09 | Control and signals, with a run beside CMDMX on Art-Net. | LNK-01..06, UI-12 | M | todo |
 | VSA-11 | Imports and export of songs. | SNG-10, 11 | L | todo |
 | VSA-12 | The rest of the service: adding by typing, per item settings, piles, from an earlier one, export, *Ready?*. | SVC-02, 04..08 | L | todo |
@@ -73,7 +73,7 @@ Builds: VSA-02a; VSA-02b; VSA-02c; VSA-02d. Apart: the first three are an M each
 | --- | --- | --- | --- | --- |
 | VSA-02a | The output's crates with their lints and CI job; a scene in, a picture in memory out: boxes and type as the layout says, and text that always fits. The type joins the layout in the core. | LAY-01, 02, 03 | M | done (2026-12-17, #14) |
 | VSA-02b | The picture on a real display, full screen, with nothing of the Mac on it and the Mac awake. The owner's run also plays the trial's video for ten minutes at 60 fps without a lost frame (MED-06). | OUT-01 (one route), 02, 03, 05, ENG-13 | M | gate3: `tests/hardware/displays.md` |
-| VSA-02c | On the daemon's contract: Go changes the display, the next slide is ready ahead. `scripts/latency.sh` prints when a picture was handed over and when it was shown. First thing on a wall. | ENG-03, 04 | M | todo |
+| VSA-02c | On the daemon's contract: Go changes the display, the next slide is ready ahead. `scripts/latency.sh` prints when a picture was handed over and when it was shown. First thing on a wall. Measured with one screen of text; VSA-05, VSA-07 and VSA-08 measure again with theirs. | ENG-03, 04 | M | done (2026-12-17, #20) |
 | VSA-02d | The boxes of LAY-01 that wait for what they show, each in the build that brings it: rights (VSA-04), next slide and operator's note (VSA-05), clock and countdown (VSA-06), image (VSA-07). Slide text, title, free text and shapes are there since VSA-02a. | LAY-01 | S | todo |
 
 ### The app (VSA-03, split 2026-12-17)

@@ -14,25 +14,32 @@ What is true now, for the next build. History is in git.
 - CI draws and measures on the Mac and on Windows; `lay_03_a_line_breaks_at_the_same_word_on_every_system` holds the numbers.
 - Try it: `cargo run --release --example draw -- scene.json out.png`. A scene as the daemon sends it.
 
-- `cmverse-output` is the program, and a library for its tests. It has no contract with the daemon yet. `displays` lists them, `numbers` puts a number on each, and
-  `show` puts slides, and a looping video when asked, full screen on one display and judges the run. A second display by itself; the main one only with `--display 1`.
+- `cmverse-output live` is the output on the daemon's contract: the leading screen, or the one of `--screen`, full screen on the second display. `follow.rs` decides and
+  knows no socket, GPU or clock: one drawing at a time, first what is on, then what Go will bring. `live.rs` has the threads: the link (connects for ever), the painter
+  and a loop that owns the decisions and writes the answers. The feed never waits for any of them.
+  - What is `on` is what the display was given, told by the feed's rows. `asked` in a row is when the scenes message came in.
+  - `--window` is the trial window, a panel that never takes the keyboard; `--memory FILE` is a display without glass, for tests and CI; `--rows FILE` writes the times.
+  - `tests/live.rs` runs the real program with the real daemon, which it builds in `../engine/target`.
+- The other commands: `displays` lists them, `numbers` puts a number on each, and `show` puts slides, and a looping video when asked, full screen on one display and judges the run. A second display by itself; the main one only with `--display 1`.
   - No system in it: `display.rs` (who is who, `known_again`, `choose`), `gpu.rs` (wgpu, `Route`, pictures to a texture), `pace.rs` (when to wake, which
     frame is due), `feed.rs` (one thread per display; on an error the display keeps its last picture), `paint.rs` (`cmverse-draw` on a thread of its own),
     `measure.rs` (the judge). `system/` has what only the Mac has, with the same names on every system; on Windows each says in words that it cannot yet.
   - The window lies over the whole display at the level of macOS's shield, in every Space, and lets clicks through. The pointer is sent back. Once a second it looks
     what lies above it. A display that goes takes its window off the screen, and gets it back when it returns (the rest of OUT-04 is VSA-05).
 - wgpu is pinned to 31.0.1 (ADR-004). The calls into its open side are in `system/mac/glass.rs` and `video.rs`.
-- Try it: `scripts/try.sh`, and `scripts/try.sh stop`. What was measured: `tests/manual/runs/2026-12-17-VSA-02b.md`.
+- Try it: `../../scripts/try.sh [window | stop]` for the whole, `scripts/try.sh` here for the ten minutes of video. Measured: `tests/manual/runs/`, VSA-02b and VSA-02c.
 
 ## For the next builds
-- VSA-02c: `feed::Order::Show` is Go: a picture that `paint::keep_drawing` made ahead, with the moment of the command on the clock of `system::now`. `Row` has *handed*
-  and *shown*, which is what `scripts/latency.sh` has to print. Two or three pictures wait for the display, so Go is seen 45 to 70 ms later (`DECISIONS.md`, 2026-12-17).
-- VSA-02c: no picture over 16384 wide is asked for yet; the GPU refuses one in words, `draw` does not.
+- VSA-01g, VSA-01h: the output says first what is on, also after a daemon that was killed. `live` ends when there is no display for it; there is no *Quit* yet.
+- VSA-03d: `MemoryGlass` has the picture of a screen without a display, for the pictures in the app.
+- VSA-05: `Follow` is one screen. The daemon's `output.on` and `output.ready` stay false while a look has screens that no output shows.
+- VSA-05: every screen is drawn at 1920 × 1080, also for a display or a canvas that is larger. No picture over 16384 wide: the GPU refuses one in words, `draw` does not.
+- VSA-05: that a display is gone or back is printed and not yet in `failed` (OUT-04, OUT-09).
 - VSA-05: `Gpu::fault` is kept per thread, so whoever uses the GPU needs a thread of its own.
 - VSA-05: one feed per display; `Route` takes a part of a screen to a place, and a display with several routes needs one `draw` that takes them all.
 - VSA-07: `system/mac/video.rs` is only for the run: whole frame rates, 8 bits, no sound, and each hold of the display leaves it a refresh later for good (MED-05).
-- VSA-02c: `Problem`'s lines are for `failed` in the contract. The keys of a scene are in `../engine/INTERFACE.md`, *A layer*. With one size for an item all its slides are fitted at every draw: 60 ms for twenty full
-  slides on the owner's Mac. It is drawn ahead, so that is enough; keep the size per item if a jump (ENG-04) gets slow.
+- With one size for an item all its slides are fitted at every draw: 60 ms for twenty full slides on the owner's Mac. A jump that comes while another slide is being
+  drawn waits for that one too; keep the size per item if it gets slow (ENG-04).
 - VSA-04: `Problem::TooSmall` says a slide has to break (SNG-06).
 - VSA-05: text from right to left is laid out, but not measured by any test; a line of it may stand half a space off.
 - Fonts are read when a `Painter` is made: a font installed later needs a new one.

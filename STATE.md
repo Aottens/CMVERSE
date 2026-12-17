@@ -7,13 +7,12 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Now
 - The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
   words what is wrong. It saves where the service is, and after a power cut opens there with black screens.
-- What it tells the program that draws, and hears back, is fixed too (`subprojects/engine/INTERFACE.md`), tried with a
-  fake one.
-- The output puts a slide and a looping video on a display, full screen, with nothing of the Mac on it
-  (`subprojects/output/STATE.md`). It is not connected to the engine yet.
-  Try it with `subprojects/output/scripts/try.sh`.
-- The Mac app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
-  It is not connected to the output yet, so nothing is on a display. Open it with `subprojects/app/scripts/try.sh`.
+- The first song is on a screen: GO in the Mac app changes the picture of the output, one screen of text, full screen
+  on a second display. The next slide is drawn ahead; the picture stays when the engine stops.
+- Try all of it: `scripts/try.sh`, or `scripts/try.sh window` with the picture in a small window on the one display.
+- From the command to the picture being seen took 60 ms or less in 95 of 100 times (`scripts/latency.sh`).
+- The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
+- An engine that starts again still makes the screens black, until a click on the live slide or Go.
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
@@ -22,13 +21,13 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-02c: Go changes the display, which brings the first song on a screen.
-2. VSA-01g: daemon and output watch each other.
-3. VSA-03c: items added, moved and removed, also while live.
-4. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
+1. VSA-01g: daemon and output watch each other, and an engine that comes back leaves the picture alone.
+2. VSA-03c: items added, moved and removed, also while live.
+3. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner
-- VSA-02b: the picture on a second display or projector, about 40 minutes with `tests/hardware/displays.md`.
+- VSA-02b: the picture on a second display or projector, about 45 minutes with `tests/hardware/displays.md`. It ends
+  with the first song on that display.
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
