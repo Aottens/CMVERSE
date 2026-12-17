@@ -44,8 +44,13 @@ unsafe impl Send for Track {}
 type Reader = (Retained<AVAssetReader>, Retained<AVAssetReaderTrackOutput>);
 
 impl Track {
-    /// A reader goes through the file once, so each time round gets a new one.
+    /// A reader goes through the file once, so each time round gets a new one. In a pool of its own: a thread of ours
+    /// has none, and what opening leaves behind would add up to some 90 MB an hour.
     fn reader(&self) -> Result<Reader, String> {
+        autoreleasepool(|_| self.open())
+    }
+
+    fn open(&self) -> Result<Reader, String> {
         // SAFETY: the keys are the constants of Core Video, which are NSStrings.
         let (key, metal) = unsafe {
             (
