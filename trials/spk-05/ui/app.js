@@ -1,5 +1,4 @@
 // CMVERSE trial window (SPK-05). It draws `state` and sends commands; it holds no presentation logic.
-if (!window.__TAURI__) await import("./fake-bridge.js");
 const invoke = (n, a) => window.__TAURI__.core.invoke(n, a);
 const listen = (n, f) => window.__TAURI__.event.listen(n, e => f(e.payload));
 const MAC = /Mac/.test(navigator.platform || navigator.userAgent);
@@ -43,6 +42,7 @@ function say(t, bad) {
   if (bad) msgTimer = setTimeout(() => say(HINT), 6000);
 }
 async function cmd(c) {
+  if (pendPart) { clearTimeout(pendPart.t); pendPart = null; say(HINT); }   // a part still waiting for its digit never comes after a newer command
   try { await invoke("cmd", { cmd: c }); return true; }
   catch (e) { pendingAdd = null; say(String(e), true); return false; }
 }
