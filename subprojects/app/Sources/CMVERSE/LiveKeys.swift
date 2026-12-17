@@ -1,0 +1,89 @@
+import AppKit
+
+/// What is typed of a part (LIV-02): a letter, then perhaps digits. Pure; time comes in as a parameter.
+struct PartKeys {
+    enum Result: Equatable { case send(String), wait, nothing }
+
+    private(set) var typed = ""
+    private var last: TimeInterval = 0
+    /// What is typed is a part by itself, and goes after a moment unless a key comes.
+    private(set) var waiting = false
+
+    static let letters: Set<Character> = ["V", "C", "B", "P", "T"], digits = Set<Character>("0123456789")
+
+    /// A letter replaces what was typed; a digit is added when the one before was at most 3 s ago.
+    mutating func key(_ c: Character, labels: [String], now: TimeInterval) -> Result {
+        waiting = false
+        if Self.digits.contains(c) {
+            guard !typed.isEmpty, now - last <= 3 else { typed = ""; return .nothing }
+            typed.append(c)
+        } else {
+            typed = String(c)
+        }
+        last = now
+        return judge(labels)
+    }
+
+    /// A part that waits goes before the next command; anything unfinished is forgotten.
+    mutating func take() -> String? {
+        defer { typed = ""; waiting = false }
+        return waiting ? typed : nil
+    }
+
+    private mutating func judge(_ labels: [String]) -> Result {
+        guard let letter = typed.first else { return .nothing }
+        let digits = String(typed.dropFirst())
+        // "C" is C number 1; a bare letter has a longer label only when a label of it is written with a number.
+        let mine = labels.filter { $0.first == letter }.map { String($0.dropFirst()) }
+        let longer = digits.isEmpty ? mine.contains { !$0.isEmpty } : mine.contains { ($0.isEmpty ? "1" : $0).hasPrefix(digits) && max($0.count, 1) > digits.count }
+        if !longer { let part = typed; typed = ""; return .send(part) }
+        waiting = labels.contains(typed) || (digits == "1" && mine.contains(""))
+        return .wait
+    }
+}
+
+/// The keys of a service (LIV-01, 02, 04, 05): Go, Back and parts. Which slide they bring is the engine's.
+@MainActor final class LiveKeys {
+    private let send: (Command) -> Void
+    private var parts = PartKeys()
+    private var timer: Task<Void, Never>?
+
+    init(send: @escaping (Command) -> Void) { self.send = send }
+
+    /// `true`: the key was ours and the Mac gets nothing.
+    func handle(_ event: NSEvent, in window: NSWindow?, state: EngineState?) -> Bool {
+        guard let window, NSApplication.shared.modalWindow == nil, !window.isSheet, window.attachedSheet == nil else { return false }
+        if let text = window.firstResponder as? NSText, text.isEditable { return false }
+        let flags = event.modifierFlags
+        let character = event.characters?.uppercased().first
+        let part = flags.intersection([.command, .option, .control]).isEmpty ? character.flatMap { PartKeys.digits.contains($0) || PartKeys.letters.contains($0) ? $0 : nil } : nil
+        let command: Command?
+        if flags.intersection([.command, .option, .control, .shift]).isEmpty, let go = Self.navigation[event.keyCode] {
+            command = go
+        } else if part != nil {
+            command = nil
+        } else {
+            return false
+        }
+        if event.isARepeat { return true }
+        timer?.cancel()
+        if let command {
+            if let waiting = parts.take() { send(.part(waiting)) }
+            send(command)
+        } else if let part {
+            switch parts.key(part, labels: state?.liveParts ?? [], now: event.timestamp) {
+            case .send(let label): send(.part(label))
+            case .wait where parts.waiting:
+                timer = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    guard !Task.isCancelled, let self, let label = parts.take() else { return }
+                    send(.part(label))
+                }
+            case .wait, .nothing: break
+            }
+        }
+        return true
+    }
+
+    private static let navigation: [UInt16: Command] = [49: .go, 124: .go, 121: .go, 123: .back, 116: .back]
+}

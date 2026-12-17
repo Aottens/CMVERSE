@@ -37,10 +37,18 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 private struct Root: View {
     @EnvironmentObject private var engine: EngineClient
     @ObservedObject var launcher: DaemonLauncher
+    @State private var monitor: Any?
 
     var body: some View {
         MainScreen(launcherNote: engine.link == .online ? nil : launcher.note)
             .task { await engine.run() }
+            .onAppear {
+                let keys = LiveKeys { [engine] in engine.send($0) }
+                monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [engine] event in
+                    MainActor.assumeIsolated { keys.handle(event, in: event.window, state: engine.state) } ? nil : event
+                }
+            }
+            .onDisappear { monitor.map(NSEvent.removeMonitor); monitor = nil }
             .onChange(of: engine.link) { _, link in if link == .online { launcher.connected() } }
     }
 }

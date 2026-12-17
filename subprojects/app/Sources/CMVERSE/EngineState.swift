@@ -7,7 +7,7 @@ extension Array {
 /// The daemon's state, as `subprojects/engine/INTERFACE.md` has it (UI-05). A key it does not know is skipped.
 struct EngineState: Decodable, Equatable {
     struct Service: Decodable, Equatable { let id, name, look: String; let items: [Item] }
-    struct Item: Decodable, Equatable { let id, kind, title: String; let slides: [Slide] }
+    struct Item: Decodable, Equatable { let id, kind, title: String; let key: String?; let slides: [Slide]; let aside: [Slide]? }
     struct Slide: Decodable, Equatable { let label: String?; let text: String }
     struct Place: Decodable, Equatable { let item: String; let index: Int; let aside: String? }
     struct Scene: Decodable, Equatable { let slide: Picture? }
@@ -20,6 +20,9 @@ struct EngineState: Decodable, Equatable {
     /// After a start (ENG-08): `live` says where the service was, and every screen is black until a live command.
     let black: Bool?
     let why: String?
+    /// Both are newer than the first engines, so an older one is still read.
+    let saved: Bool?
+    let leading: String?
     /// By name; `nil` when the screen cannot be drawn.
     let screens: [String: Scene?]
     let messages: [Message]
@@ -30,6 +33,12 @@ struct EngineState: Decodable, Equatable {
     struct Screen { let name: String; let scene: Scene? }
 
     private func item(_ place: Place?) -> Item? { place.flatMap { p in service.items.first { $0.id == p.item } } }
+
+    /// The labels a part key can reach (LIV-02): the live item's slides, then what is beside its arrangement.
+    var liveParts: [String] {
+        guard let item = item(live) else { return [] }
+        return (item.slides + (item.aside ?? [])).compactMap(\.label)
+    }
 
     var isBlack: Bool { black == true }
 

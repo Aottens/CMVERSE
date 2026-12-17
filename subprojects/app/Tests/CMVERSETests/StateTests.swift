@@ -12,6 +12,8 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(state.service.name, "Sunday")
         XCTAssertEqual(state.live, EngineState.Place(item: "song1", index: 0, aside: nil))
         XCTAssertEqual(state.messages.count, 1)
+        XCTAssertEqual(state.saved, true)
+        XCTAssertEqual(state.service.items.map(\.key), [nil, "G"])
         XCTAssertEqual(state.orderedScreens.map(\.name), ["room"])
         let layer = try JSONDecoder().decode(EngineState.Picture.self, from: Data(try XCTUnwrap(blocks.first { $0.hasPrefix("{\"width\"") }).utf8))
         XCTAssertEqual(layer.boxes.map(\.text), ["The morning …"])
@@ -68,6 +70,13 @@ final class StateTests: XCTestCase {
         let state = try decoded(running)
         XCTAssertEqual(state.now, EngineState.Words(place: "Morning Over Water · 1 of 4", label: "V1", first: "The morning comes over the water"))
         XCTAssertEqual(state.coming, EngineState.Words(place: "Morning Over Water · 2 of 4", label: "C", first: "Sing, for the night is behind us"))
+    }
+
+    /// Every part a key can reach: also what the arrangement leaves out (LIV-02).
+    func test_liv_02_the_parts_of_the_live_song_are_known() throws {
+        XCTAssertEqual(try decoded(running).liveParts, ["V1", "C", "V2", "C", "B"])
+        XCTAssertEqual(try decoded(changed(["live": NSNull()])).liveParts, [])
+        XCTAssertEqual(try decoded(changed(["live": ["item": "welcome", "index": 0, "aside": NSNull()] as [String: Any]])).liveParts, [])
     }
 
     /// A part the arrangement leaves out: `index` is where Go goes on from, not what is on (INTERFACE.md).

@@ -14,6 +14,8 @@ enum Words {
     static let day = "Day"
     static let night = "Night"
     static let notBuilt = "Not built yet"
+    static let commandsOff = "No engine to give this to."
+    static let goNothing = "Go brings nothing now."
     static let statusBar = "Status bar"
     // Rail
     static let railItems = ["Service", "Songs", "Media", "Layouts", "Screens", "Control"]
@@ -48,9 +50,10 @@ enum Words {
     // Bottom bar
     static let findPlaceholder = "Find a song or media"
     static let find = "Search"
+    static let back = "Back"
     static let keys: [(name: String, spec: String)] = [
         ("Clear all", "F1"), ("Slide", "F2"), ("Background", "F3"), ("Overlay", "F4"), ("Message", "F5"),
-        ("Logo", "L"), ("Black", "."), ("Back", "←"),
+        ("Logo", "L"), ("Black", "."), (back, "←"),
     ]
     static func more(_ n: Int) -> String { "+\(n)" }
     static let messages = "Messages"

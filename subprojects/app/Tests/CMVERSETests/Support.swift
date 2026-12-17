@@ -10,11 +10,12 @@ let running = """
  "service":{"id":"sunday","name":"Sunday","look":"service","items":[
   {"id":"h1","kind":"heading","title":"Before the service","slides":[]},
   {"id":"welcome","kind":"slides","title":"Welcome","slides":[{"label":null,"text":"Good morning"},{"label":null,"text":"Coffee after the service"}]},
-  {"id":"song1","kind":"song","title":"Morning Over Water","slides":[
+  {"id":"song1","kind":"song","title":"Morning Over Water","key":"G","aside":[{"label":"B","text":"Hold on, hold on"}],"slides":[
    {"label":"V1","text":"The morning comes over the water\\nand every window is gold"},
    {"label":"C","text":"Sing, for the night is behind us"},
    {"label":"V2","text":"The harbour is waking in silence"},
    {"label":"C","text":"Sing, for the night is behind us"}]}]},
+ "saved":true,"leading":"room",
  "live":{"item":"song1","index":0,"aside":null},
  "next":{"item":"song1","index":1,"aside":null},
  "why":null,
@@ -61,33 +62,77 @@ func near(_ a: UInt32, _ b: UInt32) -> Bool {
     [16, 8, 0].allSatisfy { abs(Int(a >> $0 & 0xFF) - Int(b >> $0 & 0xFF)) <= 3 }
 }
 
+/// The window's content on a window of its own that nobody sees: for its picture, and for clicks.
+@MainActor final class Desk {
+    let window: NSWindow
+    private let view: NSView
+
+    init(_ engine: EngineClient, width: CGFloat = 1280, height: CGFloat = 800, mac: NSAppearance.Name = .darkAqua) {
+        let frame = CGRect(x: 0, y: 0, width: width, height: height)
+        window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: mac)
+        window.colorSpace = .sRGB
+        view = NSHostingView(rootView: MainScreen().environmentObject(engine))
+        view.frame = frame
+        window.contentView = view
+        view.layoutSubtreeIfNeeded()
+        wait()
+    }
+
+    func wait(_ seconds: TimeInterval = 0.2) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+    func close() { window.close() }
+
+    /// A click at (x, y) from the top left. AppKit gives clicks only to a window that is there, so it is put far outside every display.
+    func click(_ x: CGFloat, _ y: CGFloat) throws {
+        if !window.isVisible {
+            window.alphaValue = 0
+            window.setFrameOrigin(CGPoint(x: -9000, y: -9000))
+            window.orderBack(nil)
+            wait()
+        }
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSApplication.shared.sendEvent(try XCTUnwrap(NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: x, y: view.frame.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)))
+            wait(0.02)
+        }
+        wait(0.1)
+    }
+
+    /// The middle of slide `n`, from 1. `under` is what there is above the cells besides the title.
+    func cell(_ n: Int, under: CGFloat = 0) -> (CGFloat, CGFloat) {
+        let zones = Zones(width: view.frame.width), left = zones.rail + zones.service + 2
+        let columns = CGFloat(zones.columns), width = (view.frame.width - left - zones.screens - 1 - 6 - 2 * (columns - 1)) / columns
+        let column = CGFloat((n - 1) % zones.columns), row = CGFloat((n - 1) / zones.columns)
+        return (left + 3 + column * (width + 2) + width / 2, zones.status + 1 + 23 + under + 3 + row * 98 + 48)
+    }
+
+    func picture() throws -> Picture {
+        let width = view.frame.width, height = view.frame.height
+        let rep = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(width), pixelsHigh: Int(height), bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)?
+            .retagging(with: .sRGB))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return Picture(rep: rep)
+    }
+}
+
 /// The window's content drawn in memory, one pixel per point; nothing comes on the screen.
 @MainActor func picture(of engine: EngineClient, day: Bool = false, width: CGFloat = 1280, height: CGFloat = 800,
                         mac: NSAppearance.Name = .darkAqua) throws -> Picture {
     UserDefaults.standard.set(day, forKey: "dayTheme")
     defer { UserDefaults.standard.removeObject(forKey: "dayTheme") }
-    let frame = CGRect(x: 0, y: 0, width: width, height: height)
-    let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
-    window.isReleasedWhenClosed = false
-    window.appearance = NSAppearance(named: mac)
-    window.colorSpace = .sRGB
-    let view = NSHostingView(rootView: MainScreen().environmentObject(engine))
-    view.frame = frame
-    window.contentView = view
-    view.layoutSubtreeIfNeeded()
-    RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-    let rep = try XCTUnwrap(NSBitmapImageRep(
-        bitmapDataPlanes: nil, pixelsWide: Int(width), pixelsHigh: Int(height), bitsPerSample: 8, samplesPerPixel: 4,
-        hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)?
-        .retagging(with: .sRGB))
-    view.cacheDisplay(in: frame, to: rep)
+    let desk = Desk(engine, width: width, height: height, mac: mac)
+    defer { desk.close() }
+    let seen = try desk.picture()
     // To look at what a test saw: CMVERSE_PICTURES=<folder> swift test
     if let folder = ProcessInfo.processInfo.environment["CMVERSE_PICTURES"] {
         let name = "\(day ? "day" : "dark")-\(Int(width))x\(Int(height)).png"
-        try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name))
+        try seen.rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name))
     }
-    window.close()
-    return Picture(rep: rep)
+    return seen
 }
 
 // MARK: - An engine that is not one
@@ -98,6 +143,7 @@ final class FakeEngine: @unchecked Sendable {
     private let queue = DispatchQueue(label: "fake engine")
     private var apps: [NWConnection] = []
     private let greeting: String?
+    private var said: [String] = []
     private(set) var port: UInt16 = 0
 
     init(port: UInt16 = 0, greeting: String?) throws {
@@ -117,6 +163,7 @@ final class FakeEngine: @unchecked Sendable {
                 if case .ready = state, let app, let greeting = self?.greeting { self?.send(greeting, to: app) }
             }
             app.start(queue: queue)
+            listen(to: app)
         }
         listener.start(queue: queue)
         XCTAssertEqual(ready.wait(timeout: .now() + 5), .success, "the fake engine listens")
@@ -127,6 +174,17 @@ final class FakeEngine: @unchecked Sendable {
         let context = NWConnection.ContentContext(identifier: "text", metadata: [NWProtocolWebSocket.Metadata(opcode: .text)])
         app.send(content: Data(text.utf8), contentContext: context, completion: .idempotent)
     }
+
+    private func listen(to app: NWConnection) {
+        app.receiveMessage { [weak self, weak app] data, _, _, error in
+            guard let self, let app, error == nil else { return }
+            if let data, !data.isEmpty { said.append(String(decoding: data, as: UTF8.self)) }
+            listen(to: app)
+        }
+    }
+
+    /// What the apps sent, in order.
+    var heard: [String] { queue.sync { said } }
 
     func say(_ text: String) { queue.sync { apps.forEach { send(text, to: $0) } } }
 

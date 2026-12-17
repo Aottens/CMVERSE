@@ -1,7 +1,23 @@
 import Foundation
 
+/// A live command of the app (INTERFACE.md, "Commands, from the app"). Which slide it brings is the engine's.
+enum Command: Equatable {
+    case go, back, slide(item: String, index: Int), part(String)
+
+    var text: String {
+        var body: [String: Any] = ["v": 1]
+        switch self {
+        case .go: body["cmd"] = "go"
+        case .back: body["cmd"] = "back"
+        case .slide(let item, let index): body["cmd"] = "slide"; body["item"] = item; body["index"] = index
+        case .part(let part): body["cmd"] = "part"; body["part"] = part
+        }
+        return (try? JSONSerialization.data(withJSONObject: body)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+    }
+}
+
 /// The connection with the daemon (ENG-05, ENG-12): keeps the last state, draws what it gets, tries again by itself.
-/// Origin of the loop: CMDMX's `EngineClient.connectForever`. No sending yet (VSA-03b).
+/// Origin of the loop: CMDMX's `EngineClient.connectForever`. Sends the live commands (LIV-01, 02, 04): at once or not at all, never kept for later.
 @MainActor final class EngineClient: ObservableObject {
     enum Link: Equatable { case connecting, online, lost, stranger, otherVersion(Int) }
 
@@ -10,6 +26,8 @@ import Foundation
     /// The last state could not be read: a line for the operator, the last good state stays.
     @Published private var unreadable = false
 
+    /// The socket of the connection that lives; commands go only through it.
+    private var socket: URLSessionWebSocketTask?
     private let port: UInt16, retry: TimeInterval, timeout: TimeInterval
     private let nobodyListens: @MainActor () -> Void
     /// No limit of its own on a quiet connection: the daemon says nothing until something changes, for an hour if need be.
@@ -47,6 +65,22 @@ import Foundation
         }
     }
 
+    // MARK: Sending
+
+    /// Why no command can be given now.
+    var commandsOff: String? { link == .online ? nil : Words.commandsOff }
+
+    /// Why Go brings nothing: no engine, or the engine's own words.
+    var goOff: String? {
+        commandsOff ?? (state?.next == nil ? state?.why ?? Words.goNothing : nil)
+    }
+
+    /// Only to an engine that is there: a command that waits for one comes a minute late, on a wrong slide.
+    func send(_ command: Command) {
+        guard link == .online, let socket else { return }
+        socket.send(.string(command.text)) { _ in }   // a broken connection is seen by the receive loop
+    }
+
     // MARK: Receiving
 
     private struct Head: Decodable { let type: String?; let v: Int? }
@@ -80,6 +114,7 @@ import Foundation
         guard let url = URL(string: "ws://127.0.0.1:\(port)") else { return }
         let socket = session.webSocketTask(with: url)   // no Origin header (ENG-11)
         socket.maximumMessageSize = 16 << 20
+        self.socket = socket
         var timedOut = false
         // `timeout` is for getting a connection: the first word of the daemon is its state.
         let watch = Task { [timeout] in
@@ -87,7 +122,7 @@ import Foundation
             timedOut = true
             socket.cancel(with: .goingAway, reason: nil)
         }
-        defer { watch.cancel() }
+        defer { watch.cancel(); if self.socket === socket { self.socket = nil } }
         await withTaskCancellationHandler {
             socket.resume()
             do {

@@ -14,7 +14,11 @@ struct SlidesZone: View {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: columns), spacing: 2) {
                         ForEach(Array(item.slides.enumerated()), id: \.offset) { index, slide in
-                            Cell(number: index + 1, slide: slide, mark: state.mark(item, index))
+                            Button { engine.send(.slide(item: item.id, index: index)) } label: {
+                                Cell(number: index + 1, slide: slide, mark: state.mark(item, index))
+                            }
+                            .buttonStyle(FlatButton())
+                            .off(engine.commandsOff, dimmed: false)
                         }
                     }
                     .padding(3)
