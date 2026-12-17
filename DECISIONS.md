@@ -5,6 +5,21 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The app gets the whole state after every change
+
+**Decision:** The daemon sends an app one kind of message: everything it needs to draw, at once on connecting and again after
+every change. What is wrong is part of it, as a list of lines that are true now. A refused command is such a line until a
+command works.
+
+**Alternatives considered:** a snapshot and then only what changed, as CMDMX does; warnings as separate messages that pass by.
+
+**Why:** an app that comes back and one that never left are then the same case, so ENG-05 and the *until it is solved* of ENG-12
+need no code of their own. CMDMX sends parts because its state changes forty times a second; here it changes with Go. A
+service is some tens of kilobytes, on one computer.
+
+**Reversal trigger:** something that changes by itself many times a second, such as a video's place or meters, or a
+service so large that Go is felt to be slow in the app. Then that part gets a message of its own.
+
 ## 2026-12-16 — Text fits its box, set per box, and nothing is cut off (LAY-03, LAY-06, owner)
 
 **Decision:** As in ProPresenter: every text box has its own font size and adapts the text to the box. Nothing is cut off or left
