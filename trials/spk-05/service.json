@@ -1,0 +1,71 @@
+{
+  "name": "Sunday 10:00",
+  "songs": [
+    { "id": "morgen", "title": "Morgen over het water", "author": "made up for this trial", "key": "D",
+      "arrangement": "V1 C V2 C B C",
+      "parts": [
+        ["V1", "De nevel trekt weg van het water,\nhet licht valt zacht op de dijk.\nEen nieuwe dag komt aangelopen,\nzo open, zo wijd en zo rijk."],
+        ["C", "Morgen over het water,\nmorgen over het land,\nalles wat donker was gisteren\nligt nu als licht in mijn hand."],
+        ["V2", "De vogels beginnen te zingen,\nde stad wordt langzaam wakker.\nIk hoor in alle kleine dingen\neen lied van dak en akker."],
+        ["B", "Blijf niet staan aan de kant,\nloop maar mee met het licht.\nBlijf niet staan aan de kant,\nmet de zon in je gezicht."]
+      ] },
+    { "id": "lantern", "title": "Carry the Lantern", "author": "made up for this trial", "key": "G",
+      "arrangement": "V1 C1 V2 C1 B C2 T",
+      "parts": [
+        ["V1", "When the road is long and narrow\nand the evening settles in,\nthere's a window burning yellow\nwhere the quiet songs begin."],
+        ["C1", "Carry the lantern, carry it high,\nover the hill and under the sky.\nNobody walks this road alone,\ncarry the lantern, carry us home."],
+        ["V2", "When the rain is on the shoulder\nand the map is worn and torn,\nwe will sing till we are older,\nwe will sing until the morn."],
+        ["B", "Step by step and side by side,\nstep by step, the gate is wide."],
+        ["C2", "Carry the lantern, pass it along,\nevery small light is part of the song.\nNobody walks this road alone,\ncarry the lantern, carry us home."],
+        ["T", "Carry us home, carry us home."],
+        ["E", "(only the band)\nCarry us home."]
+      ] },
+    { "id": "brood", "title": "Brood op tafel", "author": "made up for this trial", "key": "E♭",
+      "arrangement": "V1 V2 C V3 C",
+      "parts": [
+        ["V1", "Er staat een stoel voor wie nog komt,\neen bord, een glas, een kaars.\nDe deur is open, kom maar binnen,\nhet is hier warm vandaag."],
+        ["V2", "Er is genoeg voor wie wil delen,\nvoor groot en klein en oud.\nWe schuiven op, we schuiven aan,\nzo wordt een huis gebouwd."],
+        ["C", "Brood op tafel, licht in huis,\nwie hier komt, die is hier thuis."],
+        ["V3", "En als de avond is gevallen\nen ieder verder gaat,\nneem dan een stukje van de warmte\nmee de donkere straat."]
+      ] },
+    { "id": "harbour", "title": "Quiet Harbour", "author": "made up for this trial", "key": "A",
+      "arrangement": "V1 P C V2 P C C",
+      "parts": [
+        ["V1", "The boats are sleeping by the wall,\nthe tide has nothing left to say.\nI hear a softer, deeper call\nthan all the noises of the day."],
+        ["P", "And I will wait, and I will stay."],
+        ["C", "Quiet harbour, hold me still,\nuntil the morning climbs the hill.\nQuiet harbour, deep and wide,\nkeep my heart above the tide."],
+        ["V2", "The ropes are tied, the lamps are low,\nthe gulls have folded up their wings.\nThere is a song the waters know,\nand everyone who listens sings."]
+      ] },
+    { "id": "stap", "title": "Stap voor stap", "author": "made up for this trial", "key": "C",
+      "arrangement": "V1 C V2 C V3 C V4 C B C C T",
+      "parts": [
+        ["V1", "Een weg begint met weten waar je staat,\neen jas, een schoen, een open straat."],
+        ["C", "Stap voor stap, dag na dag,\nmet een traan en met een lach."],
+        ["V2", "Een heuvel is maar half zo hoog\nals iemand naast je loopt."],
+        ["V3", "En raak je onderweg iets kwijt,\ndan zoeken wij het, er is tijd."],
+        ["V4", "De laatste bocht, het laatste licht,\nwe zien het huis, we zijn er dicht."],
+        ["B", "Niet te snel, niet te traag,\nniet pas morgen, maar vandaag."],
+        ["T", "Stap voor stap. Stap voor stap."]
+      ] }
+  ],
+  "items": [
+    { "heading": "Before" },
+    { "kind": "SLD", "title": "Announcements", "detail": "loop", "bg": "plain",
+      "slides": ["Welcome!\nCoffee is ready in the hall.", "Children's groups\nstart after the second song.", "Summer barbecue\nSaturday at five o'clock", "Choir practice\nWednesday, half past seven", "We are looking for\npeople who like to make sandwiches.", "Please put your phone on silent."] },
+    { "kind": "CNT", "title": "Countdown", "detail": "to 10:00", "bg": "moving", "slides": ["04:32"] },
+    { "heading": "Welcome" },
+    { "kind": "SNG", "song": "morgen", "bg": "moving", "signals": 4 },
+    { "kind": "SNG", "song": "lantern", "bg": "still", "signals": 5 },
+    { "kind": "VID", "title": "A letter from the coast", "detail": "video · 3:42", "bg": "moving", "signals": 2, "slides": ["(video)"] },
+    { "heading": "Message" },
+    { "kind": "SLD", "title": "Message: the long way round", "detail": "look Message", "bg": "plain",
+      "slides": ["The long way round", "1. Why we hurry", "A short cut saves time.\nA detour gives you something to tell.", "2. Who walks beside you", "“We took the wrong turn,\nand found the lake.”", "3. What you carry", "Pack light.\nTake the people.", "Three questions\nfor on the way home", "Who do you walk with?", "What can you leave behind?", "Where is your open door?"] },
+    { "kind": "SNG", "song": "harbour", "bg": "still", "signals": 5 },
+    { "heading": "Together" },
+    { "kind": "SNG", "song": "brood", "bg": "still", "signals": 3 },
+    { "kind": "SNG", "song": "stap", "bg": "moving", "signals": 6 },
+    { "heading": "Close" },
+    { "kind": "BLK", "title": "Blessing", "detail": "background only", "bg": "moving", "slides": [""] },
+    { "kind": "SLD", "title": "See you next week", "detail": "", "bg": "plain", "slides": ["See you next week!\nCoffee in the hall."] }
+  ]
+}

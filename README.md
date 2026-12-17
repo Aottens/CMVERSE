@@ -12,8 +12,9 @@ complete without it.
 The specs are approved and the engine runs: a program in the background that holds a service, handles Go and tells
 an app what each screen shows. There is no app and no picture yet. Next for the engine: saving what is on (VSA-01e)
 and the contract with the program that draws (VSA-01f). A trial on a real Mac showed that this second program can be
-written in Rust; it brings the first song on a screen (VSA-02). Two more trials follow: one app for Mac and
-Windows (SPK-05), and whether two displays refresh in step, which edge blending needs (SPK-01).
+written in Rust; it brings the first song on a screen (VSA-02). Still to try: whether two displays refresh in step,
+which edge blending needs (SPK-01).
+A trial of the main window as one app for Mac and Windows is there for the owner to judge (SPK-05).
 The first service at the owner's own venue comes when all three phases are built.
 
 ## What it will do
@@ -31,8 +32,8 @@ The first service at the owner's own venue comes when all three phases are built
 | `specs/` | Product requirements, module specs with numbered criteria, ADRs, the sketch |
 | `subprojects/engine/` | The engine, in Rust: `cargo test` runs it |
 | `docs/research/` | How other programs do it, with sources |
+| `trials/` | Small trials that are thrown away after their choice |
 | `scripts/` | Tracking check, risk gate and dashboard (Python, ported from CMDMX) |
-| `trials/` | Small programs that answered a question; each goes when the real thing is there |
 | `tests/` | Scenarios for the engine, checklists and runs |
 
 How we work: `CLAUDE.md`. How it will be built: `ARCHITECTURE.md`.

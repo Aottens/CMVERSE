@@ -21,6 +21,18 @@ the quickest Go; a bare Swift window slips too. A real display must show it. `do
 **Reversal trigger:** that of ADR-004: VSA-02 cannot hold ENG-03 or MED-06 with real displays and NDI on the owner's Mac, or
 two wgpu versions in a row break the video piece for more than a day's work.
 
+## 2026-12-17 — The trial of one app is made in Tauri (SPK-05)
+
+**Decision:** SPK-05's window is made in Tauri 2: a page in the system's web view, with Rust behind it. Only the trial: whether the app
+becomes one app for both systems is the owner's choice, still open (ADR-004, point 3).
+
+**Alternatives considered:** Electron, Slint, Qt, Flutter, egui and Iced, compared in `docs/research/app-toolkits.md`.
+
+**Why:** Rust beside the engine, the system's own text fields and screen readers for preparing songs, and the same page can go into
+Electron later. It keeps within UI-17 on the owner's Mac.
+
+**Reversal trigger:** the owner finds the window not direct enough beside CMDMX, or the two web views ask for a page each.
+
 ## 2026-12-17 — The app gets the whole state after every change
 
 **Decision:** The daemon sends an app one kind of message: everything it needs to draw, at once on connecting and again after
