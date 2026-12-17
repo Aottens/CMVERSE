@@ -6,8 +6,8 @@ use serde_json::{json, Value};
 
 const VERSION: u64 = 1;
 
-/// The whole state as one JSON text.
-pub fn state(show: &Show) -> String {
+/// The whole state as one JSON text. `file` is the line about the file, `refused` that of the last refused command.
+pub fn state(show: &Show, file: Option<&str>, refused: Option<&str>) -> String {
     let items: Vec<Value> = show
         .service()
         .items
@@ -27,6 +27,21 @@ pub fn state(show: &Show) -> String {
         .map(|name| (name.to_string(), json!(show.scene(name).ok())))
         .collect::<serde_json::Map<_, _>>()
         .into();
+    // Screens are asked again each time, so their line goes by itself when they can be drawn.
+    let mut messages: Vec<String> = file.map(str::to_string).into_iter().collect();
+    let screen_errors = show.screens().filter_map(|name| show.scene(name).err());
+    for line in screen_errors
+        .map(|e| e.to_string())
+        .chain(refused.map(str::to_string))
+    {
+        if !messages.contains(&line) {
+            messages.push(line);
+        }
+    }
+    let messages: Vec<Value> = messages
+        .into_iter()
+        .map(|text| json!({"text": text}))
+        .collect();
     json!({
         "v": VERSION, "type": "state",
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
@@ -34,6 +49,7 @@ pub fn state(show: &Show) -> String {
         "next": show.next().ok(),
         "why": show.next().err().map(|e| e.to_string()),
         "screens": screens,
+        "messages": messages,
     })
     .to_string()
 }
@@ -72,4 +88,39 @@ pub fn command(text: &str) -> Result<Command, String> {
         Cmd::Slide { item, index } => Command::ToSlide { item, index },
         Cmd::Part { part } => Command::ToPart(part),
     })
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::indexing_slicing)]
+mod tests {
+    use super::*;
+    use cmverse_core::{Layout, Library, Service};
+
+    /// The app cannot edit a layout yet (VSA-05), so this is not in `tests/messages.rs`.
+    #[test]
+    fn eng_12_a_screens_line_goes_when_the_screen_can_be_drawn_again() {
+        let file: Value = serde_json::from_str(include_str!("../tests/service.json")).unwrap();
+        let mut library: Library = serde_json::from_value(file["library"].clone()).unwrap();
+        let service: Service = serde_json::from_value(file["service"].clone()).unwrap();
+        let screens = &mut library.looks.get_mut("service").unwrap().screens;
+        screens.insert("stage".into(), "notes".into());
+        let notes = Layout {
+            id: "notes".into(),
+            ..library.layouts["full"].clone()
+        };
+        let mut show = Show::new(library, service).unwrap();
+        let messages = |show: &Show| {
+            let state: Value = serde_json::from_str(&state(show, None, None)).unwrap();
+            state["messages"].clone()
+        };
+        let line = "The screen stage has no layout: “notes” does not exist any more.";
+
+        show.apply(0, Command::Go).unwrap();
+        assert_eq!(messages(&show), json!([{"text": line}]));
+        // The layout is back, but the screen shows it from the next live command on (ENG-02).
+        show.apply(1000, Command::SetLayout(notes)).unwrap();
+        assert_eq!(messages(&show), json!([{"text": line}]));
+        show.apply(2000, Command::Go).unwrap();
+        assert_eq!(messages(&show), json!([]));
+    }
 }

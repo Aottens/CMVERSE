@@ -4,7 +4,7 @@ mod server;
 mod state;
 
 use std::fmt::Display;
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::process::ExitCode;
 use std::sync::mpsc::{sync_channel, SyncSender};
 use std::time::Instant;
@@ -26,18 +26,36 @@ struct File {
     service: Service,
 }
 
-fn load(path: Option<String>) -> Result<Show, String> {
-    let (library, service) = match path {
-        None => (Library::default(), Service::default()),
-        Some(path) => {
-            let text =
-                std::fs::read_to_string(&path).map_err(|e| format!("Cannot read {path}: {e}"))?;
-            let file: File =
-                serde_json::from_str(&text).map_err(|e| format!("{path} is damaged: {e}"))?;
-            (file.library, file.service)
-        }
+/// The show from the file, and the operator's line when the file cannot be used: the daemon runs on.
+fn load(path: Option<&str>) -> Result<(Show, Option<String>), String> {
+    let read = |path: &str| -> Result<(Library, Service), String> {
+        let text = std::fs::read_to_string(path).map_err(|e| {
+            log(format_args!("{path}: {e}"));
+            if e.kind() == ErrorKind::NotFound {
+                format!("The file “{path}” does not exist.")
+            } else {
+                format!("The file “{path}” cannot be read.")
+            }
+        })?;
+        let file: File = serde_json::from_str(&text).map_err(|e| {
+            log(format_args!("{path}: {e}"));
+            format!("The file “{path}” is damaged.")
+        })?;
+        Ok((file.library, file.service))
     };
-    Show::new(library, service).map_err(|e| e.to_string())
+    let used = path.map(|path| {
+        let (library, service) = read(path)?;
+        Show::new(library, service).map_err(|e| format!("The file “{path}” cannot be used: {e}"))
+    });
+    match used {
+        Some(Ok(show)) => Ok((show, None)),
+        Some(Err(line)) => Ok((empty()?, Some(line))),
+        None => Ok((empty()?, None)),
+    }
+}
+
+fn empty() -> Result<Show, String> {
+    Show::new(Library::default(), Service::default()).map_err(|e| e.to_string())
 }
 
 /// Tell `who` (or everyone) something; an app whose queue is full or gone is let go.
@@ -71,8 +89,8 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
-    let mut show = match load(file) {
-        Ok(show) => show,
+    let (mut show, file_line) = match load(file.as_deref()) {
+        Ok(loaded) => loaded,
         Err(e) => {
             log(e);
             return ExitCode::from(1);
@@ -82,7 +100,13 @@ fn main() -> ExitCode {
     let addr = match server::start(port, events) {
         Ok(addr) => addr,
         Err(e) => {
-            log(format_args!("Cannot listen on port {port}: {e}"));
+            if e.kind() == ErrorKind::AddrInUse {
+                log(format_args!(
+                    "Port {port} is in use already: is CMVERSE running?"
+                ));
+            } else {
+                log(format_args!("Cannot listen on port {port}: {e}"));
+            }
             return ExitCode::from(1);
         }
     };
@@ -91,7 +115,8 @@ fn main() -> ExitCode {
 
     let started = Instant::now();
     let mut clients = Vec::new();
-    let mut last = Utf8Bytes::from(state::state(&show));
+    let mut last = Utf8Bytes::from(state::state(&show, file_line.as_deref(), None));
+    let mut refused;
     for event in rx {
         match event {
             Event::Connected(id, queue) => {
@@ -100,21 +125,28 @@ fn main() -> ExitCode {
             }
             Event::Gone(id) => clients.retain(|(c, _)| *c != id),
             Event::Message(id, message) => {
-                let result = match &message {
+                let command = match &message {
                     Message::Text(text) => state::command(text.as_str()),
                     _ => Err("Send commands as JSON text, not as binary.".to_string()),
                 };
-                let now = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-                match result.and_then(|command| show.apply(now, command).map_err(|e| e.to_string()))
-                {
-                    Ok(()) => {
-                        let now = Utf8Bytes::from(state::state(&show));
-                        if now != last {
-                            last = now;
-                            send(&mut clients, None, &Message::Text(last.clone()));
-                        }
+                let command = match command {
+                    Ok(command) => command,
+                    // A fault of the app, not of the show: the operator hears nothing.
+                    Err(e) => {
+                        send(&mut clients, Some(id), &Message::text(state::error(&e)));
+                        continue;
                     }
-                    Err(e) => send(&mut clients, Some(id), &Message::text(state::error(&e))),
+                };
+                let now = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+                refused = show.apply(now, command).err().map(|e| e.to_string());
+                let now = Utf8Bytes::from(state::state(
+                    &show,
+                    file_line.as_deref(),
+                    refused.as_deref(),
+                ));
+                if now != last {
+                    last = now;
+                    send(&mut clients, None, &Message::Text(last.clone()));
                 }
             }
         }
