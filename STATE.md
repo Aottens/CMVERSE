@@ -37,6 +37,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 
 ## Owner to decide
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
+- May "an output that was not told another shows the leading screen" be a criterion? It was built in #20 and stands only
+  in `DECISIONS.md:8`; proposed for OUT-01, with VSA-05 (plausible finding of the review).
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.

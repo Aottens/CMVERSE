@@ -114,6 +114,7 @@ follows after it (ADR-004).
 | FIX-07 | `subprojects/output/cmverse-output/src/gpu.rs:220`: one slot for all faults of the graphics card, so a fault of the painter or of one display could cost another display a picture and its warning. | OUT-05 (#17) | S | done (2026-12-17, #18) |
 | FIX-08 | `subprojects/output/cmverse-output/src/main.rs:301`: a scene that cannot be used ended the program when its window was already up. | OUT-03 (#17) | S | done (2026-12-17, #18) |
 | FIX-09 | `subprojects/output/cmverse-output/src/pace.rs:41`: a display that changed its rate dropped the `--lead` that was asked for, and the report still named it. | OUT-05 (#17) | S | done (2026-12-17, #18) |
+| FIX-10 | `subprojects/output/cmverse-output/src/follow.rs:111`: the output answers for the one screen it shows, the daemon asks for every screen (`subprojects/engine/cmverse-daemon/src/output.rs:77`), so `output.on` and `output.ready` stay false for a look with more screens. Nothing reads them yet. VSA-05 has to say which screens count when one has no output; counting only those in the answer would call an output that shows nothing yet in step. | ENG-06 (#20) | S | todo |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
