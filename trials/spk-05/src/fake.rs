@@ -126,6 +126,12 @@ pub struct View {
     pub background: Option<String>,
 }
 
+// What a clear, Black or Logo took away, for Restore; the last one is at the end.
+enum Taken {
+    Layers(Vec<&'static str>),
+    Cover(Option<String>), // the cover that was there before
+}
+
 pub struct Fake {
     show: Show,
     service: Service,
@@ -135,7 +141,7 @@ pub struct Fake {
     revision: u64,
     cleared: Vec<&'static str>,
     cover: Option<String>,
-    before: Option<(Vec<&'static str>, Option<String>)>,
+    taken: Vec<Taken>,
     added: u32,
 }
 
@@ -360,7 +366,7 @@ impl Fake {
             revision: 1,
             cleared: vec![],
             cover: None,
-            before: None,
+            taken: vec![],
             added: 0,
         })
     }
@@ -385,12 +391,13 @@ impl Fake {
                 if what != "black" && what != "logo" {
                     return Err("Cover is black or logo.".into());
                 }
-                self.save();
-                self.cover = if self.cover.as_deref() == Some(&what) {
-                    None
+                if self.cover.as_deref() == Some(&what) {
+                    // Switched off by hand: Restore must not bring it back.
+                    self.cover = None;
+                    self.taken.retain(|t| matches!(t, Taken::Layers(_)));
                 } else {
-                    Some(what)
-                };
+                    self.taken.push(Taken::Cover(self.cover.replace(what)));
+                }
                 Ok(())
             }
             Cmd::AddSong { song, before } => {
@@ -465,37 +472,42 @@ impl Fake {
         // A Go inside the guard time is ignored by the core and must not undo a clear.
         if command != Command::Go || *self.show.live() != before {
             self.cleared.retain(|l| *l != "slide" && *l != "background");
+            self.taken.retain_mut(|t| match t {
+                Taken::Layers(l) => {
+                    l.retain(|l| *l != "slide" && *l != "background");
+                    !l.is_empty()
+                }
+                Taken::Cover(_) => true,
+            });
         }
         Ok(())
-    }
-
-    fn save(&mut self) {
-        self.before = Some((self.cleared.clone(), self.cover.clone()));
     }
 
     fn clear(&mut self, layer: &str) -> Result<(), String> {
         if layer == "all" && self.cleared.len() == LAYERS.len() {
             return self.restore();
         }
-        let wanted: Vec<&'static str> = if layer == "all" {
-            LAYERS.to_vec()
-        } else {
-            vec![*LAYERS
-                .iter()
-                .find(|l| **l == layer)
-                .ok_or("Unknown layer.")?]
-        };
-        self.save();
-        self.cleared.extend(wanted);
-        self.cleared
-            .sort_by_key(|l| LAYERS.iter().position(|x| x == l));
-        self.cleared.dedup();
+        if layer != "all" && !LAYERS.contains(&layer) {
+            return Err("Unknown layer.".into());
+        }
+        let gone: Vec<&'static str> = LAYERS
+            .into_iter()
+            .filter(|l| (layer == "all" || *l == layer) && !self.cleared.contains(l))
+            .collect();
+        if !gone.is_empty() {
+            self.cleared.extend(&gone);
+            self.cleared
+                .sort_by_key(|l| LAYERS.iter().position(|x| x == l));
+            self.taken.push(Taken::Layers(gone));
+        }
         Ok(())
     }
 
     fn restore(&mut self) -> Result<(), String> {
-        let (cleared, cover) = self.before.take().ok_or("Nothing to restore.")?;
-        (self.cleared, self.cover) = (cleared, cover);
+        match self.taken.pop().ok_or("Nothing to restore.")? {
+            Taken::Layers(gone) => self.cleared.retain(|l| !gone.contains(l)),
+            Taken::Cover(before) => self.cover = before,
+        }
         Ok(())
     }
 
@@ -597,7 +609,7 @@ impl Fake {
             next,
             cleared: self.cleared.clone(),
             cover: self.cover.clone(),
-            can_restore: self.before.is_some(),
+            can_restore: !self.taken.is_empty(),
             background: if self.cleared.contains(&"background") {
                 None
             } else {

@@ -165,6 +165,43 @@ fn liv_07_f1_again_restores_and_go_fills_the_slide_layer() {
 }
 
 #[test]
+fn liv_07_restore_never_brings_back_a_cover_that_was_switched_off() {
+    let black = json!({"cmd": "cover", "what": "black"});
+    let all = json!({"cmd": "clear", "layer": "all"});
+    let mut f = fake();
+    run(&mut f, &[json!({"cmd": "go"}), all.clone()]);
+    run(&mut f, &[black.clone(), black.clone(), all.clone()]);
+    let v = view(&f);
+    assert_eq!(
+        (&v["cover"], &v["cleared"], &v["can_restore"]),
+        (&Value::Null, &json!([]), &json!(false)),
+        "F1 again brings back what F1 took away"
+    );
+    // A clear under Black, Black off, then Restore: the slide comes back, Black does not.
+    let slide = json!({"cmd": "clear", "layer": "slide"});
+    run(&mut f, &[black.clone(), slide, black.clone()]);
+    run(&mut f, &[json!({"cmd": "restore"})]);
+    let v = view(&f);
+    assert_eq!((&v["cover"], &v["cleared"]), (&Value::Null, &json!([])));
+    // Black last: Restore takes Black off and leaves the clear before it.
+    run(&mut f, &[all, black, json!({"cmd": "restore"})]);
+    let v = view(&f);
+    assert_eq!(
+        (&v["cover"], v["cleared"].as_array().map(Vec::len)),
+        (&Value::Null, Some(4))
+    );
+    // Go fills the slide and the background; Restore still has the other two.
+    f.apply(60_000, Cmd::Go).unwrap();
+    assert_eq!(view(&f)["cleared"], json!(["overlay", "message"]));
+    run(&mut f, &[json!({"cmd": "restore"})]);
+    let v = view(&f);
+    assert_eq!(
+        (&v["cleared"], &v["can_restore"]),
+        (&json!([]), &json!(false))
+    );
+}
+
+#[test]
 fn liv_08_black_covers_and_go_goes_on_under_it() {
     let mut f = fake();
     run(

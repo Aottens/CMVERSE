@@ -83,6 +83,9 @@ graphics card): `.github/workflows/spk-05-windows.yml`. The program is 8.7 MB an
   [files from Explorer](https://wyhinton.github.io/2026/01/14/Tauri-DragAndDrop-Issues). Files from Finder or Explorer are not tried.
 - **A letter that has more parts waits.** `C` in a song with C and C2 waits 0.7 s for a digit, otherwise it goes at once. LIV-02 does not
   say this; showing C first and then C2 would put the wrong words on the screens for a moment.
+- **Restore remembers what was taken away, not how it was.** With a copy of the whole state, Black switched off by hand came back with
+  Restore (LIV-07). The daemon needs the same: a list of what each clear, Black or Logo took.
+- **A letter waiting for its digit is dropped by any newer command,** or it undoes the Go that came after it.
 - Every name and button of the page was in the tree that screen readers use. Nobody has listened to VoiceOver or Narrator yet.
 
 ## Not tried
