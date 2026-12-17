@@ -47,8 +47,9 @@ private struct Root: View {
             .task { await engine.run() }
             .onAppear {
                 let keys = LiveKeys(ui: ui) { [engine] in engine.send($0) }
-                monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [engine] event in
-                    MainActor.assumeIsolated { keys.handle(event, in: event.window, state: engine.state) } ? nil : event
+                monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [engine] event in
+                    if event.type == .leftMouseDown { MainActor.assumeIsolated { keys.settle() }; return event }
+                    return MainActor.assumeIsolated { keys.handle(event, in: event.window, state: engine.state) } ? nil : event
                 }
             }
             .onDisappear { monitor.map(NSEvent.removeMonitor); monitor = nil }

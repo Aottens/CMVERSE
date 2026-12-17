@@ -71,8 +71,7 @@ struct PartKeys {
         }
         if event.isARepeat { return true }
         if let command {
-            timer?.cancel()
-            if let waiting = parts.take() { send(.part(waiting)) }
+            settle()
             send(command)
         } else if let part {
             timer?.cancel()
@@ -88,6 +87,12 @@ struct PartKeys {
             }
         }
         return true
+    }
+
+    /// What comes next, by key or by mouse: a part that still waits goes first, never after it.
+    func settle() {
+        timer?.cancel()
+        if let waiting = parts.take() { send(.part(waiting)) }
     }
 
     private static let navigation: [UInt16: Command] = [49: .go, 124: .go, 121: .go, 123: .back, 116: .back]

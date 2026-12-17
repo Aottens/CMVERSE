@@ -236,6 +236,18 @@ import XCTest
     }
 
     /// With *Prepare* on Enter is ours, also when nothing is chosen: it may not take the chorus with it.
+    func test_liv_02_a_chorus_that_waits_goes_before_the_click_after_it() async throws {
+        try sing("C C2 V1")
+        try type("c")
+        keys.settle()
+        XCTAssertEqual(sent, [.part("C")], "before what the click brings, not half a second after it")
+        try await Task.sleep(nanoseconds: 700_000_000)
+        XCTAssertEqual(sent, [.part("C")], "once")
+        try type("v")
+        keys.settle()
+        XCTAssertEqual(sent, [.part("C")], "V alone is no part")
+    }
+
     func test_liv_02_an_enter_that_does_nothing_leaves_a_chorus_that_waits() async throws {
         let ui = UIState()
         ui.prepare = true
