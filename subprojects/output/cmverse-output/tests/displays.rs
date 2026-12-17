@@ -1,0 +1,138 @@
+//! OUT-02: what the program knows of the displays, without needing one.
+
+#![allow(
+    clippy::panic,
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::indexing_slicing
+)]
+
+use cmverse_draw::Painter;
+use cmverse_output::display::{choose, known_again, lines, number_scene, Display, Identity};
+
+fn id(system: &str, serial: u32) -> Identity {
+    Identity {
+        vendor: 0x10ac,
+        model: 0xa0f1,
+        serial,
+        system: system.into(),
+    }
+}
+
+fn display(name: &str, id: Identity) -> Display {
+    Display {
+        id,
+        name: name.into(),
+        width: 1920,
+        height: 1080,
+        rate: 60.0,
+        main: false,
+        mirrors: None,
+        handle: 0,
+    }
+}
+
+#[test]
+fn out_02_a_display_is_known_again_by_what_it_is_not_by_its_order_or_cable() {
+    let (left, right) = (id("AAAA", 11), id("BBBB", 22));
+    let saved = [left.clone(), right.clone()];
+    // Plugged in the other way round: another order.
+    let swapped = [display("R", right), display("L", left)];
+    assert_eq!(known_again(&saved, &swapped), [Some(1), Some(0)]);
+    // Another cable: the system calls them something else, their numbers stay.
+    let recabled = [display("R", id("CCCC", 22)), display("L", id("DDDD", 11))];
+    assert_eq!(known_again(&saved, &recabled), [Some(1), Some(0)]);
+    // One of them is gone; the other does not take its place.
+    let one = [display("R", id("BBBB", 22))];
+    assert_eq!(known_again(&saved, &one), [None, Some(0)]);
+}
+
+#[test]
+fn out_02_two_of_a_kind_without_a_number_are_not_mixed_up() {
+    let saved = [id("AAAA", 0), id("BBBB", 0)];
+    // The system still knows them apart.
+    let same = [display("B", id("BBBB", 0)), display("A", id("AAAA", 0))];
+    assert_eq!(known_again(&saved, &same), [Some(1), Some(0)]);
+    // A is gone and B is still B: A's picture may not jump to B.
+    assert_eq!(known_again(&saved, &same[..1]), [None, Some(0)]);
+    // One of them on another cable: it is the only one left over.
+    let one_moved = [display("B", id("BBBB", 0)), display("A", id("CCCC", 0))];
+    assert_eq!(known_again(&saved, &one_moved), [Some(1), Some(0)]);
+    // Both on other cables: nobody can tell, so nobody guesses.
+    let both = [display("?", id("CCCC", 0)), display("?", id("DDDD", 0))];
+    assert_eq!(known_again(&saved, &both), [None, None]);
+    // The same port, but another display hangs on it now.
+    let other = [display("X", id("AAAA", 7))];
+    assert_eq!(known_again(&[id("AAAA", 5)], &other), [None]);
+}
+
+#[test]
+fn out_02_an_identity_can_be_written_down_and_read_back() {
+    let one = id("37D8832A-2D66-02CA-B9F7-8F30A301B230", 0x4c56_3432);
+    let text = one.to_string();
+    assert_eq!(
+        text,
+        "10ac-a0f1-4c563432-37D8832A-2D66-02CA-B9F7-8F30A301B230"
+    );
+    assert_eq!(text.parse::<Identity>(), Ok(one));
+    for wrong in ["", "2", "10ac-a0f1", "x-y-z-AAAA"] {
+        assert!(wrong.parse::<Identity>().is_err(), "{wrong:?}");
+    }
+}
+
+#[test]
+fn out_02_every_display_is_listed_with_its_name_size_and_rate_and_a_mirror_as_a_problem() {
+    let mut main = display("Desk", id("AAAA", 1));
+    main.main = true;
+    let mut hall = display("Hall", id("BBBB", 2));
+    hall.rate = 59.94;
+    let text = lines(&[main.clone(), hall.clone()]).join("\n");
+    assert!(text.contains("1  Desk  1920 × 1080  60 Hz"), "{text}");
+    assert!(text.contains("2  Hall  1920 × 1080  59.94 Hz"), "{text}");
+    assert!(text.contains(&hall.id.to_string()), "{text}");
+    assert!(!text.contains("same picture"), "{text}");
+    hall.mirrors = Some("Desk".into());
+    let text = lines(&[main, hall]).join("\n");
+    assert!(
+        text.contains("“Hall” shows the same picture as “Desk”"),
+        "{text}"
+    );
+}
+
+#[test]
+fn out_02_the_number_on_a_display_is_drawn_large() {
+    let drawing = Painter::new().draw(&number_scene(2, &display("Hall", id("A", 1))), 960, 540);
+    assert_eq!(drawing.problems, []);
+    let white = |row: &[u8]| row.chunks(4).any(|p| p[0] > 200);
+    let rows = drawing.pixels.chunks(960 * 4).filter(|r| white(r)).count();
+    assert!(rows > 540 / 3, "letters on {rows} of 540 rows");
+}
+
+#[test]
+fn out_02_the_picture_goes_to_the_display_that_is_not_the_operators() {
+    let mut desk = display("Desk", id("AAAA", 1));
+    desk.main = true;
+    let hall = display("Hall", id("BBBB", 2));
+    let stage = display("Stage", id("CCCC", 3));
+    assert_eq!(choose(&[desk.clone(), hall.clone()], None), Ok(1));
+    // By its number or by its identity; the operator's own only when asked for.
+    let three = [desk.clone(), hall.clone(), stage.clone()];
+    assert_eq!(choose(&three, Some("3")), Ok(2));
+    assert_eq!(choose(&three, Some("1")), Ok(0));
+    assert_eq!(choose(&three, Some("10ac-a0f1-00000002-ZZZZ")), Ok(1));
+    // Never a guess: what is wrong is said.
+    assert!(choose(&three, None).unwrap_err().contains("which"));
+    assert!(choose(&[desk.clone()], None)
+        .unwrap_err()
+        .contains("second display"));
+    assert!(choose(&[], None).is_err());
+    for wrong in ["0", "4", "Hall", "10ac-a0f1-00000009-BBBB"] {
+        assert!(choose(&three, Some(wrong)).is_err(), "{wrong}");
+    }
+    let mut mirror = hall;
+    mirror.mirrors = Some("Desk".into());
+    for wanted in [None, Some("2")] {
+        let said = choose(&[desk.clone(), mirror.clone()], wanted).unwrap_err();
+        assert!(said.contains("same picture as “Desk”"), "{said}");
+    }
+}

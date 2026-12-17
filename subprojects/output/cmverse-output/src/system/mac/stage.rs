@@ -1,0 +1,431 @@
+//! The windows: one per output, on exactly the display's frame, in front of everything, never taking the keyboard
+//! (OUT-01, OUT-03). They follow the displays when these change, and a window whose display is gone goes off the
+//! screen: its picture may never move to another display.
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::ptr::NonNull;
+use std::rc::Rc;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
+
+use block2::RcBlock;
+use objc2::rc::Retained;
+use objc2::runtime::{AnyObject, ProtocolObject};
+use objc2_app_kit::{
+    NSApplication, NSApplicationActivationPolicy,
+    NSApplicationDidChangeScreenParametersNotification, NSBackingStoreType, NSColor, NSEvent,
+    NSEventMask, NSScreen, NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior,
+    NSWindowStyleMask,
+};
+use objc2_core_foundation::{CFArray, CGPoint, CGSize};
+use objc2_core_graphics::{
+    kCGColorSpaceSRGB, CGAssociateMouseAndMouseCursorPosition, CGColorSpace, CGDisplayBounds,
+    CGDisplayMirrorsDisplay, CGEvent, CGShieldingWindowLevel, CGWarpMouseCursorPosition,
+    CGWindowLevelForKey, CGWindowLevelKey, CGWindowListCopyWindowInfo, CGWindowListOption,
+};
+use objc2_foundation::{
+    MainThreadMarker, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSNumber,
+    NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer,
+};
+use objc2_metal::MTLPixelFormat;
+use objc2_quartz_core::CAMetalLayer;
+
+use super::glass::SystemGlass;
+use super::{online_ids, screen_number};
+use crate::display::{known_again, pointer_home, Display, Identity};
+use crate::feed::Order;
+use crate::gpu::{Area, Gpu};
+use crate::measure::Over;
+use crate::system::Cover;
+
+struct Win {
+    window: Retained<NSWindow>,
+    layer: Retained<CAMetalLayer>,
+    /// Where its display is in the list of when the output was opened.
+    saved: usize,
+    cover: Cover,
+    orders: Sender<Order>,
+    handle: u32,
+    size: (u32, u32),
+    rate: f64,
+    gone: bool,
+}
+
+struct Inner {
+    mtm: MainThreadMarker,
+    wins: Vec<Win>,
+    saved: Vec<Identity>,
+    names: Vec<String>,
+    over: Arc<Mutex<Over>>,
+    say: Sender<String>,
+    named: BTreeSet<String>,
+    pointer_seen: bool,
+}
+
+/// The windows and what keeps them right. Lives on the main thread.
+pub struct Stage {
+    app: Retained<NSApplication>,
+    inner: Rc<RefCell<Inner>>,
+    over: Arc<Mutex<Over>>,
+    _observer: Retained<ProtocolObject<dyn NSObjectProtocol>>,
+    _timer: Retained<NSTimer>,
+    _monitor: Option<Retained<AnyObject>>,
+}
+
+/// Runs `job` on what the stage knows, unless that is busy already, and never lets a panic into AppKit.
+fn on(inner: &Rc<RefCell<Inner>>, job: impl FnOnce(&mut Inner)) {
+    if let Ok(mut inner) = inner.try_borrow_mut() {
+        let _ = catch_unwind(AssertUnwindSafe(|| job(&mut inner)));
+    }
+}
+
+/// The frame of a display in the system's coordinates (from the bottom left), and its scale.
+fn frame_of(mtm: MainThreadMarker, handle: u32, cover: Cover) -> Option<(NSRect, f64)> {
+    let screens = NSScreen::screens(mtm);
+    let screen = screens.iter().find(|s| screen_number(s) == Some(handle))?;
+    let f = screen.frame();
+    let frame = match cover {
+        Cover::All => f,
+        Cover::Middle => NSRect::new(
+            NSPoint::new(
+                f.origin.x + f.size.width / 3.0,
+                f.origin.y + f.size.height / 3.0,
+            ),
+            NSSize::new(f.size.width / 3.0, f.size.height / 3.0),
+        ),
+    };
+    Some((frame, screen.backingScaleFactor()))
+}
+
+fn pixels(d: &Display, cover: Cover) -> (u32, u32) {
+    match cover {
+        Cover::All => (d.width, d.height),
+        Cover::Middle => (d.width / 3, d.height / 3),
+    }
+}
+
+fn area(r: objc2_core_foundation::CGRect) -> Area {
+    Area {
+        x: r.origin.x as f32,
+        y: r.origin.y as f32,
+        w: r.size.width as f32,
+        h: r.size.height as f32,
+    }
+}
+
+fn tune(layer: &CAMetalLayer, (width, height): (u32, u32), scale: f64) {
+    layer.setDrawableSize(CGSize::new(f64::from(width), f64::from(height)));
+    layer.setContentsScale(scale);
+}
+
+impl Stage {
+    pub fn open(
+        gpu: &Arc<Gpu>,
+        all: &[Display],
+        on_displays: Vec<(usize, Cover, Sender<Order>)>,
+        say: Sender<String>,
+    ) -> Result<(Stage, Vec<SystemGlass>), String> {
+        let mtm = MainThreadMarker::new()
+            .ok_or("The windows can only be opened from the main thread.")?;
+        let app = NSApplication::sharedApplication(mtm);
+        // No dock icon, no menu, and never in front of the operator's keyboard.
+        app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+        // SAFETY: the device is wgpu's own, and the layer is told to use that one.
+        let device = unsafe { gpu.device.as_hal::<wgpu::hal::api::Metal>() }
+            .ok_or("The graphics card is not the one this system expects.")?
+            .raw_device()
+            .clone();
+        let srgb = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB }));
+        let (mut wins, mut glasses) = (Vec::new(), Vec::new());
+        for (saved, cover, orders) in on_displays {
+            let d = all.get(saved).ok_or("There is no such display.")?;
+            let (frame, scale) = frame_of(mtm, d.handle, cover)
+                .ok_or_else(|| format!("The system has no screen for “{}”.", d.name))?;
+            let size = pixels(d, cover);
+            // SAFETY: a window made and used on the main thread only.
+            let window = unsafe {
+                NSWindow::initWithContentRect_styleMask_backing_defer(
+                    mtm.alloc(),
+                    frame,
+                    NSWindowStyleMask::Borderless,
+                    NSBackingStoreType::Buffered,
+                    false,
+                )
+            };
+            // SAFETY: the window is held by `Win`, not by the system.
+            unsafe { window.setReleasedWhenClosed(false) };
+            window.setLevel(CGShieldingWindowLevel() as isize);
+            window.setCollectionBehavior(
+                NSWindowCollectionBehavior::CanJoinAllSpaces
+                    | NSWindowCollectionBehavior::Stationary
+                    | NSWindowCollectionBehavior::IgnoresCycle
+                    | NSWindowCollectionBehavior::FullScreenAuxiliary,
+            );
+            window.setOpaque(true);
+            window.setBackgroundColor(Some(&NSColor::blackColor()));
+            window.setHasShadow(false);
+            window.setIgnoresMouseEvents(true);
+            window.setAnimationBehavior(NSWindowAnimationBehavior::None);
+            window.setFrame_display(frame, false);
+            let layer = CAMetalLayer::new();
+            layer.setDevice(Some(&device));
+            layer.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
+            layer.setFramebufferOnly(true);
+            layer.setOpaque(true);
+            layer.setColorspace(srgb.as_deref());
+            layer.setMaximumDrawableCount(3);
+            layer.setDisplaySyncEnabled(true);
+            tune(&layer, size, scale);
+            let view = window.contentView().ok_or("The window has no view.")?;
+            // The layer first, then the view asks for layers: the view hosts this one and does not make its own.
+            view.setLayer(Some(&layer));
+            view.setWantsLayer(true);
+            window.orderFrontRegardless();
+            glasses.push(SystemGlass::new(gpu.clone(), layer.clone()));
+            wins.push(Win {
+                window,
+                layer,
+                saved,
+                cover,
+                orders,
+                handle: d.handle,
+                size,
+                rate: d.rate,
+                gone: false,
+            });
+        }
+        let over = Arc::new(Mutex::new(Over::default()));
+        let inner = Rc::new(RefCell::new(Inner {
+            mtm,
+            wins,
+            saved: all.iter().map(|d| d.id.clone()).collect(),
+            names: all.iter().map(|d| d.name.clone()).collect(),
+            over: over.clone(),
+            say,
+            named: BTreeSet::new(),
+            pointer_seen: false,
+        }));
+        let changed = {
+            let inner = inner.clone();
+            RcBlock::new(move |_: NonNull<NSNotification>| on(&inner, screens_changed))
+        };
+        // SAFETY: no queue, so the block runs on the thread that posts, which is the main one; it is kept as long as
+        // the observer.
+        let observer = unsafe {
+            NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
+                Some(NSApplicationDidChangeScreenParametersNotification),
+                None,
+                None,
+                &changed,
+            )
+        };
+        let every_second = {
+            let inner = inner.clone();
+            RcBlock::new(move |_: NonNull<NSTimer>| {
+                on(&inner, |s| {
+                    keep_pointer_away(s);
+                    look_over(s);
+                })
+            })
+        };
+        // SAFETY: the block runs on the main run loop, where this timer is scheduled.
+        let timer = unsafe {
+            NSTimer::scheduledTimerWithTimeInterval_repeats_block(1.0, true, &every_second)
+        };
+        let moved = {
+            let inner = inner.clone();
+            RcBlock::new(move |_: NonNull<NSEvent>| on(&inner, keep_pointer_away))
+        };
+        let monitor = inner
+            .borrow()
+            .wins
+            .iter()
+            .any(|w| w.cover == Cover::All)
+            .then(|| {
+                NSEvent::addGlobalMonitorForEventsMatchingMask_handler(
+                    NSEventMask::MouseMoved
+                        | NSEventMask::LeftMouseDragged
+                        | NSEventMask::RightMouseDragged
+                        | NSEventMask::OtherMouseDragged,
+                    &moved,
+                )
+            })
+            .flatten();
+        on(&inner, keep_pointer_away);
+        Ok((
+            Stage {
+                app,
+                inner,
+                over,
+                _observer: observer,
+                _timer: timer,
+                _monitor: monitor,
+            },
+            glasses,
+        ))
+    }
+
+    pub fn over(&self) -> Arc<Mutex<Over>> {
+        self.over.clone()
+    }
+
+    /// The main run loop: everything above happens in it.
+    pub fn run(self) -> ! {
+        let _keep = &self.inner;
+        self.app.run();
+        std::process::exit(0)
+    }
+}
+
+/// The displays changed: every window follows its own display, or goes off the screen when that is gone.
+fn screens_changed(s: &mut Inner) {
+    let Ok(now) = super::displays() else { return };
+    let found = known_again(&s.saved, &now);
+    for w in &mut s.wins {
+        let display = found
+            .get(w.saved)
+            .copied()
+            .flatten()
+            .and_then(|i| now.get(i))
+            .filter(|d| d.mirrors.is_none());
+        let name = s.names.get(w.saved).cloned().unwrap_or_default();
+        match display.and_then(|d| Some((d, frame_of(s.mtm, d.handle, w.cover)?))) {
+            Some((d, (frame, scale))) => {
+                w.handle = d.handle;
+                w.window.setFrame_display(frame, true);
+                let size = pixels(d, w.cover);
+                if size != w.size {
+                    w.size = size;
+                    tune(&w.layer, size, scale);
+                }
+                w.window.orderFrontRegardless();
+                if (d.rate - w.rate).abs() > f64::EPSILON {
+                    w.rate = d.rate;
+                    let _ = w.orders.send(Order::Rate(d.rate));
+                }
+                if std::mem::take(&mut w.gone) {
+                    let _ = s
+                        .say
+                        .send(format!("The display “{name}” is back. Its output goes on."));
+                }
+            }
+            None => {
+                w.window.orderOut(None);
+                if !std::mem::replace(&mut w.gone, true) {
+                    let _ = s.say.send(format!(
+                        "The display “{name}” is gone. Its output waits until it is back."
+                    ));
+                }
+            }
+        }
+    }
+}
+
+/// The pointer goes to the nearest other display when it is on an output (OUT-03).
+fn keep_pointer_away(s: &mut Inner) {
+    let outputs: Vec<(u32, Area)> = s
+        .wins
+        .iter()
+        .filter(|w| w.cover == Cover::All && !w.gone)
+        .map(|w| (w.handle, area(CGDisplayBounds(w.handle))))
+        .collect();
+    let Some(event) = CGEvent::new(None) else {
+        return;
+    };
+    let at = CGEvent::location(Some(&event));
+    let others: Vec<Area> = online_ids()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|&id| CGDisplayMirrorsDisplay(id) == 0 && !outputs.iter().any(|o| o.0 == id))
+        .map(|id| area(CGDisplayBounds(id)))
+        .collect();
+    let outputs: Vec<Area> = outputs.into_iter().map(|o| o.1).collect();
+    if let Some((x, y)) = pointer_home((at.x, at.y), &outputs, &others) {
+        CGWarpMouseCursorPosition(CGPoint::new(x, y));
+        CGAssociateMouseAndMouseCursorPosition(true);
+        s.pointer_seen = true;
+    }
+}
+
+fn number(d: &NSDictionary<NSString, AnyObject>, key: &str) -> Option<f64> {
+    let value = d.objectForKey(&NSString::from_str(key))?;
+    Some(value.downcast::<NSNumber>().ok()?.doubleValue())
+}
+
+/// Which windows lie over an output, by the program that owns them (OUT-03). The pointer is one of them, and is left
+/// out here: it is counted by what `keep_pointer_away` did.
+fn look_over(s: &mut Inner) {
+    let cursor = CGWindowLevelForKey(CGWindowLevelKey::CursorWindowLevelKey);
+    let mut names = BTreeSet::new();
+    for w in s.wins.iter().filter(|w| w.cover == Cover::All && !w.gone) {
+        let shown = area(CGDisplayBounds(w.handle));
+        let Some(list) = CGWindowListCopyWindowInfo(
+            CGWindowListOption::OptionOnScreenAboveWindow,
+            w.window.windowNumber() as u32,
+        ) else {
+            continue;
+        };
+        // SAFETY: a CFArray of CFDictionary is an NSArray of NSDictionary, toll-free.
+        let list: &NSArray<NSDictionary<NSString, AnyObject>> = unsafe {
+            &*(&*list as *const CFArray).cast::<NSArray<NSDictionary<NSString, AnyObject>>>()
+        };
+        for entry in list.iter() {
+            let (Some(alpha), Some(layer), Some(pid)) = (
+                number(&entry, "kCGWindowAlpha"),
+                number(&entry, "kCGWindowLayer"),
+                number(&entry, "kCGWindowOwnerPID"),
+            ) else {
+                continue;
+            };
+            let Some(bounds) = entry
+                .objectForKey(&NSString::from_str("kCGWindowBounds"))
+                .and_then(|b| b.downcast::<NSDictionary>().ok())
+                // SAFETY: the keys of a window's bounds are strings, and the values numbers.
+                .map(|b| unsafe {
+                    Retained::cast_unchecked::<NSDictionary<NSString, AnyObject>>(b)
+                })
+            else {
+                continue;
+            };
+            let (Some(x), Some(y), Some(w), Some(h)) = (
+                number(&bounds, "X"),
+                number(&bounds, "Y"),
+                number(&bounds, "Width"),
+                number(&bounds, "Height"),
+            ) else {
+                continue;
+            };
+            let overlaps = x < f64::from(shown.x + shown.w)
+                && x + w > f64::from(shown.x)
+                && y < f64::from(shown.y + shown.h)
+                && y + h > f64::from(shown.y);
+            if !overlaps
+                || alpha == 0.0
+                || layer as i32 == cursor
+                || pid as u32 == std::process::id()
+            {
+                continue;
+            }
+            let Some(owner) = entry.objectForKey(&NSString::from_str("kCGWindowOwnerName")) else {
+                continue;
+            };
+            let Ok(owner) = owner.downcast::<NSString>() else {
+                continue;
+            };
+            names.insert(owner.to_string());
+        }
+    }
+    for name in &names {
+        if s.named.insert(name.clone()) {
+            let _ = s
+                .say
+                .send(format!("“{name}” lies over the picture on an output."));
+        }
+    }
+    let names: Vec<String> = names.into_iter().collect();
+    if let Ok(mut over) = s.over.lock() {
+        over.look(&names, std::mem::take(&mut s.pointer_seen));
+    }
+}

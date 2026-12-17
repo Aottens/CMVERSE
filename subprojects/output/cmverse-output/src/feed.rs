@@ -1,0 +1,203 @@
+//! The thread that feeds one display: every refresh it makes the picture that is due and hands it to the glass (OUT-01,
+//! OUT-05, ENG-03, MED-06). Nothing in a step waits for a disk or a lock, and the display keeps what it has on any error.
+
+use std::collections::VecDeque;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::Arc;
+
+use crate::gpu::{Gpu, Picture, Route};
+use crate::measure::Row;
+use crate::pace::{due, Clock};
+
+/// The display itself, as far as the feed knows it. The Mac half and the tests have one each.
+pub trait Glass {
+    /// Seconds on the clock the refreshes are counted on.
+    fn now(&self) -> f64;
+    fn wait_until(&mut self, time: f64);
+    /// The texture of the next refresh, if the display has one for us.
+    fn next(&mut self) -> Option<wgpu::Texture>;
+    /// What was drawn on the last texture is for refresh `n`.
+    fn show(&mut self, n: u64);
+    /// A refresh that is shown by now: its number and when. Late news is fine.
+    fn shown(&mut self) -> Option<(u64, f64)>;
+}
+
+pub enum Order {
+    /// A slide; `asked` is when the operator said Go, or 0.
+    Show {
+        picture: Picture,
+        asked: f64,
+    },
+    Rate(f64),
+    Stop,
+}
+
+pub struct Video {
+    pub fps: f64,
+    /// Given the frame that is due: the frame to put on, or None to keep the one that is on.
+    pub next: Box<dyn FnMut(u64) -> Option<(u64, Picture)> + Send>,
+}
+
+/// Rows that wait for the time they were shown; more than this are let go as never shown.
+const WAITING: usize = 32;
+
+pub struct Feed<G: Glass> {
+    pub clock: Clock,
+    pub log: Option<Sender<Row>>,
+    pub video: Option<Video>,
+    gpu: Arc<Gpu>,
+    glass: G,
+    screen: (u32, u32),
+    orders: Receiver<Order>,
+    say: Sender<String>,
+    held: Option<(u64, Picture)>,
+    slide: Option<Picture>,
+    asked: f64,
+    last_shown: Option<f64>,
+    /// The refresh and the frame from which the due frame is counted; moved when the rate changes.
+    base: (u64, u64),
+    waiting: VecDeque<Row>,
+    troubled: bool,
+}
+
+impl<G: Glass> Feed<G> {
+    pub fn new(
+        gpu: Arc<Gpu>,
+        glass: G,
+        screen: (u32, u32),
+        rate: f64,
+        orders: Receiver<Order>,
+        say: Sender<String>,
+    ) -> Feed<G> {
+        Feed {
+            clock: Clock::new(rate, glass.now()),
+            log: None,
+            video: None,
+            gpu,
+            glass,
+            screen,
+            orders,
+            say,
+            held: None,
+            slide: None,
+            asked: 0.0,
+            last_shown: None,
+            base: (0, 0),
+            waiting: VecDeque::new(),
+            troubled: false,
+        }
+    }
+
+    pub fn run(&mut self) {
+        while self.step() {}
+    }
+
+    fn tell(&self, line: &str) {
+        let _ = self.say.send(line.to_string());
+    }
+
+    /// One refresh. False only after `Stop`; orders that cannot come any more change nothing.
+    pub fn step(&mut self) -> bool {
+        let refresh = self.clock.next(self.glass.now(), self.last_shown);
+        self.glass.wait_until(self.clock.wake(&refresh));
+        let start = self.glass.now();
+        while let Ok(order) = self.orders.try_recv() {
+            match order {
+                Order::Show { picture, asked } => (self.slide, self.asked) = (Some(picture), asked),
+                Order::Rate(rate) => {
+                    if let Some(v) = &self.video {
+                        let ticks = refresh.ticks.saturating_sub(self.base.0);
+                        self.base = (
+                            refresh.ticks,
+                            self.base.1 + due(ticks, v.fps, self.clock.rate),
+                        );
+                    }
+                    self.clock.set_rate(rate);
+                }
+                Order::Stop => return false,
+            }
+        }
+        if let Some(video) = &mut self.video {
+            let ticks = refresh.ticks.saturating_sub(self.base.0);
+            let frame = self.base.1 + due(ticks, video.fps, self.clock.rate);
+            match catch_unwind(AssertUnwindSafe(|| (video.next)(frame))) {
+                Ok(Some(f)) => self.held = Some(f),
+                Ok(None) => {}
+                Err(_) => {
+                    // Its last picture stays on and it is not asked again.
+                    self.video = None;
+                    self.tell("The video stopped. Its last picture stays on the screen.");
+                }
+            }
+        }
+        match catch_unwind(AssertUnwindSafe(|| self.draw(refresh.ticks))) {
+            Ok(Ok(true)) => {
+                self.troubled = false;
+                let row = Row {
+                    ticks: refresh.ticks,
+                    target: refresh.target,
+                    start,
+                    handed: self.glass.now(),
+                    shown: 0.0,
+                    frame: self.held.as_ref().map(|h| h.0),
+                    asked: std::mem::take(&mut self.asked),
+                };
+                self.waiting.push_back(row);
+                if self.waiting.len() > WAITING {
+                    self.waiting
+                        .pop_front()
+                        .into_iter()
+                        .for_each(|r| self.log(r));
+                }
+            }
+            Ok(Ok(false)) => {}
+            failed => {
+                if !self.troubled {
+                    let why =
+                        failed.map_or_else(|_| String::new(), |r| r.err().unwrap_or_default());
+                    self.tell(&format!("A picture for a display could not be made, so the display keeps what it shows. {why}"));
+                }
+                self.troubled = true;
+                self.glass.wait_until(refresh.target);
+            }
+        }
+        while let Some((n, at)) = self.glass.shown() {
+            // 0 is a picture the system never showed: it says nothing about the display's clock.
+            if at > 0.0 {
+                self.last_shown = Some(at);
+            }
+            if let Some(i) = self.waiting.iter().position(|r| r.ticks == n) {
+                if let Some(mut row) = self.waiting.remove(i) {
+                    row.shown = at;
+                    self.log(row);
+                }
+            }
+        }
+        true
+    }
+
+    fn log(&self, row: Row) {
+        if let Some(log) = &self.log {
+            let _ = log.send(row);
+        }
+    }
+
+    /// Video under the slide, through the whole-screen route. Ok(false): the display had no picture for us.
+    fn draw(&mut self, n: u64) -> Result<bool, String> {
+        let Some(texture) = self.glass.next() else {
+            return Ok(false);
+        };
+        let route = Route::whole(self.screen, (texture.width(), texture.height()));
+        let pictures: Vec<&Picture> = [self.held.as_ref().map(|h| &h.1), self.slide.as_ref()]
+            .into_iter()
+            .flatten()
+            .collect();
+        self.gpu.draw(&texture, &route, &pictures);
+        if let Some(fault) = self.gpu.fault() {
+            return Err(fault);
+        }
+        self.glass.show(n);
+        Ok(true)
+    }
+}
