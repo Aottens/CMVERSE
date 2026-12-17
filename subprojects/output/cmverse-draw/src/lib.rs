@@ -128,6 +128,9 @@ impl Painter {
         )) * Affine::scale(scale);
 
         let mut cx = RenderContext::new(width, height);
+        // Nothing reaches the bars beside a canvas of another shape than the picture.
+        cx.set_transform(base);
+        cx.push_clip_rect(&canvas);
         let mut named = Vec::new();
         for (place, b) in layer.boxes.iter().enumerate() {
             self.draw_box(
@@ -139,6 +142,7 @@ impl Painter {
                 &mut named,
             );
         }
+        cx.pop_clip();
         cx.flush();
         let mut pixmap = Pixmap::new(width, height);
         cx.render(&mut pixmap, &mut self.resources);

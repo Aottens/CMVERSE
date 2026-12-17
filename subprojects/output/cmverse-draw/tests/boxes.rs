@@ -71,6 +71,15 @@ fn lay_01_a_picture_of_another_shape_shows_the_whole_canvas_in_its_middle() {
 }
 
 #[test]
+fn lay_01_a_box_over_the_edge_stays_out_of_the_bars_beside_the_canvas() {
+    let scene = scene(&[shape([-500.0, -500.0, 3000.0, 2000.0], RED)]);
+    let ink = Painter::new().draw(&scene, 1000, 1000).ink();
+    assert_eq!(ink, [0.0, 218.0, 1000.0, 782.0]);
+    let ink = Painter::new().draw(&scene, 1920, 500).ink();
+    near(ink[0], (1920.0 - 500.0 * 16.0 / 9.0) / 2.0, 1.0, "left");
+}
+
+#[test]
 fn lay_01_a_later_box_lies_on_top() {
     let (a, b) = (
         shape([0.0, 0.0, 200.0, 200.0], RED),
