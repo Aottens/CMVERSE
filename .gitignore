@@ -1,5 +1,6 @@
 # Rust
 subprojects/engine/target/
+trials/*/target/
 # Swift
 .build/
 .swiftpm/
