@@ -274,6 +274,7 @@ fn main() -> ExitCode {
             &failed,
             in_step,
             refused.as_deref(),
+            !failing,
         ));
         if now != last {
             last = now;

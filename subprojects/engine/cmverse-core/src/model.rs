@@ -18,6 +18,9 @@ pub struct Library {
 pub struct Song {
     pub id: String,
     pub title: String,
+    /// As it was typed (SNG-01).
+    #[serde(default)]
+    pub key: Option<String>,
     pub parts: Vec<Part>,
     /// Name to a line of labels as typed ("V1 C V2 C"), so a typo survives saving (SNG-03).
     pub arrangements: BTreeMap<String, String>,
@@ -131,6 +134,9 @@ pub enum Content {
 pub struct Look {
     pub id: String,
     pub name: String,
+    /// The leading screen, normally the room (SNG-06).
+    #[serde(default)]
+    pub leading: Option<String>,
     pub screens: BTreeMap<String, String>,
 }
 

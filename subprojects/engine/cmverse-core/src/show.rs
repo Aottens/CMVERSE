@@ -49,6 +49,15 @@ impl Air {
         self.look.screens.keys().map(String::as_str)
     }
 
+    /// The named leading screen when the look has it, else the first by name.
+    pub fn leading(&self) -> Option<&str> {
+        let named = self.look.leading.as_deref();
+        named
+            .and_then(|n| self.look.screens.get_key_value(n))
+            .or_else(|| self.look.screens.first_key_value())
+            .map(|(name, _)| name.as_str())
+    }
+
     pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
         scene(&self.library, &self.service, &self.look, &self.live, screen)
     }
@@ -275,6 +284,36 @@ impl Show {
     fn song_of(&self, item: &Item) -> Option<&Song> {
         item.song(&self.library)
             .or_else(|| item.song(&self.air.library))
+    }
+
+    /// The song's key, as it was typed.
+    pub fn key(&self, item: &Item) -> Option<&str> {
+        self.song_of(item)?.key.as_deref()
+    }
+
+    /// The parts of the song that its slides leave out, in the song's order, the first of each label.
+    pub fn aside<'a>(&'a self, item: &'a Item) -> Vec<Slide<'a>> {
+        let Some(song) = self.song_of(item) else {
+            return Vec::new();
+        };
+        let mut seen: Vec<_> = self.slides(item).into_iter().map(|s| s.label).collect();
+        let mut aside = Vec::new();
+        for p in &song.parts {
+            let label = Some(p.label);
+            if !seen.contains(&label) {
+                seen.push(label);
+                aside.push(Slide {
+                    label,
+                    text: &p.text,
+                });
+            }
+        }
+        aside
+    }
+
+    /// The leading screen of the live look.
+    pub fn leading(&self) -> Option<&str> {
+        self.air.leading()
     }
 
     /// The slides of an item in the order Go takes them.

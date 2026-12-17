@@ -193,6 +193,7 @@ fn eng_08_a_failure_to_save_is_one_line_until_it_is_solved() {
     };
     assert!(line.contains(name), "{line}");
     assert!(!line.contains("os error"), "plain words: {line}");
+    assert_eq!(state["saved"], false);
     // The service goes on, and the same failure is not said twice.
     let after = song(&mut app, 0);
     assert_eq!(on(&after, "room").lines().count(), 2);
@@ -200,6 +201,7 @@ fn eng_08_a_failure_to_save_is_one_line_until_it_is_solved() {
 
     std::fs::remove_file(&data).unwrap();
     let state = app.until(wait, |s| lines(s).is_empty());
+    assert_eq!(state["saved"], true);
     assert_eq!(state["live"], after["live"]);
     saved_at(&data, &after["live"]);
 }

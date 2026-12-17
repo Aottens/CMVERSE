@@ -8,7 +8,7 @@
     clippy::indexing_slicing
 )]
 
-use cmverse_core::{Command, CoreError, Library, Scene, Service, Show, Song};
+use cmverse_core::{Command, CoreError, Item, Library, Scene, Service, Show, Song};
 use serde_json::{from_value, json, Value};
 
 /// Parts whose text is their label, so a test reads as what is on the screen.
@@ -809,4 +809,76 @@ fn ahead(desk: &Desk) -> Vec<Result<String, CoreError>> {
         .screens()
         .map(|s| Ok(coming.scene(s)?.slide.unwrap().boxes[0].text.clone()))
         .collect()
+}
+
+/// What the app needs to show every part a key can reach, also one the arrangement leaves out.
+#[test]
+fn liv_02_the_parts_beside_the_arrangement_are_known_with_their_text() {
+    let mut library = library();
+    library
+        .songs
+        .insert("twice".into(), song("twice", "V1 B B T", "V1 V1 T Q"));
+    let show = Show::new(library, sunday()).unwrap();
+    let aside = |content: Value| -> Vec<(String, String)> {
+        let item: Item = from_value(content).unwrap();
+        let slides = show.aside(&item).into_iter();
+        slides
+            .map(|s| (s.label.unwrap().to_string(), s.text.to_string()))
+            .collect()
+    };
+    let b = |song: &str| [("B".to_string(), format!("{song} B"))];
+    assert_eq!(
+        aside(json!({"id": "x", "kind": "song", "song": "a"})),
+        b("a")
+    );
+    // A label is one part, the first of that name: the one its key brings.
+    let twice = json!({"id": "x", "kind": "song", "song": "twice"});
+    assert_eq!(aside(twice), b("twice"));
+    for nothing in [
+        json!({"id": "x", "kind": "song", "song": "b"}), // no arrangement: every part is sung
+        json!({"id": "x", "kind": "song", "song": "not in the library"}),
+        json!({"id": "x", "kind": "slides", "title": "Hello", "slides": ["hello"]}),
+        json!({"id": "x", "kind": "heading", "title": "Start"}),
+    ] {
+        assert_eq!(aside(nothing), []);
+    }
+}
+
+#[test]
+fn ui_07_a_song_has_its_key_and_one_without_says_so() {
+    let mut library = library();
+    library.songs.get_mut("a").unwrap().key = Some("E♭".into());
+    let show = Show::new(library, sunday()).unwrap();
+    let keys: Vec<_> = show.service().items.iter().map(|i| show.key(i)).collect();
+    let a = keys.iter().flatten().collect::<Vec<_>>();
+    assert_eq!(a, [&"E♭"], "{keys:?}");
+}
+
+/// SNG-06 calls it the leading screen, normally the room.
+#[test]
+fn ui_05_one_screen_of_the_live_look_leads() {
+    let leads = |leading: Option<&str>, screens: Value| {
+        let mut library = library();
+        let look = json!({"id": "look", "name": "", "leading": leading, "screens": screens});
+        library
+            .looks
+            .insert("look".into(), from_value(look).unwrap());
+        let mut desk = Desk::new(library, sunday());
+        assert_eq!(desk.show.leading(), None, "no screens before the first Go");
+        desk.run(Command::Go).unwrap();
+        desk.show.leading().map(String::from)
+    };
+    let two = json!({"altar": "full", "room": "full"});
+    assert_eq!(leads(Some("room"), two.clone()).as_deref(), Some("room"));
+    // Not said, or gone since: the first by name, so that there is always one.
+    assert_eq!(leads(None, two.clone()).as_deref(), Some("altar"));
+    assert_eq!(leads(Some("gone"), two).as_deref(), Some("altar"));
+    assert_eq!(leads(Some("room"), json!({})), None);
+}
+
+/// An update of CMVERSE may not lose the library: files from before these keys still open.
+#[test]
+fn eng_08_a_song_and_a_look_from_before_the_key_and_the_leading_screen_still_open() {
+    assert_eq!(library().songs["a"].key, None);
+    assert_eq!(library().looks["look"].leading, None);
 }
