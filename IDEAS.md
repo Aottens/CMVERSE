@@ -11,7 +11,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 
 | Id | Idea | Status | Phase | Module |
 | --- | --- | --- | --- | --- |
-| IDEA-01 | Music during a service: playlists, from Spotify or of our own | new | 2 (proposed) | MED, SVC |
+| IDEA-01 | Music during a service: playlists, from Spotify or of our own | specced: `media.md` MED-09..12 (VSA-16 todo) | 1 (owner 2026-12-17) | MED, SVC |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -37,6 +37,5 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 3. **Titles from a Spotify playlist,** matched to our own files. Little gain while five users is the limit.
 
 Playing Spotify inside CMVERSE: advised against, for the reasons above.
-**Touches now:** MED-01 names images and video only; VSA-07 should not make audio files hard to add. Nothing else.
-**Open questions:** is it for before and after the service, or under moments in it too? Where does that music come from
-now? Does the venue's licence cover recorded music (Buma and Sena in the Netherlands)?
+**Phase:** 1 (owner, 2026-12-17), for part 1. Parts 2 and 3 wait until someone asks for them again.
+**For a venue to find out itself:** whether its licence covers recorded music (Buma and Sena in the Netherlands). The manual says so.

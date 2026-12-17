@@ -40,8 +40,9 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
   Function keys do layers as in ProPresenter; CMDMX's F1–F5 for workspaces are ⌘1–⌘6 here.
 - **UI-13** **Off looks the same everywhere:** one dim level, as CMDMX, with the reason in the help tag.
 - **UI-14** **Quitting asks** while an output is on, and says that the screens go dark.
-- **UI-15** **Readable for all.** Every control has a name for VoiceOver, text has a contrast of at least 4.5 : 1 (3 : 1 for
-  what is off), and the window works from 1280 × 800.
+- **UI-15** **Readable for all.** Every control has a name for VoiceOver, and the window works from 1280 × 800. The
+  colours are CMDMX's (UI-01, owner 2026-12-17). In the dark theme its two main text colours have a contrast of 4.5 : 1
+  or more and its faintest grey about 2.5 : 1, so that one is only for what nobody has to read during a service, such as shortcuts and cell numbers.
 - **UI-16** **The languages** of the app are Dutch and English, following the Mac, with a setting.
 - **UI-17** **Light on the Mac.** The app takes at most 5 % of one core while nothing changes and 15 % while a service runs; the
   output process is counted apart. `scripts/app-cpu.sh` measures it, as in CMDMX.

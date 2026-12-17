@@ -10,7 +10,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
-- All of CMVERSE comes to Windows too, after the Mac; the core stays in Rust (owner, ADR-004).
+- The Mac app is SwiftUI, built as CMDMX's; Windows gets its own app, chosen once for both programs (owner, ADR-004).
 - CMVERSE is built beside CMDMX and waits for nothing there.
 
 ## Next
@@ -18,9 +18,9 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
    What the trial learned for it: `docs/research/rust-output.md`. Its first run on a real display must show MED-06.
 2. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 3. VSA-01e and VSA-01f: saving the live state, and the contract with the output. They need no trial.
+4. VSA-03: the app. It is an L too, so its builds are proposed first. Nothing holds it up.
 
 ## Waiting on the owner
-- SPK-05: try the window beside CMDMX, `trials/spk-05/open.sh`, with `tests/hardware/spk-05-window.md`; then choose.
 - HAR-02: the review runs. Make `risk-gate` a required check on `main`; after five PRs in shadow, decide on `AUTOMERGE`.
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
@@ -30,9 +30,6 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
-- The app (ADR-004, point 3): one app for Mac and Windows as in SPK-05, or SwiftUI on the Mac and another on Windows.
-  Advice: one app, in Tauri; why, and what it costs, is in `docs/research/app-toolkits.md`. VSA-03 waits for this.
-- UI-01 and UI-15 disagree: CMDMX's faintest grey is too faint for UI-15. Lighter in CMVERSE, or as in CMDMX? (VSA-03)
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 
 ## Good to know

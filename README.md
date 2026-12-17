@@ -14,13 +14,14 @@ an app what each screen shows. There is no app and no picture yet. Next for the 
 and the contract with the program that draws (VSA-01f). A trial on a real Mac showed that this second program can be
 written in Rust; it brings the first song on a screen (VSA-02). Still to try: whether two displays refresh in step,
 which edge blending needs (SPK-01).
-A trial of the main window as one app for Mac and Windows is there for the owner to judge (SPK-05).
+The app for the Mac is made in SwiftUI, like CMDMX's (VSA-03).
 The first service at the owner's own venue comes when all three phases are built.
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.
 - **Preparing:** at home on a Mac or Windows, from a Planning Center plan, with PowerPoint files.
 - **Live:** one GO button, a clear per layer, Black and Logo, and one key back from every mistake.
+- **Music:** playlists of your own files, before, after and during a service.
 - **Screens:** a layout per screen, a lower third for the stream, the next line for the stage, wide pictures.
 - **Outputs:** displays and NDI with transparency; later Blackmagic SDI with fill and key.
 - **Projectors**, later: corner pin, edge blending, masks.

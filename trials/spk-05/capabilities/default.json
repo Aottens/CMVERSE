@@ -1,6 +1,0 @@
-{
-  "identifier": "default",
-  "description": "The main window and the screen windows",
-  "windows": ["main", "screen-*"],
-  "permissions": ["core:default"]
-}

@@ -1,6 +1,6 @@
 # ADR-004 — All of CMVERSE on Mac and Windows, the Mac first
 
-Status: **proposed** 2026-12-16; approved by merging its PR. Changes ADR-001 (the output and the app) and replaces ADR-003.
+Status: **approved** 2026-12-16 (#6); point 3 decided by the owner 2026-12-17. Changes ADR-001 (the output) and replaces ADR-003.
 
 ## Context
 The owner: the whole of CMVERSE runs on Mac and Windows in the end, screens included; macOS is released first. And the core
@@ -14,13 +14,16 @@ Windows a separate editor. Nothing of either is built yet.
    CMDMXVIZ does through Bevy. Text is laid out by one Rust library on both, so with the same font a line breaks at the
    same place. Playing video, SDI and placing a window on a display get a piece per system: AVFoundation and Media
    Foundation, and the owner's CM-NDItoSDI code for DeckLink.
-3. **The app** is either one app for both, or SwiftUI on the Mac and another on Windows. SPK-05 makes the main window as a
-   shared app, the owner lays it beside CMDMX and chooses. Until then no window is built (VSA-03 waits for it).
+3. **The app on the Mac is SwiftUI, built as CMDMX's app is** (owner, 2026-12-17): a Swift package without an Xcode project, a thin
+   client of the daemon, the same theme and the same way of working, with CMDMX's code copied where it fits. Windows gets an
+   app of its own. CMDMX has to go to Windows too, so its kind is chosen once, for both, before phase 2's WIN is planned.
 4. **Windows comes in two steps:** preparing, without outputs, in phase 2; driving screens after phase 3.
 
 ## Alternatives considered
 - **Swift for the output now, another one for Windows later** (ADR-001). The safest for video and text on the Mac. Not
   chosen: the hardest part would be written, tested and kept equal twice.
+- **One app for both systems** (point 3). Tried in SPK-05 with Tauri, and advised: every window is made once. Not chosen by the
+  owner: it sets up a new platform beside CMDMX's, whose app is SwiftUI.
 - **C++ and Qt for everything.** Proven on both. Not chosen: the owner wants Rust, and the show-proof rules lean on it.
 - **The Mac app on Windows through a layer.** SwiftUI does not exist there.
 
@@ -31,8 +34,9 @@ Windows a separate editor. Nothing of either is built yet.
 - What stays a risk: five calls into a part of wgpu that still changes, in one file for video and one for the display. So
   wgpu is pinned to one version, and a new one is its own PR with the loop and the latency measured again.
 - The video piece for Windows is known from documents only, and probably needs one copy on the GPU there (the same file).
+- Every window is made twice in the end, once per system. All rules stay in the core, so that only the drawing is double.
 - Nothing in the core, the contracts or the files may name something that only a Mac has.
-- The rules for Swift in `CLAUDE.md` become those for Rust; the output gets its own crates, apart from the engine's.
+- The output gets its own crates, apart from the engine's; `CLAUDE.md` has the rules for Rust and for the app's Swift.
 
 ## Reversal trigger
 SPK-02 did not pull it. Now: VSA-02 cannot hold ENG-03 or MED-06 with real displays and NDI on the owner's Mac, or two

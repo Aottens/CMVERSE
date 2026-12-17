@@ -21,3 +21,19 @@ Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. The model follows CMDMX's
   the app says so; when it is back, so is the picture. Tests `med_07_…`.
 - **MED-08** **Missing files** are looked for by their content, then named once; the item shows its thumbnail with a mark and
   Go skips nothing. Tests `med_08_…`.
+
+## Music (owner 2026-12-17, IDEA-01)
+For before and after a service, and under a moment in it. Own files only: no streaming service (IDEA-01 says why).
+- **MED-09** **Playlists.** The library also holds sound (WAV, AIFF, MP3, M4A, FLAC) and playlists of it: a name, an order, shuffle,
+  in a loop or once, a volume, and 0–10 s in which one piece fades into the next. A dropped folder becomes a playlist.
+  *Borrowed:* ProPresenter's audio playlists; the sound files as CMDMX's TML-15. Tests `med_09_…`.
+- **MED-10** **With the service.** An item can start a playlist: the announcements, the countdown, the collection. By default it
+  fades out when Go leaves that item, so that nobody sings over it; with *Keep playing* it goes on until it is stopped or
+  another one starts. Tests `med_10_…`.
+- **MED-11** **By hand.** Play, pause, the next piece, the volume and *Fade out* (F6) are live commands (LNK-01). The app shows what
+  plays and how long it still has. Music is not a picture: the clears, Black and Logo leave it. A video with sound fades it
+  away and brings it back at its end. Rehearsal (LIV-10) starts no music. Tests `med_11_…`.
+- **MED-12** **It plays on** when the app or the daemon stops, as a video does (ENG-05, ENG-06). It has its own sound device. When that is
+  gone, the music is silent, the app says so, and it comes back with the device; it never jumps to another speaker by
+  itself. A missing file is named by *Ready?* (SVC-08) and skipped. Music goes into NDI only where that is ticked.
+  *Borrowed:* CMDMX's TML-18. Tests `med_12_…`.

@@ -15,7 +15,7 @@ The order of service, built in minutes, run from top to bottom, and changed whil
 - **SVC-03** **Changing while live.** Items are moved, added and removed during the service. The live item cannot be removed;
   moving it changes nothing on screen. What comes next follows the new order at once. Tests `svc_03_…`.
 - **SVC-04** **Per item:** a background, a look, a layout, a colour and a note for the operator, each empty by default and
-  then taken from the song, the service, the look, in that order. Tests `svc_04_…`.
+  then taken from the song, the service, the look, in that order; and a playlist (MED-10), empty by default. Tests `svc_04_…`.
 - **SVC-05** **A pile of slides** can run by itself: seconds per slide, in a loop or once, until the operator goes on. For
   the announcements before a service. A folder can be the source: what is put in it plays, what is taken out does not,
   by the next round. Tests `svc_05_…`.

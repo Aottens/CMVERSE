@@ -1,7 +1,8 @@
 # Module spec: preparing on Windows (WIN)
 
 Owner: `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 2. Structure: ADR-004: this is the first step of
-CMVERSE on Windows, without outputs. The screens follow in phase 4 and get criteria when that is planned.
+CMVERSE on Windows, without outputs. What it is made with is chosen once, for CMDMX's Windows app too, before this is
+planned. The screens follow in phase 4 and get criteria when that is planned.
 
 ## Purpose
 Volunteers prepare at home, and most have Windows. They make songs and services there; the Mac at the venue shows them.
