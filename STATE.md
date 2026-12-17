@@ -7,7 +7,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Now
 - The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
   words what is wrong. It saves where the service is, and after a power cut opens there with black screens.
-- What it tells the program that draws, and hears back, is fixed too (`subprojects/engine/INTERFACE.md`) and tried with a
+- What it tells the program that draws, and hears back, is fixed too (`subprojects/engine/INTERFACE.md`) tried with a
   fake one. No output or app yet, so nothing is on a screen.
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
