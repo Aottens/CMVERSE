@@ -39,7 +39,7 @@ Finish line: last Sunday's service from the first slide to the last on a Mac wit
 | Service | The order of service | `service.md` SVC |
 | Layouts and looks | What a slide looks like, per screen | `layouts.md` LAY |
 | Live | Go, layers, black, logo, messages, countdown | `live.md` LIV |
-| Media | Images, looping backgrounds, video with sound | `media.md` MED |
+| Media | Images, looping backgrounds, video with sound, music | `media.md` MED |
 | Outputs | Screens, displays, NDI, the stage | `outputs.md` OUT |
 | Links | Keys, MIDI, OSC; the light with the song | `links.md` LNK-01..06 |
 | The app | Look and feel, the main window | `ui.md` UI |
@@ -77,7 +77,7 @@ Nothing of this replaces the current program, and it keeps a fault from waiting 
 ## 5. Order
 - **CMVERSE is built beside CMDMX** (owner, 2026-12-16); it waits for nothing there.
 - **The risks early:** five small trials decide what the specs may promise (`BACKLOG.md`, SPK-01..05). A trial comes before
-  the build it decides: SPK-02 before VSA-02, SPK-05 before VSA-03, SPK-04 before VSA-04. SPK-01 and SPK-03, edge blend and SDI, can stop the
+  the build it decides: SPK-02 before VSA-02, SPK-04 before VSA-04. SPK-01 and SPK-03, edge blend and SDI, can stop the
   switch, so they are done during phase 1, not found out in phases 2 and 3.
 - Then thin slices: each one can be run. The first is a song on one display with Go.
 
@@ -90,7 +90,7 @@ Each has a recommendation. Merging #1 accepted them; the owner can change each o
 1. **The name CMVERSE.** *Recommended* as working name: no known product found under it; cmverse.com and .nl are taken by
    others. Changing it is cheap until the first release.
 2. **The structure of ADR-001:** a Rust engine, a Swift output, a Swift app. *Changed* 2026-12-16 (ADR-004): the
-   engine and the output in Rust, the app after SPK-05.
+   engine and the output in Rust, the app in SwiftUI as CMDMX's, Windows with an app of its own (owner, 2026-12-17).
 3. **Which Macs.** *Recommended:* macOS 14 and later, Apple silicon and Intel, so that an older Intel Mac can still run it
    after an upgrade of macOS. Only Apple silicon is less work to test.
 4. **Edge blend and corner pin: in CMVERSE or in the projectors and the splitter?** *Recommended:* CMVERSE does

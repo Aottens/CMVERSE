@@ -14,7 +14,7 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 ## Trials
 
 Small, thrown away after, each ends in a run file with numbers and a line in `DECISIONS.md`. They may change criteria.
-Each comes before the build it decides: SPK-02 before VSA-02, SPK-05 before VSA-03, SPK-04 before VSA-04; SPK-01 and SPK-03 during phase 1.
+Each comes before the build it decides: SPK-02 before VSA-02, SPK-04 before VSA-04; SPK-01 and SPK-03 during phase 1.
 Builds: each apart; they share nothing.
 
 | Id | Task | Spec | Size | Status |
@@ -23,7 +23,7 @@ Builds: each apart; they share nothing.
 | SPK-02 | The output in Rust with wgpu on the owner's Mac: text and a looping 1080p video. Is the loop seamless, does the video reach the GPU without a copy, how long from command to frame? If not good enough, the same with Swift and Metal. Decides ADR-004's output and the player for MED-03. | ADR-004, ENG-03, MED-03, 06 | M | done (2026-12-17, #10) |
 | SPK-03 | CM-NDItoSDI on the owner's card and mixer with a transparent NDI picture: is fill and key clean? The switch needs it, so a problem here is found during phase 1. Needs the hardware, so the owner. | OUT-06, SDI-03 | S | todo |
 | SPK-04 | A folder of small files in OneDrive and in Google Drive, between a Mac and a Windows computer: how long an edit takes, files on demand, thousands of files, both offline at once. Decides ADR-002. Needs the owner's accounts. | LIB-03, 07, 14 | S | todo |
-| SPK-05 | The main window as one app for Mac and Windows, with made-up songs: list, slides, GO, previews, in CMDMX's look. The owner uses it beside CMDMX and chooses: one app, or SwiftUI on the Mac. Says which toolkits were weighed and why this one. | ADR-004, UI-01..11 | M | gate3: `tests/hardware/spk-05-window.md` |
+| SPK-05 | The main window as one app for Mac and Windows, with made-up songs: list, slides, GO, previews, in CMDMX's look. The owner uses it beside CMDMX and chooses: one app, or SwiftUI on the Mac. Says which toolkits were weighed and why this one. | ADR-004, UI-01..11 | M | done (2026-12-17, #9) |
 
 ## Phase 1: a whole service, at the desk
 
@@ -33,11 +33,12 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01, the 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | VSA-02 | The output: one display, text from a scene, Go within ENG-03. First thing on a wall. | OUT-01..03, 05, LAY-01..03, ENG-03, 04, 13 | L | todo |
-| VSA-03 | The app: theme, main window, service list, slides, GO, previews. | UI-01..11, 13, 14, SVC-01, 03, LIV-01, 02, 04, 05 | L | todo |
+| VSA-03 | The app in SwiftUI, as CMDMX's: theme, main window, service list, slides, GO, previews. What the trial learned: `docs/research/app-toolkits.md`. | UI-01..11, 13, 14, SVC-01, 03, LIV-01, 02, 04, 05 | L | todo |
 | VSA-04 | The library: edits as files, the own database, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, LIB-03..06, 08, ENG-09, 10 | L | todo |
 | VSA-05 | Layouts, looks, several screens, the stage, the editor. | LAY-04..11, OUT-02, 04, 08..11 | L | todo |
 | VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
 | VSA-07 | Media: library, backgrounds, video with sound. | MED-01..06, 08 | L | todo |
+| VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
 | VSA-08 | NDI out with transparency, and in. | OUT-06, 07, MED-07 | M | todo |
 | VSA-09 | Control and signals, with a run beside CMDMX on Art-Net. | LNK-01..06, UI-12 | M | todo |
 | VSA-11 | Imports and export of songs. | SNG-10, 11 | L | todo |

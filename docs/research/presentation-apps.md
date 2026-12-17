@@ -69,6 +69,16 @@ what its smallest size is: (?).
 - **Our reading:** shrink as the default, filling as a choice per box, one size per item against the jumping. On a key we differ
   from FreeShow on purpose: a chorus that is sung again starts again where it is, so that Go goes on with the right verse.
 
+## Music in a service (read 2026-12-17, search results and a few whole pages)
+- **ProPresenter 7:** sound files in playlists of their own; [shuffle, a filter and the length of the transition](https://renewedvision.com/blog/?p=214345)
+  are set in the audio area. A slide can [start a playlist](https://support.renewedvision.com/hc/en-us/articles/360056439374-Triggering-Media-and-Audio-Playlists-from-Slide-Actions)
+  since 7.3. Audio has a clear of its own, F5. Whether music stops by itself at the next item: (?).
+- **FreeShow:** [files and playlists](https://freeshow.app/docs/audio); one piece at a time, short sounds (under 30 s) over each other.
+- **EasyWorship, Proclaim:** nothing found on playlists (?); Proclaim users [ask for a crossfade](https://community.logos.com/discussion/comment/1334589).
+- **Streaming services:** nobody links one. Spotify's rules are in IDEA-01.
+- **Our choice, not found elsewhere:** music that belongs to an item stops with it (MED-10), so that a volunteer cannot forget it.
+  F5 is the message here (LIV-06), so the music has F6.
+
 ## What operators expect everywhere
 Songs in labelled parts with an order per service; arrow keys; type-ahead search; a clear per layer and one for all;
 current and next on the stage with a clock and a countdown; NDI out; MIDI in; a phone as remote.
@@ -86,6 +96,7 @@ current and next on the stage with a clock and a countdown; NDI out; MIDI in; a 
 | A look per moment: each screen its own layout and layers | ProPresenter | LAY-05, 11 |
 | Text that shrinks or fills, set per box | ProPresenter, FreeShow | LAY-03, 06 |
 | One font size for all slides of an item | EasyWorship | LAY-03 |
+| Playlists of sound, started from the service | ProPresenter, FreeShow | MED-09, 10 |
 | Clear per layer, clear all, and restore | FreeShow, ProPresenter | LIV-06, 07 |
 | A lock and a status colour per output | FreeShow | OUT-09 |
 | Transparent text-only NDI | FreeShow | OUT-06 |

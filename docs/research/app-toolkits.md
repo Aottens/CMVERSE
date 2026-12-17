@@ -1,5 +1,8 @@
 # Research: one app for Mac and Windows (SPK-05)
 
+**Outcome (owner, 2026-12-17):** no shared app. The Mac gets SwiftUI as CMDMX has, Windows an app of its own (ADR-004). The trial is
+removed; it is in git at #9. What it learned for VSA-03 is below and still counts, and so do the notes for a Windows app.
+
 Read 2026-12-17 by three research agents, mostly search results and a few whole pages, in our own words; then the main window
 was made in one toolkit and measured on the owner's Mac. **(?)** marks what no page or measurement confirmed.
 
@@ -77,7 +80,7 @@ graphics card): `.github/workflows/spk-05-windows.yml`. The program is 8.7 MB an
 ## Learned for the real app (VSA-03)
 - **Type on Windows.** SF Pro and SF Mono may not go with a Windows program, whatever the toolkit. The trial takes Bahnschrift and Cascadia or
   Consolas, which Windows has. UI-02 and WIN-04 name no font for Windows yet.
-- **UI-01 and UI-15 disagree.** CMDMX's third text grey `#55595E` has a contrast of 2.2-2.6 : 1 on our surfaces; UI-15 asks 4.5 : 1. The
+- **UI-01 and UI-15 disagreed** (settled 2026-12-17: CMDMX's colours stay). CMDMX's third text grey `#55595E` has a contrast of 2.2-2.6 : 1 on our surfaces; UI-15 asks 4.5 : 1. The
   trial keeps CMDMX's value, for shortcuts and cell numbers.
 - **Dragging by pointer, not by HTML drag and drop.** The first did not start from a list row; on Windows Tauri takes the second for
   [files from Explorer](https://wyhinton.github.io/2026/01/14/Tauri-DragAndDrop-Issues). Files from Finder or Explorer are not tried.

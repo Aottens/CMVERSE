@@ -7,7 +7,8 @@ Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. Structure: ADR-001.
 The screens go on whatever happens to the rest, and they follow the operator at once.
 
 ## Definitions
-- **Live state:** what is on now: the service item, the slide, the media, the message, the countdown, black or logo.
+- **Live state:** what is on now: the service item, the slide, the media, the message, the countdown, the music,
+  black or logo.
 - **Scene:** everything one screen shows, resolved: layers with text, style, media, position and transition.
 - **Live command:** one of `live.md`'s commands. Nothing else changes a screen.
 

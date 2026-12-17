@@ -43,3 +43,6 @@ Running the service: one large button, everything else one key away, and every m
   counting in red, or Go. It keeps the time when the Mac is busy. Tests `liv_13_…` with an injected clock.
 - **LIV-14** **Easy.** A screen of its own for a volunteer: the service, what is live, what is next, GO, Back, Black. No
   editing, no library, left with a code, as CMDMX's Easy mode. A slip there can change nothing for next week.
+- **LIV-15** **Music** (`media.md`): play, pause, the next piece, the volume and *Fade out* (F6) are live commands like the others, so keys,
+  MIDI and OSC reach them (LNK-01). They change no screen. Opening a service, or starting again after a power cut (ENG-08),
+  starts no music by itself. Tests `liv_15_…`.

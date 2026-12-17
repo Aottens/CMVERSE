@@ -5,6 +5,30 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-17 — The Mac app is SwiftUI, as CMDMX's; Windows gets its own (ADR-004, owner)
+
+**Decision:** CMVERSE is built as close to CMDMX as possible: the same architecture, languages and tools. So the app on the Mac is
+SwiftUI and Windows gets an app of its own. CMDMX still has to go to Windows too; what both use there is chosen once, before
+phase 2's WIN. CMDMX's colours stay as they are, also its faintest grey; UI-15 now says what that grey may be used for.
+
+**Alternatives considered:** one app for both systems in Tauri (SPK-05), advised because each window is made once; a lighter grey.
+
+**Why:** owner: "Ik wil ook wat build zo dicht mogelijk in de buurt komen van CMDMX, dus apparte apps, SWIFT voor MacOS zoals we ook
+in CMDMX doen, ik wil niet een nieuw platform hier opzetten. Architectuur moet op elkaar lijken."
+
+**Reversal trigger:** CMDMX itself goes to one app for both systems.
+
+## 2026-12-17 — Music in phase 1, from own files (IDEA-01, owner)
+
+**Decision:** Playlists of sound files are in phase 1 (MED-09..12, VSA-16). Music that belongs to an item fades out when another item is live.
+
+**Alternatives considered:** playing Spotify inside CMVERSE: its rules forbid it (IDEA-01). Music that plays until someone stops it:
+kept as a choice, not the default.
+
+**Why:** the owner wants music in a service, and ProPresenter does it with files.
+
+**Reversal trigger:** operators turn on *Keep playing* nearly every time.
+
 ## 2026-12-17 — The output is written in Rust with wgpu (SPK-02, ADR-004)
 
 **Decision:** The trial says yes, so VSA-02 is built in Rust: wgpu draws, Parley and vello_cpu make the text, AVFoundation decodes
