@@ -25,11 +25,16 @@ Windows a separate editor. Nothing of either is built yet.
 - **The Mac app on Windows through a layer.** SwiftUI does not exist there.
 
 ## Consequences
-- Video is the risk: handing a decoded picture to wgpu without copying it goes through a part of wgpu that still changes
-  (`docs/research/screens-and-formats.md`). SPK-02 tries it before VSA-02. When it fails, the output on the Mac is Swift
-  as in ADR-001, and the contract with the daemon stays the same. Automatic breaks on Windows are then *about* again (WIN-05).
+- **SPK-02 decided (2026-12-17): the output is written in Rust with wgpu.** On the owner's Mac a video loops without a gap,
+  the decoded picture reaches wgpu without a copy, and Go stays within ENG-03 (`docs/research/rust-output.md`). No Swift
+  version was made. Text is Parley and vello_cpu.
+- What stays a risk: five calls into a part of wgpu that still changes, in one file for video and one for the display. So
+  wgpu is pinned to one version, and a new one is its own PR with the loop and the latency measured again.
+- The video piece for Windows is known from documents only, and probably needs one copy on the GPU there (the same file).
 - Nothing in the core, the contracts or the files may name something that only a Mac has.
 - The rules for Swift in `CLAUDE.md` become those for Rust; the output gets its own crates, apart from the engine's.
 
 ## Reversal trigger
-SPK-02 cannot loop a video without a gap or stay within ENG-03 in Rust on the Mac.
+SPK-02 did not pull it. Now: VSA-02 cannot hold ENG-03 or MED-06 with real displays and NDI on the owner's Mac, or two
+wgpu versions in a row break the video piece for more than a day's work. Then the output on the Mac is Swift as in
+ADR-001, and the contract with the daemon stays the same.

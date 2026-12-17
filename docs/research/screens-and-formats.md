@@ -29,7 +29,7 @@ Read 2026-12-16 by two research agents; the Blackmagic facts also from the owner
 ## Drawing
 - Metal can [compile shaders from source at run time](https://developer.apple.com/documentation/metal/mtldevice/makelibrary(source:options:)).
 - ProRes 4444 is the codec macOS plays with transparency; HAP needs [its own decoder](https://github.com/Vidvox/hap-in-avfoundation).
-- Whether AVFoundation loops a video without a visible gap: (?), to be tried (SPK-02).
+- Whether AVFoundation loops a video without a visible gap: yes, read as a file and fed by ourselves (`rust-output.md`).
 
 ## NDI
 - Straight-alpha BGRA works; UYVA costs less to send ([frame types](https://docs.ndi.video/all/developing-with-ndi/sdk/frame-types)).
@@ -62,7 +62,7 @@ Read 2026-12-16 by two research agents; the Blackmagic facts also from the owner
   Whether the two share their code: (?).
 - **Video into wgpu without a copy** works through its `hal` layer, which still changes and needs code per system; one
   developer put it off for that reason ([March 2026](https://ginokent.github.io/en/posts/2026-03-04-wgpu-video-playback-pipeline)).
-  [moq-video](https://doc.moq.dev/lib/rs/crate/moq-video) does it on the Mac. To be tried (SPK-02).
+  [moq-video](https://doc.moq.dev/lib/rs/crate/moq-video) does it on the Mac. Tried and measured: `rust-output.md`.
 - **Text:** [Parley](https://github.com/linebender/parley) and [cosmic-text](https://github.com/pop-os/cosmic-text) lay text
   out the same on every system. Outline and shadow with them: (?).
 

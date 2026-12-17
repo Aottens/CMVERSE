@@ -20,7 +20,7 @@ Builds: each apart; they share nothing.
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | SPK-01 | Two and three displays on one Mac: do they show the same frame in the same refresh, with equal and unequal displays? Filmed at 240 fps and from present times. Decides what PRJ-08 may promise. | PRJ-08, OUT-11 | S | todo |
-| SPK-02 | The output in Rust with wgpu on the owner's Mac: text and a looping 1080p video. Is the loop seamless, does the video reach the GPU without a copy, how long from command to frame? If not good enough, the same with Swift and Metal. Decides ADR-004's output and the player for MED-03. | ADR-004, ENG-03, MED-03, 06 | M | todo |
+| SPK-02 | The output in Rust with wgpu on the owner's Mac: text and a looping 1080p video. Is the loop seamless, does the video reach the GPU without a copy, how long from command to frame? If not good enough, the same with Swift and Metal. Decides ADR-004's output and the player for MED-03. | ADR-004, ENG-03, MED-03, 06 | M | done (2026-12-17, #10) |
 | SPK-03 | CM-NDItoSDI on the owner's card and mixer with a transparent NDI picture: is fill and key clean? The switch needs it, so a problem here is found during phase 1. Needs the hardware, so the owner. | OUT-06, SDI-03 | S | todo |
 | SPK-04 | A folder of small files in OneDrive and in Google Drive, between a Mac and a Windows computer: how long an edit takes, files on demand, thousands of files, both offline at once. Decides ADR-002. Needs the owner's accounts. | LIB-03, 07, 14 | S | todo |
 | SPK-05 | The main window as one app for Mac and Windows, with made-up songs: list, slides, GO, previews, in CMDMX's look. The owner uses it beside CMDMX and chooses: one app, or SwiftUI on the Mac. Says which toolkits were weighed and why this one. | ADR-004, UI-01..11 | M | gate3: `tests/hardware/spk-05-window.md` |
@@ -83,6 +83,8 @@ follows after it (ADR-004).
 | --- | --- | --- | --- | --- |
 | FIX-01 | The risk gate stopped with an error on a picture under `specs/` (`scripts/risk-gate.py:350`): it read every changed spec as text. Ported with the script from CMDMX. | ARV-05 | S | done (2026-12-16, #1) |
 | FIX-02 | No row built the output's half of the watch (`BACKLOG.md:63`): VSA-01g left it to VSA-02, whose criteria did not name it. Now VSA-01h. | ENG-05, 06 | S | done (2026-12-16, #4) |
+| FIX-03 | `docs/research/rust-output.md:66` says the display link gives "95 % within 66 ms at best"; 66 ms is the best median, the 95 % is 81-82 ms, as its own table says. | ENG-03, SPK-02 (#10) | S | todo |
+| FIX-04 | `trials/spk-02/src/video.rs:88`: the wait at the seam counts opening the next reader in both ways of looping, so `docs/research/rust-output.md:44` may not say that opening ahead gains time. The 144 clean seams stand. Measure it right in VSA-07, or take the sentence out. | MED-03, SPK-02 (#10) | S | todo |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps

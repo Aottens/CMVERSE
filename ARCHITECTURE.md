@@ -35,7 +35,7 @@ Approved 2026-12-16 with the first specs (ADR-001). Mac and Windows, the Mac fir
   - `cmverse-control`: pure. MIDI and OSC encode, decode and mappings.
   - `cmverse-daemon`: the only Rust crate with I/O: SQLite, sockets, MIDI, files, the watch over the output process.
 - `subprojects/output/`: one scene per screen in, pictures out. Text and drawing in Rust with wgpu, video through
-  a piece per system (ADR-004, after SPK-02). NDI and DeckLink are loaded at run time; without them those outputs are unavailable and all else works.
+  a piece per system (ADR-004). NDI and DeckLink are loaded at run time; without them those outputs are unavailable and all else works.
 - `subprojects/app/`: the operator's app. Its kind is chosen after SPK-05 (ADR-004). On Windows first without outputs (WIN).
 
 ## Cross-cutting

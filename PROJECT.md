@@ -39,7 +39,7 @@ of it today.
 
 ## Stack
 - `subprojects/engine/`: Rust. Songs, service, live state, imports, control, the daemon (ADR-001).
-- `subprojects/output/`: Rust and wgpu, with a small piece per system for video (ADR-004, after SPK-02). Draws the screens
+- `subprojects/output/`: Rust and wgpu, with a small piece per system for video (ADR-004). Draws the screens
   and holds the last picture.
 - `subprojects/app/`: renders state and sends commands; no presentation logic. One app for Mac and Windows or SwiftUI on
   the Mac: the owner chooses after SPK-05 (ADR-004).
