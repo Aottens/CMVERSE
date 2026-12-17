@@ -115,6 +115,7 @@ follows after it (ADR-004).
 | FIX-08 | `subprojects/output/cmverse-output/src/main.rs:301`: a scene that cannot be used ended the program when its window was already up. | OUT-03 (#17) | S | done (2026-12-17, #18) |
 | FIX-09 | `subprojects/output/cmverse-output/src/pace.rs:41`: a display that changed its rate dropped the `--lead` that was asked for, and the report still named it. | OUT-05 (#17) | S | done (2026-12-17, #18) |
 | FIX-10 | `subprojects/output/cmverse-output/src/follow.rs:111`: the output answers for the one screen it shows, the daemon asks for every screen (`subprojects/engine/cmverse-daemon/src/output.rs:77`), so `output.on` and `output.ready` stay false for a look with more screens. Nothing reads them yet. VSA-05 has to say which screens count when one has no output; counting only those in the answer would call an output that shows nothing yet in step. | ENG-06 (#20) | S | todo |
+| FIX-11 | `subprojects/engine/cmverse-daemon/src/save.rs:96`: a write that fails is tried again only after a whole second, so one short refusal of the disk is already over ENG-08's second. Plausible: `eng_08_every_change_is_saved_within_a_second_and_only_whole` failed once on CI's Windows runner, with nothing saved after 1 s; a runner that stood still explains it as well. Let the test show what the daemon said, then try sooner. | ENG-08 (#20) | S | todo |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
