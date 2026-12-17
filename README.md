@@ -11,8 +11,9 @@ complete without it.
 ## Status
 The specs are approved and the first code is there: the engine's core knows what each screen shows and handles Go.
 Nothing can be run yet. Next for the engine is the background program that the app talks to (VSA-01c).
-Beside it, small trials on a real Mac: text and looping video drawn from Rust (SPK-02), one app for Mac and
-Windows (SPK-05), and whether two displays refresh in step, which edge blending needs (SPK-01).
+Beside it, small trials on a real Mac: text and looping video drawn from Rust (SPK-02), and whether two displays
+refresh in step, which edge blending needs (SPK-01). A trial of the main window as one app for Mac and Windows
+is there for the owner to judge (SPK-05).
 Then the first song on a screen (VSA-02).
 The first service at the owner's own venue comes when all three phases are built.
 
@@ -31,6 +32,7 @@ The first service at the owner's own venue comes when all three phases are built
 | `specs/` | Product requirements, module specs with numbered criteria, ADRs, the sketch |
 | `subprojects/engine/` | The engine, in Rust: `cargo test` runs it |
 | `docs/research/` | How other programs do it, with sources |
+| `trials/` | Small trials that are thrown away after their choice |
 | `scripts/` | Tracking check, risk gate and dashboard (Python, ported from CMDMX) |
 | `tests/` | Scenarios for the engine, checklists and runs |
 
