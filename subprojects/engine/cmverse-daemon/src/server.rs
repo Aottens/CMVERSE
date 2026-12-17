@@ -17,7 +17,8 @@ use crate::log;
 
 /// What a client thread tells the main loop.
 pub enum Event {
-    Connected(u64, SyncSender<Message>),
+    /// `true` when it came on the path of the output.
+    Connected(u64, bool, SyncSender<Message>),
     Message(u64, Message),
     Gone(u64),
     /// The saver: `true` when what is on cannot be saved, `false` when it can again.
@@ -117,8 +118,13 @@ fn serve(stream: TcpStream, id: u64, events: &SyncSender<Event>) -> io::Result<(
         read: stream,
         write,
     };
-    let Ok(mut reader) =
-        tungstenite::accept_hdr_with_config(reader_half, refuse_origin, Some(config))
+    // The path tells an output from an app; the Origin check is the same for both.
+    let mut output = false;
+    let check = |req: &Request, resp: Response| {
+        output = req.uri().path() == "/output";
+        refuse_origin(req, resp)
+    };
+    let Ok(mut reader) = tungstenite::accept_hdr_with_config(reader_half, check, Some(config))
     else {
         return Ok(());
     };
@@ -132,7 +138,7 @@ fn serve(stream: TcpStream, id: u64, events: &SyncSender<Event>) -> io::Result<(
                 log("a client writer panicked; its connection is closed");
             }
         })?;
-    if events.send(Event::Connected(id, queue)).is_err() {
+    if events.send(Event::Connected(id, output, queue)).is_err() {
         return Ok(());
     }
     while let Ok(message) = reader.read() {

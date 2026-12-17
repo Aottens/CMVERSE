@@ -3,6 +3,7 @@
 
 #![allow(dead_code)] // each test file uses its own part of it
 
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
@@ -81,12 +82,26 @@ impl Daemon {
     }
 
     pub fn app(&self) -> App {
+        self.connect("/")
+    }
+
+    pub fn output(&self) -> Output {
+        Output {
+            link: self.connect("/output"),
+            on: BTreeMap::new(),
+            ready: Vec::new(),
+            failed: Vec::new(),
+        }
+    }
+
+    fn connect(&self, path: &str) -> App {
         let stream = TcpStream::connect(self.addr).unwrap();
         // Shorter than the 2 s the daemon may wait for one app, so that another app's wait is seen.
         stream
             .set_read_timeout(Some(Duration::from_secs(1)))
             .unwrap();
-        App(tungstenite::client("ws://127.0.0.1/", stream).unwrap().0)
+        let url = format!("ws://127.0.0.1{path}");
+        App(tungstenite::client(url, stream).unwrap().0)
     }
 }
 
@@ -155,6 +170,59 @@ impl App {
     pub fn nothing_said(&mut self) {
         self.text("are you there");
         self.error();
+    }
+}
+
+/// A small fake output: it holds what the contract asks an output to hold, and draws nothing.
+pub struct Output {
+    pub link: App,
+    /// Screen to the id of the scene that is on.
+    pub on: BTreeMap<String, String>,
+    pub ready: Vec<String>,
+    pub failed: Vec<String>,
+}
+
+impl Output {
+    /// Its whole state, as it is sent first thing and after every change.
+    pub fn say(&mut self) {
+        let failed: Vec<Value> = self.failed.iter().map(|t| json!({"text": t})).collect();
+        self.link
+            .send(json!({"type": "output", "on": self.on, "ready": self.ready, "failed": failed}));
+    }
+
+    pub fn scenes(&mut self) -> Value {
+        let message = self.link.next();
+        assert_eq!(message["type"], "scenes", "{message}");
+        message
+    }
+
+    /// Does what the daemon asks: a `now` of null leaves the picture, a screen that is not named goes.
+    pub fn take(&mut self, scenes: &Value) {
+        let id = |scene: &Value| scene["id"].as_str().map(String::from);
+        let screens = scenes["screens"].as_object().unwrap();
+        self.on.retain(|name, _| screens.contains_key(name));
+        for (name, screen) in screens {
+            if let Some(id) = id(&screen["now"]) {
+                self.on.insert(name.clone(), id);
+            }
+        }
+        self.ready = screens.values().filter_map(|s| id(&s["next"])).collect();
+    }
+
+    pub fn follow(&mut self) -> Value {
+        let scenes = self.scenes();
+        self.take(&scenes);
+        self.say();
+        scenes
+    }
+
+    /// The daemon says nothing for this long.
+    pub fn silent(&mut self, time: Duration) {
+        let set = |s: &TcpStream, time| s.set_read_timeout(Some(time)).unwrap();
+        set(self.link.0.get_ref(), time);
+        let heard = self.link.0.read();
+        assert!(heard.is_err(), "{heard:?}");
+        set(self.link.0.get_ref(), Duration::from_secs(1));
     }
 }
 

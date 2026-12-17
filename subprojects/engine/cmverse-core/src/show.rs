@@ -43,6 +43,17 @@ pub struct Air {
     live: LiveState,
 }
 
+impl Air {
+    /// The names of the screens of the look this was taken with.
+    pub fn screens(&self) -> impl Iterator<Item = &str> {
+        self.look.screens.keys().map(String::as_str)
+    }
+
+    pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
+        scene(&self.library, &self.service, &self.look, &self.live, screen)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Show {
     library: Library,
@@ -113,7 +124,7 @@ impl Show {
 
     /// The names of the screens of the live look: empty before the first live command.
     pub fn screens(&self) -> impl Iterator<Item = &str> {
-        self.air.look.screens.keys().map(String::as_str)
+        self.air.screens()
     }
 
     pub fn live(&self) -> &LiveState {
@@ -121,13 +132,14 @@ impl Show {
     }
 
     pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
-        scene(
-            &self.air.library,
-            &self.air.service,
-            &self.air.look,
-            &self.air.live,
-            screen,
-        )
+        self.air.scene(screen)
+    }
+
+    /// What the screens will draw from after the next Go (ENG-04), as Go would make it: the guard of LIV-05
+    /// does not count. Changes nothing.
+    pub fn ahead(&self) -> Result<Air, CoreError> {
+        let (service, slide) = self.go()?;
+        self.air_for(service.clone(), slide)
     }
 
     /// What Go will bring.
@@ -218,6 +230,12 @@ impl Show {
 
     /// The only writer of `air`: only after everything that can fail has gone well.
     fn put_on_air(&mut self, service: Service, slide: LiveSlide) -> Result<(), CoreError> {
+        self.air = self.air_for(service, slide)?;
+        Ok(())
+    }
+
+    /// The copy the screens would draw from with `slide` live, made without changing anything.
+    fn air_for(&self, service: Service, slide: LiveSlide) -> Result<Air, CoreError> {
         let look = self
             .library
             .looks
@@ -242,7 +260,7 @@ impl Show {
             }
         }
         let look = look.clone();
-        self.air = Air {
+        Ok(Air {
             library,
             service,
             look,
@@ -250,8 +268,7 @@ impl Show {
                 slide: Some(slide),
                 black: false,
             },
-        };
-        Ok(())
+        })
     }
 
     /// In the library, and when it is gone there in the air: a live song that is deleted is sung to its end.

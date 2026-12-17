@@ -760,3 +760,53 @@ fn eng_08_a_saved_place_that_cannot_be_is_an_error() {
     let air = from_value(saved).unwrap();
     assert!(Show::restore(library(), service("sunday", twice), air).is_err());
 }
+
+#[test]
+fn eng_04_what_comes_is_what_go_brings_on_every_screen() {
+    let mut desk = Desk::sunday();
+    let mut changed = library();
+    changed
+        .songs
+        .insert("a".into(), song("a", "V1 V3", "V1 V3"));
+    for (n, text) in ORDER.iter().enumerate() {
+        if n == 3 {
+            // An edit is in what comes, not in what is on.
+            let before = desk.scenes();
+            desk.run(Command::SetSong(changed.songs["a"].clone()))
+                .unwrap();
+            assert_eq!(desk.scenes(), before);
+            assert_eq!(ahead(&desk)[0], Ok("a V3".into()));
+            desk.run(Command::SetSong(library().songs["a"].clone()))
+                .unwrap();
+        }
+        let coming = desk.show.ahead().unwrap();
+        assert_eq!(coming.screens().collect::<Vec<_>>(), ["room", "stream"]);
+        assert_eq!(ahead(&desk)[0], Ok(text.to_string()));
+        let scenes = ["room", "stream", "stage"].map(|s| coming.scene(s));
+        desk.go();
+        assert_eq!(desk.scenes(), scenes);
+    }
+    assert_eq!(desk.show.ahead(), Err(CoreError::LastSlide));
+}
+
+#[test]
+fn eng_04_a_go_that_would_be_refused_has_nothing_to_prepare() {
+    let mut desk = Desk::at("a", 0);
+    desk.run(Command::RemoveLook("look".into())).unwrap();
+    assert_eq!(desk.show.ahead(), Err(CoreError::NoLook("look".into())));
+    // A layout that is gone is the trouble of its own screen.
+    let mut desk = Desk::at("a", 0);
+    desk.run(Command::RemoveLayout("lower".into())).unwrap();
+    let texts = ahead(&desk);
+    assert_eq!(texts[0], Ok("a C".into()));
+    assert!(matches!(texts[1], Err(CoreError::NoLayout { .. })));
+}
+
+/// The first text of each screen after the next Go.
+fn ahead(desk: &Desk) -> Vec<Result<String, CoreError>> {
+    let coming = desk.show.ahead().unwrap();
+    coming
+        .screens()
+        .map(|s| Ok(coming.scene(s)?.slide.unwrap().boxes[0].text.clone()))
+        .collect()
+}
