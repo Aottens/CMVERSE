@@ -32,6 +32,28 @@ pub enum Command {
     /// An edit of the open service, or opening another one.
     SetService(Service),
     SetGoGuard(u64),
+    /// Right after the item `after`; `None` is the first place.
+    AddItem {
+        item: Item,
+        after: Option<String>,
+    },
+    MoveItem {
+        item: String,
+        after: Option<String>,
+    },
+    RemoveItem(String),
+}
+
+/// Where in `items` a new item goes: right after `after`.
+fn place(items: &[Item], after: &Option<String>) -> Result<usize, CoreError> {
+    match after {
+        None => Ok(0),
+        Some(id) => items
+            .iter()
+            .position(|i| &i.id == id)
+            .map(|p| p.saturating_add(1))
+            .ok_or(CoreError::NoItem),
+    }
 }
 
 /// What the screens draw from. Never edited, only replaced as a whole. It is saved with the service (ENG-08).
@@ -189,6 +211,37 @@ impl Show {
                 return Ok(());
             }
             Command::SetService(service) => return self.set_service(service),
+            Command::AddItem { item, after } => {
+                let mut service = self.service.clone();
+                let at = place(&service.items, &after)?;
+                service.items.insert(at, item);
+                return self.set_service(service);
+            }
+            Command::MoveItem { item, after } => {
+                let mut service = self.service.clone();
+                let from = service
+                    .items
+                    .iter()
+                    .position(|i| i.id == item)
+                    .ok_or(CoreError::NoItem)?;
+                if after.as_deref() == Some(item.as_str()) {
+                    return Ok(());
+                }
+                let moved = service.items.remove(from);
+                let at = place(&service.items, &after)?;
+                service.items.insert(at, moved);
+                return self.set_service(service);
+            }
+            Command::RemoveItem(id) => {
+                let mut service = self.service.clone();
+                let from = service
+                    .items
+                    .iter()
+                    .position(|i| i.id == id)
+                    .ok_or(CoreError::NoItem)?;
+                service.items.remove(from);
+                return self.set_service(service);
+            }
             Command::SetGoGuard(ms) if ms > MAX_GUARD => return Err(CoreError::GoGuard),
             Command::SetGoGuard(ms) => {
                 self.go_guard = ms;
@@ -292,8 +345,16 @@ impl Show {
     }
 
     /// The song's key, as it was typed.
-    pub fn key(&self, item: &Item) -> Option<&str> {
+    pub fn key<'a>(&'a self, item: &'a Item) -> Option<&'a str> {
+        if let Content::Song { key: Some(key), .. } = &item.content {
+            return Some(key);
+        }
         self.song_of(item)?.key.as_deref()
+    }
+
+    /// The songs of the library by id, for picking one.
+    pub fn songs(&self) -> impl Iterator<Item = &Song> {
+        self.library.songs.values()
     }
 
     /// The parts of the song that its slides leave out, in the song's order, the first of each label.

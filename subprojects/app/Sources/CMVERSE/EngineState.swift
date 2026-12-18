@@ -14,6 +14,9 @@ struct EngineState: Decodable, Equatable {
     struct Picture: Decodable, Equatable { let width, height: Double; let boxes: [Box] }
     struct Box: Decodable, Equatable { let x, y, w, h: Double; let text: String }
     struct Message: Decodable, Equatable { let text: String }
+    struct Song: Decodable, Equatable { let id, title: String; let key: String? }
+    /// What the operator adds; the song case holds the library song's id.
+    enum New: Equatable { case song(String), heading(String), blank }
 
     let service: Service
     let live, next: Place?
@@ -23,6 +26,8 @@ struct EngineState: Decodable, Equatable {
     /// Both are newer than the first engines, so an older one is still read.
     let saved: Bool?
     let leading: String?
+    /// The library's songs; an older engine has none.
+    let songs: [Song]?
     /// By name; `nil` when the screen cannot be drawn.
     let screens: [String: Scene?]
     let messages: [Message]
@@ -41,6 +46,34 @@ struct EngineState: Decodable, Equatable {
     }
 
     var isBlack: Bool { black == true }
+
+    /// SVC-13: the new item goes below `below`, else at the end; `nil` is the top of an empty service.
+    func adding(_ new: New, below: String?, id: String) -> Command {
+        .add(id: id, new, after: below ?? service.items.last?.id)
+    }
+
+    func newID() -> String {
+        while true {
+            let id = "i" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8).lowercased()
+            if !service.items.contains(where: { $0.id == id }) { return id }
+        }
+    }
+
+    /// SVC-14: one place up (-1) or down (+1); nil at the ends.
+    func moved(_ id: String, by step: Int) -> Command? {
+        guard let at = service.items.firstIndex(where: { $0.id == id }), let target = service.items[safe: at + step] else { return nil }
+        return dropped(id, on: target.id)
+    }
+
+    /// Down lands after the target, up before it.
+    func dropped(_ id: String, on target: String) -> Command? {
+        let ids = service.items.map(\.id)
+        guard let from = ids.firstIndex(of: id), let to = ids.firstIndex(of: target), from != to else { return nil }
+        return .move(item: id, after: from < to ? target : (to > 0 ? ids[to - 1] : nil))
+    }
+
+    /// SVC-03: the live item stays, also while black after a start.
+    func removeOff(_ item: Item) -> String? { live?.item == item.id ? CMVERSE.Words.liveItemStays : nil }
 
     /// The middle shows the live item, before the first Go the one Go brings.
     var shown: Item? { item(live) ?? item(next) }

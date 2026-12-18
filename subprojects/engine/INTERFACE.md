@@ -23,6 +23,7 @@ draws that.
    {"id": "welcome", "kind": "slides", "title": "Welcome", "key": null, "slides": [{"label": null, "text": "Good morning"}], "aside": []},
    {"id": "song1", "kind": "song", "title": "Morning Over Water", "key": "G", "slides": [{"label": "V1", "text": "The morning …"}],
     "aside": [{"label": "B", "text": "Hold on, hold on"}]}]},
+ "songs": [{"id": "morning", "title": "Morning Over Water", "key": "G"}],
  "saved": true,
  "live": {"item": "song1", "index": 0, "aside": null},
  "black": false,
@@ -34,9 +35,12 @@ draws that.
  "messages": [{"text": "The screen stage has no layout: “notes” does not exist any more."}]}
 ```
 
-- `service`: the open one, its items in order. `kind` is `song`, `slides` or `heading`. `slides` are in the order Go takes them.
+- `service`: the open one, its items in order. `kind` is `song`, `slides`, `heading`, `media`, `countdown` or `blank` (SVC-01).
+  `slides` are in the order Go takes them. A `blank` has one empty slide, which shows the background alone. `media` and `countdown`
+  have none until their builds (VSA-07, VSA-06), so Go passes them by.
   A song that the library does not have has an empty `title` and no slides; Go passes it by. `key` is the song's, as it was typed;
-  `null` when it has none. `aside`: the parts of the song that its arrangement leaves out, each with its text; `part` brings them (LIV-02).
+  `null` when it has none; that of the item goes before the song's (SVC-01). `aside`: the parts of the song that its arrangement leaves out, each with its text; `part` brings them (LIV-02).
+- `songs`: the songs of the library, by title, so that one can be added (SVC-13). Until search (VSA-04, VSA-12) all of them.
 - `saved`: `false` while the service and what is on cannot be saved; a line in `messages` then says where. `true`: they are on the
   disk, or will be within a second (ENG-08).
 - `live`: the slide that is on, `null` before the first Go. `index` counts in the `slides` of its item. `aside` names a part that
@@ -64,12 +68,19 @@ draws that.
 | `{"v": 1, "cmd": "back"}` | The slide before (LIV-04). |
 | `{"v": 1, "cmd": "slide", "item": "song1", "index": 2}` | Any slide of the service (LIV-02). |
 | `{"v": 1, "cmd": "part", "part": "V2"}` | A part of the live song (LIV-02). |
+| `{"v": 1, "cmd": "add", "item": {"id": "x1", "kind": "heading", "title": "Prayer"}, "after": "song1"}` | Puts an item right after `after`; `null` puts it first (SVC-13). The app chooses the new `id`; one that is there already is refused. `item` is as in the file: `{"kind": "song", "song": "<id of the library>"}`, `{"kind": "blank", "title": "…"}` and so on. |
+| `{"v": 1, "cmd": "move", "item": "song1", "after": null}` | Moves an item right after `after`, or first (SVC-14). |
+| `{"v": 1, "cmd": "remove", "item": "welcome"}` | Removes an item (SVC-14). The live one is refused (SVC-03). |
 | `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (VSA-03d). |
 
 A command that changes something is answered by the new state, to every app; one that changes nothing is not answered. One that is
 refused changes no screen and gives a line in `messages`, so a refusal that is there already is not answered either. A
 message that is no command of this contract is a fault of the app and not for the operator: its sender alone gets
-`{"v": 1, "type": "error", "message": "…"}`, and the connection stays. Commands for editing come with the rows that need them (VSA-03, VSA-04).
+`{"v": 1, "type": "error", "message": "…"}`, and the connection stays.
+
+`add`, `move` and `remove` edit the service: they change no screen and no `live`, only what comes next (ENG-02, SVC-03). They are no live
+command, so the line of an output that was started again stays. They change no item's slides, so `live.index` still counts in the
+`slides` the app sees; an edit of a song (VSA-04) will change that.
 
 # The contract with the output
 

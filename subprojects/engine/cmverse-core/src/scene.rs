@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::model::{
-    default_safe, one, BoxContent, Color, Library, Look, PartLabel, Service, TextStyle,
+    default_safe, one, BoxContent, Color, Content, Library, Look, PartLabel, Service, TextStyle,
 };
 use crate::CoreError;
 
@@ -87,6 +87,9 @@ pub fn scene(
         return Ok(Scene::default());
     };
     let item = service.item(&live.item).ok_or(CoreError::NoItem)?;
+    if matches!(item.content, Content::Blank { .. }) {
+        return Ok(Scene::default());
+    }
     let song = item.song(library);
     let title = item.title(song);
     let slides = item.slides(song);

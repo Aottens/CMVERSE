@@ -5,11 +5,12 @@
   and draws that. Keys, messages and item kinds it does not know are skipped. A `v` other than 1 is named and not drawn.
 
 ## Publishes
-- The live commands of the same contract: `go`, `back`, `slide` and `part`. Only while a state of version 1 is there; a command that
-  cannot go out is dropped, never kept for later. Editing comes with VSA-03c.
+- The live commands of the same contract: `go`, `back`, `slide` and `part`, and the edits `add`, `move` and `remove` (SVC-13, 14). Only
+  while a state of version 1 is there; a command that cannot go out is dropped, never kept for later.
 
 ## Owns
 - What the operator looks at and has chosen with *Prepare* (`UIState`). The engine never hears of it.
+- The id of an item it adds, and where an added, moved or dropped item lands, as "after this item" (SVC-13, 14).
 - Which key was typed, and when a part's letter and number are complete (LIV-02). Which slide that is, is the engine's.
 - The window, the theme (kept on this Mac) and the words on screen: one file, `Words.swift`, so that Dutch can be added (UI-16).
 - What is wrong with the connection, in plain words, beside the daemon's own `messages`.

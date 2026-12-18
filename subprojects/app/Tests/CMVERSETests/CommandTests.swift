@@ -23,9 +23,10 @@ import XCTest
     func test_liv_01_the_commands_are_those_of_the_contract() throws {
         let contract = try String(contentsOf: repo.appendingPathComponent("subprojects/engine/INTERFACE.md"), encoding: .utf8)
         let rows = contract.components(separatedBy: "\n").filter { $0.hasPrefix("| `{") }.compactMap { $0.components(separatedBy: "`")[1] }
-        let ours = [Command.go, .back, .slide(item: "song1", index: 2), .part("V2"), .quit]
+        let ours = [Command.go, .back, .slide(item: "song1", index: 2), .part("V2"), .add(id: "x1", .heading("Prayer"), after: "song1"),
+                    .move(item: "song1", after: nil), .remove(item: "welcome"), .quit]
         XCTAssertEqual(rows.map(json), ours.map { json($0.text) })
-        XCTAssertEqual(rows.count, 5)
+        XCTAssertEqual(rows.count, 8)
     }
 
     /// What is typed while nobody listens is not kept: a Go that comes a minute late is a wrong slide.

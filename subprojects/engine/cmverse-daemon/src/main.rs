@@ -288,6 +288,10 @@ fn main() -> ExitCode {
                             restarted &= refused.is_some();
                             None
                         }
+                        Ok(Asked::Edit(command)) => {
+                            refused = show.apply(clock(), command).err().map(|e| e.to_string());
+                            None
+                        }
                         Ok(Asked::Quit) => {
                             let quit = json!({"v": state::VERSION, "type": "quit"}).to_string();
                             tell(&mut clients, |c| {

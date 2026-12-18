@@ -32,11 +32,47 @@ enum Words {
         switch kind {
         case "song": return "SNG"
         case "slides": return "SLD"
+        case "media": return "MED"
+        case "countdown": return "CNT"
+        case "blank": return "BLK"
         default: return String(kind.prefix(3)).uppercased()
         }
     }
     static func itemLabel(_ title: String, _ kind: String, _ slides: Int) -> String { "\(title), \(kindTag(kind)), \(Words.slides(slides))" }
-    static func itemLine(_ item: EngineState.Item) -> String { [item.key, slides(item.slides.count)].compactMap { $0 }.joined(separator: " · ") }
+    static func itemLine(_ item: EngineState.Item) -> String {
+        switch item.kind {
+        case "media", "countdown": return notBuilt
+        case "blank": return backgroundOnly
+        default: return [item.key, slides(item.slides.count)].compactMap { $0 }.joined(separator: " · ")
+        }
+    }
+    static let backgroundOnly = "Background only"
+    static let blank = "Blank"
+    /// The title a row shows: an empty one says what is missing.
+    static func itemTitle(_ item: EngineState.Item) -> String {
+        guard item.title.isEmpty else { return item.title }
+        switch item.kind {
+        case "blank": return blank
+        case "song": return missingSong
+        default: return untitled
+        }
+    }
+    // Editing the service (SVC-13, SVC-14)
+    static let liveItemStays = "This item is live, so it cannot be removed."
+    static let addItem = "Add item"
+    static let plus = "+"
+    static let addBelow = "Add below"
+    static let songMenu = "Song"
+    static let headingMenu = "Heading…"
+    static let headingTitle = "Heading"
+    static let add = "Add"
+    static let cancel = "Cancel"
+    static let moveUp = "Move up"
+    static let moveDown = "Move down"
+    static let remove = "Remove"
+    static let isFirst = "This item is the first already."
+    static let isLast = "This item is the last already."
+    static func songEntry(_ title: String, _ key: String?) -> String { key.map { "\(title) · \($0)" } ?? title }
     static func saved(_ saved: Bool?) -> String? { saved.map { $0 ? "Saved" : "Not saved" } }
     // Slides
     static let goToLive = "Go to live"

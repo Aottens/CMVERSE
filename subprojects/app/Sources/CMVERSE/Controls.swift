@@ -101,6 +101,8 @@ struct TitleRow: View {
     let right: String?
     /// *Go to live* at the very right (UI-08), when the middle is away from the service.
     var goToLive: (() -> Void)?
+    /// A small control at the very right, e.g. the service's `+`.
+    var trailing: AnyView?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -120,6 +122,7 @@ struct TitleRow: View {
                 }
                 .buttonStyle(FlatButton())
             }
+            if let trailing { trailing }
         }
         .padding(.horizontal, 8)
         .frame(height: 22)

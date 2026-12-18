@@ -5,26 +5,56 @@ struct ServiceZone: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
     @EnvironmentObject private var ui: UIState
+    /// The heading being asked for: where it goes (nil is the end) and its title.
+    @State private var asking = false
+    @State private var askBelow: String?
+    @State private var headingText = ""
 
     var body: some View {
         VStack(spacing: 0) {
-            TitleRow(title: Words.service, right: engine.state.map { Words.items($0.itemCount) })
+            TitleRow(title: Words.service, right: engine.state.map { Words.items($0.itemCount) },
+                     trailing: engine.state.map { state in
+                         AnyView(Menu { entries(state, below: ui.shown(state)?.id) } label: {
+                             Text(Words.plus).font(Typo.legend(Typo.large, .semibold)).foregroundStyle(t.fg)
+                         }
+                         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                         .accessibilityLabel(Words.addItem)
+                         .off(engine.commandsOff))
+                     })
             HLine()
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         if let state = engine.state {
-                            ForEach(Array(state.service.items.enumerated()), id: \.offset) { _, item in
+                            ForEach(state.service.items, id: \.id) { item in
+                                Group {
                                 if item.kind == "heading" {
                                     Heading(title: item.title)
                                 } else {
-                                    Button { ui.look(at: item.id, in: state) } label: {
-                                        Row(item: item, progress: state.progress(item), live: state.isLive(item), past: state.isPast(item),
-                                            shown: ui.shown(state)?.id == item.id, far: far(state, item))
-                                    }
-                                    .buttonStyle(FlatButton())
+                                    // A tap, not a Button: on the Mac a button keeps a drag from starting (SVC-14).
+                                    Row(item: item, progress: state.progress(item), live: state.isLive(item), past: state.isPast(item),
+                                        shown: ui.shown(state)?.id == item.id, far: far(state, item))
+                                    .onTapGesture { ui.look(at: item.id, in: state) }
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityAction { ui.look(at: item.id, in: state) }
                                     .id(item.id)
                                     HLine()
+                                }
+                                }
+                                .draggable(item.id)
+                                .dropDestination(for: String.self) { dragged, _ in
+                                    guard let id = dragged.first, let command = state.dropped(id, on: item.id) else { return false }
+                                    engine.send(command)
+                                    return true
+                                }
+                                .contextMenu {
+                                    Menu(Words.addBelow) { entries(state, below: item.id) }
+                                    Button(Words.moveUp) { if let c = state.moved(item.id, by: -1) { engine.send(c) } }
+                                        .off(state.moved(item.id, by: -1) == nil ? Words.isFirst : nil)
+                                    Button(Words.moveDown) { if let c = state.moved(item.id, by: 1) { engine.send(c) } }
+                                        .off(state.moved(item.id, by: 1) == nil ? Words.isLast : nil)
+                                    Button(Words.remove) { engine.send(.remove(item: item.id)) }
+                                        .off(state.removeOff(item))
                                 }
                             }
                         }
@@ -45,6 +75,25 @@ struct ServiceZone: View {
         .background(t.bg)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Words.service)
+        .alert(Words.headingTitle, isPresented: $asking) {
+            TextField(Words.headingTitle, text: $headingText)
+            Button(Words.add) {
+                let title = headingText.trimmingCharacters(in: .whitespaces)
+                if !title.isEmpty, let state = engine.state { engine.send(state.adding(.heading(title), below: askBelow, id: state.newID())) }
+            }
+            Button(Words.cancel, role: .cancel) {}
+        }
+    }
+
+    /// The three things that can be added, below `below` (SVC-13).
+    @ViewBuilder private func entries(_ state: EngineState, below: String?) -> some View {
+        Menu(Words.songMenu) {
+            ForEach(state.songs ?? [], id: \.id) { song in
+                Button(Words.songEntry(song.title, song.key)) { engine.send(state.adding(.song(song.id), below: below, id: state.newID())) }
+            }
+        }
+        Button(Words.headingMenu) { headingText = ""; askBelow = below; asking = true }
+        Button(Words.blank) { engine.send(state.adding(.blank, below: below, id: state.newID())) }
     }
 
     /// How far the live item is, 0...1.
@@ -76,11 +125,12 @@ struct ServiceZone: View {
         let far: CGFloat
 
         var body: some View {
-            let missing = item.title.isEmpty
+            let missing = item.kind == "song" && item.title.isEmpty
+            let title = Words.itemTitle(item)
             HStack(spacing: 8) {
                 Text(Words.kindTag(item.kind)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).frame(width: 28, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(missing ? Words.missingSong : item.title).font(Typo.legend(Typo.body, .semibold))
+                    Text(title).font(Typo.legend(Typo.body, .semibold))
                         .foregroundStyle(missing ? t.amber : past ? t.fg2 : t.fg).lineLimit(1)
                     Text(Words.itemLine(item)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1)
                 }
@@ -97,7 +147,7 @@ struct ServiceZone: View {
             .overlay { if shown && !live { Rectangle().strokeBorder(t.blue, lineWidth: 1) } }
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(Words.itemLabel(missing ? Words.missingSong : item.title, item.kind, item.slides.count))
+            .accessibilityLabel(Words.itemLabel(title, item.kind, item.slides.count))
             .accessibilityValue(live ? (progress ?? Words.live) : "")
             .accessibilityAddTraits(shown ? .isSelected : [])
         }

@@ -64,6 +64,7 @@
     "id": "try", "name": "Sunday 10:00", "look": "service",
     "items": [
       {"id": "h1", "kind": "heading", "title": "Before the service"},
+      {"id": "clock", "kind": "countdown", "title": "Countdown", "to": "10:00"},
       {"id": "news", "kind": "slides", "title": "Announcements", "slides": ["Good morning", "Coffee after the service", "The choir looks for tenors", "Please turn off your phone"]},
       {"id": "h2", "kind": "heading", "title": "Songs"},
       {"id": "s1", "kind": "song", "song": "morning"},
@@ -71,10 +72,12 @@
       {"id": "gone", "kind": "song", "song": "a-song-that-was-deleted"},
       {"id": "h3", "kind": "heading", "title": "Sermon"},
       {"id": "sermon", "kind": "slides", "title": "Light in a Dark Place", "slides": ["Light in a dark place", "1. Where it starts", "2. Who carries it", "3. What it costs", "4. Where it goes", "Questions for this week"]},
-      {"id": "s3", "kind": "song", "song": "river"},
+      {"id": "film", "kind": "media", "title": "Testimony", "file": "testimony.mp4"},
+      {"id": "s3", "kind": "song", "song": "river", "key": "D"},
       {"id": "h4", "kind": "heading", "title": "Close"},
       {"id": "s4", "kind": "song", "song": "morning"},
-      {"id": "bye", "kind": "slides", "title": "Goodbye", "slides": ["Have a good week"]}
+      {"id": "bye", "kind": "slides", "title": "Goodbye", "slides": ["Have a good week"]},
+      {"id": "blessing", "kind": "blank", "title": "Blessing"}
     ]
   }
 }

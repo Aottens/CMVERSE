@@ -118,6 +118,24 @@ pub enum Content {
         song: String,
         #[serde(default)]
         arrangement: Option<String>,
+        /// The key for this item, before the song's own.
+        #[serde(default)]
+        key: Option<String>,
+    },
+    Media {
+        title: String,
+        file: String,
+    },
+    Countdown {
+        title: String,
+        #[serde(default)]
+        to: Option<String>,
+        #[serde(default)]
+        seconds: Option<u64>,
+    },
+    Blank {
+        #[serde(default)]
+        title: String,
     },
     Slides {
         title: String,
@@ -294,7 +312,11 @@ impl Item {
     pub(crate) fn title<'a>(&'a self, song: Option<&'a Song>) -> &'a str {
         match &self.content {
             Content::Song { .. } => song.map(|s| s.title.as_str()).unwrap_or_default(),
-            Content::Slides { title, .. } | Content::Heading { title } => title,
+            Content::Slides { title, .. }
+            | Content::Heading { title }
+            | Content::Media { title, .. }
+            | Content::Countdown { title, .. }
+            | Content::Blank { title } => title,
         }
     }
 
@@ -341,6 +363,10 @@ impl Item {
                     in_order
                 }
             }
+            (Content::Blank { .. }, _) => vec![Slide {
+                label: None,
+                text: "",
+            }],
             _ => Vec::new(),
         }
     }
