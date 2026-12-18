@@ -61,7 +61,7 @@ Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g; VSA-01
 | VSA-01e | Saving the service and the live state within 1 s; after a power cut it opens where it was, with the screens black. | ENG-08 | S | done (2026-12-17, #13) |
 | VSA-01f | The contract with the output (`INTERFACE.md`): the scene, the next one ahead of time, answers back. With a small fake output that the tests use. | ENG-04 (the daemon's half) | M | done (2026-12-17, #13) |
 | VSA-01g | Daemon and output watch each other: whichever stops is started again by the other and nothing changes on screen; a real quit stops both. The daemon's half, tried with the fake output. | ENG-05, 06, 07 | M | done (2026-12-18, #21) |
-| VSA-01h | After VSA-01g and VSA-02: the same watch in the real output. It starts the daemon again, stops on *Quit*, and is tried by killing each process with a picture on a display. | ENG-05, 06, 07 | S | todo |
+| VSA-01h | After VSA-01g and VSA-02: the same watch in the real output. It starts the daemon again, stops on *Quit*, and is tried by killing each process with a picture on a display. | ENG-05, 06, 07 | S | done (2026-12-18, #23) |
 
 ### The output (VSA-02, split 2026-12-17)
 
