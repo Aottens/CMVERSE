@@ -30,6 +30,9 @@ const SCREEN: (u16, u16) = (1920, 1080);
 /// A peer that says nothing does not hold the link up longer than this.
 const PATIENCE: Duration = Duration::from_secs(1);
 const AGAIN: Duration = Duration::from_millis(250);
+/// A daemon on this computer takes a connection at once. Windows refuses one to a closed port only after a second or
+/// more, which would put off the start of the daemon (ENG-06).
+const REACH: Duration = Duration::from_millis(250);
 /// No connection for this long: the daemon is started again.
 const GRACE: Duration = Duration::from_secs(1);
 
@@ -82,7 +85,7 @@ pub fn start(
 fn connect(port: u16) -> Result<(WebSocket<TcpStream>, WebSocket<TcpStream>), String> {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let io = |e: std::io::Error| e.to_string();
-    let stream = TcpStream::connect_timeout(&addr, PATIENCE).map_err(io)?;
+    let stream = TcpStream::connect_timeout(&addr, REACH).map_err(io)?;
     stream.set_nodelay(true).map_err(io)?;
     stream.set_write_timeout(Some(PATIENCE)).map_err(io)?;
     stream.set_read_timeout(Some(PATIENCE)).map_err(io)?;

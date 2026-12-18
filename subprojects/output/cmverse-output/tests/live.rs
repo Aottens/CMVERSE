@@ -562,7 +562,9 @@ fn daemons(dir: &Path) -> Vec<u32> {
 
 /// Waits until something listens on `port`, and says how long that took.
 fn listening(port: u16, since: Instant, check: impl Fn()) -> Duration {
-    while TcpStream::connect(("127.0.0.1", port)).is_err() {
+    // Briefly: Windows refuses a connection to a closed port only after a second or more.
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    while TcpStream::connect_timeout(&addr, Duration::from_millis(50)).is_err() {
         assert!(since.elapsed() < LONG, "no daemon came back");
         check();
         std::thread::sleep(Duration::from_millis(10));
