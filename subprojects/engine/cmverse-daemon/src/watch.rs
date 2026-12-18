@@ -191,8 +191,10 @@ impl Watch {
                 if self.seen {
                     self.notify(Notice::Restarted);
                 }
+                // Starts that failed are not stops: the count does not carry past one that works.
                 if self.cannot.take().is_some() {
                     self.notify(Notice::Cannot(None));
+                    self.stops = 0;
                 }
                 (self.seen, self.stopped) = (true, false);
                 self.child = Some((child, now));

@@ -27,7 +27,6 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 3. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner
-- The trial of the watch (#21): engine and output killed in turn in `scripts/try.sh window`, the owner at the Mac.
 - VSA-02b: the picture on a second display or projector, about 45 minutes with `tests/hardware/displays.md`. It ends
   with the first song on that display.
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.

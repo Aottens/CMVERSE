@@ -269,6 +269,42 @@ fn eng_07_an_output_that_cannot_be_started_is_one_line() {
 }
 
 #[test]
+fn eng_07_starts_that_failed_do_not_slow_the_restart_after_a_crash() {
+    // The program is not there at first, as while it is being built; then it is.
+    let dir = folder();
+    let program = dir.join(format!("late-output{}", std::env::consts::EXE_SUFFIX));
+    let file = dir.join("picture.json");
+    let args = [
+        OsStr::new("--output"),
+        program.as_os_str(),
+        OsStr::new("--output-arg"),
+        OsStr::new("--memory"),
+        OsStr::new("--output-arg"),
+        file.as_os_str(),
+    ];
+    let daemon = Daemon::run(0, &dir.join("data"), Some(&fixture()), &args);
+    let mut app = daemon.app();
+    app.until(Duration::from_secs(4), |s| {
+        lines(s).iter().any(|l| l.contains("cannot be started"))
+    });
+    std::thread::sleep(Duration::from_millis(1500)); // three failed starts: at once, then after 0 and 1 s
+    std::fs::copy(fake_program(), &program).unwrap();
+    let first = shown_until(&file, Duration::from_secs(8), |s| s["pid"].is_u64());
+    app.until(Duration::from_secs(2), |s| lines(s).is_empty());
+
+    kill(first["pid"].as_u64().unwrap() as u32);
+    let since = Instant::now();
+    shown_until(&file, Duration::from_secs(3), |s| s["pid"] != first["pid"]);
+    assert!(
+        since.elapsed() < Duration::from_secs(1),
+        "{:?}",
+        since.elapsed()
+    );
+    let state = app.until(Duration::from_secs(1), |s| lines(s) == [RESTARTED]);
+    assert!(!lines(&state).contains(&KEEPS_STOPPING));
+}
+
+#[test]
 fn eng_05_quit_tells_the_output_to_stop_and_ends_the_daemon() {
     let mut daemon = Daemon::start(&fixture());
     let (mut app, mut output) = (daemon.app(), daemon.output());
