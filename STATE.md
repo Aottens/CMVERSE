@@ -12,6 +12,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Try all of it: `scripts/try.sh`, or `scripts/try.sh window` with the picture in a small window on the one display.
 - From the command to the picture being seen took 60 ms or less in 95 of 100 times (`scripts/latency.sh`).
 - The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
+- Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
+  they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
 - An engine that starts again leaves the picture alone; one that stops the output starts it again within 3 s, and the
   app says so. A command *Quit* stops both for good; its button comes with VSA-03d.
 - The specs of all three phases are approved.
@@ -22,8 +24,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-03c: items added, moved and removed, also while live.
-2. VSA-01h: the output starts the engine again and stops on *Quit*; tried with a picture on a display.
+1. VSA-01h: the output starts the engine again and stops on *Quit*; tried with a picture on a display.
+2. VSA-03d: the real pictures of the screens in the app, and *Quit* that asks first.
 3. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner

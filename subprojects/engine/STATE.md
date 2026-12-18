@@ -7,6 +7,9 @@ What is true now, for the next build. History is in git.
   running service, its commands). No I/O, no clock: time comes in as milliseconds.
 - `Air` (`show.rs`) is that copy: `Show::air()` is what is on, `Show::ahead()` what the next Go will make of it.
 - `Show` computes scenes from a copy taken at the last live command (`DECISIONS.md`, 2026-12-16). Only live commands write it.
+- Every kind of SVC-01 is in `Content`: a blank has one empty slide and an empty scene; media and countdown have no slides yet,
+  so Go passes them by. `AddItem`, `MoveItem` and `RemoveItem` build a new service and go through `set_service`, which keeps the
+  live item; the daemon takes them as `Asked::Edit`, so they do not count as live commands.
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
   (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
 - Every event ends in one place of the main loop: the saver, then the outputs, then the apps each get what changed for them.
@@ -34,13 +37,15 @@ What is true now, for the next build. History is in git.
   `../output/cmverse-output/tests/live.rs`; the fake one in `cmverse-daemon/tests/common/mod.rs` is for what a real one never does.
 - VSA-06: *Restore* (LIV-07) after a start: a live command that takes `black` away and leaves the slide. Until then a click on the live
   slide does it, or Go for the next one. *Black* and *Logo* (LIV-08) are per screen, so `black` becomes that.
-- VSA-03c: no command that edits is in the contract yet. With the first one, `live.index` counts in the copy that is on air
-  and no longer in the items the app sees; the core finds the place back in `Show::here()`.
+- VSA-04: the edits of VSA-03c change only the order, so `live.index` still counts in the slides the app sees. An edit of a song
+  or of a slides item changes that: the state then has to give the place from `Show::here()`, and say when the live slide is gone.
+- VSA-04, VSA-12: the state sends all the library's songs (`songs`) for adding; with search that becomes what matches.
+- VSA-06, VSA-07: the slides of countdown and media items (`Item::slides`) and their layers; until then Go passes them by.
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 
 ## Not in the model yet
 Breaking a part by what fits (VSA-04: now a part is one slide), the boxes that wait for their content (VSA-02d), a layout per item
-kind (VSA-05), media, countdown and blank items (VSA-03, VSA-07), the other layers (VSA-06).
+kind (VSA-05), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
