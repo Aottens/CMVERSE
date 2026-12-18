@@ -4,6 +4,10 @@ import Foundation
 enum Command: Equatable {
     /// `quit` stops the output and the engine for good (ENG-05); its button, which asks first, comes with VSA-03d.
     case go, back, slide(item: String, index: Int), part(String), quit
+    /// Edits of the service (SVC-13, SVC-14): `after` nil is the top.
+    case add(id: String, EngineState.New, after: String?)
+    case move(item: String, after: String?)
+    case remove(item: String)
 
     var text: String {
         var body: [String: Any] = ["v": 1]
@@ -13,6 +17,15 @@ enum Command: Equatable {
         case .slide(let item, let index): body["cmd"] = "slide"; body["item"] = item; body["index"] = index
         case .part(let part): body["cmd"] = "part"; body["part"] = part
         case .quit: body["cmd"] = "quit"
+        case .add(let id, let new, let after):
+            body["cmd"] = "add"; body["after"] = after ?? NSNull()
+            switch new {
+            case .song(let song): body["item"] = ["id": id, "kind": "song", "song": song]
+            case .heading(let title): body["item"] = ["id": id, "kind": "heading", "title": title]
+            case .blank: body["item"] = ["id": id, "kind": "blank", "title": ""]
+            }
+        case .move(let item, let after): body["cmd"] = "move"; body["item"] = item; body["after"] = after ?? NSNull()
+        case .remove(let item): body["cmd"] = "remove"; body["item"] = item
         }
         return (try? JSONSerialization.data(withJSONObject: body)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }

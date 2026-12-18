@@ -47,7 +47,9 @@ import Foundation
             || old.map({ $0.service.id != new.service.id }) == true { self.looking = nil }
         guard let chosen else { return }
         let live = new.live == chosen && !new.isBlack
-        let changed = old.map { $0.service != new.service } ?? false
+        // Another item edited, moved or added does not take the choice away; its own change or the service's does.
+        let own = { (s: EngineState) in s.service.items.first { $0.id == chosen.item } }
+        let changed = old.map { $0.service.id != new.service.id || own($0) != own(new) } ?? false
         if live || changed || shown(new)?.id != chosen.item { self.chosen = nil }
     }
 }
