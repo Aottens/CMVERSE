@@ -42,7 +42,7 @@ Start again with `scripts/try.sh 8`. Look at the **second** display while you do
 - [ ] Make a window on your own display full screen, and back. The picture stays as it is.
 - [ ] Terminal says at the end: **Nothing lay over the picture.**, or it names what did. The pointer is named too when you pushed it there.
 
-## 4. The same with *separate Spaces* the other way round (OUT-03)
+## 4. The same with *separate Spaces* the other way round (OUT-03), optional
 - [ ] System Settings › Desktop & Dock › *Displays have separate Spaces*: turn it the other way. Log out and in again.
 - [ ] Do part 3 once more. Terminal says in its first lines whether separate Spaces is on or off.
 - [ ] Turn it back, and log out and in again.
@@ -60,4 +60,4 @@ Start again with `scripts/try.sh 8`. Look at the **second** display while you do
 - [ ] `~/Documents/Projects/CMVERSE/scripts/latency.sh`, about two minutes. Copy its lines. Then `scripts/try.sh stop`.
 
 ## After
-- [ ] The photos and the copied lines go to Claude, who writes the run file in `tests/hardware/runs/`.
+- [ ] What you saw and the copied lines go to Claude, who writes the run file in `tests/hardware/runs/`. Photos help, but are not needed.
