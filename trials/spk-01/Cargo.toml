@@ -1,0 +1,17 @@
+[package]
+name = "spk-01"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Trial SPK-01, not the output: do two displays on one Mac show the same picture in the same refresh? Thrown away after VSA-05."
+
+[dependencies]
+cmverse-core = { path = "../../subprojects/engine/cmverse-core" }
+cmverse-draw = { path = "../../subprojects/output/cmverse-draw" }
+cmverse-output = { path = "../../subprojects/output/cmverse-output" }
+wgpu = "=31.0.1"
+
+[profile.release]
+panic = "unwind"
+
+[workspace]
