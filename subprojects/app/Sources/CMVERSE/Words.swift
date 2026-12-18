@@ -92,10 +92,12 @@ enum Words {
     static func slideLabel(_ n: Int, _ label: String?, _ text: String) -> String { "Slide \(n)\(label.map { ", " + $0 } ?? ""): \(text)" }
     // Screens
     static let onScreen = "On screen"
-    static let textOnly = "text only"
     static let noScreens = "No screens."
-    static let cannotDraw = "Cannot be drawn"
-    static func size(_ w: Double, _ h: Double) -> String { "\(Int(w)) × \(Int(h))" }
+    static let noOutput = "No output"
+    static let onOutput = "Output"
+    static let black = "Black"
+    static let noPicture = "No picture"
+    static let openLarge = "Open large"
     static let screensZone = "Screens"
     // Bottom bar
     static let findPlaceholder = "Find a song or media"

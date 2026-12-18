@@ -50,6 +50,10 @@ struct EngineState: Decodable, Equatable {
 
     var isBlack: Bool { black == true }
 
+    /// UI-11: what a screen says of its output, and what covers it.
+    var outputSays: String { output == nil ? CMVERSE.Words.noOutput : CMVERSE.Words.onOutput }
+    var covers: String? { isBlack ? CMVERSE.Words.black : nil }
+
     /// SVC-13: the new item goes below `below`, else at the end; `nil` is the top of an empty service.
     func adding(_ new: New, below: String?, id: String) -> Command {
         .add(id: id, new, after: below ?? service.items.last?.id)

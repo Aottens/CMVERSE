@@ -9,6 +9,8 @@ publish.workspace = true
 [dependencies]
 cmverse-core = { workspace = true }
 cmverse-draw = { path = "../cmverse-draw" }
+data-encoding = "2" # in the build already, through tungstenite
+png = "0.18" # in the build already, through vello
 pollster = "1"
 serde_json = { workspace = true }
 thiserror = { workspace = true }

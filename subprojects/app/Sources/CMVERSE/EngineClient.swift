@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// A live command of the app (INTERFACE.md, "Commands, from the app"). Which slide it brings is the engine's.
@@ -38,6 +39,8 @@ enum Command: Equatable {
 
     @Published private(set) var state: EngineState?
     @Published private(set) var link: Link = .connecting
+    /// The output's last picture of each screen on this connection (UI-11); a picture is no state.
+    @Published private(set) var pictures: [String: NSImage] = [:]
     /// The last state could not be read: a line for the operator, the last good state stays.
     @Published private var unreadable = false
 
@@ -102,14 +105,25 @@ enum Command: Equatable {
         socket.send(.string(Command.quit.text)) { _ in Task { @MainActor in done() } }
     }
 
+    /// The picture of a screen; none is right while there is no output (INTERFACE.md).
+    func picture(of screen: String) -> NSImage? { state?.output == nil ? nil : pictures[screen] }
+
     // MARK: Receiving
 
     private struct Head: Decodable { let type: String?; let v: Int? }
+    private struct PictureMessage: Decodable { let screen, png: String }
 
     /// One message of the daemon. What is no state changes nothing (INTERFACE.md: skip what you do not know).
     func receive(_ text: String) {
         let data = Data(text.utf8)
-        guard let head = try? JSONDecoder().decode(Head.self, from: data), head.type == "state" else { return }
+        guard let head = try? JSONDecoder().decode(Head.self, from: data), head.type != nil else { return }
+        if head.type == "picture" {
+            // One that cannot be read changes nothing: the last good picture stays.
+            if head.v == 1, let m = try? JSONDecoder().decode(PictureMessage.self, from: data),
+               let png = Data(base64Encoded: m.png), let image = NSImage(data: png) { pictures[m.screen] = image }
+            return
+        }
+        guard head.type == "state" else { return }
         guard head.v == 1 else { link = .otherVersion(head.v ?? 0); return }
         do {
             state = try JSONDecoder().decode(EngineState.self, from: data)
@@ -133,6 +147,7 @@ enum Command: Equatable {
 
     private func connection() async {
         guard let url = URL(string: "ws://127.0.0.1:\(port)") else { return }
+        pictures = [:]   // the daemon sends this connection's own
         let socket = session.webSocketTask(with: url)   // no Origin header (ENG-11)
         socket.maximumMessageSize = 16 << 20
         self.socket = socket

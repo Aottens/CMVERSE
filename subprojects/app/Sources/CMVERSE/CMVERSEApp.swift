@@ -51,6 +51,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
                 .frame(minWidth: 1280, minHeight: 740)
         }
         .defaultSize(width: 1440, height: 900)
+        // A screen large (UI-11); closing it closes only it.
+        WindowGroup(Words.onScreen, id: "screen", for: String.self) { $screen in
+            ScreenWindow(screen: screen ?? "")
+                .environmentObject(engine)
+                .environmentObject(ui)
+        }
+        .defaultSize(width: 960, height: 540)
     }
 }
 
@@ -70,7 +77,7 @@ private struct Root: View {
                 delegate.launcher = launcher
                 // The main window's close is *Quit*; the window exists once the first run loop turn is over.
                 DispatchQueue.main.async {
-                    guard let window = NSApp.windows.first else { return }
+                    guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) ?? NSApp.windows.first else { return }
                     onClose = QuitOnClose(original: window.delegate) { NSApp.terminate(nil) }
                     window.delegate = onClose
                 }

@@ -13,8 +13,8 @@ The first song is on a screen: GO in the Mac app changes the picture of the prog
 display. It is one screen with text, on a made-up service; `scripts/try.sh` opens all of it.
 Items of the service are added, moved and removed in the app, also while live, and the screens stay as they are.
 The engine keeps the service and opens where it was after a power cut, with black screens.
-Engine and picture program start each other again when one stops, and the picture stays; Quit stops both.
-The real previews and the Quit button are next (VSA-03d); SPK-01 is to do.
+Engine and picture program start each other again when one stops, and the picture stays.
+The app shows the real picture of every screen; Quit asks first and then stops all three. SPK-01 and VSA-05 are next.
 The first service at the owner's own venue comes when all three phases are built.
 
 ## What it will do

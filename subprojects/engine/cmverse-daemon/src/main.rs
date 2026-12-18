@@ -6,6 +6,7 @@ mod server;
 mod state;
 mod watch;
 
+use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -113,6 +114,8 @@ struct Client {
 struct Heard {
     answer: Option<output::Answer>,
     told: Option<String>,
+    /// The last picture of each screen, as the text it came in (UI-11).
+    pictures: BTreeMap<String, String>,
 }
 
 /// Give each client the message `say` has for it, if any; one whose queue is full or gone is let go.
@@ -249,6 +252,17 @@ fn main() -> ExitCode {
                 tell(&mut clients, |c| {
                     (c.id == id && c.output.is_none()).then(|| Message::Text(last.clone()))
                 });
+                // Then the pictures of every output, to this app.
+                let pictures: Vec<String> = clients
+                    .iter()
+                    .filter_map(|c| c.output.as_ref())
+                    .flat_map(|h| h.pictures.values().cloned())
+                    .collect();
+                for text in pictures {
+                    tell(&mut clients, |c| {
+                        (c.id == id && c.output.is_none()).then(|| Message::text(text.clone()))
+                    });
+                }
                 count(&clients, &mut reported, watch.as_ref());
                 continue;
             }
@@ -268,17 +282,31 @@ fn main() -> ExitCode {
                     _ => Err("Send JSON as text, not as binary.".to_string()),
                 };
                 let wrong = if is_output {
-                    match text.and_then(output::answer) {
-                        Ok(answer) => {
-                            if !std::mem::replace(&mut decided, true) && show.live().black {
-                                show = found(&show, &answer, clock()).unwrap_or(show);
-                            }
+                    match text.and_then(|t| Ok((t, output::seen(t)?))) {
+                        // A picture changes no state: it goes to the apps as it came.
+                        Ok((t, Some(screen))) => {
                             let heard = clients.iter_mut().find(|c| c.id == id);
                             if let Some(heard) = heard.and_then(|c| c.output.as_mut()) {
-                                heard.answer = Some(answer);
+                                heard.pictures.insert(screen, t.to_string());
                             }
-                            None
+                            tell(&mut clients, |c| {
+                                c.output.is_none().then(|| Message::text(t))
+                            });
+                            continue;
                         }
+                        Ok((t, None)) => match output::answer(t) {
+                            Ok(answer) => {
+                                if !std::mem::replace(&mut decided, true) && show.live().black {
+                                    show = found(&show, &answer, clock()).unwrap_or(show);
+                                }
+                                let heard = clients.iter_mut().find(|c| c.id == id);
+                                if let Some(heard) = heard.and_then(|c| c.output.as_mut()) {
+                                    heard.answer = Some(answer);
+                                }
+                                None
+                            }
+                            Err(e) => Some(e),
+                        },
                         Err(e) => Some(e),
                     }
                 } else {

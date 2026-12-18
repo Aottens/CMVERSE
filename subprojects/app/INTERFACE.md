@@ -3,9 +3,11 @@
 ## Consumes
 - The daemon's `state` message (`subprojects/engine/INTERFACE.md`), whole, on connecting and after every change. The app keeps the last one
   and draws that. Keys, messages and item kinds it does not know are skipped. A `v` other than 1 is named and not drawn.
+- The daemon's `picture` messages: the last one of each screen on this connection, shown while the state has an `output` (UI-11).
 
 ## Publishes
-- The live commands of the same contract: `go`, `back`, `slide` and `part`, and the edits `add`, `move` and `remove` (SVC-13, 14). Only
+- The live commands of the same contract: `go`, `back`, `slide` and `part`, the edits `add`, `move` and `remove` (SVC-13, 14), and `quit`
+  after UI-14's question (UI-18). Only
   while a state of version 1 is there; a command that cannot go out is dropped, never kept for later.
 
 ## Owns
@@ -18,9 +20,9 @@
   30 s. Its output goes to `~/Library/Logs/CMVERSE/daemon.log`.
 
 ## Does not do
-- Stop anything. Closing the app leaves the daemon and what is on the screens as they are (ENG-05); *Quit* that asks first is VSA-03d.
+- Stop anything but by *Quit* (UI-18): a crash, a hang or a kill leaves the daemon and what is on the screens as they are (ENG-05).
 - Presentation logic: what is live, what Go brings and what a screen shows come from the state. If it is decided here, it is a review failure.
-- Draw what a screen really looks like. Until VSA-03d the screens' texts stand at their place, without the layout's type.
+- Draw what a screen looks like: it shows the output's pictures (LAY-10).
 
 ## Arguments
 `--port <n>` (7330), and `--file <path>` and `--data <folder>`, which go to the daemon the app starts. An engine that runs already keeps

@@ -60,6 +60,17 @@ draws that.
   again when a live command works. An app that comes
   back finds what is still wrong. A line that is new in the list is new to the operator.
 
+## Pictures, from the daemon
+What a screen really shows, as the output drew it (UI-11, LAY-10): the output's `picture` message (below), passed on unchanged to every
+app when it comes, and after the first `state` to an app that connects later, one for each screen that has one.
+
+```json
+{"v": 1, "type": "picture", "screen": "room", "id": "0f3a…", "png": "iVBORw0KGgo…"}
+```
+
+- `png`: the picture, 960 × 540, as PNG in base64. It changes only when what the screen shows changes.
+- A screen without one has no picture yet. They go with the output's connection: while `output` is `null` none is right.
+
 ## Commands, from the app
 
 | Command | What it does |
@@ -71,7 +82,7 @@ draws that.
 | `{"v": 1, "cmd": "add", "item": {"id": "x1", "kind": "heading", "title": "Prayer"}, "after": "song1"}` | Puts an item right after `after`; `null` puts it first (SVC-13). The app chooses the new `id`; one that is there already is refused. `item` is as in the file: `{"kind": "song", "song": "<id of the library>"}`, `{"kind": "blank", "title": "…"}` and so on. |
 | `{"v": 1, "cmd": "move", "item": "song1", "after": null}` | Moves an item right after `after`, or first (SVC-14). |
 | `{"v": 1, "cmd": "remove", "item": "welcome"}` | Removes an item (SVC-14). The live one is refused (SVC-03). |
-| `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (VSA-03d). |
+| `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (UI-18). |
 
 A command that changes something is answered by the new state, to every app; one that changes nothing is not answered. One that is
 refused changes no screen and gives a line in `messages`, so a refusal that is there already is not answered either. A
@@ -86,7 +97,8 @@ command, so the line of an output that was started again stays. They change no i
 
 The output draws what it was last told and knows no songs or services. It connects to the daemon as an app does, on the same port
 with the path `/output`: `ws://127.0.0.1:7330/output`. `v`, the errors, the refused `Origin` and what happens to one that stops reading are the same.
-Both sides send all they have to say after every change, never a part of it, so a new connection is no case of its own.
+Both sides send all they have to say after every change, never a part of it, so a new connection is no case of its own; only the
+pictures go one screen at a time.
 
 **Without a connection** the output keeps everything as it is and goes on trying to connect (ENG-06). **The output speaks first:** the
 daemon sends nothing until it knows what is on. How the two start, watch and stop each other is under *The watch*; which screen
@@ -143,6 +155,18 @@ First thing on every connection, then after every change. All three are always t
   on, so a daemon that started again can compare it with what it saved and leave the screens alone (ENG-06, VSA-01g).
 - `ready`: the ids of the `next`s that can go on without waiting: text drawn, media opened.
 - `failed`: what the output cannot do now, one line each in words for the operator. They are in the app's `messages` for as long as they are here (ENG-12).
+
+## Pictures, from the output
+
+```json
+{"v": 1, "type": "picture", "screen": "room", "id": "0f3a…", "png": "iVBORw0KGgo…"}
+```
+
+For the apps (UI-11). After the answer that says a screen shows the scene `id`, the output sends that scene's picture for the
+screen, drawn by the same painter at 960 × 540, as an RGB PNG in base64; for a screen it has no display for, as soon as it is drawn. Again
+for every screen after the first answer on a new connection. A picture of more than 768 KiB is not sent. Nothing on the thread
+that feeds a display waits for it. The daemon keeps the last one of each screen for as long as that output is connected. A `picture`
+without a `screen` or a `png` gets an `error`, as any message that is no message of this contract.
 
 ## Quit, from the daemon
 
