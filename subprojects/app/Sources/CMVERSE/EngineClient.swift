@@ -2,7 +2,7 @@ import Foundation
 
 /// A live command of the app (INTERFACE.md, "Commands, from the app"). Which slide it brings is the engine's.
 enum Command: Equatable {
-    /// `quit` stops the output and the engine for good (ENG-05); its button, which asks first, comes with VSA-03d.
+    /// `quit` stops the output and the engine for good (ENG-05); the app asks first (UI-14).
     case go, back, slide(item: String, index: Int), part(String), quit
     /// Edits of the service (SVC-13, SVC-14): `after` nil is the top.
     case add(id: String, EngineState.New, after: String?)
@@ -94,6 +94,12 @@ enum Command: Equatable {
     func send(_ command: Command) {
         guard link == .online, let socket else { return }
         socket.send(.string(command.text)) { _ in }   // a broken connection is seen by the receive loop
+    }
+
+    /// Sends `quit`, then lets the app go once the send is done, whatever came of it (UI-18). Offline: at once.
+    func quit(then done: @escaping @MainActor () -> Void) {
+        guard link == .online, let socket else { done(); return }
+        socket.send(.string(Command.quit.text)) { _ in Task { @MainActor in done() } }
     }
 
     // MARK: Receiving

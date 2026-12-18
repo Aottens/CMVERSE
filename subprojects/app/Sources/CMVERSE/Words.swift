@@ -3,6 +3,10 @@ import Foundation
 /// Every word the user sees (English; Dutch comes with VSA-13, UI-16).
 enum Words {
     static let appName = "CMVERSE"
+    // Quit (UI-14)
+    static let quitQuestion = "Quit CMVERSE?"
+    static let screensGoDark = "The screens go dark: the output and the engine stop."
+    static let quit = "Quit"
     // Status bar
     static let noService = "No service"
     static let engine = "Engine"

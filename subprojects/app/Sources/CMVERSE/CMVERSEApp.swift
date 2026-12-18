@@ -1,9 +1,27 @@
 import AppKit
 import SwiftUI
 
-/// Closing the window quits the app; the daemon keeps running (ENG-05).
+/// Closing the window, ⌘Q and the menu are one *Quit* (UI-18): it asks while an output is on (UI-14), tells the
+/// engine to stop (ENG-05) and starts none again.
 private final class AppDelegate: NSObject, NSApplicationDelegate {
+    var engine: EngineClient?
+    var launcher: DaemonLauncher?
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            // With no engine to reach there is nothing to stop or to ask about (UI-18).
+            guard let engine, engine.link == .online else { return .terminateNow }
+            if Quitting.asks(engine), Quitting.question().runModal() != .alertFirstButtonReturn { return .terminateCancel }
+            launcher?.quit()
+            var replied = false
+            let reply = { if !replied { replied = true; NSApp.reply(toApplicationShouldTerminate: true) } }
+            engine.quit(then: reply)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { reply() }   // the send may never complete
+            return .terminateLater
+        }
+    }
 }
 
 @main struct CMVERSEApp: App {
@@ -27,7 +45,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     var body: some Scene {
         // The content is at least 1280 × 740: with the title bar and the menu bar that fits a 1280 × 800 display.
         Window(Words.appName, id: "main") {
-            Root(launcher: launcher)
+            Root(launcher: launcher, delegate: delegate)
                 .environmentObject(engine)
                 .environmentObject(ui)
                 .frame(minWidth: 1280, minHeight: 740)
@@ -40,12 +58,22 @@ private struct Root: View {
     @EnvironmentObject private var engine: EngineClient
     @EnvironmentObject private var ui: UIState
     @ObservedObject var launcher: DaemonLauncher
+    fileprivate let delegate: AppDelegate
     @State private var monitor: Any?
+    @State private var onClose: QuitOnClose?
 
     var body: some View {
         MainScreen(launcherNote: engine.link == .online ? nil : launcher.note)
             .task { await engine.run() }
             .onAppear {
+                delegate.engine = engine
+                delegate.launcher = launcher
+                // The main window's close is *Quit*; the window exists once the first run loop turn is over.
+                DispatchQueue.main.async {
+                    guard let window = NSApp.windows.first else { return }
+                    onClose = QuitOnClose(original: window.delegate) { NSApp.terminate(nil) }
+                    window.delegate = onClose
+                }
                 let keys = LiveKeys(ui: ui) { [engine] in engine.send($0) }
                 monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [engine] event in
                     if event.type == .leftMouseDown { MainActor.assumeIsolated { keys.settle() }; return event }

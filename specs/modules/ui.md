@@ -47,3 +47,7 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
 - **UI-16** **The languages** of the app are Dutch and English, following the Mac, with a setting.
 - **UI-17** **Light on the Mac.** The app takes at most 5 % of one core while nothing changes and 15 % while a service runs; the
   output process is counted apart. `scripts/app-cpu.sh` measures it, as in CMDMX.
+- **UI-18** **One way out.** *Quit CMVERSE* in the app menu, ⌘Q and closing the main window are one and the same *Quit*:
+  they ask UI-14's question, whose default button is *Cancel*, so Return never quits. After *Quit* the app sends `quit`
+  (ENG-05) and starts no engine again. With no engine to reach it closes without a question. Closing another window closes
+  only that one. *Borrowed:* CMDMX (its UI-36).
