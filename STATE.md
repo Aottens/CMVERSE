@@ -14,8 +14,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
 - Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
-- An engine that starts again leaves the picture alone; one that stops the output starts it again within 3 s, and the
-  app says so. A command *Quit* stops both for good; its button comes with VSA-03d.
+- Engine and output start each other again: the output brings a stopped engine back within 2 s, the engine a stopped
+  output within 3 s, and the picture stays. A command *Quit* stops both for good; its button comes with VSA-03d.
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
@@ -24,9 +24,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-01h: the output starts the engine again and stops on *Quit*; tried with a picture on a display.
-2. VSA-03d: the real pictures of the screens in the app, and *Quit* that asks first.
-3. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
+1. VSA-03d: the real pictures of the screens in the app, and *Quit* that asks first; the app starts no engine after it.
+2. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner
 - VSA-02b: the picture on a second display or projector, about 45 minutes with `tests/hardware/displays.md`. It ends

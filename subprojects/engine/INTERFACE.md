@@ -150,7 +150,7 @@ First thing on every connection, then after every change. All three are always t
 {"v": 1, "type": "quit"}
 ```
 
-The operator quits CMVERSE (ENG-05): the output stops, and does not start the daemon again (VSA-01h).
+The operator quits CMVERSE (ENG-05): the output ends at once with exit code 0, and does not start the daemon again (VSA-01h).
 
 ## The watch (ENG-05, 06, 07)
 - **The daemon comes back.** After a start that found a live slide, the screens are black (ENG-08) until the first answer of an output.
@@ -158,7 +158,8 @@ The operator quits CMVERSE (ENG-05): the output stops, and does not start the da
   that is what is on: `black` goes, a Go that was not saved is taken as done, and the first `scenes` changes nothing on screen. An `on`
   that is empty, as after a power cut, or that names anything else leaves the screens black. Later answers decide nothing.
 - **The output comes back.** With `--output <program>`, and `--output-arg <word>` as often as needed, the daemon starts
-  `<program> live --port <its port> <words…>` when no output has been connected for a second and none that it started runs, and logs
+  `<program> live --port <its port> <words…> --daemon <itself> --daemon-arg <word>…`, one `--daemon-arg` for each word of its own command
+  line, when no output has been connected for a second and none that it started runs, and logs
   `the output runs as process <pid>` on stderr. So an output that kept the picture through a restart of the daemon connects again
   and is not started twice. One that stops is started again at once, then after 1, 2, 4 … 30 s while it keeps stopping; one that
   ran 30 s starts the count over. Without `--output` the daemon starts no output.
@@ -166,6 +167,13 @@ The operator quits CMVERSE (ENG-05): the output stops, and does not start the da
   - The operator reads, in `messages`: `The output stopped and was started again.` until a live command works;
     `The output keeps stopping: it is started again less often, at most every 30 s.` from the third stop in a row until one runs
     30 s; `The output cannot be started: …`, naming the program, until a start works.
+- **The output starts the daemon.** An output with `--daemon <program>` that has had no daemon for a second starts
+  `<program> <its --daemon-arg words…> --port <its port>`, without the `--port` those words had, and logs `the daemon runs as process <pid>`
+  on stderr. So a daemon that the app or anyone else starts again within that second is not started twice; and two at once cannot both
+  run, since the port is the lock.
+  While no daemon answers it tries again after 1, 2, 4 … 30 s; a connection starts the count over. The daemon runs in a process group of
+  its own, so it outlives the output, and its words go where the output's own go: to `output.log` when the daemon started the output.
+  The output never waits for it on the thread that draws. Without `--daemon` the output starts no daemon.
 - **Quit.** The command `quit` sends `quit` to every output and starts no output any more. An output that the daemon started and that
   is still there after a second is stopped. Then the daemon ends with exit code 0.
 

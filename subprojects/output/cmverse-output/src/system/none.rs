@@ -40,6 +40,9 @@ pub fn separate_spaces() -> bool {
 
 pub fn feed_thread(_rate: f64) {}
 
+/// No process groups here yet.
+pub fn own_group(_command: &mut std::process::Command) {}
+
 /// Never made, so it never has to do anything.
 pub enum SystemGlass {}
 

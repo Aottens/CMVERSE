@@ -30,8 +30,9 @@ What is true now, for the next build. History is in git.
 - Nothing in the main loop may wait for a disk or a socket. What does, gets a thread of its own and comes back as an `Event`.
 - After a start the clock begins at 0 again; the core allows that. A new failure is a line in `state()`'s `messages` for as long
   as it is true.
-- VSA-01h: the output must stop on `{"type": "quit"}` and not start the daemon again; today it calls that a message it cannot read. Two outputs
-  on one display are possible when an old one connects later than a second after a daemon's start; a lock in the output ends that.
+- The daemon gives every output it starts `--daemon <itself> --daemon-arg <word>…`, its own command line, so the output can start it again
+  (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
+- VSA-03d: after *Quit* the app must not start the daemon again (`DaemonLauncher`), or *Quit* is undone at once.
 - VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
 - The types of the contract with the output are in `cmverse-core/src/contract.rs`, used by both programs. The real output is tried with this daemon in
   `../output/cmverse-output/tests/live.rs`; the fake one in `cmverse-daemon/tests/common/mod.rs` is for what a real one never does.
