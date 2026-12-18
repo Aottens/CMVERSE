@@ -31,11 +31,12 @@ struct ServiceZone: View {
                                 if item.kind == "heading" {
                                     Heading(title: item.title)
                                 } else {
-                                    Button { ui.look(at: item.id, in: state) } label: {
-                                        Row(item: item, progress: state.progress(item), live: state.isLive(item), past: state.isPast(item),
-                                            shown: ui.shown(state)?.id == item.id, far: far(state, item))
-                                    }
-                                    .buttonStyle(FlatButton())
+                                    // A tap, not a Button: on the Mac a button keeps a drag from starting (SVC-14).
+                                    Row(item: item, progress: state.progress(item), live: state.isLive(item), past: state.isPast(item),
+                                        shown: ui.shown(state)?.id == item.id, far: far(state, item))
+                                    .onTapGesture { ui.look(at: item.id, in: state) }
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityAction { ui.look(at: item.id, in: state) }
                                     .id(item.id)
                                     HLine()
                                 }

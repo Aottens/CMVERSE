@@ -32,7 +32,8 @@ What is true now, for the next build. History is in git.
   (`subprojects/engine/STATE.md`), and the marks, what is past and how far it is need the place from the core. The Delete key for
   *Remove* comes with undo (ENG-10, `DECISIONS.md`).
 - VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it.
-- Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand with `scripts/try.sh`.
+- Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of
+  the service is a tap, not a `Button`: on the Mac a button keeps a drag from starting, which only that try showed.
 - VSA-05: the state of each output; `output` in the contract is one for all and the window does not show it yet.
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).
 - A part beside the arrangement has no cell: the GO block and the item say its name. A key brings it.
