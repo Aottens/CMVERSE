@@ -21,9 +21,11 @@ import Foundation
         self.log = log
     }
 
-    /// What the daemon gets: the port, and from the app's own arguments the file and the data folder.
+    /// What the daemon gets: the port, and from the app's own arguments the file, the data folder, the output and its words.
     nonisolated static func arguments(port: UInt16, from own: [String]) -> [String] {
-        ["--port", String(port)] + ["--file", "--data"].flatMap { flag in value(flag, in: own).map { [flag, $0] } ?? [] }
+        let once = ["--file", "--data", "--output"].flatMap { flag in value(flag, in: own).map { [flag, $0] } ?? [] }
+        let words = own.indices.filter { own[$0] == "--output-arg" }.flatMap { i in own[safe: i + 1].map { ["--output-arg", $0] } ?? [] }
+        return ["--port", String(port)] + once + words
     }
 
     nonisolated static func value(_ flag: String, in arguments: [String]) -> String? {

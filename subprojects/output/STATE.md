@@ -30,7 +30,10 @@ What is true now, for the next build. History is in git.
 - Try it: `../../scripts/try.sh [window | stop]` for the whole, `scripts/try.sh` here for the ten minutes of video. Measured: `tests/manual/runs/`, VSA-02b and VSA-02c.
 
 ## For the next builds
-- VSA-01g, VSA-01h: the output says first what is on, also after a daemon that was killed. `live` ends when there is no display for it; there is no *Quit* yet.
+- VSA-01h: the daemon now compares the first answer with what it saved and leaves the picture alone (VSA-01g), starts `cmverse-output live --port N …`
+  with `--output`, and sends `{"v": 1, "type": "quit"}` (`../engine/INTERFACE.md`, *The watch*). The output does not know `quit` yet: it calls it
+  garbled, and is killed a second later when the daemon started it. `live` ends when there is no display for it, so without one the daemon starts
+  it again and again, at most every 30 s.
 - VSA-03d: `MemoryGlass` has the picture of a screen without a display, for the pictures in the app.
 - VSA-05: `Follow` is one screen. The daemon's `output.on` and `output.ready` stay false while a look has screens that no output shows.
 - VSA-05: every screen is drawn at 1920 × 1080, also for a display or a canvas that is larger. No picture over 16384 wide: the GPU refuses one in words, `draw` does not.

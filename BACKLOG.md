@@ -60,7 +60,7 @@ Builds: VSA-01a + VSA-01b; VSA-01c + VSA-01d; VSA-01e + VSA-01f; VSA-01g; VSA-01
 | VSA-01d | Errors as one line in plain words, once, until solved. | ENG-12 | S | done (2026-12-17, #8) |
 | VSA-01e | Saving the service and the live state within 1 s; after a power cut it opens where it was, with the screens black. | ENG-08 | S | done (2026-12-17, #13) |
 | VSA-01f | The contract with the output (`INTERFACE.md`): the scene, the next one ahead of time, answers back. With a small fake output that the tests use. | ENG-04 (the daemon's half) | M | done (2026-12-17, #13) |
-| VSA-01g | Daemon and output watch each other: whichever stops is started again by the other and nothing changes on screen; a real quit stops both. The daemon's half, tried with the fake output. | ENG-05, 06, 07 | M | todo |
+| VSA-01g | Daemon and output watch each other: whichever stops is started again by the other and nothing changes on screen; a real quit stops both. The daemon's half, tried with the fake output. | ENG-05, 06, 07 | M | done (2026-12-18, #21) |
 | VSA-01h | After VSA-01g and VSA-02: the same watch in the real output. It starts the daemon again, stops on *Quit*, and is tried by killing each process with a picture on a display. | ENG-05, 06, 07 | S | todo |
 
 ### The output (VSA-02, split 2026-12-17)
@@ -116,6 +116,7 @@ follows after it (ADR-004).
 | FIX-09 | `subprojects/output/cmverse-output/src/pace.rs:41`: a display that changed its rate dropped the `--lead` that was asked for, and the report still named it. | OUT-05 (#17) | S | done (2026-12-17, #18) |
 | FIX-10 | `subprojects/output/cmverse-output/src/follow.rs:111`: the output answers for the one screen it shows, the daemon asks for every screen (`subprojects/engine/cmverse-daemon/src/output.rs:77`), so `output.on` and `output.ready` stay false for a look with more screens. Nothing reads them yet. VSA-05 has to say which screens count when one has no output; counting only those in the answer would call an output that shows nothing yet in step. | ENG-06 (#20) | S | todo |
 | FIX-11 | `subprojects/engine/cmverse-daemon/src/save.rs:96`: a write that fails is tried again only after a whole second, so one short refusal of the disk is already over ENG-08's second. Plausible: `eng_08_every_change_is_saved_within_a_second_and_only_whole` failed once on CI's Windows runner, with nothing saved after 1 s; a runner that stood still explains it as well. Let the test show what the daemon said, then try sooner. | ENG-08 (#20) | S | todo |
+| FIX-12 | `subprojects/engine/cmverse-daemon/src/watch.rs:198`: a start that works after failed ones sets `stops` to 0 without `set_keeps(false)`, so after three stops, a failed start and a good one, *The output keeps stopping* stays in the app while the output runs, until it stops again. Add `self.set_keeps(false)` there. | ENG-07 (#21) | S | todo |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps

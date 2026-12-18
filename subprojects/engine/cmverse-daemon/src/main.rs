@@ -4,19 +4,23 @@ mod output;
 mod save;
 mod server;
 mod state;
+mod watch;
 
 use std::fmt::Display;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::mpsc::{sync_channel, SyncSender};
+use std::sync::mpsc::{sync_channel, Sender, SyncSender};
 use std::time::Instant;
 
-use cmverse_core::{Library, Service, Show};
+use cmverse_core::{Command, Library, Service, Show};
 use serde::Deserialize;
+use serde_json::json;
 use server::Event;
+use state::Asked;
 use tungstenite::protocol::frame::Utf8Bytes;
 use tungstenite::Message;
+use watch::{Notice, Tell};
 
 /// A log line. `eprintln!` panics when the pipe is gone, and whoever started us may be dead.
 pub fn log(line: impl Display) {
@@ -126,8 +130,33 @@ fn tell(clients: &mut Vec<Client>, mut say: impl FnMut(&mut Client) -> Option<Me
     });
 }
 
+/// Tells the watch how many outputs there are, when that changed.
+fn count(clients: &[Client], reported: &mut usize, watch: Option<&Sender<Tell>>) {
+    let n = clients.iter().filter(|c| c.output.is_some()).count();
+    if n != *reported {
+        *reported = n;
+        if let Some(watch) = watch {
+            let _ = watch.send(Tell::Outputs(n));
+        }
+    }
+}
+
+/// ENG-06: the show that the first answer of an output agrees with, when the screens are black after a start.
+/// What was saved comes first; then the Go after it, for a crash that came before the save.
+fn found(show: &Show, answer: &output::Answer, now: u64) -> Option<Show> {
+    let mut kept = show.clone();
+    kept.keep();
+    let mut gone = show.clone();
+    let gone = gone.apply(now, Command::Go).is_ok().then_some(gone);
+    [Some(kept), gone]
+        .into_iter()
+        .flatten()
+        .find(|candidate| output::scenes(candidate).shows(answer))
+}
+
 fn main() -> ExitCode {
     let (mut port, mut file, mut data) = (7330u16, None, default_data());
+    let (mut program, mut words) = (None, Vec::new());
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let understood = match (arg.as_str(), args.next()) {
@@ -140,10 +169,18 @@ fn main() -> ExitCode {
                 data = PathBuf::from(path);
                 true
             }
+            ("--output", Some(path)) => {
+                program = Some(path);
+                true
+            }
+            ("--output-arg", Some(word)) => {
+                words.push(word);
+                true
+            }
             _ => false,
         };
         if !understood {
-            log("usage: cmverse-daemon [--port <n>] [--file <path>] [--data <folder>]");
+            log("usage: cmverse-daemon [--port <n>] [--file <path>] [--data <folder>] [--output <program>] [--output-arg <word>]...");
             return ExitCode::from(2);
         }
     }
@@ -169,6 +206,19 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    let spec = watch::Spec {
+        program,
+        args: words,
+        port: addr.port(),
+        data: data.clone(),
+    };
+    let watch = match watch::start(spec, events.clone()) {
+        Ok(watch) => Some(watch),
+        Err(e) => {
+            log(format_args!("cannot start the watch: {e}"));
+            None
+        }
+    };
     let saver = match save::start(data.clone(), events) {
         Ok(saver) => Some(saver),
         Err(e) => {
@@ -185,6 +235,10 @@ fn main() -> ExitCode {
     let mut clients: Vec<Client> = Vec::new();
     let mut last = Utf8Bytes::from("");
     let mut refused: Option<String> = None;
+    // What the watch said about the output, and whether its first answer has decided about ENG-06.
+    let (mut restarted, mut keeps, mut cannot) = (false, false, None::<String>);
+    let (mut decided, mut reported) = (false, 0);
+    let clock = || u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     // A first event of nothing happening gives the saver its first text and `last` its first state.
     for event in std::iter::once(Event::Saving(false)).chain(rx) {
         match event {
@@ -195,10 +249,18 @@ fn main() -> ExitCode {
                 tell(&mut clients, |c| {
                     (c.id == id && c.output.is_none()).then(|| Message::Text(last.clone()))
                 });
+                count(&clients, &mut reported, watch.as_ref());
                 continue;
             }
-            Event::Gone(id) => clients.retain(|c| c.id != id),
+            Event::Gone(id) => {
+                clients.retain(|c| c.id != id);
+                count(&clients, &mut reported, watch.as_ref());
+            }
             Event::Saving(now) => failing = now,
+            Event::Watch(Notice::Restarted) => restarted = true,
+            Event::Watch(Notice::Keeps(now)) => keeps = now,
+            Event::Watch(Notice::Cannot(line)) => cannot = line,
+            Event::Done => return ExitCode::SUCCESS,
             Event::Message(id, message) => {
                 let is_output = clients.iter().any(|c| c.id == id && c.output.is_some());
                 let text = match &message {
@@ -208,6 +270,9 @@ fn main() -> ExitCode {
                 let wrong = if is_output {
                     match text.and_then(output::answer) {
                         Ok(answer) => {
+                            if !std::mem::replace(&mut decided, true) && show.live().black {
+                                show = found(&show, &answer, clock()).unwrap_or(show);
+                            }
                             let heard = clients.iter_mut().find(|c| c.id == id);
                             if let Some(heard) = heard.and_then(|c| c.output.as_mut()) {
                                 heard.answer = Some(answer);
@@ -218,11 +283,21 @@ fn main() -> ExitCode {
                     }
                 } else {
                     match text.and_then(state::command) {
-                        Ok(command) => {
-                            let now =
-                                u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-                            refused = show.apply(now, command).err().map(|e| e.to_string());
+                        Ok(Asked::Live(command)) => {
+                            refused = show.apply(clock(), command).err().map(|e| e.to_string());
+                            restarted &= refused.is_some();
                             None
+                        }
+                        Ok(Asked::Quit) => {
+                            let quit = json!({"v": state::VERSION, "type": "quit"}).to_string();
+                            tell(&mut clients, |c| {
+                                c.output.is_some().then(|| Message::text(quit.clone()))
+                            });
+                            // Without a watch there is no output of ours to wait for.
+                            if !watch.as_ref().is_some_and(|w| w.send(Tell::Quit).is_ok()) {
+                                return ExitCode::SUCCESS;
+                            }
+                            continue;
                         }
                         Err(e) => Some(e),
                     }
@@ -268,6 +343,12 @@ fn main() -> ExitCode {
             .collect();
         let mut all = lines.clone();
         all.extend(failing.then(|| saving.clone()));
+        all.extend(restarted.then(|| "The output stopped and was started again.".to_string()));
+        all.extend(keeps.then(|| {
+            "The output keeps stopping: it is started again less often, at most every 30 s."
+                .to_string()
+        }));
+        all.extend(cannot.clone());
         let now = Utf8Bytes::from(state::state(
             &show,
             &all,

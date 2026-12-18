@@ -2,7 +2,8 @@ import Foundation
 
 /// A live command of the app (INTERFACE.md, "Commands, from the app"). Which slide it brings is the engine's.
 enum Command: Equatable {
-    case go, back, slide(item: String, index: Int), part(String)
+    /// `quit` stops the output and the engine for good (ENG-05); its button, which asks first, comes with VSA-03d.
+    case go, back, slide(item: String, index: Int), part(String), quit
 
     var text: String {
         var body: [String: Any] = ["v": 1]
@@ -11,6 +12,7 @@ enum Command: Equatable {
         case .back: body["cmd"] = "back"
         case .slide(let item, let index): body["cmd"] = "slide"; body["item"] = item; body["index"] = index
         case .part(let part): body["cmd"] = "part"; body["part"] = part
+        case .quit: body["cmd"] = "quit"
         }
         return (try? JSONSerialization.data(withJSONObject: body)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }

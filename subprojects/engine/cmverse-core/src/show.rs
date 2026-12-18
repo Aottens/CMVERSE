@@ -116,6 +116,11 @@ impl Show {
         Ok(show)
     }
 
+    /// Takes the black of a start away and changes nothing else: an output still shows the saved place (ENG-06).
+    pub fn keep(&mut self) {
+        self.air.live.black = false;
+    }
+
     /// What the screens draw from, for saving.
     pub fn air(&self) -> &Air {
         &self.air

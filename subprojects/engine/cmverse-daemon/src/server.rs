@@ -23,6 +23,10 @@ pub enum Event {
     Gone(u64),
     /// The saver: `true` when what is on cannot be saved, `false` when it can again.
     Saving(bool),
+    /// The watch: what the operator should hear about the output.
+    Watch(crate::watch::Notice),
+    /// The watch is done with quitting: the daemon ends.
+    Done,
 }
 
 /// Messages waiting for one app; a full queue means it does not keep up.

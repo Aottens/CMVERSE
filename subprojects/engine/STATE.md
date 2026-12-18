@@ -10,7 +10,11 @@ What is true now, for the next build. History is in git.
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
   (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
 - Every event ends in one place of the main loop: the saver, then the outputs, then the apps each get what changed for them.
-- After a start `LiveState::black` is set and every screen is empty until a live command works (ENG-08).
+- After a start `LiveState::black` is set and every screen is empty until a live command works (ENG-08), unless the first answer of an
+  output shows the saved place or the Go after it: then `Show::keep()` or that Go, and nothing changes on screen (ENG-06, `found()`).
+- `watch.rs` has a thread of its own: with `--output` it starts the output, again when it stops, and stops it on `quit` (INTERFACE.md,
+  *The watch*). The main loop tells it how many outputs are connected; it tells the main loop its lines and `Done`.
+- `examples/fake_output.rs` is a fake output program for `tests/watch.rs`; all of `cargo test` builds it.
 - The main loop owns everything and never waits: each app has a thread that reads, one that writes and a queue of 64 messages. An app
   whose queue is full is let go.
 - `tests/scenarios/*.json` at the root of the repo are replayed by `cmverse-core/tests/scenarios.rs`; the daemon's tests run the
@@ -23,9 +27,9 @@ What is true now, for the next build. History is in git.
 - Nothing in the main loop may wait for a disk or a socket. What does, gets a thread of its own and comes back as an `Event`.
 - After a start the clock begins at 0 again; the core allows that. A new failure is a line in `state()`'s `messages` for as long
   as it is true.
-- VSA-01g: **a daemon that starts again still makes every screen black**, also when the output has a picture on. The output's
-  first message says what is on, by id; compare that with the ids of the saved `Air` without its `black`, and with those of the Go after it (a crash
-  can come before the save), before the first `scenes` is sent. There is no *Quit* command yet; the daemon stops when it is stopped from outside.
+- VSA-01h: the output must stop on `{"type": "quit"}` and not start the daemon again; today it calls that a message it cannot read. Two outputs
+  on one display are possible when an old one connects later than a second after a daemon's start; a lock in the output ends that.
+- VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
 - The types of the contract with the output are in `cmverse-core/src/contract.rs`, used by both programs. The real output is tried with this daemon in
   `../output/cmverse-output/tests/live.rs`; the fake one in `cmverse-daemon/tests/common/mod.rs` is for what a real one never does.
 - VSA-06: *Restore* (LIV-07) after a start: a live command that takes `black` away and leaves the slide. Until then a click on the live

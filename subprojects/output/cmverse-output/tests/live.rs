@@ -419,3 +419,122 @@ fn out_03_words_that_are_not_understood_end_the_program_before_any_window() {
         assert!(said.contains(why), "{said}");
     }
 }
+
+#[test]
+fn eng_06_a_daemon_that_comes_back_leaves_the_picture_alone() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let (first, port) = daemon(0, &dir);
+    let output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.until(in_step);
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
+    let before = app.until(|s| s["live"]["index"] == 1 && in_step(s));
+    output.shows(&before["screens"]["room"]);
+    std::thread::sleep(Duration::from_millis(1100)); // saved (ENG-08)
+    drop(first);
+    let on = output.seen();
+
+    let (_second, _) = daemon(port, &dir);
+    let mut app = Link::app(port);
+    let back = app.until(|s| s["black"] == false && in_step(s));
+    assert_eq!(back["screens"], before["screens"]);
+    // Not a frame of black in between, and none after.
+    let end = Instant::now() + Duration::from_secs(1);
+    while Instant::now() < end {
+        assert!(output.seen() == on, "the picture changed");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// A process that the daemon started, ended when the test is: it outlives the daemon (ENG-06).
+struct Started(u32);
+
+impl Drop for Started {
+    fn drop(&mut self) {
+        end(self.0); // it may be gone already
+    }
+}
+
+/// Ends a process at once, as a crash does.
+fn kill(pid: u32) {
+    assert!(end(pid), "process {pid} could not be killed");
+}
+
+fn end(pid: u32) -> bool {
+    let mut command = if cfg!(windows) {
+        let mut taskkill = Command::new("taskkill");
+        taskkill.args(["/F", "/PID", &pid.to_string()]);
+        taskkill
+    } else {
+        let mut kill = Command::new("kill");
+        kill.args(["-9", &pid.to_string()]);
+        kill
+    };
+    let status = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
+    status.is_ok_and(|s| s.success())
+}
+
+#[test]
+fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let picture = dir.join("picture.ppm");
+    // The daemon starts this program itself, and says which process it is.
+    let mut child = Command::new(daemon_program())
+        .args(["--port", "0", "--data"])
+        .arg(dir.join("data"))
+        .arg("--file")
+        .arg(dir.join("service.json"))
+        .arg("--output")
+        .arg(env!("CARGO_BIN_EXE_cmverse-output"))
+        .args(["--output-arg", "--memory", "--output-arg"])
+        .arg(&picture)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let port: u16 = line.trim().rsplit(':').next().unwrap().parse().unwrap();
+    let (said, pids) = std::sync::mpsc::channel();
+    let stderr = BufReader::new(child.stderr.take().unwrap());
+    std::thread::spawn(move || {
+        for line in stderr.lines().map_while(Result::ok) {
+            if let Some(pid) = line.split("the output runs as process ").nth(1) {
+                let _ = said.send(pid.trim().parse::<u32>().unwrap());
+            }
+        }
+    });
+    let _daemon = Running(child);
+    let mut app = Link::app(port);
+    app.until(in_step);
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
+    let state = app.until(|s| s["live"]["index"] == 1 && in_step(s));
+    let wanted = drawn(&state["screens"]["room"]);
+    let shows = || {
+        let end = Instant::now() + LONG;
+        while std::fs::read(&picture).unwrap_or_default() != wanted {
+            assert!(Instant::now() < end, "the picture did not come");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    shows();
+
+    let pid = pids.recv_timeout(LONG).unwrap();
+    let _first = Started(pid);
+    kill(pid);
+    let since = Instant::now();
+    std::fs::remove_file(&picture).unwrap();
+    shows();
+    assert!(
+        since.elapsed() < Duration::from_secs(3),
+        "{:?}",
+        since.elapsed()
+    );
+    let again = Started(pids.recv_timeout(LONG).unwrap());
+    assert_ne!(again.0, pid);
+    app.until(|s| lines(s) == ["The output stopped and was started again."] && in_step(s));
+}

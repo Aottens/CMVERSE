@@ -82,6 +82,14 @@ enum Cmd {
     Back,
     Slide { item: String, index: usize },
     Part { part: PartLabel },
+    Quit,
+}
+
+/// What an app asks for.
+pub enum Asked {
+    Live(Command),
+    /// Stop the outputs and the daemon (ENG-05).
+    Quit,
 }
 
 /// The JSON of a message from an app or an output, when it is JSON of our version.
@@ -100,15 +108,16 @@ pub fn checked(text: &str) -> Result<Value, String> {
 }
 
 /// A command from the app, or the words for what is wrong with the message.
-pub fn command(text: &str) -> Result<Command, String> {
+pub fn command(text: &str) -> Result<Asked, String> {
     let cmd: Cmd = serde_json::from_value(checked(text)?)
         .map_err(|e| format!("That is no command of this daemon: {e}."))?;
-    Ok(match cmd {
+    Ok(Asked::Live(match cmd {
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },
         Cmd::Part { part } => Command::ToPart(part),
-    })
+        Cmd::Quit => return Ok(Asked::Quit),
+    }))
 }
 
 #[cfg(test)]

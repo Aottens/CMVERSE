@@ -14,3 +14,5 @@ vendor/
 .claude/worktrees/
 # Details of a venue: never in this public repo
 private/
+# Python
+__pycache__/

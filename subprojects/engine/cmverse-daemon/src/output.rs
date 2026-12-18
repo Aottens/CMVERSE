@@ -78,6 +78,11 @@ impl Scenes {
         self.now.iter().all(|(s, id)| answer.on.get(s) == Some(id))
     }
 
+    /// The answer names something and every screen in it shows what is `now` here (ENG-06).
+    pub fn shows(&self, answer: &Answer) -> bool {
+        !answer.on.is_empty() && answer.on.iter().all(|(s, id)| self.now.get(s) == Some(id))
+    }
+
     /// Every `next` can go on without waiting.
     pub fn is_ready(&self, answer: &Answer) -> bool {
         self.next.iter().all(|id| answer.ready.contains(id))

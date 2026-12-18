@@ -5,6 +5,24 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-18 — How the daemon watches the output (ENG-05, 06, 07, VSA-01g)
+
+**Decision:** A daemon that starts again lets the output's first answer decide: when what it shows is the saved slide, or the slide of the Go
+after it, that is what is on and nothing changes on screen; anything else, and an output with nothing on, leaves the screens black (ENG-08).
+The daemon starts the output only when it is told the program (`--output`); it waits a second for an output that is still there to connect
+first, starts one that stopped again at once, then after 1, 2, 4 … 30 s, as CMDMX restarts its media helper. *Quit* tells the output to stop,
+stops the one the daemon started if it is still there after a second, and ends the daemon.
+
+**Alternatives considered:** a pid file to find an output that runs (CMDMX's app keeps one): the second of waiting does the same without a file.
+A default program beside the daemon: in tests and in a checkout it could open a window over the owner's display. Giving up after some crashes:
+the screens then stay without a picture for the rest of the service.
+
+**Why:** an output that kept the picture is the best witness of what is on, and the operator needs the next Go to follow from there. Thirty
+seconds between starts costs a Mac nothing.
+
+**Reversal trigger:** two outputs on one display in practice; then the output keeps a lock (VSA-01h). The app bundle gets the output (VSA-14),
+and with it a place the daemon knows by itself.
+
 ## 2026-12-17 — The output shows the screen that leads, and the trial has a window (ENG-04, VSA-02c)
 
 **Decision:** The daemon names the leading screen in what it tells the output, and an output that was not told another shows that one. Which screen

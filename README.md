@@ -12,8 +12,8 @@ complete without it.
 The first song is on a screen: GO in the Mac app changes the picture of the program that draws, full screen on a second
 display. It is one screen with text, on a made-up service; `scripts/try.sh` opens all of it.
 The engine in the background holds the service, and opens where it was after a power cut, with black screens.
-When the engine stops the picture stays; that the two restart each other comes next (VSA-01g). The long run on a second
-display is to do (VSA-02b), and whether two displays refresh in step, which edge blending needs (SPK-01).
+When the engine stops the picture stays; when the picture program stops, the engine starts it again.
+The other way round is next (VSA-01h). The long run on a second display is to do (VSA-02b), and SPK-01.
 The first service at the owner's own venue comes when all three phases are built.
 
 ## What it will do
