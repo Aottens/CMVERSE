@@ -14,7 +14,8 @@ display. It is one screen with text, on a made-up service; `scripts/try.sh` open
 Items of the service are added, moved and removed in the app, also while live, and the screens stay as they are.
 The engine keeps the service and opens where it was after a power cut, with black screens.
 Engine and picture program start each other again when one stops, and the picture stays.
-The app shows the real picture of every screen; Quit asks first and then stops all three. SPK-01 and VSA-05 are next.
+The app shows the real picture of every screen; Quit asks first and then stops all three. VSA-05 is next.
+SPK-01, are two displays in step, is ready and waits for the owner's run on a second display.
 The first service at the owner's own venue comes when all three phases are built.
 
 ## What it will do

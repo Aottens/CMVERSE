@@ -1,0 +1,71 @@
+# Research: do several displays of one Mac show a Go in the same refresh? (SPK-01)
+
+Written 2026-12-18 by the build session. **The run on two displays has not been done yet:** the second display was not at hand,
+and comes back next week (`tests/hardware/spk-01.md`). What stands here now comes from documents and forums, and from one display.
+**(?)** marks what is not measured or what no source confirmed. The trial is `trials/spk-01/`.
+
+## The question
+When one Go changes the picture on two displays of one Mac, do both show it in the same refresh, how far apart are they, and does
+that hold over minutes? With one output per display, and with one feed for both (as one wide picture would be). The answer
+decides what PRJ-08 (blending projectors) may promise and what the page must advise.
+
+## How it is measured
+`trials/spk-01` uses the output itself as a library: the same windows, the same feed per display, the same pace (wake 8 ms before
+a refresh on a thread with macOS's time constraint) and the same present times that Metal reports for each picture. It shows
+*Go 1*, *Go 2*, … on every display at once, every 1.5 s and a few ms more each time, so the Go lands everywhere in a refresh. From
+the present times it works out:
+- **each display's own rate**, to a ten-thousandth of a Hz, from the span of all its refreshes;
+- **its phase**: how long after a refresh of the first display the other refreshes, and how fast that moves (ms a minute);
+- **one Go on both**: how far apart the two displays showed it, and how often one of them took a refresh longer than usual.
+
+`cargo test` tries the judge on made-up displays: two of 60 and 59.95 Hz slip 50 ms a minute, two of equal rate keep their phase,
+and a Go held back a refresh on one display is counted. A film at 240 fps is the check that the present times tell the truth;
+it is optional and the owner's (`tests/hardware/spk-01.md`, part 4).
+
+## What others say
+- **No public way to lock them on a Mac.** No Apple document says the displays of one Mac are refreshed in step, and there is no
+  genlock or framelock for an app. A program gets a display link per display, each on that display's own time:
+  [Apple forums](https://developer.apple.com/forums/thread/112468), [CVDisplayLink](https://thume.ca/2017/12/09/cvdisplaylink-doesnt-link-to-your-display/),
+  [Firefox](https://bugzilla.mozilla.org/show_bug.cgi?id=1759232). Whether the outputs of one Apple chip share a clock: no source (?).
+- **Millumin** (Mac media server) says outputs of one Mac are not guaranteed to be in step
+  ([forum](https://forum.millumin.com/discussion/comment/5940/), [forum](https://forum.millumin.com/discussion/comment/2427/)).
+- **Resolume** says outputs are not necessarily in step even on one graphics card, and advises one output into a Datapath Fx4
+  ([support](https://resolume.com/support/en/lots-of-outputs)).
+- **ProPresenter** documents edge blending with a Matrox DualHead2Go or TripleHead2Go: one wide output, split in hardware
+  ([ProPresenter 6](https://support.renewedvision.com/hc/en-us/articles/360011790053-Setting-Up-Edge-Blending-in-ProPresenter6),
+  [ProPresenter 7](https://renewedvision.com/blog/edge-blending-in-propresenter-7),
+  [splitters](https://renewedvision.com/blog/using-external-image-splitters-with-propresenter-7)). No statement about blending across
+  separate outputs was found (?).
+- **Windows**: NVIDIA Mosaic and Quadro Sync put several outputs on one timing, so a picture does not tear across them
+  ([NVIDIA](https://www.nvidia.com/object/IO_10794.html), [framelock](https://http.download.nvidia.com/solaris/435.17/README/framelock.html));
+  ordinary cards do not promise it. Watchout and disguise ask for workstation cards with sync for one seamless wall
+  ([Watchout](https://www.dataton.com/watchout-users-guide/installation/hardware-synchronization)).
+- **Splitters.** The Datapath Fx4's manual says its four outputs are genlocked to each other
+  ([manual](https://www.manualslib.com/guide/4414330/datapath-fx4-multi-display-controller-user-guide.html)); its delay is one to two
+  refreshes by users' reports, not by a data sheet ([Resolume forum](https://resolume.com/forum/viewtopic.php?p=58005)). Several Fx4s
+  drift against each other unless they share a sync signal ([Millumin](https://help.millumin.com/v4/tutorials/how-to-synchronize-multiple-datapath-fx4/)).
+  That a TripleHead2Go's outputs are in step follows from one input signal, but no source says so (?).
+
+## What is expected, until it is measured (?)
+Each display refreshes on its own clock. Then the second refreshes some fixed part of a refresh after the first, anywhere from 0
+to 16.7 ms at 60 Hz; when their rates differ by a hundredth of a Hz, that part moves by 10 ms a minute and goes round in under two
+minutes. One Go then reaches the two displays up to one refresh apart, never more unless one of them misses a refresh. For a still
+slide that is one refresh of a cross-fade: probably not seen (?). For moving video across a blend, the two halves show different
+frames for that part of every refresh, which is what the forums call tearing at the seam. Feeding both from one thread changes
+nothing in this: the display, not the program, decides when it shows a picture.
+
+## One display, a window (2026-12-18)
+A window of 352 × 198 on the Mac's own display, 20 s: 60.0003 Hz by its present times, 1,221 refreshes, no picture held too long,
+13 Go's shown after 31 ms (median; 95 %: 39 ms). The window costs a refresh more than full screen, as in SPK-02. This only shows
+the trial works; it answers nothing of the question.
+
+## What it means for PRJ-08, so far
+Nothing found promises that two outputs of one Mac show the same frame in the same refresh, and every program that blends
+advises one wide output into a splitter. PRJ-08 already advises that when the Mac cannot. Whether a change of PRJ-08 or OUT-11 is
+needed is asked when the run has numbers; until then neither is touched.
+
+## Not measured, and why
+- **Two displays**: the second display is back next week (`tests/hardware/spk-01.md`).
+- **Two equal displays** and a **third display**: this Mac has neither. Two equal displays of the same make would show whether equal
+  rates keep a steady phase; a third whether more displays behave the same.
+- **Projectors**, a **splitter**, and **Windows**: none at hand.
