@@ -72,7 +72,7 @@ Builds: VSA-02a; VSA-02b; VSA-02c; VSA-02d. Apart: the first three are an M each
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | VSA-02a | The output's crates with their lints and CI job; a scene in, a picture in memory out: boxes and type as the layout says, and text that always fits. The type joins the layout in the core. | LAY-01, 02, 03 | M | done (2026-12-17, #14) |
-| VSA-02b | The picture on a real display, full screen, with nothing of the Mac on it and the Mac awake. The owner's run also plays the trial's video for ten minutes at 60 fps without a lost frame (MED-06). | OUT-01 (one route), 02, 03, 05, ENG-13 | M | gate3: `tests/hardware/displays.md`, part 5 |
+| VSA-02b | The picture on a real display, full screen, with nothing of the Mac on it and the Mac awake. The owner's run also plays the trial's video for ten minutes at 60 fps without a lost frame (MED-06). | OUT-01 (one route), 02, 03, 05, ENG-13 | M | done (2026-12-18, #24) |
 | VSA-02c | On the daemon's contract: Go changes the display, the next slide is ready ahead. `scripts/latency.sh` prints when a picture was handed over and when it was shown. First thing on a wall. Measured with one screen of text; VSA-05, VSA-07 and VSA-08 measure again with theirs. | ENG-03, 04 | M | done (2026-12-17, #20) |
 | VSA-02d | The boxes of LAY-01 that wait for what they show, each in the build that brings it: rights (VSA-04), next slide and operator's note (VSA-05), clock and countdown (VSA-06), image (VSA-07). Slide text, title, free text and shapes are there since VSA-02a. | LAY-01 | S | todo |
 
