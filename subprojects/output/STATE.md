@@ -30,10 +30,11 @@ What is true now, for the next build. History is in git.
 - Try it: `../../scripts/try.sh [window | stop]` for the whole, `scripts/try.sh` here for the ten minutes of video. Measured: `tests/manual/runs/`, VSA-02b and VSA-02c.
 
 ## For the next builds
-- VSA-01h: the daemon now compares the first answer with what it saved and leaves the picture alone (VSA-01g), starts `cmverse-output live --port N …`
-  with `--output`, and sends `{"v": 1, "type": "quit"}` (`../engine/INTERFACE.md`, *The watch*). The output does not know `quit` yet: it calls it
-  garbled, and is killed a second later when the daemon started it. `live` ends when there is no display for it, so without one the daemon starts
-  it again and again, at most every 30 s.
+- The watch (ENG-05, ENG-06, VSA-01h): `live` with `--daemon <program>` and `--daemon-arg <word>…` starts the daemon again when it has had none
+  for a second, on the link thread, in a process group of its own (`system::own_group`), then after 1, 2, 4 … 30 s while none answers. The daemon
+  gives these words to every output it starts: its own program and command line. On `quit` the output ends at once with code 0.
+  - Two outputs on one display are still possible when an old one connects more than a second after a daemon's start; a lock in the output
+    would end that (VSA-05).
 - VSA-03d: `MemoryGlass` has the picture of a screen without a display, for the pictures in the app.
 - VSA-05: `Follow` is one screen. The daemon's `output.on` and `output.ready` stay false while a look has screens that no output shows.
 - VSA-05: every screen is drawn at 1920 × 1080, also for a display or a canvas that is larger. No picture over 16384 wide: the GPU refuses one in words, `draw` does not.

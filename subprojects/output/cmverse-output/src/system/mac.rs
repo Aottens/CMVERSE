@@ -14,6 +14,12 @@ pub fn now() -> f64 {
 
 pub use stage::Stage;
 
+/// The command gets a process group of its own, so what stops this program does not stop it.
+pub fn own_group(command: &mut std::process::Command) {
+    use std::os::unix::process::CommandExt;
+    command.process_group(0);
+}
+
 use std::ptr::NonNull;
 
 use objc2::rc::Retained;

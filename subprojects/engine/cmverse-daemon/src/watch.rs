@@ -256,6 +256,16 @@ impl Watch {
             .stdin(Stdio::null())
             .stdout(out)
             .stderr(err);
+        // So the output can bring the daemon back (ENG-06): how it was started.
+        match std::env::current_exe() {
+            Ok(exe) => {
+                command.arg("--daemon").arg(exe);
+                for word in std::env::args_os().skip(1) {
+                    command.arg("--daemon-arg").arg(word);
+                }
+            }
+            Err(e) => log(format!("The daemon cannot name itself to the output: {e}")),
+        }
         Self::own_group(&mut command);
         command.spawn()
     }

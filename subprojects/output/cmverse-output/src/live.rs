@@ -7,9 +7,11 @@ use std::fs::File;
 use std::io::Write;
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cmverse_core::{Scene, Scenes};
 use serde_json::{json, Value};
@@ -28,6 +30,8 @@ const SCREEN: (u16, u16) = (1920, 1080);
 /// A peer that says nothing does not hold the link up longer than this.
 const PATIENCE: Duration = Duration::from_secs(1);
 const AGAIN: Duration = Duration::from_millis(250);
+/// No connection for this long: the daemon is started again.
+const GRACE: Duration = Duration::from_secs(1);
 
 enum Event {
     /// A new connection; the loop writes on this half.
@@ -42,10 +46,12 @@ enum Event {
 
 /// Starts the link, the painter and the loop, and returns. The feed is the caller's: `orders` goes to it, and its rows
 /// and its lines come in as `rows` and `said`.
+#[allow(clippy::too_many_arguments)]
 pub fn start(
     gpu: Arc<Gpu>,
     port: u16,
     told: Option<String>,
+    daemon: Option<(String, Vec<String>)>,
     orders: Sender<Order>,
     rows: Receiver<Row>,
     said: Receiver<String>,
@@ -67,7 +73,7 @@ pub fn start(
     std::thread::spawn(move || rows.iter().for_each(|r| drop(e.send(Event::Row(r)))));
     let e = events.clone();
     std::thread::spawn(move || said.iter().for_each(|l| drop(e.send(Event::Said(l)))));
-    std::thread::spawn(move || link(port, &events));
+    std::thread::spawn(move || link(port, daemon, &events));
     std::thread::spawn(move || Loop::new(told, orders, jobs, written).run(from));
 }
 
@@ -87,33 +93,150 @@ fn connect(port: u16) -> Result<(WebSocket<TcpStream>, WebSocket<TcpStream>), St
     Ok((reader, WebSocket::from_raw_socket(half, Role::Client, None)))
 }
 
+/// Starts the daemon again, when there is one to start and none of ours runs: waits 1, 2, 4 … 30 s after every start
+/// that no connection followed.
+struct Daemon {
+    program: String,
+    words: Vec<String>,
+    running: Arc<AtomicBool>,
+    /// Starts since the last connection.
+    starts: u32,
+    /// Connected now.
+    up: bool,
+    /// Since when there is no connection.
+    alone: Instant,
+    /// Not before.
+    ready: Instant,
+}
+
+impl Daemon {
+    /// Every word of the daemon goes with a value; its own `--port` is left out, as this output adds the one it uses.
+    fn new(program: String, words: Vec<String>) -> Daemon {
+        let now = Instant::now();
+        let words = words
+            .chunks(2)
+            .filter(|pair| pair.first().map(String::as_str) != Some("--port"))
+            .flatten()
+            .cloned()
+            .collect();
+        Daemon {
+            program,
+            words,
+            running: Arc::new(AtomicBool::new(false)),
+            starts: 0,
+            up: false,
+            alone: now,
+            ready: now,
+        }
+    }
+
+    /// A connection starts the count over.
+    fn connected(&mut self) {
+        (self.starts, self.up, self.ready) = (0, true, Instant::now());
+    }
+
+    /// A connection that was there is lost now.
+    fn lost(&mut self) {
+        if self.up {
+            (self.up, self.alone) = (false, Instant::now());
+        }
+    }
+
+    /// One look, between two tries to connect.
+    fn look(&mut self, port: u16) {
+        let now = Instant::now();
+        if self.running.load(Ordering::SeqCst)
+            || now < self.ready
+            || now.saturating_duration_since(self.alone) < GRACE
+        {
+            return;
+        }
+        let mut command = Command::new(&self.program);
+        command
+            .args(&self.words)
+            .arg("--port")
+            .arg(port.to_string())
+            .stdin(Stdio::null());
+        system::own_group(&mut command);
+        let wait = Duration::from_secs((1u64 << self.starts.min(5)).min(30));
+        self.starts = self.starts.saturating_add(1);
+        self.ready = now + wait;
+        match command.spawn() {
+            Ok(mut child) => {
+                let _ = writeln!(
+                    std::io::stderr(),
+                    "the daemon runs as process {}",
+                    child.id()
+                );
+                self.running.store(true, Ordering::SeqCst);
+                let running = self.running.clone();
+                std::thread::spawn(move || {
+                    let status = child.wait();
+                    running.store(false, Ordering::SeqCst);
+                    let _ = match status {
+                        Ok(s) => writeln!(std::io::stderr(), "the daemon stopped: {s}"),
+                        Err(e) => writeln!(std::io::stderr(), "the daemon stopped: {e}"),
+                    };
+                });
+            }
+            Err(e) => {
+                let _ = writeln!(std::io::stderr(), "{}: {e}", self.program);
+            }
+        }
+    }
+}
+
 /// Connects, for ever. Nothing about a loss is for the operator (ENG-06).
-fn link(port: u16, events: &Sender<Event>) {
+fn link(port: u16, daemon: Option<(String, Vec<String>)>, events: &Sender<Event>) {
+    let mut daemon = daemon.map(|(program, words)| Daemon::new(program, words));
     loop {
         // Whatever goes wrong costs one connection and never the next one.
-        let _ = catch_unwind(AssertUnwindSafe(|| listen(port, events)));
+        let linked = AssertUnwindSafe(|| listen(port, events, &mut daemon));
+        let _ = catch_unwind(linked);
+        if let Some(d) = &mut daemon {
+            d.lost();
+        }
         if events.send(Event::Lost).is_err() {
             return;
         }
         std::thread::sleep(AGAIN);
+        if let Some(d) = &mut daemon {
+            d.look(port);
+        }
     }
 }
 
 /// One connection, until it is lost.
-fn listen(port: u16, events: &Sender<Event>) {
+fn listen(port: u16, events: &Sender<Event>, daemon: &mut Option<Daemon>) {
     let Ok((mut reader, writer)) = connect(port) else {
         return;
     };
+    if let Some(d) = daemon {
+        d.connected();
+    }
     let mut going = events.send(Event::Linked(writer)).is_ok();
     while going {
         going = match reader.read() {
-            Ok(Message::Text(text)) => events
-                .send(Event::Heard(text.to_string(), system::now()))
-                .is_ok(),
+            Ok(Message::Text(text)) => {
+                if is_quit(&text) {
+                    let _ = writeln!(std::io::stderr(), "Quit: the output ends.");
+                    std::process::exit(0);
+                }
+                events
+                    .send(Event::Heard(text.to_string(), system::now()))
+                    .is_ok()
+            }
             Ok(_) => true,
             Err(_) => false,
         };
     }
+}
+
+/// The daemon's word that the output ends (ENG-05).
+fn is_quit(text: &str) -> bool {
+    let value: Value = serde_json::from_str(text).unwrap_or_default();
+    value.get("v").and_then(Value::as_i64) == Some(1)
+        && value.get("type").and_then(Value::as_str) == Some("quit")
 }
 
 struct Loop {
@@ -238,5 +361,28 @@ impl Loop {
             let _ = writer.get_ref().shutdown(Shutdown::Both);
             self.writer = None;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    #[test]
+    fn eng_06_the_daemon_comes_back_on_the_port_of_the_output_and_its_words_do_not_grow() {
+        let words = [
+            "--port",
+            "0",
+            "--data",
+            "d",
+            "--output-arg",
+            "--port",
+            "--port",
+            "7",
+        ];
+        let daemon = Daemon::new("d".into(), words.map(String::from).to_vec());
+        assert_eq!(daemon.words, ["--data", "d", "--output-arg", "--port"]);
     }
 }

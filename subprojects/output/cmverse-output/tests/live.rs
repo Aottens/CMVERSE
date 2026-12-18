@@ -1,6 +1,6 @@
 //! The real program on the daemon's contract (`../engine/INTERFACE.md`), without a display: it keeps its picture in a
 //! file. With the real daemon, and with a small fake one where the daemon has to misbehave. ENG-03, ENG-04, ENG-06,
-//! ENG-12.
+//! ENG-12, and the watch of ENG-05, ENG-06 and ENG-07.
 
 #![allow(
     clippy::panic,
@@ -14,6 +14,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::mpsc::{channel, Receiver};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -401,6 +402,7 @@ fn eng_12_what_the_drawing_names_reaches_the_operator_once_until_it_is_solved() 
 fn out_03_words_that_are_not_understood_end_the_program_before_any_window() {
     for (words, why) in [
         (&["live", "--port", "many"][..], "many"),
+        (&["live", "--daemon"], "--daemon"),
         (&["live", "--nonsense"], "--nonsense"),
         (
             &["live", "--memory", "x.ppm", "--display", "1"],
@@ -475,12 +477,17 @@ fn end(pid: u32) -> bool {
     status.is_ok_and(|s| s.success())
 }
 
-#[test]
-fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
-    let dir = folder();
-    service(&dir, |_| {});
+/// The real daemon that starts the real output itself (ENG-05, ENG-06, ENG-07), with the picture in `dir`.
+struct Watched {
+    daemon: Running,
+    port: u16,
+    picture: PathBuf,
+    /// Every line it says on stderr.
+    said: Receiver<String>,
+}
+
+fn watched(dir: &Path) -> Watched {
     let picture = dir.join("picture.ppm");
-    // The daemon starts this program itself, and says which process it is.
     let mut child = Command::new(daemon_program())
         .args(["--port", "0", "--data"])
         .arg(dir.join("data"))
@@ -499,42 +506,215 @@ fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
         .read_line(&mut line)
         .unwrap();
     let port: u16 = line.trim().rsplit(':').next().unwrap().parse().unwrap();
-    let (said, pids) = std::sync::mpsc::channel();
+    let (tx, said) = channel();
     let stderr = BufReader::new(child.stderr.take().unwrap());
     std::thread::spawn(move || {
         for line in stderr.lines().map_while(Result::ok) {
-            if let Some(pid) = line.split("the output runs as process ").nth(1) {
-                let _ = said.send(pid.trim().parse::<u32>().unwrap());
-            }
+            let _ = tx.send(line);
         }
     });
-    let _daemon = Running(child);
-    let mut app = Link::app(port);
+    Watched {
+        daemon: Running(child),
+        port,
+        picture,
+        said,
+    }
+}
+
+impl Watched {
+    /// The process id of the next output it says it started.
+    fn started(&self) -> u32 {
+        loop {
+            let line = self.said.recv_timeout(LONG).unwrap();
+            if let Some(pid) = line.split("the output runs as process ").nth(1) {
+                return pid.trim().parse().unwrap();
+            }
+        }
+    }
+
+    fn shows(&self, scene: &Value) {
+        let wanted = drawn(scene);
+        let end = Instant::now() + LONG;
+        while std::fs::read(&self.picture).unwrap_or_default() != wanted {
+            assert!(Instant::now() < end, "the picture did not come: {scene}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn seen(&self) -> Vec<u8> {
+        std::fs::read(&self.picture).unwrap_or_default()
+    }
+}
+
+/// What the output started by the daemon said: its words go to `output.log` in the data folder.
+fn output_log(dir: &Path) -> String {
+    std::fs::read_to_string(dir.join("data").join("output.log")).unwrap_or_default()
+}
+
+/// The daemons that the output says it started.
+fn daemons(dir: &Path) -> Vec<u32> {
+    output_log(dir)
+        .lines()
+        .filter_map(|l| l.split("the daemon runs as process ").nth(1))
+        .map(|pid| pid.trim().parse().unwrap())
+        .collect()
+}
+
+/// Waits until something listens on `port`, and says how long that took.
+fn listening(port: u16, since: Instant, check: impl Fn()) -> Duration {
+    while TcpStream::connect(("127.0.0.1", port)).is_err() {
+        assert!(since.elapsed() < LONG, "no daemon came back");
+        check();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    since.elapsed()
+}
+
+#[test]
+fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let watched = watched(&dir);
+    let mut app = Link::app(watched.port);
     app.until(in_step);
     app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
     let state = app.until(|s| s["live"]["index"] == 1 && in_step(s));
-    let wanted = drawn(&state["screens"]["room"]);
-    let shows = || {
-        let end = Instant::now() + LONG;
-        while std::fs::read(&picture).unwrap_or_default() != wanted {
-            assert!(Instant::now() < end, "the picture did not come");
-            std::thread::sleep(Duration::from_millis(5));
-        }
-    };
-    shows();
+    watched.shows(&state["screens"]["room"]);
 
-    let pid = pids.recv_timeout(LONG).unwrap();
+    let pid = watched.started();
     let _first = Started(pid);
     kill(pid);
     let since = Instant::now();
-    std::fs::remove_file(&picture).unwrap();
-    shows();
+    std::fs::remove_file(&watched.picture).unwrap();
+    watched.shows(&state["screens"]["room"]);
     assert!(
         since.elapsed() < Duration::from_secs(3),
         "{:?}",
         since.elapsed()
     );
-    let again = Started(pids.recv_timeout(LONG).unwrap());
+    let again = Started(watched.started());
     assert_ne!(again.0, pid);
     app.until(|s| lines(s) == ["The output stopped and was started again."] && in_step(s));
+}
+
+#[test]
+fn eng_06_the_output_starts_a_killed_daemon_again_within_2_s_and_the_picture_stays() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let watched = watched(&dir);
+    let _output = Started(watched.started());
+    let mut app = Link::app(watched.port);
+    app.until(in_step);
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
+    let before = app.until(|s| s["live"]["index"] == 1 && in_step(s));
+    watched.shows(&before["screens"]["room"]);
+    std::thread::sleep(Duration::from_millis(1100)); // saved (ENG-08)
+    let on = watched.seen();
+    drop(app);
+
+    // Killed, and nobody but the output starts it again.
+    let mut watched = watched;
+    watched.daemon.0.kill().unwrap();
+    watched.daemon.0.wait().unwrap();
+    let since = Instant::now();
+    let unchanged = || assert!(watched.seen() == on, "the picture changed");
+    let took = listening(watched.port, since, unchanged);
+    assert!(took < Duration::from_secs(2), "{took:?}");
+    let started = daemons(&dir);
+    assert_eq!(started.len(), 1, "{}", output_log(&dir));
+    let _again = Started(started[0]);
+
+    let mut app = Link::app(watched.port);
+    let back = app.until(|s| s["black"] == false && in_step(s));
+    assert_eq!(back["screens"], before["screens"]);
+    let end = Instant::now() + Duration::from_secs(1);
+    while Instant::now() < end {
+        unchanged();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // The same output: the daemon that came back found it connected and started none.
+    assert!(!output_log(&dir).contains("the output runs as process"));
+    // And it still follows.
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 2}));
+    let state = app.until(|s| s["live"]["index"] == 2 && in_step(s));
+    watched.shows(&state["screens"]["room"]);
+}
+
+#[test]
+fn eng_06_a_daemon_that_comes_back_by_itself_is_not_started_twice() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let mut watched = watched(&dir);
+    let _output = Started(watched.started());
+    let mut app = Link::app(watched.port);
+    app.until(in_step);
+    drop(app);
+    watched.daemon.0.kill().unwrap();
+    watched.daemon.0.wait().unwrap();
+    // As the app does: at once.
+    let (_ours, _) = daemon(watched.port, &dir);
+    std::thread::sleep(Duration::from_millis(2500));
+    assert!(daemons(&dir).is_empty(), "{}", output_log(&dir));
+    let mut app = Link::app(watched.port);
+    app.until(in_step);
+}
+
+#[test]
+fn eng_05_quit_ends_the_output_by_itself_and_nothing_starts_again() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let mut watched = watched(&dir);
+    let _output = Started(watched.started());
+    let mut app = Link::app(watched.port);
+    app.until(in_step);
+    app.send(json!({"v": 1, "cmd": "quit"}));
+    let end = Instant::now() + LONG;
+    let ended = loop {
+        if let Some(status) = watched.daemon.0.try_wait().unwrap() {
+            break status;
+        }
+        assert!(Instant::now() < end, "the daemon did not end");
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    assert!(ended.success(), "{ended}");
+    // The daemon saw its output stop before it would have stopped it.
+    let said: Vec<String> = watched.said.iter().collect();
+    assert!(
+        said.iter().any(|l| l.contains("the output stopped")),
+        "{said:?}"
+    );
+    std::thread::sleep(Duration::from_millis(2500));
+    assert!(TcpStream::connect(("127.0.0.1", watched.port)).is_err());
+    assert!(daemons(&dir).is_empty(), "{}", output_log(&dir));
+}
+
+#[test]
+fn eng_05_quit_ends_the_output_also_while_it_cannot_start_the_daemon() {
+    let dir = folder();
+    let port = {
+        let free = TcpListener::bind("127.0.0.1:0").unwrap();
+        free.local_addr().unwrap().port()
+    };
+    let missing = dir.join("no-daemon-here");
+    let mut output = output(
+        port,
+        &dir,
+        &["--daemon", missing.to_str().unwrap(), "--daemon-arg", "--x"],
+    );
+    // No daemon answers for a while, and the one it should start is not there: it keeps going.
+    std::thread::sleep(Duration::from_millis(1500));
+    assert!(output.program.0.try_wait().unwrap().is_none());
+    let listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
+    let mut daemon = Link::output(&listener);
+    assert_eq!(daemon.next(), said(json!({}), json!([])));
+    daemon.send(json!({"v": 1, "type": "quit"}));
+    let end = Instant::now() + Duration::from_secs(1);
+    let ended = loop {
+        if let Some(status) = output.program.0.try_wait().unwrap() {
+            break status;
+        }
+        assert!(Instant::now() < end, "the output did not end");
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    assert!(ended.success(), "{ended}");
 }
