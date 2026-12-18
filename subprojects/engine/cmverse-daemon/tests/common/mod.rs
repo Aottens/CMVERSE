@@ -4,6 +4,7 @@
 #![allow(dead_code)] // each test file uses its own part of it
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::io::{BufRead, BufReader};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
@@ -56,11 +57,19 @@ impl Daemon {
 
     /// One that finds in `data` what the last one there saved.
     pub fn start_in(data: &Path, file: Option<&Path>) -> Daemon {
+        Daemon::run(0, data, file, &[])
+    }
+
+    /// On `port`, 0 for a free one, with `more` arguments.
+    pub fn run(port: u16, data: &Path, file: Option<&Path>, more: &[&OsStr]) -> Daemon {
         let mut command = Command::new(env!("CARGO_BIN_EXE_cmverse-daemon"));
-        command.args(["--port", "0", "--data"]).arg(data);
+        command
+            .args(["--port", &port.to_string(), "--data"])
+            .arg(data);
         if let Some(file) = file {
             command.arg("--file").arg(file);
         }
+        command.args(more);
         let mut child = command
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -102,6 +111,20 @@ impl Daemon {
             .unwrap();
         let url = format!("ws://127.0.0.1{path}");
         App(tungstenite::client(url, stream).unwrap().0)
+    }
+}
+
+impl Daemon {
+    /// Its exit code, when it ended by itself within `time`.
+    pub fn ended(&mut self, time: Duration) -> Option<i32> {
+        let end = Instant::now() + time;
+        while Instant::now() < end {
+            if let Some(status) = self.child.try_wait().unwrap() {
+                return status.code();
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        None
     }
 }
 
@@ -241,4 +264,86 @@ pub fn on(state: &Value, screen: &str) -> String {
     text.as_str()
         .unwrap_or_else(|| panic!("nothing on {screen}: {state}"))
         .to_string()
+}
+
+/// Waits until `slide` is the saved place: ENG-08 gives it a second.
+pub fn saved_at(data: &Path, slide: &Value) {
+    let saved = || -> Option<Value> {
+        serde_json::from_slice(&std::fs::read(data.join("live.json")).ok()?).ok()
+    };
+    let start = Instant::now();
+    while saved().is_none_or(|s| s["air"]["live"]["slide"] != *slide) {
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "not saved in time: {:?}",
+            saved()
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// The fake output program (`examples/fake_output.rs`), which `cargo test` builds beside the tests.
+pub fn fake_program() -> PathBuf {
+    let tests = std::env::current_exe().unwrap();
+    let debug = tests.parent().and_then(Path::parent).unwrap();
+    let name = format!("fake_output{}", std::env::consts::EXE_SUFFIX);
+    let program = debug.join("examples").join(name);
+    assert!(
+        program.exists(),
+        "{} is not built: run all of `cargo test`, or `cargo build --example fake_output` first",
+        program.display()
+    );
+    program
+}
+
+/// What the fake output program wrote in `file` last: its process id, what it shows and a beat that goes up
+/// while it runs.
+pub fn shown(file: &Path) -> Option<Value> {
+    serde_json::from_slice(&std::fs::read(file).ok()?).ok()
+}
+
+/// The process ids of the fake output programs that were started with `file`, in order.
+pub fn starts(file: &Path) -> Vec<u32> {
+    let text = std::fs::read_to_string(format!("{}.starts", file.display())).unwrap_or_default();
+    text.lines().filter_map(|l| l.trim().parse().ok()).collect()
+}
+
+/// The first of what the fake output wrote in `file` that `wanted` is true for, within `time`.
+pub fn shown_until(file: &Path, time: Duration, wanted: impl Fn(&Value) -> bool) -> Value {
+    let end = Instant::now() + time;
+    loop {
+        if let Some(shown) = shown(file).filter(|s| wanted(s)) {
+            return shown;
+        }
+        assert!(
+            Instant::now() < end,
+            "not within {time:?}: {:?}",
+            shown(file)
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// Ends a process at once, as a crash does.
+pub fn kill(pid: u32) {
+    let status = if cfg!(windows) {
+        Command::new("taskkill")
+            .args(["/F", "/PID", &pid.to_string()])
+            .stdout(Stdio::null())
+            .status()
+    } else {
+        Command::new("kill").args(["-9", &pid.to_string()]).status()
+    };
+    assert!(
+        status.unwrap().success(),
+        "process {pid} could not be killed"
+    );
+}
+
+/// A program that writes its beat in `file` has stopped: the beat does not go up any more.
+pub fn stopped(file: &Path) -> bool {
+    let beat = |f| shown(f).map(|s| s["beat"].clone());
+    let before = beat(file);
+    std::thread::sleep(Duration::from_millis(500));
+    before == beat(file)
 }

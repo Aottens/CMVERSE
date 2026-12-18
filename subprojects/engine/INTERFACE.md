@@ -41,8 +41,8 @@ draws that.
   disk, or will be within a second (ENG-08).
 - `live`: the slide that is on, `null` before the first Go. `index` counts in the `slides` of its item. `aside` names a part that
   is shown although the arrangement leaves it out; `index` is then the place Go goes on from (LIV-02).
-- `black`: `true` after a start that found a live slide (ENG-08): `live` says where the service was and every screen is black,
-  until a live command works. Go then brings `next`; `live` itself comes back with the command `slide`, until *Restore* is there (VSA-06).
+- `black`: `true` after a start that found a live slide (ENG-08) and no output that still shows it (ENG-06): `live` says where the
+  service was and every screen is black, until a live command works. Go then brings `next`; `live` itself comes back with the command `slide`, until *Restore* is there (VSA-06).
 - `next`: what Go will bring. `null` when it brings nothing; `why` then says why, in words for the operator.
 - `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. `slide` is `null` when empty. The keys
   of a layer and its boxes are under *A layer*.
@@ -52,7 +52,8 @@ draws that.
 - `messages`: what is wrong now, one line each in words for the operator (ENG-12). A line is there once, however often the same thing
   fails, and goes when it is solved: that of a screen when it can be drawn again, that of a refused command when a command
   works (a later refusal takes its place), that of a file that could not be used when the daemon starts again, that of a failure to
-  save when saving works again, that of the output when it says so or is gone. An app that comes
+  save when saving works again, that of the output when it says so or is gone, that of an output that stopped and was started
+  again when a live command works. An app that comes
   back finds what is still wrong. A line that is new in the list is new to the operator.
 
 ## Commands, from the app
@@ -63,6 +64,7 @@ draws that.
 | `{"v": 1, "cmd": "back"}` | The slide before (LIV-04). |
 | `{"v": 1, "cmd": "slide", "item": "song1", "index": 2}` | Any slide of the service (LIV-02). |
 | `{"v": 1, "cmd": "part", "part": "V2"}` | A part of the live song (LIV-02). |
+| `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (VSA-03d). |
 
 A command that changes something is answered by the new state, to every app; one that changes nothing is not answered. One that is
 refused changes no screen and gives a line in `messages`, so a refusal that is there already is not answered either. A
@@ -76,8 +78,8 @@ with the path `/output`: `ws://127.0.0.1:7330/output`. `v`, the errors, the refu
 Both sides send all they have to say after every change, never a part of it, so a new connection is no case of its own.
 
 **Without a connection** the output keeps everything as it is and goes on trying to connect (ENG-06). **The output speaks first:** the
-daemon sends nothing until it knows what is on. How the two start, watch and stop each other comes with VSA-01g, and which screen
-goes to which display with the output's own rows; both can be added without raising `v`.
+daemon sends nothing until it knows what is on. How the two start, watch and stop each other is under *The watch*; which screen
+goes to which display comes with the output's own rows, without raising `v`.
 
 ## Scenes, from the daemon
 
@@ -130,6 +132,31 @@ First thing on every connection, then after every change. All three are always t
   on, so a daemon that started again can compare it with what it saved and leave the screens alone (ENG-06, VSA-01g).
 - `ready`: the ids of the `next`s that can go on without waiting: text drawn, media opened.
 - `failed`: what the output cannot do now, one line each in words for the operator. They are in the app's `messages` for as long as they are here (ENG-12).
+
+## Quit, from the daemon
+
+```json
+{"v": 1, "type": "quit"}
+```
+
+The operator quits CMVERSE (ENG-05): the output stops, and does not start the daemon again (VSA-01h).
+
+## The watch (ENG-05, 06, 07)
+- **The daemon comes back.** After a start that found a live slide, the screens are black (ENG-08) until the first answer of an output.
+  When every screen in its `on` shows what the saved state shows, or what the Go after it shows (a crash can come before the save),
+  that is what is on: `black` goes, a Go that was not saved is taken as done, and the first `scenes` changes nothing on screen. An `on`
+  that is empty, as after a power cut, or that names anything else leaves the screens black. Later answers decide nothing.
+- **The output comes back.** With `--output <program>`, and `--output-arg <word>` as often as needed, the daemon starts
+  `<program> live --port <its port> <words…>` when no output has been connected for a second and none that it started runs, and logs
+  `the output runs as process <pid>` on stderr. So an output that kept the picture through a restart of the daemon connects again
+  and is not started twice. One that stops is started again at once, then after 1, 2, 4 … 30 s while it keeps stopping; one that
+  ran 30 s starts the count over. Without `--output` the daemon starts no output.
+  - It runs in a process group of its own, so it outlives the daemon; its words go to `output.log` in the data folder.
+  - The operator reads, in `messages`: `The output stopped and was started again.` until a live command works;
+    `The output keeps stopping: it is started again less often, at most every 30 s.` from the third stop in a row until one runs
+    30 s; `The output cannot be started: …`, naming the program, until a start works.
+- **Quit.** The command `quit` sends `quit` to every output and starts no output any more. An output that the daemon started and that
+  is still there after a second is stopped. Then the daemon ends with exit code 0.
 
 # The daemon itself
 

@@ -176,6 +176,14 @@ import XCTest
         XCTAssertEqual(DaemonLauncher.arguments(port: 7330, from: ["CMVERSE", "--data"]), ["--port", "7330"])
     }
 
+    /// The daemon starts the output and starts it again when it stops (ENG-07): a try tells it which program, with which words.
+    func test_eng_07_the_output_and_its_words_go_to_the_daemon() {
+        XCTAssertEqual(DaemonLauncher.arguments(port: 7461, from: ["CMVERSE", "--output", "/tmp/a folder/cmverse-output", "--output-arg", "--window",
+                                                                   "-dayTheme", "YES", "--output-arg", "--screen", "--output-arg", "room"]),
+                       ["--port", "7461", "--output", "/tmp/a folder/cmverse-output",
+                        "--output-arg", "--window", "--output-arg", "--screen", "--output-arg", "room"])
+    }
+
     func test_eng_12_a_daemon_that_stops_is_named_and_started_again_but_not_in_a_loop() async throws {
         let launcher = try launcher("echo x >> '\(folder.path)/starts'; exit 3")
         launcher.start()
