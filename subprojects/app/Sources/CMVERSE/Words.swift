@@ -3,6 +3,10 @@ import Foundation
 /// Every word the user sees (English; Dutch comes with VSA-13, UI-16).
 enum Words {
     static let appName = "CMVERSE"
+    // Quit (UI-14)
+    static let quitQuestion = "Quit CMVERSE?"
+    static let screensGoDark = "The screens go dark: the output and the engine stop."
+    static let quit = "Quit"
     // Status bar
     static let noService = "No service"
     static let engine = "Engine"
@@ -88,10 +92,12 @@ enum Words {
     static func slideLabel(_ n: Int, _ label: String?, _ text: String) -> String { "Slide \(n)\(label.map { ", " + $0 } ?? ""): \(text)" }
     // Screens
     static let onScreen = "On screen"
-    static let textOnly = "text only"
     static let noScreens = "No screens."
-    static let cannotDraw = "Cannot be drawn"
-    static func size(_ w: Double, _ h: Double) -> String { "\(Int(w)) × \(Int(h))" }
+    static let noOutput = "No output"
+    static let onOutput = "Output"
+    static let black = "Black"
+    static let noPicture = "No picture"
+    static let openLarge = "Open large"
     static let screensZone = "Screens"
     // Bottom bar
     static let findPlaceholder = "Find a song or media"

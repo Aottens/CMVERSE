@@ -13,6 +13,10 @@ What is true now, for the next build. History is in git.
   by dragging rows (SVC-13, 14). Where an item lands is worked out by pure functions in `EngineState` (`adding`, `moved`,
   `dropped`, `removeOff`); the app chooses a new item's id. An edit of another item keeps *Prepare*'s choice.
 - A click on an item only looks at it; from then on the middle stays there until *Go to live*, or until that item is live.
+- The screens zone shows each screen's picture as the output drew it (UI-11): `picture` messages, kept in `EngineClient.pictures`,
+  shown while the state has an output. A click opens `ScreenWindow` in a window of its own.
+- *Quit* (`Quit.swift`, UI-14, UI-18): ⌘Q, the menu and closing the main window ask while an output is there, send `quit`, and
+  `DaemonLauncher.quit()` keeps the launcher from starting the daemon again.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
 
@@ -37,9 +41,11 @@ What is true now, for the next build. History is in git.
 - VSA-05: the state of each output; `output` in the contract is one for all and the window does not show it yet.
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).
 - A part beside the arrangement has no cell: the GO block and the item say its name. A key brings it.
-- VSA-03d: `Command.quit` is there, without a button. After sending it the app must start no daemon again, or *Quit* is undone at once.
 - `--output` and `--output-arg` go to the daemon as `--file` and `--data` do; `scripts/try.sh` at the root uses them.
-- VSA-03d: the screens are text at its place, in a size that fits; the real pictures replace `ScreensZone.Picture`, and those of the cells.
+- The cells of the slides (UI-08) are still text: their real pictures need the output to draw slides that are not on (VSA-05).
+- VSA-05: each screen says only *Output* or *No output*; with several outputs it can say whether a display shows it.
+- The main window's close goes through `QuitOnClose`, found in `Root.onAppear` by the identifier that SwiftUI gives `main`.
+- The click on a picture and the large window were tried by hand on the bundle; `Desk` cannot open a SwiftUI window.
 - VSA-13: VoiceOver names are there, but nobody has listened to them.
 
 ## Checks

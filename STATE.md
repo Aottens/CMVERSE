@@ -15,7 +15,9 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
 - Engine and output start each other again: the output brings a stopped engine back within 2 s, the engine a stopped
-  output within 3 s, and the picture stays. A command *Quit* stops both for good; its button comes with VSA-03d.
+  output within 3 s, and the picture stays.
+- The app shows each screen as the output drew it, also one without a display; a click opens it large in a window.
+- *Quit* (⌘Q, the menu, closing the window) asks while an output is there, then stops all three for good.
 - The specs of all three phases are approved.
 - CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
 - Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
@@ -24,8 +26,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-03d: the real pictures of the screens in the app, and *Quit* that asks first; the app starts no engine after it.
-2. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
+1. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
+2. VSA-05: several screens and their displays; then each picture in the app can say whether a display shows it.
 
 ## Waiting on the owner
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.

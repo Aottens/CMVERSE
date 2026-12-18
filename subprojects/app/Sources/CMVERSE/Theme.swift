@@ -30,7 +30,6 @@ struct Theme {
 
     /// Inside a picture of a screen black and white are the picture's own, in both themes.
     static let pictureBlack = Color(hex: 0x000000)
-    static let pictureWhite = Color(hex: 0xFFFFFF)
 
     /// A colour at the off level, for the parts of a control that are off while the rest stays readable.
     func dim(_ color: Color) -> Color { color.opacity(disabled) }
@@ -68,8 +67,6 @@ enum Typo {
     static func mono(_ size: CGFloat = body, _ weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight, design: .monospaced).monospacedDigit()
     }
-    /// The type of a picture of a screen: any size, it is the layout's.
-    static func picture(_ size: CGFloat) -> Font { .system(size: max(size, 1), weight: .semibold) }
     /// For the clock, which is an AppKit label.
     static func nsMono(_ size: CGFloat = body) -> NSFont { .monospacedDigitSystemFont(ofSize: size, weight: .regular) }
 }

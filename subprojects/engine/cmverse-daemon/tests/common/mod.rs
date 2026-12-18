@@ -151,12 +151,16 @@ impl App {
         message
     }
 
-    /// The first state that `wanted` is true for, within `time`.
+    /// The first state that `wanted` is true for, within `time`. Pictures (UI-11) are passed by.
     pub fn until(&mut self, time: Duration, wanted: impl Fn(&Value) -> bool) -> Value {
         let end = Instant::now() + time;
         self.0.get_ref().set_read_timeout(Some(time)).unwrap();
         loop {
-            let state = self.state();
+            let state = self.next();
+            if state["type"] == "picture" {
+                continue;
+            }
+            assert_eq!(state["type"], "state", "{state}");
             if wanted(&state) {
                 self.0
                     .get_ref()

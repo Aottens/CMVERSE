@@ -34,8 +34,9 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
   click only chooses and Enter makes live.
 - **UI-10** **The GO block** says what is on and what Go brings, with its first words, and is never smaller than
   210 × 120 points. It is at the same place as in CMDMX.
-- **UI-11** **The previews** are the real pictures (LAY-10), at least 5 a second, with the screen's name, its output's state, and
-  what covers it. A click opens one large.
+- **UI-11** **The previews** are the real pictures (LAY-10): a changed picture is in the app within 0.2 s of the screen showing it,
+  and a moving picture comes at least 5 a second. Each has the screen's name, its output's state, and what covers it. A click
+  opens one large.
 - **UI-12** **Keys for everything** needed during a service, shown on the control they belong to, changeable under Control.
   Function keys do layers as in ProPresenter; CMDMX's F1–F5 for workspaces are ⌘1–⌘6 here.
 - **UI-13** **Off looks the same everywhere:** one dim level, as CMDMX, with the reason in the help tag.
@@ -47,3 +48,7 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
 - **UI-16** **The languages** of the app are Dutch and English, following the Mac, with a setting.
 - **UI-17** **Light on the Mac.** The app takes at most 5 % of one core while nothing changes and 15 % while a service runs; the
   output process is counted apart. `scripts/app-cpu.sh` measures it, as in CMDMX.
+- **UI-18** **One way out.** *Quit CMVERSE* in the app menu, ⌘Q and closing the main window are one and the same *Quit*:
+  they ask UI-14's question, whose default button is *Cancel*, so Return never quits. After *Quit* the app sends `quit`
+  (ENG-05) and starts no engine again. With no engine to reach it closes without a question. Closing another window closes
+  only that one. *Borrowed:* CMDMX (its UI-36).

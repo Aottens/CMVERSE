@@ -35,7 +35,7 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | VSA-04 | The library: edits as files, the own database, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, LIB-03..06, 08, ENG-09, 10 | L | todo |
 | VSA-05 | Layouts, looks, several screens, the stage, the editor. `scripts/latency.sh` again, with three screens. | LAY-04..11, OUT-01 (several screens and routes), 02, 04, 08..11, ENG-03 | L | todo |
 | VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
-| VSA-07 | Media: library, backgrounds, video with sound. `scripts/latency.sh` again, with a background that plays. | MED-01..06, 08, ENG-03 | L | todo |
+| VSA-07 | Media: library, backgrounds, video with sound. `scripts/latency.sh` again, with a background that plays. | MED-01..06, 08, ENG-03, UI-11 (a moving picture at least 5 a second) | L | todo |
 | VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
 | VSA-08 | NDI out with transparency, and in. `scripts/latency.sh` again, with an NDI output: the whole of ENG-03. | OUT-06, 07, MED-07, ENG-03 | M | todo |
 | VSA-09 | Control and signals, with a run beside CMDMX on Art-Net. | LNK-01..06, UI-12 | M | todo |
@@ -86,7 +86,7 @@ Builds: VSA-03a; VSA-03b; VSA-03c; VSA-03d. Apart: the first three are an M each
 | VSA-03a | The Swift package and its CI job, CMDMX's theme and type, the main window with its zones, the connection with the daemon and what is wrong in plain words. | UI-01..05, 13 | M | done (2026-12-17, #15) |
 | VSA-03b | Running a service: the rail, the service, the slides, the GO block, the keys, a click is live, *Prepare*. The contract first gets what the app found missing (`subprojects/app/STATE.md`). | UI-06..10, LIV-01, 02, 04, 05 (the app's half) | M | done (2026-12-17, #19) |
 | VSA-03c | Item kinds, and adding, moving and removing items, also while live: core, contract and app. | SVC-01, 03, 13, 14 | M | done (2026-12-18, #22) |
-| VSA-03d | After VSA-02c and VSA-01h: the real pictures of the screens in the app, and *Quit* that asks first. | UI-11, 14 | S | todo |
+| VSA-03d | After VSA-02c and VSA-01h: the real pictures of the screens in the app, and *Quit* that asks first. | UI-11, 14, 18 | S | done (2026-12-18, #25) |
 
 ## Phases 2 and 3
 Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LNK-07..11, `projectors.md` PRJ-01..11,
@@ -119,6 +119,7 @@ follows after it (ADR-004).
 | FIX-12 | `subprojects/engine/cmverse-daemon/src/watch.rs:198`: a start that works after failed ones sets `stops` to 0 without `set_keeps(false)`, so after three stops, a failed start and a good one, *The output keeps stopping* stays in the app while the output runs, until it stops again. Add `self.set_keeps(false)` there. | ENG-07 (#21) | S | todo |
 | FIX-13 | `subprojects/output/cmverse-output/src/system/mac.rs:142`: `separate_spaces()` says off while *Displays have separate Spaces* is on (the owner's run, `tests/hardware/runs/2026-12-18-VSA-02b.md`), so a run cannot tell which way it was made. | OUT-03 | S | todo |
 | FIX-14 | Plausible: the owner's run lost 3 frames of the video in the minute of Mission Control, a desktop change and a full-screen window on the other display (`tests/hardware/runs/2026-12-18-VSA-02b.md`); none in ten minutes hands off. Find which one, and whether the output can keep its frames. | MED-06, OUT-03 | S | todo |
+| FIX-15 | `subprojects/output/cmverse-output/src/live.rs:481`: a scene that gets no picture (its drawing failed, or the picture is over 768 KiB) sends nothing, so the daemon and the app keep the slide before as that screen's picture, with nothing saying it is old. Not reachable with today's scenes; with photos or video (VSA-06, VSA-07) it is. Let the app show *No picture* when the picture's `id` is not what the state says is on. | UI-11, LAY-10 (#25) | S | todo |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps

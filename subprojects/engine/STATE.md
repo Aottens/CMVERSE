@@ -32,7 +32,8 @@ What is true now, for the next build. History is in git.
   as it is true.
 - The daemon gives every output it starts `--daemon <itself> --daemon-arg <word>…`, its own command line, so the output can start it again
   (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
-- VSA-03d: after *Quit* the app must not start the daemon again (`DaemonLauncher`), or *Quit* is undone at once.
+- The output's `picture` messages (UI-11) go to every app as they come and are kept per output's `Client`, for an app that
+  comes later; they change no state. VSA-05: a screen that changes output keeps the old one's picture until the new one sends.
 - VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
 - The types of the contract with the output are in `cmverse-core/src/contract.rs`, used by both programs. The real output is tried with this daemon in
   `../output/cmverse-output/tests/live.rs`; the fake one in `cmverse-daemon/tests/common/mod.rs` is for what a real one never does.

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// UI-05: what each screen shows now, as text in boxes (the real pictures come with VSA-03d). The room first and largest.
+/// UI-05, UI-11: what each screen shows now, as the output drew it. The room first and largest.
 struct ScreensZone: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
@@ -8,7 +8,7 @@ struct ScreensZone: View {
     var body: some View {
         let screens = engine.state?.orderedScreens ?? []
         VStack(spacing: 0) {
-            TitleRow(title: Words.onScreen, right: engine.state?.isBlack == true ? Words.allBlack : Words.textOnly)
+            TitleRow(title: Words.onScreen, right: engine.state?.isBlack == true ? Words.allBlack : "")
             HLine()
             if let first = screens.first {
                 ScrollView {
@@ -39,57 +39,69 @@ struct ScreensZone: View {
 
     private struct Screen: View {
         @Environment(\.theme) private var t
+        @Environment(\.openWindow) private var openWindow
         let screen: EngineState.Screen
 
         var body: some View {
-            let picture = screen.scene?.slide
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(screen.name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).lineLimit(1)
-                    if let picture { Text(Words.size(picture.width, picture.height)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1) }
-                    Spacer(minLength: 0)
-                }
-                if screen.scene == nil {
-                    Text(Words.cannotDraw).font(Typo.legend()).foregroundStyle(t.amber)
-                        .frame(maxWidth: .infinity, minHeight: 60).overlay(Rectangle().strokeBorder(t.amber, lineWidth: 1))
-                } else {
-                    Picture(picture: picture)
-                }
+                ScreenCaption(name: screen.name)
+                ScreenPicture(name: screen.name)
+                    .overlay(Rectangle().strokeBorder(t.line2, lineWidth: 1))
+                    .onTapGesture { openWindow(id: "screen", value: screen.name) }
             }
             .accessibilityElement(children: .combine)
+            .accessibilityAction(named: Words.openLarge) { openWindow(id: "screen", value: screen.name) }
         }
     }
+}
 
-    /// Black, with each box's text at its place: scaled to the width, centred, shrunk to fit.
-    private struct Picture: View {
-        @Environment(\.theme) private var t
-        let picture: EngineState.Picture?
+/// The screen's name, then its output's state and what covers it.
+private struct ScreenCaption: View {
+    @Environment(\.theme) private var t
+    @EnvironmentObject private var engine: EngineClient
+    let name: String
 
-        /// About the largest type that fits the box without breaking a line; the layout's own type comes with the real pictures.
-        private static func size(_ box: EngineState.Box) -> Double {
-            let lines = box.text.components(separatedBy: "\n")
-            return min(box.h / (Double(lines.count) * 1.3), box.w / (Double(max(lines.map(\.count).max() ?? 1, 1)) * 0.55))
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).lineLimit(1)
+            Spacer(minLength: 0)
+            Text(engine.state?.outputSays ?? Words.noOutput).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1)
+            if let covers = engine.state?.covers { Text(covers).font(Typo.legend()).foregroundStyle(t.red).lineLimit(1) }
         }
+    }
+}
 
-        var body: some View {
-            let ratio = (picture.map { $0.width / max($0.height, 1) }) ?? 16.0 / 9.0
-            Theme.pictureBlack
-                .aspectRatio(ratio, contentMode: .fit)
-                .overlay {
-                    GeometryReader { geometry in
-                        let scale = geometry.size.width / max(picture?.width ?? 1, 1)
-                        ZStack(alignment: .topLeading) {
-                            ForEach(Array((picture?.boxes ?? []).enumerated()), id: \.offset) { _, box in
-                                Text(box.text).font(Typo.picture(Self.size(box) * scale)).foregroundStyle(Theme.pictureWhite)
-                                    .multilineTextAlignment(.center).minimumScaleFactor(0.5)
-                                    .frame(width: box.w * scale, height: box.h * scale)
-                                    .offset(x: box.x * scale, y: box.y * scale)
-                            }
-                        }
-                    }
+/// What the output drew (LAY-10): black at 16:9 with the picture fitted in it; without one, black and a dim word.
+private struct ScreenPicture: View {
+    @Environment(\.theme) private var t
+    @EnvironmentObject private var engine: EngineClient
+    let name: String
+
+    var body: some View {
+        Theme.pictureBlack
+            .aspectRatio(16.0 / 9.0, contentMode: .fit)
+            .overlay {
+                if let image = engine.picture(of: name) {
+                    Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
+                } else {
+                    Text(Words.noPicture).font(Typo.legend(Typo.small)).foregroundStyle(t.fg3)
                 }
-                .clipped()
-                .overlay(Rectangle().strokeBorder(t.line2, lineWidth: 1))
+            }
+            .clipped()
+    }
+}
+
+/// UI-11: one screen large, in a window of its own.
+struct ScreenWindow: View {
+    @EnvironmentObject private var engine: EngineClient
+    let screen: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScreenPicture(name: screen).frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScreenCaption(name: screen).padding(6)
         }
+        .background(Theme.pictureBlack)
+        .navigationTitle(screen)
     }
 }

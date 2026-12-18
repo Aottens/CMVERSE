@@ -13,6 +13,7 @@ struct EngineState: Decodable, Equatable {
     struct Scene: Decodable, Equatable { let slide: Picture? }
     struct Picture: Decodable, Equatable { let width, height: Double; let boxes: [Box] }
     struct Box: Decodable, Equatable { let x, y, w, h: Double; let text: String }
+    struct Output: Decodable, Equatable { let on, ready: Bool }
     struct Message: Decodable, Equatable { let text: String }
     struct Song: Decodable, Equatable { let id, title: String; let key: String? }
     /// What the operator adds; the song case holds the library song's id.
@@ -31,6 +32,8 @@ struct EngineState: Decodable, Equatable {
     /// By name; `nil` when the screen cannot be drawn.
     let screens: [String: Scene?]
     let messages: [Message]
+    /// The output the daemon drives; `nil` when there is none (INTERFACE.md, `state`).
+    let output: Output?
 
     enum Mark { case live, next }
     /// What the GO block says of a place: where, which part, and the first words.
@@ -46,6 +49,10 @@ struct EngineState: Decodable, Equatable {
     }
 
     var isBlack: Bool { black == true }
+
+    /// UI-11: what a screen says of its output, and what covers it.
+    var outputSays: String { output == nil ? CMVERSE.Words.noOutput : CMVERSE.Words.onOutput }
+    var covers: String? { isBlack ? CMVERSE.Words.black : nil }
 
     /// SVC-13: the new item goes below `below`, else at the end; `nil` is the top of an empty service.
     func adding(_ new: New, below: String?, id: String) -> Command {

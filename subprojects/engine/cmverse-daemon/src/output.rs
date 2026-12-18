@@ -97,3 +97,17 @@ pub fn answer(text: &str) -> Result<Answer, String> {
     }
     serde_json::from_value(value).map_err(|e| format!("That is no answer of an output: {e}."))
 }
+
+/// The screen of a picture message (UI-11), `None` for any other message of an output; a picture needs a string
+/// `screen` and a string `png`.
+pub fn seen(text: &str) -> Result<Option<String>, String> {
+    let value = state::checked(text)?;
+    if value.get("type").and_then(Value::as_str) != Some("picture") {
+        return Ok(None);
+    }
+    let text = |key| value.get(key).and_then(Value::as_str);
+    match (text("screen"), text("png")) {
+        (Some(screen), Some(_)) => Ok(Some(screen.to_string())),
+        _ => Err("That is no picture: \"screen\" and \"png\" must be text.".to_string()),
+    }
+}

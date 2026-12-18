@@ -5,6 +5,39 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-18 — UI-11: a changed picture within 0.2 s, a moving one at least 5 a second (owner, VSA-03d)
+
+**Decision:** UI-11 no longer asks for 5 pictures a second of every preview. A changed picture is in the app within 0.2 s of the screen
+showing it; a moving picture comes at least 5 a second. The first part is built with VSA-03d, the second with VSA-07 (video).
+
+**Alternatives considered:** keep *at least 5 a second* for all previews (a still slide sent again and again, with nothing new in it); only
+*on each change* (says nothing about how fast, and nothing about video).
+
+**Why:** the review of #25 found the criterion and the build apart: the output sends a picture on each change. For a still slide 0.2 s
+says the same as 5 a second, without sending what did not change. The owner chose this in the planning session.
+
+**Reversal trigger:** an operator who misses a change in the previews that the screens already show.
+
+## 2026-12-18 — The pictures of the screens travel through the daemon; *Quit* is CMDMX's (UI-11, UI-14, UI-18, VSA-03d)
+
+**Decision:** The output draws every screen it is told, also one without a display, a second time at 960 × 540 on a thread of its own,
+and sends it as a PNG in a `picture` message on its connection with the daemon once that screen shows it, and again on every new
+connection. The daemon passes it to every app as it is, keeps the last one of each screen for an app that comes later, and forgets
+them with the output's connection. The app shows a screen's picture while an output is there. *Quit* in the app menu, ⌘Q and closing
+the main window are one: it asks while an output is there, with *Cancel* as the default button, sends `quit` and starts no engine again.
+
+**Alternatives considered:** a file per screen that the app reads (a second Mac, as CMDMX has, cannot read it; a disk written at every Go);
+a port of the output for the app (a second server, and the app has to find it); reading the display's frame back from the GPU (work on the
+thread that feeds the display); a picture in every `state` (large states after every edit); pictures several times a second whether they
+changed or not. Closing the window that leaves the screens on, as until now: CMDMX asks at both, and an operator should not have to know the difference.
+
+**Why:** nothing on the thread that feeds a display waits for the app or does more work: the preview is drawn and encoded beside it, and an
+app that is slow is let go by the daemon as before (ENG-05). The painter breaks a line at the same word at every size (LAY-10), so the small
+picture is the large one made smaller. A still picture changes only at a live command, so sending it on a change is faster than 5 a second.
+
+**Reversal trigger:** a moving picture on a screen (video, VSA-07; a countdown, VSA-06), which needs a picture at least 5 times a second;
+a picture over 768 KiB (photos as backgrounds), which the output does not send: then JPEG or a smaller picture.
+
 ## 2026-12-18 — Editing the service while it runs (SVC-01, 03, 13, 14, VSA-03c)
 
 **Decision:** *Add*, *move* and *remove* are three commands of the contract; the core builds the new service from them and checks it as

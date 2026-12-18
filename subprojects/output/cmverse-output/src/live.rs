@@ -3,6 +3,7 @@
 //! painter, the feed (made by the caller) and this loop, which owns the decisions and talks only through channels. A
 //! thread that stops changes nothing on the screens: the feed goes on with the picture it has.
 
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::Write;
 use std::net::{Shutdown, SocketAddr, TcpStream};
@@ -14,6 +15,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cmverse_core::{Scene, Scenes};
+use cmverse_draw::Drawing;
 use serde_json::{json, Value};
 use tungstenite::protocol::Role;
 use tungstenite::{Message, WebSocket};
@@ -43,6 +45,8 @@ enum Event {
     /// A text from the daemon, and when it came.
     Heard(String, f64),
     Drawn(String, Option<Picture>, Vec<String>),
+    /// A small picture for the apps (UI-11): the scene's id and its PNG in base64, when it could be made.
+    Small(String, Option<String>),
     Row(Row),
     Said(String),
 }
@@ -72,12 +76,57 @@ pub fn start(
             }
         }
     });
+    // The pictures for the apps are drawn apart, so neither the feed nor the painter above waits for them.
+    let (small, previews) = channel::<(String, Scene)>();
+    let e = events.clone();
+    std::thread::spawn(move || {
+        let mut draw = renewing();
+        for (id, scene) in previews {
+            let png = catch_unwind(AssertUnwindSafe(|| preview(&mut draw, &scene))).unwrap_or(None);
+            if e.send(Event::Small(id, png)).is_err() {
+                return;
+            }
+        }
+    });
     let e = events.clone();
     std::thread::spawn(move || rows.iter().for_each(|r| drop(e.send(Event::Row(r)))));
     let e = events.clone();
     std::thread::spawn(move || said.iter().for_each(|l| drop(e.send(Event::Said(l)))));
     std::thread::spawn(move || link(port, daemon, &events));
-    std::thread::spawn(move || Loop::new(told, orders, jobs, written).run(from));
+    std::thread::spawn(move || Loop::new(told, orders, jobs, small, written).run(from));
+}
+
+/// What the apps get of a scene (UI-11): its picture at 960 x 540 as an RGB PNG in base64.
+fn preview(draw: &mut impl FnMut(&Scene, u16, u16) -> Drawing, scene: &Scene) -> Option<String> {
+    let drawing = draw(scene, 960, 540);
+    // The colour over black: premultiplied RGBA without its alpha.
+    let rgb: Vec<u8> = drawing
+        .pixels
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|[r, g, b, _]| [*r, *g, *b])
+        .collect();
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, drawing.width.into(), drawing.height.into());
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    let written = encoder
+        .write_header()
+        .and_then(|mut w| w.write_image_data(&rgb).and_then(|()| w.finish()));
+    let text = written.ok().map(|()| data_encoding::BASE64.encode(&bytes));
+    // ponytail: a picture over 768 KiB is left out, as the daemon's queue is small; a smaller size if slides ever need it.
+    text.filter(|t| {
+        let fits = t.len() <= 768 * 1024;
+        if !fits {
+            let _ = writeln!(
+                std::io::stderr(),
+                "A picture for the apps is too big: left out."
+            );
+        }
+        fits
+    })
 }
 
 /// The two halves of a connection: one reads (the link thread), one writes (the loop). The daemon never pings, so only
@@ -246,6 +295,15 @@ struct Loop {
     follow: Follow<Picture>,
     orders: Sender<Order>,
     jobs: Sender<(String, Scene)>,
+    /// Scenes to be drawn small for the apps, and what came of them: `None` for one that could not be drawn.
+    small: Sender<(String, Scene)>,
+    previews: HashMap<String, Option<String>>,
+    pending: HashSet<String>,
+    told: Option<String>,
+    leading: Option<String>,
+    /// The `now` of every screen of the last scenes, and the id of the picture sent last on this connection.
+    now: HashMap<String, String>,
+    pictured: HashMap<String, String>,
     writer: Option<WebSocket<TcpStream>>,
     sent: Option<String>,
     /// When the last scenes came: the Go that the slides to be shown now belong to.
@@ -259,12 +317,20 @@ impl Loop {
         told: Option<String>,
         orders: Sender<Order>,
         jobs: Sender<(String, Scene)>,
+        small: Sender<(String, Scene)>,
         written: Option<File>,
     ) -> Loop {
         Loop {
-            follow: Follow::new(told),
+            follow: Follow::new(told.clone()),
             orders,
             jobs,
+            small,
+            previews: HashMap::new(),
+            pending: HashSet::new(),
+            told,
+            leading: None,
+            now: HashMap::new(),
+            pictured: HashMap::new(),
             writer: None,
             sent: None,
             asked: 0.0,
@@ -277,6 +343,7 @@ impl Loop {
             let todo = match event {
                 Event::Linked(writer) => {
                     (self.writer, self.sent) = (Some(writer), None);
+                    self.pictured.clear();
                     vec![]
                 }
                 Event::Lost => {
@@ -285,6 +352,11 @@ impl Loop {
                 }
                 Event::Heard(text, at) => self.heard(&text, at),
                 Event::Drawn(id, picture, lines) => self.follow.drawn(&id, picture, lines),
+                Event::Small(id, png) => {
+                    self.pending.remove(&id);
+                    self.previews.insert(id, png);
+                    vec![]
+                }
                 Event::Row(row) => {
                     // Before the answer that says it is on, so whoever waits for that finds the line.
                     if let (Some(file), Some(_)) = (&mut self.written, &row.scene) {
@@ -317,6 +389,7 @@ impl Loop {
                 };
             }
             self.tell();
+            self.pictures();
         }
     }
 
@@ -329,6 +402,7 @@ impl Loop {
             (Some(1), Some("scenes")) => match serde_json::from_value::<Scenes>(value) {
                 Ok(scenes) => {
                     self.asked = at;
+                    self.preview(&scenes);
                     return self.follow.scenes(scenes);
                 }
                 Err(_) => self.follow.garbled(),
@@ -352,17 +426,68 @@ impl Loop {
         let answer = self.follow.answer();
         let text = json!({"v": 1, "type": "output", "on": answer.on, "ready": answer.ready, "failed": answer.failed})
             .to_string();
-        let Some(writer) = &mut self.writer else {
-            return;
-        };
-        if self.sent.as_ref() == Some(&text) {
-            return;
-        }
-        if writer.send(Message::text(text.clone())).is_ok() {
+        if self.writer.is_some() && self.sent.as_ref() != Some(&text) && self.write(text.clone()) {
             self.sent = Some(text);
-        } else {
+        }
+    }
+
+    /// One text to the daemon. A write that fails ends the connection.
+    fn write(&mut self, text: String) -> bool {
+        let Some(writer) = &mut self.writer else {
+            return false;
+        };
+        let sent = writer.send(Message::text(text)).is_ok();
+        if !sent {
             let _ = writer.get_ref().shutdown(Shutdown::Both);
             self.writer = None;
+        }
+        sent
+    }
+
+    /// Notes the `now` of every screen and has the ones not drawn small yet drawn.
+    fn preview(&mut self, scenes: &Scenes) {
+        self.leading = scenes.leading.clone();
+        let now = scenes
+            .screens
+            .iter()
+            .filter_map(|(name, c)| Some((name, c.now.as_ref()?)));
+        let now: Vec<_> = now.filter(|(_, r)| !r.id.is_empty()).collect();
+        self.now = now
+            .iter()
+            .map(|(n, r)| ((*n).clone(), r.id.clone()))
+            .collect();
+        for (_, r) in now {
+            if !self.previews.contains_key(&r.id) && self.pending.insert(r.id.clone()) {
+                let _ = self.small.send((r.id.clone(), r.scene.clone()));
+            }
+        }
+    }
+
+    /// The pictures for the apps that were not sent yet, after the answer (UI-11): for the screen this output shows,
+    /// what the display has; for the others, their `now`.
+    fn pictures(&mut self) {
+        let followed = self.told.clone().or(self.leading.clone());
+        let answer = self.follow.answer();
+        let others = self
+            .now
+            .iter()
+            .filter(|(n, _)| Some(*n) != followed.as_ref());
+        let mut todo: Vec<(String, String)> = answer.on.into_iter().collect();
+        todo.extend(others.map(|(n, i)| (n.clone(), i.clone())));
+        let wanted: HashSet<&String> = todo.iter().map(|t| &t.1).chain(self.now.values()).collect();
+        self.previews.retain(|id, _| wanted.contains(id));
+        for (screen, id) in todo {
+            let Some(Some(png)) = self.previews.get(&id) else {
+                continue;
+            };
+            if self.pictured.get(&screen) == Some(&id) {
+                continue;
+            }
+            let text = json!({"v": 1, "type": "picture", "screen": screen, "id": id, "png": png});
+            if !self.write(text.to_string()) {
+                return;
+            }
+            self.pictured.insert(screen, id);
         }
     }
 }

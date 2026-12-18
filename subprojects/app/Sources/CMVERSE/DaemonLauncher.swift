@@ -3,7 +3,7 @@ import Foundation
 
 /// ENG-05, ENG-12: starts the daemon that lies beside the app. After CMDMX's `DaemonLauncher`, but much simpler:
 /// no pid file, no adopting, no watching, no stopping. The client asks for `start()` at every refused connection, and a
-/// daemon that runs is simply connected to. Closing or quitting the app never stops the daemon.
+/// daemon that runs is simply connected to. Closing or quitting the app never stops the daemon; after `quit()` nothing starts it.
 @MainActor final class DaemonLauncher: ObservableObject {
     /// What is wrong with starting it, in words for the operator; nil when all is well.
     @Published private(set) var note: String?
@@ -12,6 +12,7 @@ import Foundation
     private let program: URL, arguments: [String], log: URL
     private var child: Process?
     private var failures = 0
+    private var quitted = false
     private var startedAt = Date()
     private var notBefore = Date.distantPast
 
@@ -35,9 +36,12 @@ import Foundation
     /// Seconds to wait after the nth failure in a row: 2, 4, 8, 16, then 30.
     nonisolated static func wait(_ failures: Int) -> TimeInterval { [2, 4, 8, 16][safe: failures - 1] ?? 30 }
 
-    /// Does nothing while the child runs or before the wait is over.
+    /// The app is going (UI-18): the engine that goes with it must not be started again.
+    func quit() { quitted = true }
+
+    /// Does nothing while the child runs, before the wait is over or after `quit()`.
     func start() {
-        guard child == nil, Date() >= notBefore else { return }
+        guard !quitted, child == nil, Date() >= notBefore else { return }
         guard FileManager.default.isExecutableFile(atPath: program.path) else { note = Words.noDaemon; return }
         let process = Process()
         process.executableURL = program

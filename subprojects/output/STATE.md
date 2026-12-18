@@ -35,7 +35,10 @@ What is true now, for the next build. History is in git.
   gives these words to every output it starts: its own program and command line. On `quit` the output ends at once with code 0.
   - Two outputs on one display are still possible when an old one connects more than a second after a daemon's start; a lock in the output
     would end that (VSA-05).
-- VSA-03d: `MemoryGlass` has the picture of a screen without a display, for the pictures in the app.
+- The pictures for the apps (UI-11, `live.rs`): a thread of its own with its own painter draws each screen's `now` at 960 × 540, as an
+  RGB PNG; the loop sends it after the answer, for the screen it shows once the display has it, for the others when drawn.
+  VSA-07: a video or a countdown changes the picture between scenes; this draws a scene once, so it needs a picture several
+  times a second from what the display shows. A picture over 768 KiB of base64 is not sent (`DECISIONS.md`).
 - VSA-05: `Follow` is one screen. The daemon's `output.on` and `output.ready` stay false while a look has screens that no output shows.
 - VSA-05: every screen is drawn at 1920 × 1080, also for a display or a canvas that is larger. No picture over 16384 wide: the GPU refuses one in words, `draw` does not.
 - VSA-05: that a display is gone or back is printed and not yet in `failed` (OUT-04, OUT-09).

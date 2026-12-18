@@ -141,6 +141,35 @@ fn drawn(scene: &Value) -> Vec<u8> {
     file
 }
 
+/// The size of a picture for the apps (UI-11).
+const SMALL: (u16, u16) = (960, 540);
+
+/// What a picture for the apps holds: the scene drawn by the same painter at the small size, its colours over black.
+fn small(scene: &Value) -> Vec<u8> {
+    let scene: Scene = serde_json::from_value(scene.clone()).unwrap();
+    let drawing = Painter::new().draw(&scene, SMALL.0, SMALL.1);
+    drawing
+        .pixels
+        .chunks(4)
+        .flat_map(|p| [p[0], p[1], p[2]])
+        .collect()
+}
+
+/// The pixels of a picture message, as RGB, after its size and kind are checked.
+fn unpacked(message: &Value) -> Vec<u8> {
+    let text = message["png"].as_str().unwrap();
+    let bytes = data_encoding::BASE64.decode(text.as_bytes()).unwrap();
+    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes))
+        .read_info()
+        .unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    assert_eq!((info.width, info.height), (960, 540));
+    assert_eq!(info.color_type, png::ColorType::Rgb);
+    pixels.truncate(info.buffer_size());
+    pixels
+}
+
 /// One end of a connection with the daemon's contract: an app, or the fake daemon.
 struct Link(WebSocket<TcpStream>);
 
@@ -171,9 +200,40 @@ impl Link {
         Link(socket)
     }
 
-    fn next(&mut self) -> Value {
+    /// Every message, pictures too.
+    fn message(&mut self) -> Value {
         let message = self.0.read().expect("a message in time");
         serde_json::from_str(message.to_text().unwrap()).unwrap()
+    }
+
+    /// The next message that is no picture (UI-11).
+    fn next(&mut self) -> Value {
+        loop {
+            let message = self.message();
+            if message["type"] != "picture" {
+                return message;
+            }
+        }
+    }
+
+    /// The first picture of `screen` that shows `scene` as the output draws it small, within `time`; anything else
+    /// that comes first is passed by.
+    fn picture(&mut self, screen: &str, scene: &Value, time: Duration) -> Value {
+        let wanted = small(scene);
+        let end = Instant::now() + time;
+        loop {
+            let left = end.saturating_duration_since(Instant::now());
+            assert!(!left.is_zero(), "no picture of {screen} with {scene}");
+            self.0.get_ref().set_read_timeout(Some(left)).unwrap();
+            let message = self.message();
+            if message["type"] == "picture"
+                && message["screen"] == screen
+                && unpacked(&message) == wanted
+            {
+                self.0.get_ref().set_read_timeout(Some(LONG)).unwrap();
+                return message;
+            }
+        }
     }
 
     fn until(&mut self, wanted: impl Fn(&Value) -> bool) -> Value {
@@ -189,10 +249,23 @@ impl Link {
         self.0.send(Message::text(message.to_string())).unwrap();
     }
 
+    /// Nothing but pictures for `time`.
     fn silent(&mut self, time: Duration) {
-        self.0.get_ref().set_read_timeout(Some(time)).unwrap();
-        let heard = self.0.read();
-        assert!(heard.is_err(), "{heard:?}");
+        let end = Instant::now() + time;
+        loop {
+            let left = end.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            self.0.get_ref().set_read_timeout(Some(left)).unwrap();
+            match self.0.read() {
+                Ok(m) => {
+                    let m: Value = serde_json::from_str(m.to_text().unwrap()).unwrap();
+                    assert_eq!(m["type"], "picture", "{m}");
+                }
+                Err(_) => break,
+            }
+        }
         self.0.get_ref().set_read_timeout(Some(LONG)).unwrap();
     }
 }
@@ -719,4 +792,85 @@ fn eng_05_quit_ends_the_output_also_while_it_cannot_start_the_daemon() {
         std::thread::sleep(Duration::from_millis(10));
     };
     assert!(ended.success(), "{ended}");
+}
+
+#[test]
+fn lay_10_each_slide_reaches_the_app_as_the_picture_the_output_drew_within_200_ms() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let (_daemon, port) = daemon(0, &dir);
+    let _output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.until(in_step);
+    for index in [0, 1, 2] {
+        app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": index}));
+        let state = app
+            .until(|s| s["live"]["index"] == index && s["live"]["item"] == "song1" && in_step(s));
+        let on = Instant::now();
+        let picture = app.picture("room", &state["screens"]["room"], LONG);
+        // UI-11: the changed picture is in the app within 0.2 s of the screen showing it.
+        assert!(
+            on.elapsed() < Duration::from_millis(200),
+            "{:?}",
+            on.elapsed()
+        );
+        assert!(
+            picture["id"].as_str().is_some_and(|id| !id.is_empty()),
+            "{}",
+            picture["id"]
+        );
+    }
+}
+
+#[test]
+fn ui_11_a_screen_without_a_display_has_its_picture_too() {
+    let dir = folder();
+    service(&dir, |f| {
+        f["library"]["looks"]["service"]["screens"] = json!({"room": "full", "stream": "lower"});
+    });
+    let (_daemon, port) = daemon(0, &dir);
+    let _output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.until(|s| s["output"].is_object());
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
+    let state = app.until(|s| s["live"]["item"] == "song1");
+    // In any order: the one without a display may well come first.
+    let mut left: Vec<(&str, Vec<u8>)> = ["room", "stream"]
+        .map(|screen| (screen, small(&state["screens"][screen])))
+        .to_vec();
+    while !left.is_empty() {
+        let m = app.message();
+        if m["type"] == "picture" {
+            left.retain(|(screen, pixels)| m["screen"] != *screen || unpacked(&m) != *pixels);
+        }
+    }
+}
+
+#[test]
+fn ui_11_the_output_sends_what_is_on_and_again_on_every_new_connection() {
+    let dir = folder();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let _output = output(listener.local_addr().unwrap().port(), &dir, &[]);
+    let mut daemon = Link::output(&listener);
+    assert_eq!(daemon.next(), said(json!({}), json!([])));
+    let (a, b) = (scene("The first"), scene("The second"));
+    daemon.send(
+        json!({"v": 1, "type": "scenes", "leading": "room", "screens": {
+        "room": {"now": {"id": "a", "scene": a}, "next": {"id": "b", "scene": b}}}}),
+    );
+    // What Go will bring is not shown, so it has no picture yet.
+    let picture = daemon.picture("room", &a, LONG);
+    assert_eq!(picture["id"], "a");
+    assert_eq!(picture["v"], 1);
+
+    drop(daemon);
+    let mut daemon = Link::output(&listener);
+    assert_eq!(daemon.message(), said(json!({"room": "a"}), json!(["b"])));
+    assert_eq!(daemon.picture("room", &a, LONG)["id"], "a");
+
+    daemon.send(
+        json!({"v": 1, "type": "scenes", "leading": "room", "screens": {
+        "room": {"now": {"id": "b", "scene": b}, "next": null}}}),
+    );
+    assert_eq!(daemon.picture("room", &b, LONG)["id"], "b");
 }
