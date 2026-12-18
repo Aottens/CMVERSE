@@ -5,6 +5,19 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-18 — UI-11: a changed picture within 0.2 s, a moving one at least 5 a second (owner, VSA-03d)
+
+**Decision:** UI-11 no longer asks for 5 pictures a second of every preview. A changed picture is in the app within 0.2 s of the screen
+showing it; a moving picture comes at least 5 a second. The first part is built with VSA-03d, the second with VSA-07 (video).
+
+**Alternatives considered:** keep *at least 5 a second* for all previews (a still slide sent again and again, with nothing new in it); only
+*on each change* (says nothing about how fast, and nothing about video).
+
+**Why:** the review of #25 found the criterion and the build apart: the output sends a picture on each change. For a still slide 0.2 s
+says the same as 5 a second, without sending what did not change. The owner chose this in the planning session.
+
+**Reversal trigger:** an operator who misses a change in the previews that the screens already show.
+
 ## 2026-12-18 — The pictures of the screens travel through the daemon; *Quit* is CMDMX's (UI-11, UI-14, UI-18, VSA-03d)
 
 **Decision:** The output draws every screen it is told, also one without a display, a second time at 960 × 540 on a thread of its own,

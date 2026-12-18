@@ -35,7 +35,7 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | VSA-04 | The library: edits as files, the own database, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, LIB-03..06, 08, ENG-09, 10 | L | todo |
 | VSA-05 | Layouts, looks, several screens, the stage, the editor. `scripts/latency.sh` again, with three screens. | LAY-04..11, OUT-01 (several screens and routes), 02, 04, 08..11, ENG-03 | L | todo |
 | VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
-| VSA-07 | Media: library, backgrounds, video with sound. `scripts/latency.sh` again, with a background that plays. | MED-01..06, 08, ENG-03 | L | todo |
+| VSA-07 | Media: library, backgrounds, video with sound. `scripts/latency.sh` again, with a background that plays. | MED-01..06, 08, ENG-03, UI-11 (a moving picture at least 5 a second) | L | todo |
 | VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
 | VSA-08 | NDI out with transparency, and in. `scripts/latency.sh` again, with an NDI output: the whole of ENG-03. | OUT-06, 07, MED-07, ENG-03 | M | todo |
 | VSA-09 | Control and signals, with a run beside CMDMX on Art-Net. | LNK-01..06, UI-12 | M | todo |

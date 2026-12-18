@@ -34,8 +34,9 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
   click only chooses and Enter makes live.
 - **UI-10** **The GO block** says what is on and what Go brings, with its first words, and is never smaller than
   210 × 120 points. It is at the same place as in CMDMX.
-- **UI-11** **The previews** are the real pictures (LAY-10), at least 5 a second, with the screen's name, its output's state, and
-  what covers it. A click opens one large.
+- **UI-11** **The previews** are the real pictures (LAY-10): a changed picture is in the app within 0.2 s of the screen showing it,
+  and a moving picture comes at least 5 a second. Each has the screen's name, its output's state, and what covers it. A click
+  opens one large.
 - **UI-12** **Keys for everything** needed during a service, shown on the control they belong to, changeable under Control.
   Function keys do layers as in ProPresenter; CMDMX's F1–F5 for workspaces are ⌘1–⌘6 here.
 - **UI-13** **Off looks the same everywhere:** one dim level, as CMDMX, with the reason in the help tag.

@@ -808,7 +808,7 @@ fn lay_10_each_slide_reaches_the_app_as_the_picture_the_output_drew_within_200_m
             .until(|s| s["live"]["index"] == index && s["live"]["item"] == "song1" && in_step(s));
         let on = Instant::now();
         let picture = app.picture("room", &state["screens"]["room"], LONG);
-        // At least 5 a second (UI-11): the picture is there within 200 ms of the screen showing it.
+        // UI-11: the changed picture is in the app within 0.2 s of the screen showing it.
         assert!(
             on.elapsed() < Duration::from_millis(200),
             "{:?}",
