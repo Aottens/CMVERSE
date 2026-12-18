@@ -28,8 +28,6 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 2. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
 
 ## Waiting on the owner
-- VSA-02b: the picture on a second display or projector, about 45 minutes with `tests/hardware/displays.md`. It ends
-  with the first song on that display.
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
