@@ -184,6 +184,11 @@ fn eng_07_the_daemon_starts_the_output_and_again_when_it_stops() {
     app.until(Duration::from_secs(1), |s| {
         lines(s) == [RESTARTED] && s["output"]["on"] == true
     });
+    // An edit is no live command (SVC-03): the line stays.
+    let item = json!({"id": "x", "kind": "heading", "title": "X"});
+    let edited = app.after(json!({"cmd": "add", "item": item, "after": null}));
+    assert_eq!(edited["service"]["items"][0]["id"], "x");
+    assert_eq!(lines(&edited), [RESTARTED]);
     std::thread::sleep(Duration::from_millis(160)); // LIV-05
     app.send(json!({"cmd": "go"}));
     app.until(Duration::from_secs(1), |s| lines(s).is_empty());

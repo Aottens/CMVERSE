@@ -470,6 +470,10 @@ fn not_live() -> Vec<Command> {
         Command::RemoveSong("a".into()),
         Command::SetLook(look),
         Command::RemoveLook("look".into()),
+        // SVC-03: the live item too is moved.
+        add(json!({"id": "new", "kind": "blank"}), None),
+        move_to("a", None),
+        Command::RemoveItem("h2".into()),
         Command::SetService(edited),
         Command::SetService(service("sunday 2", json!([]))),
         Command::SetGoGuard(0),
@@ -488,6 +492,9 @@ fn not_live() -> Vec<Command> {
             | Command::SetLook(_)
             | Command::RemoveLook(_)
             | Command::SetService(_)
+            | Command::AddItem { .. }
+            | Command::MoveItem { .. }
+            | Command::RemoveItem(_)
             | Command::SetGoGuard(_) => {}
         }
     }
@@ -881,4 +888,238 @@ fn ui_05_one_screen_of_the_live_look_leads() {
 fn eng_08_a_song_and_a_look_from_before_the_key_and_the_leading_screen_still_open() {
     assert_eq!(library().songs["a"].key, None);
     assert_eq!(library().looks["look"].leading, None);
+}
+
+// SVC-01: the kinds of items, SVC-03: editing while live, SVC-13, 14: adding, moving and removing.
+
+fn item(value: Value) -> Item {
+    from_value(value).unwrap()
+}
+
+fn ids(desk: &Desk) -> Vec<String> {
+    desk.show
+        .service()
+        .items
+        .iter()
+        .map(|i| i.id.clone())
+        .collect()
+}
+
+fn add(value: Value, after: Option<&str>) -> Command {
+    Command::AddItem {
+        item: item(value),
+        after: after.map(String::from),
+    }
+}
+
+fn move_to(id: &str, after: Option<&str>) -> Command {
+    Command::MoveItem {
+        item: id.into(),
+        after: after.map(String::from),
+    }
+}
+
+/// Every kind of SVC-01. Media and countdown have no slides until MED and LIV-13 are built, so Go passes them by.
+fn every_kind() -> Service {
+    service(
+        "every",
+        json!([
+            {"id": "h", "kind": "heading", "title": "Start"},
+            {"id": "song", "kind": "song", "song": "b", "arrangement": null, "key": "A"},
+            {"id": "pile", "kind": "slides", "title": "Pile", "slides": ["pile 1"]},
+            {"id": "video", "kind": "media", "title": "Testimony", "file": "testimony.mp4"},
+            {"id": "clock", "kind": "countdown", "title": "Countdown", "to": "10:00"},
+            {"id": "wait", "kind": "countdown", "title": "Five minutes", "seconds": 300},
+            {"id": "blank", "kind": "blank", "title": "Blessing"},
+            {"id": "end", "kind": "slides", "title": "End", "slides": ["end 1"]}
+        ]),
+    )
+}
+
+#[test]
+fn svc_01_a_service_holds_every_kind() {
+    let desk = Desk::new(library(), every_kind());
+    let show = &desk.show;
+    let titles: Vec<&str> = show.service().items.iter().map(|i| show.title(i)).collect();
+    assert_eq!(
+        titles,
+        [
+            "Start",
+            "b",
+            "Pile",
+            "Testimony",
+            "Countdown",
+            "Five minutes",
+            "Blessing",
+            "End"
+        ]
+    );
+    let counts: Vec<usize> = show
+        .service()
+        .items
+        .iter()
+        .map(|i| show.slides(i).len())
+        .collect();
+    assert_eq!(counts, [0, 2, 1, 0, 0, 0, 1, 1]);
+}
+
+#[test]
+fn svc_01_a_blank_shows_the_background_alone_and_go_passes_media_and_countdown_by() {
+    let mut desk = Desk::new(library(), every_kind());
+    for want in ["b V1", "b C", "pile 1"] {
+        assert_eq!(desk.go(), want);
+    }
+    desk.run(Command::Go).unwrap();
+    assert_eq!(desk.show.live().slide.as_ref().unwrap().item, "blank");
+    // Nothing of the layout either, not even the title: the background alone.
+    for screen in ["room", "stream"] {
+        assert_eq!(
+            desk.show.scene(screen).unwrap(),
+            Scene::default(),
+            "{screen}"
+        );
+    }
+    let blank = &desk.show.service().items[6];
+    assert_eq!(desk.show.slides(blank)[0].text, "");
+    assert_eq!(desk.go(), "end 1");
+    assert_eq!(desk.back(), "-");
+    assert_eq!(desk.back(), "pile 1");
+}
+
+#[test]
+fn svc_01_the_key_of_a_song_item_goes_before_the_songs_own() {
+    let mut library = library();
+    library.songs.get_mut("a").unwrap().key = Some("G".into());
+    let desk = Desk::new(
+        library,
+        service(
+            "s",
+            json!([
+                {"id": "one", "kind": "song", "song": "a", "key": "Bb"},
+                {"id": "two", "kind": "song", "song": "a"}
+            ]),
+        ),
+    );
+    let items = &desk.show.service().items;
+    assert_eq!(desk.show.key(&items[0]), Some("Bb"));
+    assert_eq!(desk.show.key(&items[1]), Some("G"));
+}
+
+#[test]
+fn svc_03_items_are_added_moved_and_removed_while_live_and_the_screens_stay() {
+    let mut desk = Desk::at("a", 3);
+    let screens = desk.scenes();
+    let live = desk.show.live().clone();
+    let check = |desk: &Desk| {
+        assert_eq!(desk.scenes(), screens);
+        assert_eq!(desk.show.live(), &live);
+        // The live index still counts in the slides of the item as the app sees it.
+        let a = desk
+            .show
+            .service()
+            .items
+            .iter()
+            .find(|i| i.id == "a")
+            .unwrap();
+        assert_eq!(desk.show.slides(a)[3].text, "a C");
+    };
+    let next = |desk: &Desk| desk.show.next().unwrap().item;
+    assert_eq!(next(&desk), "b");
+
+    desk.run(add(
+        json!({"id": "x", "kind": "slides", "title": "X", "slides": ["x 1"]}),
+        Some("a"),
+    ))
+    .unwrap();
+    check(&desk);
+    assert_eq!(
+        next(&desk),
+        "x",
+        "what comes next follows the new order at once"
+    );
+
+    desk.run(Command::RemoveItem("x".into())).unwrap();
+    check(&desk);
+    assert_eq!(next(&desk), "b");
+
+    // Moving the live item changes nothing on screen; Go goes on from its new place.
+    desk.run(move_to("a", None)).unwrap();
+    check(&desk);
+    assert_eq!(ids(&desk)[0], "a");
+    assert_eq!(desk.go(), "hello 1");
+    assert_eq!(desk.back(), "a C");
+}
+
+#[test]
+fn svc_03_the_live_item_is_not_removed_by_remove() {
+    let mut desk = Desk::at("a", 1);
+    assert_eq!(
+        desk.refused(Command::RemoveItem("a".into())),
+        CoreError::LiveItem
+    );
+    assert!(ids(&desk).contains(&"a".to_string()));
+}
+
+#[test]
+fn svc_03_an_edit_is_no_live_command_and_takes_no_black_away() {
+    let mut desk = started_again(&Desk::at("a", 1));
+    desk.run(add(json!({"id": "x", "kind": "blank"}), None))
+        .unwrap();
+    desk.run(move_to("x", Some("b"))).unwrap();
+    desk.run(Command::RemoveItem("x".into())).unwrap();
+    assert!(desk.show.live().black);
+    assert_eq!(desk.room(), "-");
+}
+
+#[test]
+fn svc_13_an_item_lands_after_the_one_named_or_first() {
+    let mut desk = Desk::sunday();
+    desk.run(add(
+        json!({"id": "x", "kind": "heading", "title": "X"}),
+        Some("hello"),
+    ))
+    .unwrap();
+    desk.run(add(json!({"id": "y", "kind": "blank"}), None))
+        .unwrap();
+    desk.run(add(
+        json!({"id": "z", "kind": "song", "song": "b"}),
+        Some("h3"),
+    ))
+    .unwrap();
+    assert_eq!(
+        ids(&desk),
+        ["y", "h1", "hello", "x", "h2", "gone", "none", "a", "b", "h3", "z"]
+    );
+    assert_eq!(
+        desk.refused(add(json!({"id": "w", "kind": "blank"}), Some("nowhere"))),
+        CoreError::NoItem
+    );
+    assert_eq!(
+        desk.refused(add(json!({"id": "a", "kind": "blank"}), None)),
+        CoreError::DoubleItem("a".into())
+    );
+    assert_eq!(ids(&desk).len(), 11);
+}
+
+#[test]
+fn svc_14_an_item_moves_after_the_one_named_or_first() {
+    let mut desk = Desk::sunday();
+    desk.run(move_to("b", Some("h1"))).unwrap();
+    desk.run(move_to("h3", None)).unwrap();
+    desk.run(move_to("hello", Some("hello"))).unwrap(); // after itself: where it is
+    assert_eq!(
+        ids(&desk),
+        ["h3", "h1", "b", "hello", "h2", "gone", "none", "a"]
+    );
+    assert_eq!(desk.refused(move_to("nowhere", None)), CoreError::NoItem);
+    assert_eq!(
+        desk.refused(move_to("a", Some("nowhere"))),
+        CoreError::NoItem
+    );
+    assert_eq!(
+        desk.refused(Command::RemoveItem("nowhere".into())),
+        CoreError::NoItem
+    );
+    desk.run(Command::RemoveItem("h3".into())).unwrap();
+    assert_eq!(ids(&desk)[0], "h1");
 }

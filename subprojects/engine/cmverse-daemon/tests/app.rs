@@ -45,6 +45,7 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
                     {"label": "C", "text": c}
                 ]}
             ]},
+            "songs": [{"id": "morning", "title": "Morning Over Water", "key": "G"}],
             "saved": true,
             "live": null,
             "black": false,

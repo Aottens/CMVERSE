@@ -1,6 +1,6 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
-use cmverse_core::{Command, Content, PartLabel, Show};
+use cmverse_core::{Command, Content, Item, PartLabel, Show};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -26,12 +26,21 @@ pub fn state(
                 Content::Song { .. } => "song",
                 Content::Slides { .. } => "slides",
                 Content::Heading { .. } => "heading",
+                Content::Media { .. } => "media",
+                Content::Countdown { .. } => "countdown",
+                Content::Blank { .. } => "blank",
             };
             json!({"id": item.id, "kind": kind, "title": show.title(item), "key": show.key(item),
                    "slides": show.slides(item), "aside": show.aside(item)})
         })
         .collect();
     let service = show.service();
+    let mut songs: Vec<_> = show.songs().collect();
+    songs.sort_by(|a, b| a.title.cmp(&b.title));
+    let songs: Vec<Value> = songs
+        .into_iter()
+        .map(|s| json!({"id": s.id, "title": s.title, "key": s.key}))
+        .collect();
     let screens: Value = show
         .screens()
         .map(|name| (name.to_string(), json!(show.scene(name).ok())))
@@ -58,6 +67,7 @@ pub fn state(
     json!({
         "v": VERSION, "type": "state",
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
+        "songs": songs,
         "saved": saved,
         "live": show.live().slide,
         "black": show.live().black,
@@ -82,12 +92,17 @@ enum Cmd {
     Back,
     Slide { item: String, index: usize },
     Part { part: PartLabel },
+    Add { item: Item, after: Option<String> },
+    Move { item: String, after: Option<String> },
+    Remove { item: String },
     Quit,
 }
 
 /// What an app asks for.
 pub enum Asked {
     Live(Command),
+    /// An edit of the service: it never changes what is on the screens.
+    Edit(Command),
     /// Stop the outputs and the daemon (ENG-05).
     Quit,
 }
@@ -112,6 +127,9 @@ pub fn command(text: &str) -> Result<Asked, String> {
     let cmd: Cmd = serde_json::from_value(checked(text)?)
         .map_err(|e| format!("That is no command of this daemon: {e}."))?;
     Ok(Asked::Live(match cmd {
+        Cmd::Add { item, after } => return Ok(Asked::Edit(Command::AddItem { item, after })),
+        Cmd::Move { item, after } => return Ok(Asked::Edit(Command::MoveItem { item, after })),
+        Cmd::Remove { item } => return Ok(Asked::Edit(Command::RemoveItem(item))),
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },
