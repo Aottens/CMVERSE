@@ -31,6 +31,8 @@ What is true now, for the next build. History is in git.
 - VSA-05: the state of each output; `output` in the contract is one for all and the window does not show it yet.
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).
 - A part beside the arrangement has no cell: the GO block and the item say its name. A key brings it.
+- VSA-03d: `Command.quit` is there, without a button. After sending it the app must start no daemon again, or *Quit* is undone at once.
+- `--output` and `--output-arg` go to the daemon as `--file` and `--data` do; `scripts/try.sh` at the root uses them.
 - VSA-03d: the screens are text at its place, in a size that fits; the real pictures replace `ScreensZone.Picture`, and those of the cells.
 - VSA-13: VoiceOver names are there, but nobody has listened to them.
 
