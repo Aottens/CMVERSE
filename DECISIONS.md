@@ -5,6 +5,23 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-18 — Editing the service while it runs (SVC-01, 03, 13, 14, VSA-03c)
+
+**Decision:** *Add*, *move* and *remove* are three commands of the contract; the core builds the new service from them and checks it as
+before, so the live item stays, and the copy the screens draw from is not touched. A place is "after this item" or "first", and the app
+chooses the id of a new item. A blank is one empty slide that shows the background alone; media and countdown items are in the list
+and Go passes them by until VSA-07 and VSA-06. *Remove* is in the item's menu and asks nothing; the Delete key waits for undo (ENG-10).
+Until search (VSA-04, VSA-12) the state carries the library's songs, so that one can be added.
+
+**Alternatives considered:** the app sending the whole edited service (two apps would overwrite each other, and the app would shape the
+service); places by number (an app a moment behind puts an item elsewhere); ids made by the core (the app could not point at what it
+just added); the Delete key now, as every program compared has it (`docs/research/service-editing.md`).
+
+**Why:** what the room sees must not depend on how the list is edited, and no program compared says what happens to *next*: here it
+follows the live slide in the new order (SVC-03). Without undo a key pressed by mistake costs an item for good.
+
+**Reversal trigger:** a library so large that the state is slow to send, before search is there; operators who miss the Delete key.
+
 ## 2026-12-18 — How the daemon watches the output (ENG-05, 06, 07, VSA-01g)
 
 **Decision:** A daemon that starts again lets the output's first answer decide: when what it shows is the saved slide, or the slide of the Go

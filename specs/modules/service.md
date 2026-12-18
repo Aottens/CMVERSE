@@ -4,6 +4,7 @@ Owner: `cmverse-core`, `cmverse-daemon`. Status: **approved** 2026-12-16 (SPC-01
 
 ## Purpose
 The order of service, built in minutes, run from top to bottom, and changed while it runs.
+Research: `docs/research/presentation-apps.md`, `docs/research/service-editing.md` (SVC-13, 14).
 
 ## Criteria
 - **SVC-01** **A service** has a name, a date, a look to start with and a list of items. Item kinds: **Song** (a song, an
@@ -26,6 +27,12 @@ The order of service, built in minutes, run from top to bottom, and changed whil
 - **SVC-08** **Ready?** A check before the service names what is wrong: a missing file, a song without text, a screen without
   an output, text that only fits below the smallest size, a video the Mac cannot play smoothly. Each line jumps to its
   place. Tests `svc_08_…`.
+- **SVC-13** **Adding from the list.** The + above the service and an item's right-click menu add a song of the library, a
+  heading with its title, or a blank: below the item the slides show, or below the item that was right-clicked; at the end
+  of a service where nothing is shown. Also while the service runs. *Borrowed:* ProPresenter, FreeShow. Tests `svc_13_…`.
+- **SVC-14** **Moving and removing.** An item is moved by dragging it in the list, or one place up or down from its
+  right-click menu, and removed from that menu without a question. The live item's *Remove* is off and says why.
+  *Borrowed:* OpenLP, Quelea, FreeShow. Tests `svc_14_…`.
 
 ## PowerPoint (phase 2)
 - **SVC-09** **As pictures:** a `.pptx` becomes Slides, one picture each, as its maker saw it. PowerPoint draws them when it is
