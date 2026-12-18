@@ -102,5 +102,6 @@ struct ScreenWindow: View {
             ScreenCaption(name: screen).padding(6)
         }
         .background(Theme.pictureBlack)
+        .navigationTitle(screen)
     }
 }
