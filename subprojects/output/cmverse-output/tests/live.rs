@@ -447,20 +447,32 @@ fn eng_06_a_daemon_that_comes_back_leaves_the_picture_alone() {
     }
 }
 
+/// A process that the daemon started, ended when the test is: it outlives the daemon (ENG-06).
+struct Started(u32);
+
+impl Drop for Started {
+    fn drop(&mut self) {
+        end(self.0); // it may be gone already
+    }
+}
+
 /// Ends a process at once, as a crash does.
 fn kill(pid: u32) {
-    let status = if cfg!(windows) {
-        Command::new("taskkill")
-            .args(["/F", "/PID", &pid.to_string()])
-            .stdout(Stdio::null())
-            .status()
+    assert!(end(pid), "process {pid} could not be killed");
+}
+
+fn end(pid: u32) -> bool {
+    let mut command = if cfg!(windows) {
+        let mut taskkill = Command::new("taskkill");
+        taskkill.args(["/F", "/PID", &pid.to_string()]);
+        taskkill
     } else {
-        Command::new("kill").args(["-9", &pid.to_string()]).status()
+        let mut kill = Command::new("kill");
+        kill.args(["-9", &pid.to_string()]);
+        kill
     };
-    assert!(
-        status.unwrap().success(),
-        "process {pid} could not be killed"
-    );
+    let status = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
+    status.is_ok_and(|s| s.success())
 }
 
 #[test]
@@ -512,6 +524,7 @@ fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
     shows();
 
     let pid = pids.recv_timeout(LONG).unwrap();
+    let _first = Started(pid);
     kill(pid);
     let since = Instant::now();
     std::fs::remove_file(&picture).unwrap();
@@ -521,6 +534,7 @@ fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
         "{:?}",
         since.elapsed()
     );
-    assert_ne!(pids.recv_timeout(LONG).unwrap(), pid);
+    let again = Started(pids.recv_timeout(LONG).unwrap());
+    assert_ne!(again.0, pid);
     app.until(|s| lines(s) == ["The output stopped and was started again."] && in_step(s));
 }

@@ -14,9 +14,13 @@ case "${1:-}" in
   *) sed -n '3,5p' scripts/try.sh | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
 # Only programs that run from this checkout's own path: never another program of the same name.
+# The engine first: it starts an output that stops again at once (ENG-07), and that output outlives it.
 stop() {
-  pkill -f "^$OUT" 2>/dev/null || true
   "$APP_TRY" stop >/dev/null
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    pkill -f "^$OUT" 2>/dev/null || break
+    sleep 0.2
+  done
 }
 stop
 if [ "${1:-}" = stop ]; then echo "Stopped the app, the engine and the output of $ROOT"; exit 0; fi

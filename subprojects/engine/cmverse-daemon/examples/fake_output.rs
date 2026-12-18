@@ -4,7 +4,8 @@
 //! contract asks an output to hold, draws nothing and connects again for ever, as the real one.
 //!
 //! `FILE` holds `{"pid": …, "on": {…}, "beat": n}`, written whole every 50 ms, so a beat that stands still is a
-//! program that stopped. `FILE.starts` gets its process id, one line per start.
+//! program that stopped. `FILE.starts` gets its process id, one line per start. Unlike the real one it ends when it has
+//! found no daemon for 5 s, so that a test leaves nothing running.
 
 #![allow(
     clippy::unwrap_used,
@@ -16,7 +17,7 @@
 use std::io::{ErrorKind, Write};
 use std::net::TcpStream;
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
 use tungstenite::{Message, WebSocket};
@@ -87,9 +88,13 @@ fn main() {
         ready: Vec::new(),
         beat: 0,
     };
+    let mut alone = Instant::now();
     loop {
         write(file, &mut held);
         let Ok(stream) = TcpStream::connect(("127.0.0.1", port)) else {
+            if alone.elapsed() > Duration::from_secs(5) {
+                std::process::exit(0);
+            }
             std::thread::sleep(Duration::from_millis(50));
             continue;
         };
@@ -103,6 +108,7 @@ fn main() {
             continue;
         }
         loop {
+            alone = Instant::now();
             write(file, &mut held);
             let text = match ws.read() {
                 Ok(Message::Text(text)) => text,

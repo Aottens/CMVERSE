@@ -282,12 +282,11 @@ pub fn saved_at(data: &Path, slide: &Value) {
     }
 }
 
-/// The fake output program (`examples/fake_output.rs`), which `cargo test` builds beside the tests.
+/// The fake output program (`examples/fake_output.rs`), which `cargo test` builds beside the daemon.
 pub fn fake_program() -> PathBuf {
-    let tests = std::env::current_exe().unwrap();
-    let debug = tests.parent().and_then(Path::parent).unwrap();
+    let daemon = Path::new(env!("CARGO_BIN_EXE_cmverse-daemon"));
     let name = format!("fake_output{}", std::env::consts::EXE_SUFFIX);
-    let program = debug.join("examples").join(name);
+    let program = daemon.parent().unwrap().join("examples").join(name);
     assert!(
         program.exists(),
         "{} is not built: run all of `cargo test`, or `cargo build --example fake_output` first",
