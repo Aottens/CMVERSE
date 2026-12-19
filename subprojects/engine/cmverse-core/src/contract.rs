@@ -70,6 +70,42 @@ pub struct Answer {
     pub on: BTreeMap<String, String>,
     pub ready: Vec<String>,
     pub failed: Vec<Failed>,
+    /// Every display of this computer; an older output does not say.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub displays: Vec<Monitor>,
+    /// The state of each output asked for, by its name; an older output does not say.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub outputs: BTreeMap<String, OutputState>,
+}
+
+/// A display of this computer, as the Screens page shows it (OUT-02).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Monitor {
+    /// The identity, as `cmverse-output displays` prints it.
+    pub display: String,
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+    pub rate: f64,
+    pub main: bool,
+    /// The name of the display whose picture this one shows as well.
+    pub mirrors: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum State {
+    On,
+    Waiting,
+    Gone,
+}
+
+/// One output: its state, its display's identity and, unless it is on, why in words (OUT-09).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OutputState {
+    pub state: State,
+    pub display: Option<String>,
+    pub why: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -8,9 +8,9 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmverse_core::{Layer, Outline, Output, Scene, TextBox, TextStyle};
+use cmverse_core::{Layer, Monitor, Outline, Output, Scene, TextBox, TextStyle};
 use cmverse_draw::Painter;
-use cmverse_output::display::{choose, lines, number_scene, Display, Wanted};
+use cmverse_output::display::{choose, lines, monitors, number_scene, Display, Wanted};
 use cmverse_output::feed::{Feed, Glass, Order};
 use cmverse_output::gpu::Gpu;
 use cmverse_output::live::{self, Outlets};
@@ -509,6 +509,8 @@ struct Here {
     window: bool,
     /// The window of each output, and whether it covers its display.
     open: HashMap<String, (u64, bool)>,
+    /// The identity of the display of each output's window.
+    shown: HashMap<String, String>,
     awake: Option<system::Awake>,
 }
 
@@ -553,15 +555,33 @@ impl Outlets for Here {
         feed_live(&self.gpu, opened.glass, rate, from, say, log);
         self.open
             .insert(o.name.clone(), (opened.id, opened.cover == Cover::All));
+        self.shown.insert(o.name.clone(), opened.display.clone());
         self.awake();
         Ok(orders)
     }
 
     fn close(&mut self, name: &str) {
+        self.shown.remove(name);
         if let (Some((id, _)), Some(windows)) = (self.open.remove(name), &self.windows) {
             windows.close(id);
         }
         self.awake();
+    }
+
+    fn displays(&self) -> Vec<Monitor> {
+        self.windows
+            .as_ref()
+            .map(|w| monitors(&w.displays()))
+            .unwrap_or_default()
+    }
+
+    fn display(&self, name: &str) -> Option<String> {
+        self.shown.get(name).cloned()
+    }
+
+    fn gone(&self, name: &str) -> Option<String> {
+        let (id, _) = self.open.get(name)?;
+        self.windows.as_ref()?.gone(*id)
     }
 }
 
@@ -600,6 +620,7 @@ fn live(args: &[String]) -> Result<(), String> {
         display: o.display.clone(),
         window: o.window,
         open: HashMap::new(),
+        shown: HashMap::new(),
         awake: None,
     };
     if o.memory.is_some() {

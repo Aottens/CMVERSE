@@ -6,7 +6,9 @@ mod model;
 mod scene;
 mod show;
 
-pub use contract::{Answer, Coming, Failed, Output, Ready, Rect, Route, Scenes};
+pub use contract::{
+    Answer, Coming, Failed, Monitor, Output, OutputState, Ready, Rect, Route, Scenes, State,
+};
 pub use model::{
     Align, BoxContent, Color, Content, Item, Layout, LayoutBox, Library, Look, Outline, Part,
     PartLabel, Plate, Service, Shadow, Slide, Song, TextStyle, VerticalAlign,

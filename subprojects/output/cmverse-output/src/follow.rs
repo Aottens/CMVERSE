@@ -167,6 +167,11 @@ impl<P: Clone> Follow<P> {
         }
     }
 
+    /// Whether the display of `output` has taken a picture.
+    pub fn took(&self, output: &str) -> bool {
+        self.held.get(output).is_some_and(|h| h.taken.is_some())
+    }
+
     /// The display refuses; said until it takes a picture again.
     pub fn trouble(&mut self, time: f64, line: String) {
         self.trouble = Some((time, line));
@@ -235,7 +240,12 @@ impl<P: Clone> Follow<P> {
             );
         }
         let failed = said.into_iter().map(|text| Failed { text }).collect();
-        Answer { on, ready, failed }
+        Answer {
+            on,
+            ready,
+            failed,
+            ..Answer::default()
+        }
     }
 
     /// What is to be done now: to every output whose routes are all settled its picture, and one drawing when nobody is

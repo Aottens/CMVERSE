@@ -3,7 +3,9 @@
 use std::fmt;
 use std::str::FromStr;
 
-use cmverse_core::{Layer, Scene, TextBox, TextStyle};
+use std::collections::HashMap;
+
+use cmverse_core::{Layer, Monitor, Scene, TextBox, TextStyle};
 
 use crate::gpu::Area;
 use crate::system::Cover;
@@ -66,6 +68,30 @@ impl Display {
     pub fn unread(&self) -> bool {
         self.width == 0 || self.height == 0 || self.rate <= 0.0
     }
+}
+
+/// What the main thread saw of the displays, for the threads that cannot ask the system: every display, and the name of
+/// the display of each window (by its id) that is gone.
+#[derive(Default)]
+pub struct Seen {
+    pub displays: Vec<Display>,
+    pub gone: HashMap<u64, String>,
+}
+
+/// What the answer tells of the displays (OUT-02), in the system's order.
+pub fn monitors(displays: &[Display]) -> Vec<Monitor> {
+    displays
+        .iter()
+        .map(|d| Monitor {
+            display: d.id.to_string(),
+            name: d.name.clone(),
+            width: d.width,
+            height: d.height,
+            rate: d.rate,
+            main: d.main,
+            mirrors: d.mirrors.clone(),
+        })
+        .collect()
 }
 
 /// For every saved identity the display it is now, if it can be told. A display is used once.
@@ -354,7 +380,10 @@ mod tests {
     /// The answer's `displays`: each display in the system's order, by its identity, with what the Screens page shows.
     #[test]
     fn out_02_every_display_is_told_with_its_identity_size_rate_and_mirror() {
-        let all = [shown("Own", 1, true, None), shown("Copy", 3, false, Some("Own"))];
+        let all = [
+            shown("Own", 1, true, None),
+            shown("Copy", 3, false, Some("Own")),
+        ];
         let told = monitors(&all);
         assert_eq!(
             serde_json::to_value(&told).unwrap(),

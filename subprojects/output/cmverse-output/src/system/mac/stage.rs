@@ -3,7 +3,7 @@
 //! screen: its picture may never move to another display.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr::NonNull;
 use std::rc::Rc;
@@ -36,7 +36,7 @@ use objc2_quartz_core::CAMetalLayer;
 
 use super::glass::SystemGlass;
 use super::{every_display, online_ids, screen_number};
-use crate::display::{follow, pointer_home, resolve, Display, Identity, Wanted};
+use crate::display::{follow, pointer_home, resolve, Display, Identity, Seen, Wanted};
 use crate::feed::Order;
 use crate::gpu::{Area, Gpu};
 use crate::measure::Over;
@@ -84,12 +84,14 @@ pub struct Opened {
     /// For the line "Using display …".
     pub number: usize,
     pub name: String,
+    /// The identity of the display.
+    pub display: String,
     pub cover: Cover,
 }
 
 /// The way to the stage from other threads. Opening is a setup step, which the stage does within 100 ms.
 #[derive(Clone)]
-pub struct Requests(Sender<Request>);
+pub struct Requests(Sender<Request>, Arc<Mutex<Seen>>);
 
 impl Requests {
     pub fn open(&self, wanted: Wanted, orders: Sender<Order>) -> Result<Opened, String> {
@@ -110,6 +112,19 @@ impl Requests {
     pub fn close(&self, id: u64) {
         let _ = self.0.send(Request::Close(id));
     }
+
+    /// Every display as the stage saw it last; none when the lock is poisoned.
+    pub fn displays(&self) -> Vec<Display> {
+        self.1
+            .lock()
+            .map(|s| s.displays.clone())
+            .unwrap_or_default()
+    }
+
+    /// The name of the display of window `id`, while that display is gone.
+    pub fn gone(&self, id: u64) -> Option<String> {
+        self.1.lock().ok()?.gone.get(&id).cloned()
+    }
 }
 
 struct Inner {
@@ -121,6 +136,7 @@ struct Inner {
     saved: Vec<Identity>,
     names: Vec<String>,
     over: Arc<Mutex<Over>>,
+    seen: Arc<Mutex<Seen>>,
     say: Sender<String>,
     named: BTreeSet<String>,
     pointer_seen: bool,
@@ -133,6 +149,7 @@ pub struct Stage {
     app: Retained<NSApplication>,
     inner: Rc<RefCell<Inner>>,
     over: Arc<Mutex<Over>>,
+    seen: Arc<Mutex<Seen>>,
     _observer: Retained<ProtocolObject<dyn NSObjectProtocol>>,
     _timer: Retained<NSTimer>,
     _requests_timer: Retained<NSTimer>,
@@ -331,8 +348,12 @@ fn open_one(s: &mut Inner, wanted: &Wanted, orders: Sender<Order>) -> Result<Ope
         rate: d.rate,
         number: at + 1,
         name: d.name.clone(),
+        display: d.id.to_string(),
         cover,
     };
+    if let Ok(mut seen) = s.seen.lock() {
+        seen.displays = now.clone();
+    }
     s.wins.push(win);
     Ok(opened)
 }
@@ -340,6 +361,9 @@ fn open_one(s: &mut Inner, wanted: &Wanted, orders: Sender<Order>) -> Result<Ope
 fn close_one(s: &mut Inner, id: u64) {
     if let Some(at) = s.wins.iter().position(|w| w.id == id) {
         let w = s.wins.remove(at);
+        if let Ok(mut seen) = s.seen.lock() {
+            seen.gone.remove(&id);
+        }
         w.window.orderOut(None);
         w.window.close();
     }
@@ -379,6 +403,10 @@ impl Stage {
             wins.push(win);
         }
         let over = Arc::new(Mutex::new(Over::default()));
+        let seen = Arc::new(Mutex::new(Seen {
+            displays: all.to_vec(),
+            ..Seen::default()
+        }));
         let (asked, requests) = channel();
         let inner = Rc::new(RefCell::new(Inner {
             mtm,
@@ -389,6 +417,7 @@ impl Stage {
             saved: all.iter().map(|d| d.id.clone()).collect(),
             names: all.iter().map(|d| d.name.clone()).collect(),
             over: over.clone(),
+            seen: seen.clone(),
             say,
             named: BTreeSet::new(),
             pointer_seen: false,
@@ -458,6 +487,7 @@ impl Stage {
                 app,
                 inner,
                 over,
+                seen,
                 _observer: observer,
                 _timer: timer,
                 _requests_timer: requests_timer,
@@ -470,7 +500,7 @@ impl Stage {
 
     /// The way to open and close windows from other threads.
     pub fn requests(&self) -> Requests {
-        Requests(self.requests.clone())
+        Requests(self.requests.clone(), self.seen.clone())
     }
 
     pub fn over(&self) -> Arc<Mutex<Over>> {
@@ -494,6 +524,7 @@ fn screens_changed(s: &mut Inner) {
     };
     let (found, unread) = follow(&s.saved, &now);
     s.again = unread;
+    let mut away = HashMap::new();
     for w in &mut s.wins {
         let display = found
             .get(w.saved)
@@ -529,6 +560,7 @@ fn screens_changed(s: &mut Inner) {
                 // Found but without a frame: not there yet, so ask again.
                 s.again |= display.is_some();
                 w.window.orderOut(None);
+                away.insert(w.id, name.clone());
                 if !std::mem::replace(&mut w.gone, true) {
                     let _ = s.say.send(format!(
                         "The display “{name}” is gone. Its output waits until it is back."
@@ -536,6 +568,10 @@ fn screens_changed(s: &mut Inner) {
                 }
             }
         }
+    }
+    if let Ok(mut seen) = s.seen.lock() {
+        seen.displays = now;
+        seen.gone = away;
     }
 }
 

@@ -203,7 +203,16 @@ impl Link {
     /// Every message, pictures too.
     fn message(&mut self) -> Value {
         let message = self.0.read().expect("a message in time");
-        serde_json::from_str(message.to_text().unwrap()).unwrap()
+        let mut value: Value = serde_json::from_str(message.to_text().unwrap()).unwrap();
+        // Of an answer only `on`, `ready` and `failed` are compared here; its `displays` and `outputs` (OUT-02,
+        // OUT-09) are tested in `live.rs` and in the daemon.
+        if value["type"] == "output" {
+            if let Some(o) = value.as_object_mut() {
+                o.remove("displays");
+                o.remove("outputs");
+            }
+        }
+        value
     }
 
     /// The next message that is no picture (UI-11).
