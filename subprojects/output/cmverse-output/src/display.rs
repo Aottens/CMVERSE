@@ -350,4 +350,19 @@ mod tests {
         assert_eq!(of(None, "", None, true), Ok((0, Cover::Window)));
         assert!(of(None, "A", None, false).is_err());
     }
+
+    /// The answer's `displays`: each display in the system's order, by its identity, with what the Screens page shows.
+    #[test]
+    fn out_02_every_display_is_told_with_its_identity_size_rate_and_mirror() {
+        let all = [shown("Own", 1, true, None), shown("Copy", 3, false, Some("Own"))];
+        let told = monitors(&all);
+        assert_eq!(
+            serde_json::to_value(&told).unwrap(),
+            serde_json::json!([
+                {"display": "0001-0002-00000001-x", "name": "Own", "width": 1920, "height": 1080, "rate": 60.0,
+                 "main": true, "mirrors": null},
+                {"display": "0001-0002-00000003-x", "name": "Copy", "width": 1920, "height": 1080, "rate": 60.0,
+                 "main": false, "mirrors": "Own"}])
+        );
+    }
 }

@@ -661,6 +661,82 @@ mod tests {
         fn close(&mut self, _: &str) {}
     }
 
+    /// "B" cannot be made; "A" and "C" can, and the display of "C" is gone. Each is on display `id-<name>`.
+    struct Three;
+
+    impl Outlets for Three {
+        fn open(
+            &mut self,
+            o: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            match o.name.as_str() {
+                "B" => Err("The output “B” waits for its display “id-B”, which is not there.".into()),
+                _ => Ok(channel().0),
+            }
+        }
+        fn close(&mut self, _: &str) {}
+        fn displays(&self) -> Vec<cmverse_core::Monitor> {
+            vec![cmverse_core::Monitor {
+                display: "id-A".into(),
+                name: "Projector".into(),
+                width: 1920,
+                height: 1080,
+                rate: 60.0,
+                main: false,
+                mirrors: None,
+            }]
+        }
+        fn display(&self, name: &str) -> Option<String> {
+            Some(format!("id-{name}"))
+        }
+        fn gone(&self, name: &str) -> Option<String> {
+            (name == "C").then(|| "Side wall".into())
+        }
+    }
+
+    /// A loop that was told outputs A, B and C, run by hand on this thread.
+    fn three() -> Loop {
+        let mut looping = Loop::new(None, Box::new(Three), channel().0, channel().0, channel().0, None);
+        let route = json!([{"screen": "room", "part": null, "place": null}]);
+        let output = |name: &str| json!({"name": name, "display": format!("id-{name}"), "width": 0, "height": 0, "routes": route});
+        let scenes = json!({"v": 1, "type": "scenes", "leading": "room", "screens": {},
+            "outputs": [output("A"), output("B"), output("C")]});
+        looping.on(Event::Heard(scenes.to_string(), 0.0));
+        looping
+    }
+
+    #[test]
+    fn out_09_each_output_says_on_waiting_or_gone_with_its_display() {
+        use cmverse_core::State;
+        let mut looping = three();
+        let answer = looping.answer();
+        let a = answer.outputs.get("A").unwrap();
+        assert_eq!((a.state, a.display.as_deref()), (State::Waiting, Some("id-A")), "nothing taken yet");
+        assert!(a.why.is_some());
+        let b = answer.outputs.get("B").unwrap();
+        assert_eq!(b.state, State::Waiting);
+        assert_eq!(b.why.as_deref(), Some("The output “B” waits for its display “id-B”, which is not there."));
+        assert_eq!(answer.outputs.get("C").unwrap().state, State::Gone);
+        assert_eq!(answer.displays, Three.displays());
+        // The display of A takes a picture.
+        let row = Row { scene: Some("k".into()), ..Row::default() };
+        looping.on(Event::Row("A".into(), row));
+        let a = looping.answer().outputs["A"].clone();
+        assert_eq!((a.state, a.why.as_deref()), (State::On, None));
+    }
+
+    #[test]
+    fn out_04_a_display_that_is_gone_is_named_with_its_output_until_it_is_back() {
+        let answer = three().answer();
+        let gone = answer.outputs.get("C").unwrap();
+        let why = gone.why.clone().unwrap();
+        assert!(why.contains("“Side wall”") && why.contains("“C”"), "{why}");
+        assert!(answer.failed.iter().any(|f| f.text == why), "{:?}", answer.failed);
+        assert_eq!(answer.failed.iter().filter(|f| f.text.contains("Side wall")).count(), 1);
+    }
+
     #[test]
     fn out_12_an_output_that_could_not_be_made_is_tried_again_while_another_one_runs() {
         let asked = std::sync::Arc::new(std::sync::Mutex::new(vec![]));

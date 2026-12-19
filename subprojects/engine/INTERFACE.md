@@ -32,6 +32,8 @@ draws that.
  "screens": {"room": {"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …", "opacity": 1, …}]}}},
  "leading": "room",
  "output": {"on": true, "ready": false},
+ "displays": [{"display": "0610-a050-00000001-1", "name": "Projector", "width": 1920, "height": 1080, "rate": 60, "main": false, "mirrors": null}],
+ "outputs": [{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null}],
  "messages": [{"text": "The screen stage has no layout: “notes” does not exist any more."}]}
 ```
 
@@ -54,6 +56,12 @@ draws that.
 - `output`: what the output says back; `null` when there is none. `on`: every screen that counts shows what `screens` says. `ready`: what Go will bring is
   prepared on every screen that counts, or there is nothing to prepare. The screens that count are those with a route, or the leading one
   until a route is set (OUT-12); a screen without a route is not waited for. A screen that counts and is missing from the output's `on` is not on.
+- `displays`: every display of this computer, as the output tells them (OUT-02), in the system's order: the first is number 1. Empty while
+  no output tells any.
+- `outputs`: every output of this computer (OUT-09): those of `routes.json` in their order, or, until a route is set, the one output
+  `""` that carries the leading screen. `display`: the identity of the display it is on or waits for, `null` when it has none.
+  `screens`: the screens its routes take, each once, in the order of its routes. `state`: `on`, `waiting` or `gone`, as the output says;
+  `waiting` while no output says anything of it. `why`: the words for the operator when it is not `on`, else `null`.
 - `messages`: what is wrong now, one line each in words for the operator (ENG-12). A line is there once, however often the same thing
   fails, and goes when it is solved: that of a screen when it can be drawn again, that of a refused command when a command
   works (a later refusal takes its place), that of a file that could not be used when the daemon starts again, that of a failure to
@@ -155,14 +163,25 @@ Also in the app's `screens`. Units are those of the canvas, `width` by `height`;
 ## What is on, from the output
 
 ```json
-{"v": 1, "type": "output", "on": {"room": "0f3a…"}, "ready": ["77c1…"], "failed": [{"text": "The stream screen has no output."}]}
+{"v": 1, "type": "output", "on": {"room": "0f3a…"}, "ready": ["77c1…"], "failed": [{"text": "The stream screen has no output."}],
+ "displays": [{"display": "0610-a050-00000001-1", "name": "Projector", "width": 1920, "height": 1080, "rate": 60, "main": false, "mirrors": null}],
+ "outputs": {"": {"state": "on", "display": "0610-a050-00000001-1", "why": null}}}
 ```
 
-First thing on every connection, then after every change. All three are always there.
+First thing on every connection, then after every change. All five are always there; a daemon reads an answer without the last two
+as an older output's, which tells no displays and no outputs.
 - `on`: the scene that each screen shows, by its `id`. A screen that shows nothing yet is left out, and so is one that this output has no display for. After a connection was lost it is still what is
   on, so a daemon that started again can compare it with what it saved and leave the screens alone (ENG-06, VSA-01g).
 - `ready`: the ids of the `next`s that can go on without waiting: text drawn, media opened.
 - `failed`: what the output cannot do now, one line each in words for the operator. They are in the app's `messages` for as long as they are here (ENG-12).
+  While the display of an output is gone a line names that display and the output (OUT-04).
+- `displays`: every display the system gives, in its order (OUT-02): its identity (as `cmverse-output displays` prints it), the name the
+  system gives it, its size in pixels and its rate in Hz, whether it is the main one, and `mirrors`: the name of the display whose picture it
+  shows as well, else `null`. Empty where the output cannot list displays (`--memory`, a system without displays yet).
+- `outputs`: each output the scenes ask for, by name (`""` for the one of the leading screen until a route is set), with its `state`
+  (OUT-09): `on` once its display took a picture, `waiting` while it has none or its display is not there, `gone` while the display it was
+  on is away (OUT-04). `display`: the identity of the display it is on or waits for, else `null`. `why`: the words for the operator when
+  it is not `on`, else `null`.
 
 ## Pictures, from the output
 
