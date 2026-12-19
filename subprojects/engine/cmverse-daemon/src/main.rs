@@ -230,15 +230,16 @@ fn main() -> ExitCode {
         }
     };
     // The port is the lock: only now may this daemon touch the saved file.
-    let (mut show, mut lines) = match load(file.as_deref(), &data) {
+    let (mut show, lines) = match load(file.as_deref(), &data) {
         Ok(loaded) => loaded,
         Err(e) => {
             log(e);
             return ExitCode::from(1);
         }
     };
+    let mut routes_unread = None;
     let mut routes = read_routes(&data).unwrap_or_else(|line| {
-        lines.push(line);
+        routes_unread = Some(line);
         Vec::new()
     });
     let spec = watch::Spec {
@@ -384,6 +385,7 @@ fn main() -> ExitCode {
                             routes_failing |=
                                 !route_saver.as_ref().is_some_and(|s| s.send(text).is_ok());
                             routes = outputs;
+                            routes_unread = None;
                             refused = None;
                             None
                         }
@@ -445,6 +447,7 @@ fn main() -> ExitCode {
             .flat_map(|a| a.failed.iter().map(|f| f.text.clone()))
             .collect();
         let mut all = lines.clone();
+        all.extend(routes_unread.clone());
         all.extend(failing.then(|| saving.clone()));
         all.extend(routes_failing.then(|| routes_saving.clone()));
         all.extend(restarted.then(|| "The output stopped and was started again.".to_string()));
