@@ -1,7 +1,8 @@
 # Module spec: outputs (OUT, SDI)
 
 Owner: `subprojects/output`, `cmverse-daemon` (routes, the watch over the process).
-Status: **approved** 2026-12-16 (SPC-01, #1). OUT is phase 1, SDI is phase 2. Projector correction is `projectors.md`.
+Status: **approved** 2026-12-16 (SPC-01, #1); OUT-01 extended and OUT-12 added for VSA-05a, waiting for the owner. OUT is phase 1,
+SDI is phase 2. Projector correction is `projectors.md`. Research: `docs/research/screens-and-routes.md`.
 
 ## Purpose
 Content goes to a screen with a name. Which plug that is, is set once and can change without touching a service.
@@ -14,8 +15,13 @@ Content goes to a screen with a name. Which plug that is, is set once and can ch
 ## Outputs (phase 1)
 - **OUT-01** **Screens and routes.** At least 8 screens; a screen goes to any number of outputs. An output carries one route
   or several beside each other, each from a screen of its own choice, for a splitter that turns one signal into several
-  pictures. Where no route lies the output is black. Services, looks and layouts name screens, never outputs.
-  Tests `out_01_…`.
+  pictures: a route takes the whole screen, or a part of it, to a place on the output in its pixels, scaled to fit without
+  changing its shape. The routes of one output change in the same frame. Where no route lies the output is black; a display
+  that carries no route is not touched. The routes belong to the computer, not to the library. Services, looks and layouts
+  name screens, never outputs. Until a route is set, the leading screen goes whole to the one display that is neither the
+  main one nor a mirror, so a new user sees a song without setting anything up (`DECISIONS.md`, 2026-12-17); the main
+  display is never taken by itself. *Borrowed:* QLab and Resolume (routes, slices), ProPresenter and Millumin (a splitter as
+  places on one output, the second display by default). Tests `out_01_…`.
 - **OUT-02** **Displays.** The Screens page shows every display with its name, size and rate, and a button that puts its
   number on it. Displays are known again by their identity, not their order, after a restart or with another cable.
   The number of displays is what the Mac gives; a display that mirrors another is named as the problem it is.
@@ -40,6 +46,11 @@ Content goes to a screen with a name. Which plug that is, is set once and can ch
   nothing of the Mac visible, until the operator starts (ENG-08). A background video plays again as before.
 - **OUT-11** **Two things at once.** The audience's displays, the stage and NDI change with the same Go in the same frame of
   the output's clock; what each display adds is its own refresh.
+- **OUT-12** **Which screens count.** The engine's *on* and *ready* (ENG-04, ENG-06) count every screen that has a route, and
+  until a route is set the leading one. A screen without a route is a normal state and nobody waits for it: its picture is
+  still drawn for the app (UI-11). A screen whose route goes to a display that is gone counts, so it is not on. An output
+  that shows nothing yet is not on. *Borrowed:* ProPresenter (placeholder outputs), QLab (a region without a route is no
+  error). Tests `out_12_…`.
 
 ## Blackmagic SDI (phase 2)
 Starts from the owner's CM-NDItoSDI: its device, keyer and playback code is the first version of the output.
