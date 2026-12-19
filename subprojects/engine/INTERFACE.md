@@ -182,6 +182,8 @@ Also in the app's `screens`. Units are those of the canvas, `width` by `height`;
 - `font`: a family on the computer, empty is CMVERSE's own. `smallest` 0 is no limit. `align`: `left`, `center`, `right`; `vertical`: `top`, `middle`, `bottom`.
   `outline`, `shadow` and `plate` may be `null`. Their numbers and both spacings are parts of the text's size.
 - `same_size_as`: the texts of all slides of the item, which share one size (LAY-03). Left out when there is nothing to share.
+- `second`: `{"text", "style", "line_by_line", "same_size_as"}`, the second language in the same box (LAY-04). `line_by_line`: line for line with
+  the first; false: a block under it. Its `same_size_as` holds the translations at the places of the box's own. Left out when the box shows one language.
 
 ## What is on, from the output
 
@@ -280,6 +282,10 @@ The command `routes` writes it, as `live.json` is written: to `routes.json.tmp` 
 `--file <path>` reads songs, layouts, looks and the service from one file: `{"library": …, "service": …}`, as in
 `cmverse-daemon/tests/service.json`. A look gives each screen a layout id, or `{"layout": …, "kinds": {"slides": …}, "layers": ["slide", …]}`:
 a layout per kind of item (`song`, `slides`, `media`, `countdown`, `blank`), `layout` for the rest, and the layers that screen shows
-(`background`, `slide`, `overlay`, `message`; all when left out) (LAY-05). Without it, or with a file that cannot be used (`messages` then names it), the library is empty.
+(`background`, `slide`, `overlay`, `message`; all when left out) (LAY-05).
+A look may name `second_language`, the language it shows as the second (empty: the first a part has). A slide box in a layout has
+`languages` (`first`, `second`, `line_by_line`, `under_each_other`; `first` when left out) and `second`, the type of the second language (the box's `style` when left out) (LAY-04).
+A part has `translations`: language name to its text in that language (SNG-02).
+Without `--file`, or with a file that cannot be used (`messages` then names it), the library is empty.
 What was saved goes before the service in the file; a file with another service, by its `id`, opens that one at its start. A
 daemon that cannot have its port says so on stderr and stops with exit code 1.

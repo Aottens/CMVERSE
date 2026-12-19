@@ -10,11 +10,11 @@ pub use contract::{
     Answer, Coming, Failed, Monitor, Output, OutputState, Ready, Rect, Route, Scenes, State,
 };
 pub use model::{
-    Align, BoxContent, Color, Content, Item, Kind, LayerKind, Layout, LayoutBox, Library, Look,
-    Outline, Part, PartLabel, Plate, ScreenLook, Service, Shadow, Slide, Song, TextStyle,
-    VerticalAlign,
+    Align, BoxContent, Color, Content, Item, Kind, Languages, LayerKind, Layout, LayoutBox,
+    Library, Look, Outline, Part, PartLabel, Plate, ScreenLook, Service, Shadow, Slide, Song,
+    TextStyle, VerticalAlign,
 };
-pub use scene::{scene, Layer, LiveSlide, LiveState, Scene, TextBox};
+pub use scene::{scene, Layer, LiveSlide, LiveState, Scene, Second, TextBox};
 pub use show::{Air, Command, Show};
 
 use thiserror::Error;

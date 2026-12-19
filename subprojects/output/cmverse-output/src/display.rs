@@ -224,6 +224,7 @@ pub fn number_scene(n: usize, d: &Monitor) -> Scene {
         style: Default::default(),
         fill: None,
         same_size_as: vec![],
+        second: None,
     };
     let style = TextStyle {
         size: 640.0,
