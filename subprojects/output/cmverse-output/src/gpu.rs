@@ -57,6 +57,69 @@ impl Route {
     }
 }
 
+impl Route {
+    /// A route of the contract (OUT-01): its `part` of a screen of `screen` pixels, fitted in its `place` of an output
+    /// that was made for `declared` pixels, then scaled to the `actual` pixels of the display.
+    pub fn of(
+        route: &cmverse_core::Route,
+        screen: (u32, u32),
+        declared: (u32, u32),
+        actual: (u32, u32),
+    ) -> Route {
+        let declared = if declared.0 == 0 || declared.1 == 0 {
+            actual
+        } else {
+            declared
+        };
+        let (sw, sh) = (screen.0.max(1) as f32, screen.1.max(1) as f32);
+        let part = route.part.as_ref().map_or(
+            Area {
+                x: 0.0,
+                y: 0.0,
+                w: sw,
+                h: sh,
+            },
+            |p| Area {
+                x: p.x * sw,
+                y: p.y * sh,
+                w: p.w * sw,
+                h: p.h * sh,
+            },
+        );
+        let (dw, dh) = (declared.0 as f32, declared.1 as f32);
+        let area = route.place.as_ref().map_or(
+            Area {
+                x: 0.0,
+                y: 0.0,
+                w: dw,
+                h: dh,
+            },
+            |p| Area {
+                x: p.x,
+                y: p.y,
+                w: p.w,
+                h: p.h,
+            },
+        );
+        let fit = Route::whole(
+            (part.w.round() as u32, part.h.round() as u32),
+            (area.w.round() as u32, area.h.round() as u32),
+        )
+        .place;
+        let (kx, ky) = (actual.0 as f32 / dw, actual.1 as f32 / dh);
+        Route {
+            screen,
+            part,
+            place: Area {
+                x: (area.x + fit.x) * kx,
+                y: (area.y + fit.y) * ky,
+                w: fit.w * kx,
+                h: fit.h * ky,
+            },
+        }
+    }
+}
+
 /// What went wrong, in words for the operator.
 #[derive(Debug, Error)]
 pub enum Fault {

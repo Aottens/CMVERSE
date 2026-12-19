@@ -365,7 +365,7 @@ impl Loop {
                             self.written = None;
                         }
                     }
-                    self.follow.handed(row.handed, row.scene.as_deref());
+                    self.follow.handed("", row.handed, row.scene.as_deref());
                     vec![]
                 }
                 Event::Said(line) => {
@@ -377,14 +377,20 @@ impl Loop {
                 // The feed or the painter gone changes nothing on the screens.
                 let _ = match each {
                     Do::Draw(r) => self.jobs.send((r.id, r.scene)).is_ok(),
-                    Do::Show(scene, picture) => {
-                        let asked = self.asked;
-                        let order = Order::Show {
-                            picture,
-                            asked,
-                            scene,
-                        };
-                        self.orders.send(order).is_ok()
+                    // Task 3 wires the other outputs: for now only the default one, with its first picture.
+                    Do::Show(output, scene, pictures) => {
+                        match pictures.into_iter().next().flatten() {
+                            Some(picture) if output.is_empty() => {
+                                let asked = self.asked;
+                                let order = Order::Show {
+                                    picture,
+                                    asked,
+                                    scene,
+                                };
+                                self.orders.send(order).is_ok()
+                            }
+                            _ => true,
+                        }
                     }
                 };
             }

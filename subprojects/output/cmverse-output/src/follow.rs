@@ -1,29 +1,59 @@
-//! What the output does with the scenes it is told, as pure decisions: which picture is drawn, which one goes to the
-//! display and what is said back (ENG-04, ENG-06, ENG-12). A picture `P` is whatever the caller draws.
+//! What the output does with the scenes it is told, as pure decisions: which picture is drawn, which one goes to each
+//! output and what is said back (ENG-04, ENG-06, ENG-12, OUT-01, OUT-12). A picture `P` is whatever the caller draws.
 
 use std::collections::HashMap;
 
-use cmverse_core::{Answer, Failed, Ready, Scene, Scenes};
+pub use cmverse_core::Output;
+use cmverse_core::{Answer, Failed, Ready, Route, Scene, Scenes};
 
 pub enum Do<P> {
     Draw(Ready),
-    Show(String, P),
+    /// To the output of this name: the key of the picture, and one picture per route, in route order. `None` is a route
+    /// that has never had a picture: black.
+    Show(String, String, Vec<Option<P>>),
+}
+
+/// The outputs there are: the routes the scenes bring, or, until one is set, one output that shows the screen it was
+/// told, else the leading one, whole (OUT-01).
+pub fn wanted(scenes: &Scenes, told: Option<&str>) -> Vec<Output> {
+    if !scenes.outputs.is_empty() {
+        return scenes.outputs.clone();
+    }
+    let screen = told.or(scenes.leading.as_deref()).unwrap_or_default();
+    vec![Output {
+        name: String::new(),
+        display: None,
+        width: 0,
+        height: 0,
+        routes: vec![Route {
+            screen: screen.into(),
+            part: None,
+            place: None,
+        }],
+    }]
+}
+
+/// What one output has had.
+struct Held<P> {
+    /// The key last given, and the picture each route got then.
+    given: Option<String>,
+    pictures: Vec<Option<(String, P)>>,
+    /// The keys given lately, with the screens their routes were for.
+    history: Vec<(String, Vec<String>)>,
+    /// The key the display last took, with the screens its routes were for.
+    taken: Option<(String, Vec<String>)>,
 }
 
 pub struct Follow<P> {
     told: Option<String>,
-    name: String,
-    now: Option<Ready>,
-    next: Option<Ready>,
+    outputs: Vec<Output>,
+    /// The `now` and `next` of every screen that has a route, in the order of the routes.
+    routed: Vec<(String, Option<Ready>, Option<Ready>)>,
+    held: HashMap<String, Held<P>>,
     pictures: HashMap<String, P>,
     /// A drawing is going on; there is only one at a time.
     drawing: bool,
-    /// The last picture handed to the display, and the last one the display said it had.
-    given: Option<String>,
-    on: Option<String>,
-    /// The screen that picture was on, when it was the one that was wanted.
-    on_name: String,
-    /// Ids that could not be drawn; true when it was as the `now`, which is tried no more until the next Go.
+    /// Ids that could not be drawn; true when it was as a `now`, which is tried no more until the next Go.
     failed: HashMap<String, bool>,
     lines: HashMap<String, Vec<String>>,
     trouble: Option<(f64, String)>,
@@ -35,14 +65,11 @@ impl<P: Clone> Follow<P> {
     pub fn new(told: Option<String>) -> Follow<P> {
         Follow {
             told,
-            name: String::new(),
-            now: None,
-            next: None,
+            outputs: vec![],
+            routed: vec![],
+            held: HashMap::new(),
             pictures: HashMap::new(),
             drawing: false,
-            given: None,
-            on: None,
-            on_name: String::new(),
             failed: HashMap::new(),
             lines: HashMap::new(),
             trouble: None,
@@ -52,20 +79,39 @@ impl<P: Clone> Follow<P> {
 
     pub fn scenes(&mut self, scenes: Scenes) -> Vec<Do<P>> {
         self.garbled = false;
-        let name = self.told.clone().or(scenes.leading);
-        let coming = name.as_ref().and_then(|n| scenes.screens.get(n));
-        // A screen that is not named any more shows nothing: an empty scene, under an id no daemon has.
-        let nothing = Ready {
-            id: String::new(),
-            scene: Scene::default(),
-        };
-        self.name = name.unwrap_or_default();
-        match coming {
-            Some(c) => (self.now, self.next) = (c.now.clone(), c.next.clone()),
-            None => (self.now, self.next) = (Some(nothing), None),
+        self.outputs = wanted(&scenes, self.told.as_deref());
+        self.routed.clear();
+        for route in self.outputs.iter().flat_map(|o| &o.routes) {
+            if self.routed.iter().any(|r| r.0 == route.screen) {
+                continue;
+            }
+            // A screen that is not named any more shows nothing: an empty scene, under an id no daemon has.
+            let (now, next) = match scenes.screens.get(&route.screen) {
+                Some(c) => (c.now.clone(), c.next.clone()),
+                None => (
+                    Some(Ready {
+                        id: String::new(),
+                        scene: Scene::default(),
+                    }),
+                    None,
+                ),
+            };
+            self.routed.push((route.screen.clone(), now, next));
         }
-        if self.on == self.now.as_ref().map(|r| r.id.clone()) {
-            self.on_name = self.name.clone();
+        let outputs = &self.outputs;
+        self.held
+            .retain(|name, _| outputs.iter().any(|o| &o.name == name));
+        for o in &self.outputs {
+            let held = self.held.entry(o.name.clone()).or_insert_with(|| Held {
+                given: None,
+                pictures: vec![],
+                history: vec![],
+                taken: None,
+            });
+            if held.pictures.len() != o.routes.len() {
+                held.given = None;
+                held.pictures = o.routes.iter().map(|_| None).collect();
+            }
         }
         self.plan()
     }
@@ -80,18 +126,29 @@ impl<P: Clone> Follow<P> {
                 self.failed.remove(id);
             }
             None => {
-                let as_now = self.now.as_ref().is_some_and(|r| r.id == id);
+                let as_now = self
+                    .routed
+                    .iter()
+                    .any(|r| r.1.as_ref().is_some_and(|n| n.id == id));
                 self.failed.insert(id.into(), as_now);
             }
         }
         self.plan()
     }
 
-    /// The display took a picture at `time`; `scene` is the one that came with it, when one did.
-    pub fn handed(&mut self, time: f64, scene: Option<&str>) {
-        if let Some(id) = scene {
-            self.on = Some(id.into());
-            self.on_name = self.name.clone();
+    /// The display of `output` took a picture at `time`; `key` is the one that came with it, when one did.
+    pub fn handed(&mut self, output: &str, time: f64, key: Option<&str>) {
+        if let (Some(key), Some(held)) = (key, self.held.get_mut(output)) {
+            let screens = match held.history.iter().rev().find(|h| h.0 == key) {
+                Some(h) => h.1.clone(),
+                None => self
+                    .outputs
+                    .iter()
+                    .filter(|o| o.name == output)
+                    .flat_map(|o| o.routes.iter().map(|r| r.screen.clone()))
+                    .collect(),
+            };
+            held.taken = Some((key.into(), screens));
         }
         if self.trouble.as_ref().is_some_and(|t| time > t.0) {
             self.trouble = None;
@@ -109,22 +166,52 @@ impl<P: Clone> Follow<P> {
     }
 
     pub fn answer(&self) -> Answer {
-        let on = match &self.on {
-            Some(id) if !id.is_empty() => [(self.on_name.clone(), id.clone())].into(),
-            _ => Default::default(),
-        };
-        let ready = self
-            .next
-            .iter()
-            .filter(|r| self.pictures.contains_key(&r.id))
-            .map(|r| r.id.clone())
+        // A screen is on with an id when every route of it, on every output, has that id in the key the output took.
+        let mut ids: HashMap<&str, Vec<&str>> = HashMap::new();
+        let mut blocked: Vec<&str> = vec![];
+        for o in &self.outputs {
+            match self.held.get(&o.name).and_then(|h| h.taken.as_ref()) {
+                None => blocked.extend(o.routes.iter().map(|r| r.screen.as_str())),
+                Some((key, screens)) => {
+                    let parts = key.split(' ');
+                    if parts.clone().count() == screens.len() {
+                        for (screen, id) in screens.iter().zip(parts) {
+                            ids.entry(screen).or_default().push(id);
+                        }
+                    }
+                }
+            }
+        }
+        let on = ids
+            .into_iter()
+            .filter(|(screen, _)| !blocked.contains(screen))
+            .filter_map(|(screen, ids)| {
+                let id = ids.first().filter(|id| !id.is_empty())?;
+                ids.iter()
+                    .all(|i| i == id)
+                    .then(|| (screen.into(), (*id).into()))
+            })
             .collect();
+        let mut ready: Vec<String> = vec![];
+        for id in self
+            .routed
+            .iter()
+            .filter_map(|r| r.2.as_ref())
+            .map(|r| &r.id)
+            .filter(|id| self.pictures.contains_key(*id))
+        {
+            if !ready.contains(id) {
+                ready.push(id.clone());
+            }
+        }
         let mut said: Vec<String> = vec![];
-        for r in [&self.now, &self.next].into_iter().flatten() {
-            for line in self.lines.get(&r.id).into_iter().flatten() {
-                let line = format!("Screen {}: {line}", self.name);
-                if !said.contains(&line) {
-                    said.push(line);
+        for (screen, now, next) in &self.routed {
+            for r in [now, next].into_iter().flatten() {
+                for line in self.lines.get(&r.id).into_iter().flatten() {
+                    let line = format!("Screen {screen}: {line}");
+                    if !said.contains(&line) {
+                        said.push(line);
+                    }
                 }
             }
         }
@@ -139,36 +226,73 @@ impl<P: Clone> Follow<P> {
         Answer { on, ready, failed }
     }
 
-    /// What is to be done now: the `now` to the display when it is drawn, and one drawing when nobody is drawing.
+    /// What is to be done now: to every output whose routes are all settled its picture, and one drawing when nobody is
+    /// drawing.
     fn plan(&mut self) -> Vec<Do<P>> {
-        let wanted: Vec<String> = [&self.now, &self.next]
-            .into_iter()
-            .flatten()
-            .map(|r| r.id.clone())
-            .collect();
         let mut todo = vec![];
-        if let Some(now) = &self.now {
-            if self.given.as_ref() != Some(&now.id) {
-                if let Some(p) = self.pictures.get(&now.id) {
-                    todo.push(Do::Show(now.id.clone(), p.clone()));
-                    self.given = Some(now.id.clone());
-                }
+        for o in &self.outputs {
+            let Some(held) = self.held.get_mut(&o.name) else {
+                continue;
+            };
+            // Per route: the picture it shows, or what it keeps; a route that is not settled holds the output back.
+            let mut chosen: Vec<Option<(String, P)>> = vec![];
+            for (i, route) in o.routes.iter().enumerate() {
+                let kept = held.pictures.get(i).cloned().flatten();
+                let now = self
+                    .routed
+                    .iter()
+                    .find(|r| r.0 == route.screen)
+                    .and_then(|r| r.1.as_ref());
+                chosen.push(match now {
+                    None => kept,
+                    Some(r) => match self.pictures.get(&r.id) {
+                        Some(p) => Some((r.id.clone(), p.clone())),
+                        None if self.failed.get(&r.id) == Some(&true) => kept,
+                        None => break,
+                    },
+                });
+            }
+            if chosen.len() != o.routes.len() || chosen.iter().all(Option::is_none) {
+                continue;
+            }
+            let ids: Vec<&str> = chosen
+                .iter()
+                .map(|c| c.as_ref().map_or("", |c| c.0.as_str()))
+                .collect();
+            let key = ids.join(" ");
+            let screens: Vec<String> = o.routes.iter().map(|r| r.screen.clone()).collect();
+            // The very picture the display took, for screens of other names now.
+            if let Some(t) = held.taken.as_mut().filter(|t| t.0 == key) {
+                t.1 = screens.clone();
+            }
+            if held.given.as_ref() != Some(&key) {
+                let pictures = chosen.iter().map(|c| c.as_ref().map(|c| c.1.clone()));
+                todo.push(Do::Show(o.name.clone(), key.clone(), pictures.collect()));
+                held.given = Some(key.clone());
+                held.pictures = chosen;
+                held.history.push((key, screens));
+                let over = held.history.len().saturating_sub(16);
+                held.history.drain(..over);
             }
         }
-        let keep = |id: &String| wanted.contains(id) || self.given.as_ref() == Some(id);
-        self.pictures.retain(|id, _| keep(id));
-        self.lines.retain(|id, _| wanted.contains(id));
-        self.failed.retain(|id, _| wanted.contains(id));
+        let nows = || self.routed.iter().filter_map(|r| r.1.as_ref());
+        let nexts = || self.routed.iter().filter_map(|r| r.2.as_ref());
+        let wanted: Vec<&String> = nows().chain(nexts()).map(|r| &r.id).collect();
+        let held: Vec<&String> = self
+            .held
+            .values()
+            .flat_map(|h| h.pictures.iter().flatten().map(|p| &p.0))
+            .collect();
+        self.pictures
+            .retain(|id, _| wanted.contains(&id) || held.contains(&id));
+        self.lines.retain(|id, _| wanted.contains(&id));
+        self.failed.retain(|id, _| wanted.contains(&id));
         if !self.drawing {
             let new = |r: &&Ready| !self.pictures.contains_key(&r.id);
-            let now = self
-                .now
-                .iter()
+            let now = nows()
                 .filter(new)
                 .find(|r| self.failed.get(&r.id) != Some(&true));
-            let next = self
-                .next
-                .iter()
+            let next = nexts()
                 .filter(new)
                 .find(|r| !self.failed.contains_key(&r.id));
             if let Some(r) = now.or(next) {
