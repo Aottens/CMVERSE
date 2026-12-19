@@ -365,15 +365,18 @@ impl Loop {
     }
 
     fn run(mut self, events: Receiver<Event>) {
+        // An open feed sends a row at every refresh, so the retry cannot wait for a quiet second.
+        let mut tried = Instant::now();
         loop {
             let todo = match events.recv_timeout(RETRY) {
                 Ok(event) => self.on(event),
-                Err(RecvTimeoutError::Timeout) => {
-                    self.retry();
-                    vec![]
-                }
+                Err(RecvTimeoutError::Timeout) => vec![],
                 Err(RecvTimeoutError::Disconnected) => return,
             };
+            if tried.elapsed() >= RETRY {
+                self.retry();
+                tried = Instant::now();
+            }
             for each in todo {
                 match each {
                     // The painter gone changes nothing on the screens.
@@ -637,5 +640,50 @@ mod tests {
         ];
         let daemon = Daemon::new("d".into(), words.map(String::from).to_vec());
         assert_eq!(daemon.words, ["--data", "d", "--output-arg", "--port"]);
+    }
+    /// Output "B" cannot be made the first time; output "A" can, and the counts of both are shared.
+    struct Twice(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+    impl Outlets for Twice {
+        fn open(
+            &mut self,
+            o: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            let mut asked = self.0.lock().unwrap();
+            asked.push(o.name.clone());
+            match o.name.as_str() {
+                "B" if asked.iter().filter(|n| *n == "B").count() == 1 => Err("not yet".into()),
+                _ => Ok(channel().0),
+            }
+        }
+        fn close(&mut self, _: &str) {}
+    }
+
+    #[test]
+    fn out_12_an_output_that_could_not_be_made_is_tried_again_while_another_one_runs() {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let (events, from) = channel();
+        let (jobs, small) = (channel().0, channel().0);
+        let outlets = Box::new(Twice(asked.clone()));
+        let looping = Loop::new(None, outlets, events.clone(), jobs, small, None);
+        std::thread::spawn(move || looping.run(from));
+        let route = json!([{"screen": "room", "part": null, "place": null}]);
+        let scenes = json!({"v": 1, "type": "scenes", "leading": "room", "screens": {}, "outputs": [
+            {"name": "A", "display": null, "width": 0, "height": 0, "routes": route},
+            {"name": "B", "display": null, "width": 0, "height": 0, "routes": route}]});
+        events.send(Event::Heard(scenes.to_string(), 0.0)).unwrap();
+        // Output A hands a picture at every refresh, so the loop is never a second without news.
+        let end = Instant::now() + 3 * RETRY;
+        while Instant::now() < end && asked.lock().unwrap().iter().filter(|n| *n == "B").count() < 2
+        {
+            events.send(Event::Row("A".into(), Row::default())).unwrap();
+            std::thread::sleep(Duration::from_millis(16));
+        }
+        assert_eq!(
+            asked.lock().unwrap().iter().filter(|n| *n == "B").count(),
+            2
+        );
     }
 }

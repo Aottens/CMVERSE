@@ -99,16 +99,15 @@ pub struct Opened {
     pub cover: Cover,
 }
 
-/// Never made either, as there is no `Stage`.
+/// Asks for windows that cannot be made here. A value, unlike `Stage`: a call that gives an empty type is code that
+/// never goes on, and the compiler of this system says so.
 #[derive(Clone)]
-pub enum Requests {}
+pub struct Requests;
 
 impl Requests {
     pub fn open(&self, _: Wanted, _: Sender<Order>) -> Result<Opened, String> {
-        match *self {}
+        Err(NO.into())
     }
 
-    pub fn close(&self, _: u64) {
-        match *self {}
-    }
+    pub fn close(&self, _: u64) {}
 }

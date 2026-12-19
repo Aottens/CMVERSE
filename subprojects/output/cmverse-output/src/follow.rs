@@ -79,7 +79,19 @@ impl<P: Clone> Follow<P> {
 
     pub fn scenes(&mut self, scenes: Scenes) -> Vec<Do<P>> {
         self.garbled = false;
-        self.outputs = wanted(&scenes, self.told.as_deref());
+        let outputs = wanted(&scenes, self.told.as_deref());
+        // An output on another display or of another size is made again: what the old one took says nothing of it.
+        let kind = |o: &Output| (o.display.clone(), o.width, o.height);
+        for o in &outputs {
+            if self
+                .outputs
+                .iter()
+                .any(|old| old.name == o.name && kind(old) != kind(o))
+            {
+                self.held.remove(&o.name);
+            }
+        }
+        self.outputs = outputs;
         self.routed.clear();
         for route in self.outputs.iter().flat_map(|o| &o.routes) {
             if self.routed.iter().any(|r| r.0 == route.screen) {

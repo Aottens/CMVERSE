@@ -461,3 +461,25 @@ fn out_12_what_a_drawing_names_is_said_for_the_screens_with_a_route() {
     d.drawn_with("p", "Too small.");
     assert_eq!(d.failed(), ["Screen stream: Too small."]);
 }
+
+#[test]
+fn out_12_an_output_made_again_on_another_display_is_not_on_until_it_shows() {
+    let on = |display: &str| {
+        let mut o = output("Left", &["room"]);
+        o.display = Some(display.into());
+        vec![o]
+    };
+    let mut d = Desk::new();
+    d.told(routed(&[("room", "a", "")], on("one")));
+    d.drawn("a");
+    d.shown_on("Left", "a");
+    assert_eq!(d.on(), [pair("room", "a")]);
+    // Another display: a new window, which has shown nothing yet; the old one's picture says nothing about it.
+    assert_eq!(
+        d.told(routed(&[("room", "a", "")], on("two"))),
+        ["Left: show a"]
+    );
+    assert!(d.on().is_empty());
+    d.shown_on("Left", "a");
+    assert_eq!(d.on(), [pair("room", "a")]);
+}
