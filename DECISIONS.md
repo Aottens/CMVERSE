@@ -21,7 +21,8 @@ still on when a service goes live stays until the lock is opened and it is switc
 **Alternatives considered:** *Identify* drawn into the output's own picture (no picture on a display without an output, nor on the
 operator's own); the daemon timing the 5 s (a state for something that is no state); the test picture drawn in the app (it would not be
 what the output does with its size and routes); the line drawn into the picture (a drawing of the whole picture at every refresh);
-switching the test picture off allowed while locked (a softer lock than OUT-08 says; asked of the owner).
+switching the test picture off allowed while locked (a softer lock than OUT-08 says; the owner chose to keep OUT-08 as
+written, 2026-12-19).
 
 **Why:** the smallest change of the contract that keeps both programs saying whole states, and nothing drawn per refresh but one line.
 

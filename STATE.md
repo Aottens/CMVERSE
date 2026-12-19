@@ -57,8 +57,6 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Owner to decide
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 - IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
-- A test picture still on when a service goes live: now it stays until the lock is opened (OUT-08 as written); or may it
-  be switched off while locked, or go by itself (`DECISIONS.md`, 2026-12-19)?
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.
