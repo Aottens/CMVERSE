@@ -10,13 +10,13 @@ complete without it.
 
 ## Status
 The first song is on a screen: GO in the Mac app changes the picture of the program that draws, full screen on a second
-display. It is one screen with text, on a made-up service; `scripts/try.sh` opens all of it.
+display, on a made-up service; `scripts/try.sh` opens all of it.
 Items of the service are added, moved and removed in the app, also while live, and the screens stay as they are.
 The engine opens where it was after a power cut; engine and picture program start each other again when one stops.
 The app shows the real picture of every screen; Quit asks first and then stops all three.
 Several screens go to several outputs; the Screens page sets the routes, identifies displays and shows a test picture.
-*Lock screens* comes on when a service goes live. VSA-05a, b, h, i and SPK-01 wait for two displays; VSA-05c is next.
-The first service at the owner's own venue comes when all three phases are built.
+A look gives each screen a layout per kind of item and is chosen live in the status bar. VSA-05j is next;
+VSA-05a, b, h, i and SPK-01 wait for two displays. The first service at the owner's venue comes after all three phases.
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.

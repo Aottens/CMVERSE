@@ -21,6 +21,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   memory, on displays after the owner's run.
 - The routes are set on the Screens page: an output on a display, named, with routes of a screen, whole or a part, to
   a place. A change goes to the output at once and to `routes.json` within a second, whole; a restart brings them back.
+- A look gives each screen a layout per kind of item and the layers it shows. *Looks* in the status bar chooses another,
+  live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06's fades.
 - *Lock screens* in the status bar is the engine's: on when a service goes live, it refuses route changes until opened.
 - *Identify* puts a display's number on it for 5 s; the test picture takes the place of one output's routes, with a
   moving line, until switched off. Both are on the Screens page and refused while locked. Tried in memory so far.
@@ -36,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-05c: looks; then VSA-05j: two languages, and the layouts and looks CMVERSE begins with.
+1. VSA-05j: two languages, and the layouts and looks CMVERSE begins with.
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting.
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.

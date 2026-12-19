@@ -10,6 +10,9 @@ What is true now, for the next build. History is in git.
 - Every kind of SVC-01 is in `Content`: a blank has one empty slide and an empty scene; media and countdown have no slides yet,
   so Go passes them by. `AddItem`, `MoveItem` and `RemoveItem` build a new service and go through `set_service`, which keeps the
   live item; the daemon takes them as `Asked::Edit`, so they do not count as live commands.
+- Looks (LAY-05): a screen of a look is a `ScreenLook`, a layout per `Kind` with `layout` for the rest and the `LayerKind`s it shows; a
+  plain layout id in a file stands for all kinds and layers. `Command::ChooseLook` is live: `Show` keeps the choice (`chosen`), `None` is the
+  service's; it is reset by opening another service and taken from the air by `restore`. It keeps the air's songs (LIV-09).
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
   (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
 - The routes of this computer (OUT-01) are `routes.json` in the data folder, read at start, and go to the output in every
@@ -56,11 +59,12 @@ What is true now, for the next build. History is in git.
   or of a slides item changes that: the state then has to give the place from `Show::here()`, and say when the live slide is gone.
 - VSA-04, VSA-12: the state sends all the library's songs (`songs`) for adding; with search that becomes what matches.
 - VSA-06, VSA-07: the slides of countdown and media items (`Item::slides`) and their layers; until then Go passes them by.
+- VSA-05j: the second language is named by the look (a field of `Look`), and the five layouts and two looks to begin with.
+- VSA-06: the fade of a look (a time per look, LIV-11); until then `ChooseLook` cuts. VSA-12: an item's own look (SVC-04).
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 
 ## Not in the model yet
-Breaking a part by what fits (VSA-04: now a part is one slide), the boxes that wait for their content (VSA-02d), a layout per item
-kind (VSA-05c), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
+Breaking a part by what fits (VSA-04: now a part is one slide), the boxes that wait for their content (VSA-02d), a second language (VSA-05j), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
