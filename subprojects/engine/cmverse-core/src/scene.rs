@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::model::{
-    default_safe, one, BoxContent, Color, Content, Library, Look, PartLabel, Service, TextStyle,
+    default_safe, one, BoxContent, Color, Content, LayerKind, Library, Look, PartLabel, Service,
+    TextStyle,
 };
 use crate::CoreError;
 
@@ -99,15 +100,20 @@ pub fn scene(
         text = &part.ok_or(CoreError::NoPart(label))?.text;
     }
 
-    let Some(layout_id) = look.screens.get(screen) else {
+    let Some(screen_look) = look.screens.get(screen) else {
         return Ok(Scene::default());
     };
+    // Only the slide layer exists yet.
+    if !screen_look.layers.contains(&LayerKind::Slide) {
+        return Ok(Scene::default());
+    }
+    let layout_id = screen_look.layout_for(item.content.kind());
     let layout = library
         .layouts
         .get(layout_id)
         .ok_or_else(|| CoreError::NoLayout {
             screen: screen.to_string(),
-            layout: layout_id.clone(),
+            layout: layout_id.to_string(),
         })?;
     // Each text once, in order: the slides of the item, not a part from aside that its arrangement leaves out.
     let every_text = || {

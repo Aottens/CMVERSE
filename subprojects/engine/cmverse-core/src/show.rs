@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     scene, Content, CoreError, Item, Layout, Library, LiveSlide, LiveState, Look, PartLabel, Scene,
-    Service, Slide, Song,
+    ScreenLook, Service, Slide, Song,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -28,6 +28,8 @@ pub enum Command {
     SetLayout(Layout),
     RemoveLayout(String),
     SetLook(Look),
+    /// Another look for every screen, live: the place stays (LAY-05).
+    ChooseLook(String),
     RemoveLook(String),
     /// An edit of the open service, or opening another one.
     SetService(Service),
@@ -91,6 +93,8 @@ pub struct Show {
     service: Service,
     go_guard: u64,
     last_go: Option<u64>,
+    /// The look chosen live; `None` is the service's own.
+    chosen: Option<String>,
     air: Air,
 }
 
@@ -124,6 +128,7 @@ impl Show {
             service,
             go_guard: 150,
             last_go: None,
+            chosen: None,
             air: Air::default(),
         })
     }
@@ -133,6 +138,10 @@ impl Show {
     pub fn restore(library: Library, service: Service, mut air: Air) -> Result<Show, CoreError> {
         let mut show = Show::new(library, service)?;
         air.live.black = air.live.slide.is_some();
+        // A look chosen before the start stays (LAY-05); an air that was never live has none.
+        if air.service.id == show.service.id && !air.look.id.is_empty() {
+            show.chosen = Some(air.look.id.clone());
+        }
         show.air = air;
         show.here()?;
         Ok(show)
@@ -172,6 +181,16 @@ impl Show {
             .flat_map(|look| look.screens.keys().map(String::as_str))
             .collect();
         names.into_iter().collect()
+    }
+
+    /// The id of the look in use: the chosen one, else the open service's.
+    pub fn look(&self) -> &str {
+        self.chosen.as_deref().unwrap_or(&self.service.look)
+    }
+
+    /// The looks of the library, by id.
+    pub fn looks(&self) -> impl Iterator<Item = &Look> {
+        self.library.looks.values()
     }
 
     pub fn live(&self) -> &LiveState {
@@ -222,6 +241,29 @@ impl Show {
                 return Ok(());
             }
             Command::SetService(service) => return self.set_service(service),
+            Command::ChooseLook(id) => {
+                if !self.library.looks.contains_key(&id) {
+                    return Err(CoreError::NoLook(id));
+                }
+                let previous = self.chosen.replace(id);
+                if let Some(slide) = self.air.live.slide.clone() {
+                    // The air keeps its own service and songs: an edit of what is live waits (LIV-09).
+                    let service = self.air.service.clone();
+                    match self.air_for(service, slide) {
+                        Ok(mut air) => {
+                            for (id, song) in &self.air.library.songs {
+                                air.library.songs.insert(id.clone(), song.clone());
+                            }
+                            self.air = air;
+                        }
+                        Err(e) => {
+                            self.chosen = previous;
+                            return Err(e);
+                        }
+                    }
+                }
+                return Ok(());
+            }
             Command::AddItem { item, after } => {
                 let mut service = self.service.clone();
                 let at = place(&service.items, &after)?;
@@ -302,6 +344,9 @@ impl Show {
                 return Err(CoreError::LiveItem);
             }
         }
+        if service.id != self.service.id {
+            self.chosen = None;
+        }
         self.service = service;
         Ok(())
     }
@@ -314,16 +359,17 @@ impl Show {
 
     /// The copy the screens would draw from with `slide` live, made without changing anything.
     fn air_for(&self, service: Service, slide: LiveSlide) -> Result<Air, CoreError> {
+        let id = self.chosen.as_deref().unwrap_or(&service.look);
         let look = self
             .library
             .looks
-            .get(&service.look)
-            .ok_or_else(|| CoreError::NoLook(service.look.clone()))?;
+            .get(id)
+            .ok_or_else(|| CoreError::NoLook(id.to_string()))?;
         // Only what the screens need: a library may have 10 000 songs. A layout that is missing stays missing.
         let mut library = Library::default();
-        for id in look.screens.values() {
+        for id in look.screens.values().flat_map(ScreenLook::layouts) {
             if let Some(layout) = self.library.layouts.get(id) {
-                library.layouts.insert(id.clone(), layout.clone());
+                library.layouts.insert(id.to_string(), layout.clone());
             }
         }
         if let Some(

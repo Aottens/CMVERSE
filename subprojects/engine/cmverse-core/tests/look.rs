@@ -85,9 +85,17 @@ impl Desk {
 fn lay_05_a_look_gives_each_kind_of_item_its_layout() {
     let mut desk = Desk::new("kinds");
     desk.run(Command::Go).unwrap();
-    assert_eq!(desk.on("room"), "Hello", "a slides item gets the title layout");
+    assert_eq!(
+        desk.on("room"),
+        "Hello",
+        "a slides item gets the title layout"
+    );
     desk.run(Command::Go).unwrap();
-    assert_eq!(desk.on("room"), "a V1", "a song gets the layout for the rest");
+    assert_eq!(
+        desk.on("room"),
+        "a V1",
+        "a song gets the layout for the rest"
+    );
 }
 
 #[test]
@@ -100,7 +108,8 @@ fn lay_05_a_screen_shows_only_the_layers_its_look_gives_it() {
 
 #[test]
 fn lay_05_a_layout_named_alone_is_for_every_kind_and_every_layer() {
-    let short: Look = from_value(json!({"id": "l", "name": "L", "screens": {"room": "full"}})).unwrap();
+    let short: Look =
+        from_value(json!({"id": "l", "name": "L", "screens": {"room": "full"}})).unwrap();
     let long: Look = from_value(json!({"id": "l", "name": "L", "screens": {"room": {
         "layout": "full", "kinds": {},
         "layers": ["background", "slide", "overlay", "message"]}}}))
@@ -113,7 +122,10 @@ fn lay_05_a_layout_named_alone_is_for_every_kind_and_every_layer() {
     let kinds: Look = from_value(json!({"id": "l", "name": "L", "screens": {"room": {
         "layout": "full", "kinds": {"song": "lower", "media": "title", "countdown": "title", "blank": "full"}}}}))
     .unwrap();
-    assert_eq!(from_value::<Look>(to_value(&kinds).unwrap()).unwrap(), kinds);
+    assert_eq!(
+        from_value::<Look>(to_value(&kinds).unwrap()).unwrap(),
+        kinds
+    );
 }
 
 #[test]
@@ -125,7 +137,11 @@ fn lay_05_choosing_a_look_changes_every_screen_and_keeps_the_place() {
     assert_eq!(desk.screens(), ["a C", "a C | A"]);
     let (live, next) = (desk.show.live().clone(), desk.show.next());
     desk.choose("sermon");
-    assert_eq!(desk.screens(), ["-", "a C | A"], "the room is not in the sermon's look");
+    assert_eq!(
+        desk.screens(),
+        ["-", "a C | A"],
+        "the room is not in the sermon's look"
+    );
     assert_eq!(desk.show.live(), &live);
     assert_eq!(desk.show.next(), next);
     assert_eq!(desk.show.look(), "sermon");
@@ -169,13 +185,21 @@ fn lay_05_a_look_chosen_before_anything_is_live_comes_with_the_first_go() {
 fn lay_05_a_look_that_does_not_exist_is_refused_and_changes_nothing() {
     let mut desk = Desk::new("service");
     desk.run(Command::Go).unwrap();
-    let before = (desk.screens(), desk.show.next(), desk.show.look().to_string());
+    let before = (
+        desk.screens(),
+        desk.show.next(),
+        desk.show.look().to_string(),
+    );
     assert_eq!(
         desk.run(Command::ChooseLook("nope".into())),
         Err(CoreError::NoLook("nope".into()))
     );
     assert_eq!(
-        (desk.screens(), desk.show.next(), desk.show.look().to_string()),
+        (
+            desk.screens(),
+            desk.show.next(),
+            desk.show.look().to_string()
+        ),
         before
     );
 }
@@ -187,7 +211,11 @@ fn lay_05_an_edited_look_waits_for_a_live_command() {
     let mut look = library().looks["service"].clone();
     look.screens.insert("room".into(), "title".into());
     desk.run(Command::SetLook(look)).unwrap();
-    assert_eq!(desk.on("room"), "hello 1", "ENG-02: an edit reaches no screen");
+    assert_eq!(
+        desk.on("room"),
+        "hello 1",
+        "ENG-02: an edit reaches no screen"
+    );
     desk.choose("service");
     assert_eq!(desk.on("room"), "Hello");
 }
@@ -201,7 +229,11 @@ fn lay_05_choosing_a_look_leaves_an_edited_song_as_it_is_on_screen() {
     song.parts[0].text = "a V1 edited".into();
     desk.run(Command::SetSong(song)).unwrap();
     desk.choose("sermon");
-    assert_eq!(desk.on("stream"), "a V1 | A", "LIV-09: an edit of what is live waits");
+    assert_eq!(
+        desk.on("stream"),
+        "a V1 | A",
+        "LIV-09: an edit of what is live waits"
+    );
 }
 
 /// The show as a file that was saved and read again holds it, after a start.
@@ -247,16 +279,22 @@ fn lay_05_the_look_is_the_services_until_one_is_chosen() {
         .collect();
     assert_eq!(
         names,
-        [("kinds", "Kinds"), ("sermon", "Sermon"), ("service", "Service")]
+        [
+            ("kinds", "Kinds"),
+            ("sermon", "Sermon"),
+            ("service", "Service")
+        ]
     );
 }
 
 #[test]
 fn lay_05_kinds_and_layers_have_these_names() {
     let look: Value = to_value(
-        from_value::<Look>(json!({"id": "l", "name": "L", "screens": {"room": {"layout": "full",
+        from_value::<Look>(
+            json!({"id": "l", "name": "L", "screens": {"room": {"layout": "full",
             "kinds": {"song": "a", "slides": "b", "media": "c", "countdown": "d", "blank": "e"},
-            "layers": ["slide"]}}}))
+            "layers": ["slide"]}}}),
+        )
         .unwrap(),
     )
     .unwrap();

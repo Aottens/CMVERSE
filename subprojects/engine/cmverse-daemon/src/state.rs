@@ -67,6 +67,8 @@ pub fn state(
         .collect();
     json!({
         "v": VERSION, "type": "state",
+        "look": show.look(),
+        "looks": show.looks().map(|l| json!({"id": l.id, "name": l.name})).collect::<Vec<_>>(),
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
         "songs": songs,
         "saved": saved,
@@ -98,6 +100,7 @@ enum Cmd {
     Back,
     Slide { item: String, index: usize },
     Part { part: PartLabel },
+    Look { look: String },
     Add { item: Item, after: Option<String> },
     Move { item: String, after: Option<String> },
     Remove { item: String },
@@ -174,6 +177,7 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },
         Cmd::Part { part } => Command::ToPart(part),
+        Cmd::Look { look } => Command::ChooseLook(look),
         Cmd::Quit => return Ok(Asked::Quit),
     }))
 }

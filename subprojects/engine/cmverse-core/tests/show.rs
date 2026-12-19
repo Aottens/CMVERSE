@@ -482,7 +482,11 @@ fn not_live() -> Vec<Command> {
     all.extend(["full", "lower"].map(|l| Command::RemoveLayout(l.into())));
     for command in &all {
         match command {
-            Command::Go | Command::Back | Command::ToSlide { .. } | Command::ToPart(_) => {
+            Command::Go
+            | Command::Back
+            | Command::ToSlide { .. }
+            | Command::ToPart(_)
+            | Command::ChooseLook(_) => {
                 panic!("live")
             }
             Command::SetSong(_)
