@@ -1,8 +1,8 @@
 //! The show: live commands and the copy of everything the screens draw from (ENG-02, LIV-01, 02, 04, 05).
 //!
 //! `Show` holds the library and the service as they are edited. `Air` holds copies taken at the last live
-//! command, and `scene` reads only those. One function writes `air`, and only live commands call it, so an
-//! edit, a refused command or an ignored Go cannot change a screen.
+//! command, with the look chosen live (LAY-05), and `scene` reads only those. Only live commands write `air`, so
+//! an edit, a refused command or an ignored Go cannot change a screen.
 
 use std::collections::BTreeSet;
 use std::mem::discriminant;
@@ -65,6 +65,16 @@ pub struct Air {
     service: Service,
     look: Look,
     live: LiveState,
+    /// The look chosen live, with the service it was chosen in (LAY-05); an older save has none.
+    #[serde(default)]
+    chosen: Option<Chosen>,
+}
+
+/// A look chosen live and the id of the service it was chosen in: it stays until another service is opened.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Chosen {
+    service: String,
+    look: String,
 }
 
 impl Air {
@@ -93,8 +103,6 @@ pub struct Show {
     service: Service,
     go_guard: u64,
     last_go: Option<u64>,
-    /// The look chosen live; `None` is the service's own.
-    chosen: Option<String>,
     air: Air,
 }
 
@@ -128,7 +136,6 @@ impl Show {
             service,
             go_guard: 150,
             last_go: None,
-            chosen: None,
             air: Air::default(),
         })
     }
@@ -138,10 +145,6 @@ impl Show {
     pub fn restore(library: Library, service: Service, mut air: Air) -> Result<Show, CoreError> {
         let mut show = Show::new(library, service)?;
         air.live.black = air.live.slide.is_some();
-        // A look chosen before the start stays (LAY-05); an air that was never live has none.
-        if air.service.id == show.service.id && !air.look.id.is_empty() {
-            show.chosen = Some(air.look.id.clone());
-        }
         show.air = air;
         show.here()?;
         Ok(show)
@@ -183,9 +186,21 @@ impl Show {
         names.into_iter().collect()
     }
 
-    /// The id of the look in use: the chosen one, else the open service's.
+    /// The id of the look on the screens while a slide is live; else the one the next live command brings.
     pub fn look(&self) -> &str {
-        self.chosen.as_deref().unwrap_or(&self.service.look)
+        if self.air.live.slide.is_some() {
+            &self.air.look.id
+        } else {
+            self.look_for(&self.service)
+        }
+    }
+
+    /// The look chosen when it was chosen in `service`, else the service's own.
+    fn look_for<'a>(&'a self, service: &'a Service) -> &'a str {
+        match &self.air.chosen {
+            Some(c) if c.service == service.id => &c.look,
+            _ => &service.look,
+        }
     }
 
     /// The looks of the library, by id.
@@ -245,23 +260,23 @@ impl Show {
                 if !self.library.looks.contains_key(&id) {
                     return Err(CoreError::NoLook(id));
                 }
-                let previous = self.chosen.replace(id);
-                if let Some(slide) = self.air.live.slide.clone() {
+                let chosen = Chosen {
+                    service: self.service.id.clone(),
+                    look: id,
+                };
+                let mut air = if let Some(slide) = self.air.live.slide.clone() {
                     // The air keeps its own service and songs: an edit of what is live waits (LIV-09).
                     let service = self.air.service.clone();
-                    match self.air_for(service, slide) {
-                        Ok(mut air) => {
-                            for (id, song) in &self.air.library.songs {
-                                air.library.songs.insert(id.clone(), song.clone());
-                            }
-                            self.air = air;
-                        }
-                        Err(e) => {
-                            self.chosen = previous;
-                            return Err(e);
-                        }
+                    let mut air = self.air_with(service, slide, &chosen.look)?;
+                    for (id, song) in &self.air.library.songs {
+                        air.library.songs.insert(id.clone(), song.clone());
                     }
-                }
+                    air
+                } else {
+                    self.air.clone()
+                };
+                air.chosen = Some(chosen);
+                self.air = air;
                 return Ok(());
             }
             Command::AddItem { item, after } => {
@@ -344,9 +359,6 @@ impl Show {
                 return Err(CoreError::LiveItem);
             }
         }
-        if service.id != self.service.id {
-            self.chosen = None;
-        }
         self.service = service;
         Ok(())
     }
@@ -359,7 +371,13 @@ impl Show {
 
     /// The copy the screens would draw from with `slide` live, made without changing anything.
     fn air_for(&self, service: Service, slide: LiveSlide) -> Result<Air, CoreError> {
-        let id = self.chosen.as_deref().unwrap_or(&service.look);
+        let id = self.look_for(&service).to_string();
+        self.air_with(service, slide, &id)
+    }
+
+    /// Like `air_for`, with the look named. The choice goes along only when it was made in this service.
+    fn air_with(&self, service: Service, slide: LiveSlide, id: &str) -> Result<Air, CoreError> {
+        let chosen = self.air.chosen.clone().filter(|c| c.service == service.id);
         let look = self
             .library
             .looks
@@ -392,6 +410,7 @@ impl Show {
                 slide: Some(slide),
                 black: false,
             },
+            chosen,
         })
     }
 

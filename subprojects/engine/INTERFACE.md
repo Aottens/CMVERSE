@@ -53,7 +53,7 @@ draws that.
 - `black`: `true` after a start that found a live slide (ENG-08) and no output that still shows it (ENG-06): `live` says where the
   service was and every screen is black, until a live command works. Go then brings `next`; `live` itself comes back with the command `slide`, until *Restore* is there (VSA-06).
 - `next`: what Go will bring. `null` when it brings nothing; `why` then says why, in words for the operator.
-- `look`: the id of the look in use: the chosen one, else the service's own (LAY-05).
+- `look`: the id of the look on the screens while a slide is live; else the one the next live command brings: the chosen one, else the service's own (LAY-05).
 - `looks`: every look of the library as `{"id", "name"}`, by id: what the command `look` can take.
 - `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. `slide` is `null` when empty. The keys
   of a layer and its boxes are under *A layer*.
@@ -102,7 +102,7 @@ app when it comes, and after the first `state` to an app that connects later, on
 | `{"v": 1, "cmd": "back"}` | The slide before (LIV-04). |
 | `{"v": 1, "cmd": "slide", "item": "song1", "index": 2}` | Any slide of the service (LIV-02). |
 | `{"v": 1, "cmd": "part", "part": "V2"}` | A part of the live song (LIV-02). |
-| `{"v": 1, "cmd": "look", "look": "sermon"}` | Chooses a look: every screen shows the live slide in it at once and the place stays (LAY-05). It stays until another is chosen or another service is opened. With nothing live, the first Go brings it. A look that is not in the library is refused with a line in `messages`. |
+| `{"v": 1, "cmd": "look", "look": "sermon"}` | Chooses a look: every screen shows the live slide in it at once and the place stays (LAY-05). It stays until another is chosen or another service is opened, and is saved with the place (ENG-08). With nothing live, the first Go brings it. A look that is not in the library is refused with a line in `messages`. |
 | `{"v": 1, "cmd": "add", "item": {"id": "x1", "kind": "heading", "title": "Prayer"}, "after": "song1"}` | Puts an item right after `after`; `null` puts it first (SVC-13). The app chooses the new `id`; one that is there already is refused. `item` is as in the file: `{"kind": "song", "song": "<id of the library>"}`, `{"kind": "blank", "title": "…"}` and so on. |
 | `{"v": 1, "cmd": "move", "item": "song1", "after": null}` | Moves an item right after `after`, or first (SVC-14). |
 | `{"v": 1, "cmd": "remove", "item": "welcome"}` | Removes an item (SVC-14). The live one is refused (SVC-03). |

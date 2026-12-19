@@ -11,8 +11,9 @@ What is true now, for the next build. History is in git.
   so Go passes them by. `AddItem`, `MoveItem` and `RemoveItem` build a new service and go through `set_service`, which keeps the
   live item; the daemon takes them as `Asked::Edit`, so they do not count as live commands.
 - Looks (LAY-05): a screen of a look is a `ScreenLook`, a layout per `Kind` with `layout` for the rest and the `LayerKind`s it shows; a
-  plain layout id in a file stands for all kinds and layers. `Command::ChooseLook` is live: `Show` keeps the choice (`chosen`), `None` is the
-  service's; it is reset by opening another service and taken from the air by `restore`. It keeps the air's songs (LIV-09).
+  plain layout id in a file stands for all kinds and layers. `Command::ChooseLook` is live: the choice is in the `Air` (`chosen`), with the
+  service it was made in, so it is saved and goes when another service goes on air. `Show::look()` is the air's look while a slide is
+  live. It keeps the air's songs (LIV-09).
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
   (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
 - The routes of this computer (OUT-01) are `routes.json` in the data folder, read at start, and go to the output in every
