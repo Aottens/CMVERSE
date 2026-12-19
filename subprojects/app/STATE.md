@@ -44,7 +44,8 @@ What is true now, for the next build. History is in git.
 - VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it.
 - Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of
   the service is a tap, not a `Button`: on the Mac a button keeps a drag from starting, which only that try showed.
-- VSA-05i: *Identify* and the test picture go on the Screens page, off while `isLocked` as the editor is.
+- *Identify* on every display row and *Test picture* on every output row (OUT-02, OUT-08), off with `identifyOff` and `testOff`;
+  `Standing.test` says *Test picture* in amber unless the output is worse. Not clicked on a real display yet (`tests/hardware/vsa-05i.md`).
 - The editor's menus and number fields were seen in a picture of the tests, not clicked: `Desk` cannot open a menu. The owner's run
   (`tests/hardware/vsa-05h.md`) clicks them.
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).

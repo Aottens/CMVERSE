@@ -17,7 +17,9 @@ What is true now, for the next build. History is in git.
 - The command `routes` (OUT-13) replaces them all, goes out at once and is written by a second saver (`save::start` takes the file
   name); the state has `routes` and `screen_names` (every screen of the library's looks, `Show::screen_names`) for the editor.
 - *Lock screens* (OUT-09) is `locked` in the main loop, not saved: on when a slide comes on while none was (one place, after every
-  event), set by the command `lock`; while on, `routes` is refused with a line.
+  event), set by the command `lock`; while on, `routes`, `test` (on and off) and `identify` are refused with a line.
+- The test picture (OUT-08) is a set of output names in the main loop, not saved: `test` in the scenes and on each output of the
+  state; a name that is no output is taken out after every event. `identify` (OUT-02) goes once to every output and changes no state.
 - The state has `displays` (OUT-02), from the first output answer that tells any, and `outputs` (OUT-09), each output of the routes (or
   `""` with the leading screen) with its screens and the state its output says: `output::outputs()`.
 - Every event ends in one place of the main loop: the saver, then the outputs, then the apps each get what changed for them.
@@ -42,7 +44,7 @@ What is true now, for the next build. History is in git.
   (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
 - The output's `picture` messages (UI-11) go to every app as they come and are kept per output's `Client`, for an app that
   comes later; they change no state.
-- VSA-05i: *Identify* and the test picture are refused while `locked`, as `routes` is; VSA-05f: so is a change of a layout.
+- VSA-05f: a change of a layout is refused while `locked`, as `routes`, `test` and `identify` are.
 - VSA-06: *Black* and *Logo* (LIV-08) take the picture away; whether the lock comes on again after them is to be decided then
   (`DECISIONS.md`, 2026-12-19, routes and the lock).
 - VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
