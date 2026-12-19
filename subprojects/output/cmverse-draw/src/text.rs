@@ -1,13 +1,14 @@
 //! Laying text out in canvas units, finding the size at which it fits, and drawing it.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::Arc;
 
 use cmverse_core::{Align, TextBox, TextStyle, VerticalAlign};
 use parley::fontique::{Blob, FontInfoOverride};
 use parley::{
     Alignment, AlignmentOptions, FontContext, FontFamily, FontWeight, Layout, LayoutContext,
-    LineHeight, OverflowWrap, PositionedLayoutItem, StyleProperty,
+    LineHeight, OverflowWrap, PositionedLayoutItem, RangedBuilder, StyleProperty,
 };
 use skrifa::instance::{LocationRef, Size};
 use skrifa::raw::types::F2Dot14;
@@ -31,7 +32,7 @@ type Bounds = HashMap<(u64, u32, Vec<i16>), HashMap<u32, Option<[f32; 4]>>>;
 pub struct Fonts {
     bounds: Bounds,
     fonts: FontContext,
-    layouts: LayoutContext<()>,
+    layouts: LayoutContext<u8>,
 }
 
 /// A text laid out at one size, in canvas units, with everything it needs drawn around it.
@@ -39,7 +40,9 @@ pub struct Laid {
     pub size: f32,
     /// Letters that no font has.
     pub missing: usize,
-    layout: Layout<()>,
+    layout: Layout<u8>,
+    /// The colours of the first and the second language, as the brush of a run says.
+    colors: [[u8; 4]; 2],
     /// Per line: how far its glyphs move from where the layout put them, so that each line is aligned by itself.
     lines: Vec<f64>,
     top: f64,
@@ -48,6 +51,90 @@ pub struct Laid {
     plates: Vec<Rect>,
     /// What moves the extents into the room, as little as needed.
     shift: (f64, f64),
+}
+
+/// The second language as the layout needs it: its font and type, and how it sits with the first.
+pub struct Sec {
+    pub font: String,
+    pub st: TextStyle,
+    pub line_by_line: bool,
+}
+
+/// One text to lay out: both languages, and where the second one's pieces lie in it.
+struct Body {
+    text: String,
+    second: Vec<Range<usize>>,
+}
+
+/// What `lay` needs besides the size and the room.
+struct Job<'a> {
+    body: &'a Body,
+    font: &'a str,
+    st: &'a TextStyle,
+    sec: Option<&'a Sec>,
+}
+
+/// The first language and its translation as one text: under each other, or paired from the top line by line.
+fn compose(first: &str, translation: Option<&str>, st: &TextStyle, sec: Option<&Sec>) -> Body {
+    let first = prepare(first, st.capitals);
+    let (Some(sec), Some(t)) = (sec, translation.filter(|t| !t.trim().is_empty())) else {
+        return Body {
+            text: first,
+            second: Vec::new(),
+        };
+    };
+    let t = prepare(t, sec.st.capitals);
+    let mut text = String::new();
+    let mut second = Vec::new();
+    let mut add = |piece: &str, is_second: bool, text: &mut String| {
+        if !text.is_empty() {
+            text.push('\n');
+        }
+        let start = text.len();
+        text.push_str(piece);
+        if is_second {
+            second.push(start..text.len());
+        }
+    };
+    if sec.line_by_line {
+        let (mut a, mut b) = (first.split('\n'), t.split('\n'));
+        loop {
+            let (x, y) = (a.next(), b.next());
+            if x.is_none() && y.is_none() {
+                break;
+            }
+            if let Some(x) = x {
+                add(x, false, &mut text);
+            }
+            if let Some(y) = y {
+                add(y, true, &mut text);
+            }
+        }
+    } else {
+        add(&first, false, &mut text);
+        add(&t, true, &mut text);
+    }
+    Body { text, second }
+}
+
+/// One language's type on a piece of the text, or on all of it.
+fn put(
+    b: &mut RangedBuilder<u8>,
+    font: &str,
+    st: &TextStyle,
+    size: f32,
+    brush: u8,
+    r: Range<usize>,
+) {
+    b.push(FontFamily::named(font), r.clone());
+    b.push(StyleProperty::FontSize(size), r.clone());
+    b.push(FontWeight::new(f32::from(st.weight)), r.clone());
+    b.push(LineHeight::FontSizeRelative(st.line_spacing), r.clone());
+    b.push(
+        StyleProperty::LetterSpacing(st.letter_spacing * size),
+        r.clone(),
+    );
+    b.push(StyleProperty::Brush(brush), r);
 }
 
 fn grow(into: &mut Option<Rect>, r: Rect) {
@@ -109,43 +196,57 @@ impl Fonts {
 
     /// The size the style asks for if the text fits, else the largest that does, and with one size for an item the
     /// smallest that any of its slides needs. `None` when it fits at no size worth drawing.
-    pub fn fit(&mut self, b: &TextBox, font: &str, st: &TextStyle, room: Rect) -> Option<Laid> {
-        let own = prepare(&b.text, st.capitals);
+    pub fn fit(
+        &mut self,
+        b: &TextBox,
+        font: &str,
+        st: &TextStyle,
+        sec: Option<&Sec>,
+        room: Rect,
+    ) -> Option<Laid> {
         let top = if st.fill_box { 16384.0 } else { st.size };
-        let mut laid = self.largest(&own, font, st, room, top)?;
+        let tr = |at: Option<usize>| {
+            at.and_then(|i| b.second.as_ref()?.same_size_as.get(i))
+                .map(String::as_str)
+        };
+        let own = compose(&b.text, b.second.as_ref().map(|s| s.text.as_str()), st, sec);
+        let job = Job {
+            body: &own,
+            font,
+            st,
+            sec,
+        };
+        let mut laid = self.largest(&job, room, top)?;
         let mut size = laid.size;
-        for other in &b.same_size_as {
-            let other = prepare(other, st.capitals);
-            if !other.trim().is_empty() {
+        for (i, other) in b.same_size_as.iter().enumerate() {
+            let other = compose(other, tr(Some(i)), st, sec);
+            if !other.text.trim().is_empty() {
                 // One that fits at no size is named when it comes on, and does not take the others with it.
-                if let Some(other) = self.largest(&other, font, st, room, top) {
+                let job = Job {
+                    body: &other,
+                    ..job
+                };
+                if let Some(other) = self.largest(&job, room, top) {
                     size = size.min(other.size);
                 }
             }
         }
         if size < laid.size {
-            laid = self.lay(&own, font, st, size, room);
+            laid = self.lay(&job, size, room);
             if !laid.fits(room) {
-                laid = self.largest(&own, font, st, room, size)?;
+                laid = self.largest(&job, room, size)?;
             }
         }
         Some(laid)
     }
 
     /// Bisection between a size that fits and one that does not; the answer is always one that was itself laid out.
-    fn largest(
-        &mut self,
-        text: &str,
-        font: &str,
-        st: &TextStyle,
-        room: Rect,
-        top: f32,
-    ) -> Option<Laid> {
-        let laid = self.lay(text, font, st, top, room);
+    fn largest(&mut self, job: &Job, room: Rect, top: f32) -> Option<Laid> {
+        let laid = self.lay(job, top, room);
         if laid.fits(room) {
             return Some(laid);
         }
-        let mut best = self.lay(text, font, st, SMALLEST, room);
+        let mut best = self.lay(job, SMALLEST, room);
         if !best.fits(room) {
             return None;
         }
@@ -155,7 +256,7 @@ impl Fonts {
                 break;
             }
             let mid = (lo + hi) / 2.0;
-            let laid = self.lay(text, font, st, mid, room);
+            let laid = self.lay(job, mid, room);
             if laid.fits(room) {
                 (lo, best) = (mid, laid);
             } else {
@@ -165,7 +266,14 @@ impl Fonts {
         Some(best)
     }
 
-    fn lay(&mut self, text: &str, font: &str, st: &TextStyle, size: f32, room: Rect) -> Laid {
+    fn lay(&mut self, job: &Job, size: f32, room: Rect) -> Laid {
+        let Job {
+            body,
+            font,
+            st,
+            sec,
+        } = *job;
+        let text = body.text.as_str();
         let (outline, margin) = (
             st.outline.as_ref().map_or(0.0, |o| o.width * size),
             st.plate.as_ref().map(|p| p.margin * size),
@@ -189,11 +297,32 @@ impl Fonts {
             .layouts
             .ranged_builder(&mut self.fonts, text, 1.0, false);
         b.push_default(FontFamily::named(font));
-        b.push_default(StyleProperty::FontSize(size));
-        b.push_default(FontWeight::new(f32::from(st.weight)));
         b.push_default(StyleProperty::OverflowWrap(OverflowWrap::Normal));
-        b.push_default(LineHeight::FontSizeRelative(st.line_spacing));
-        b.push_default(StyleProperty::LetterSpacing(spacing));
+        // The second keeps its size in proportion to the first.
+        let ratio = sec.map_or(1.0, |s| s.st.size / st.size);
+        let spacing2 = sec.map_or(spacing, |s| s.st.letter_spacing * size * ratio);
+        match sec.filter(|_| !body.second.is_empty()) {
+            None => {
+                b.push_default(StyleProperty::FontSize(size));
+                b.push_default(FontWeight::new(f32::from(st.weight)));
+                b.push_default(LineHeight::FontSizeRelative(st.line_spacing));
+                b.push_default(StyleProperty::LetterSpacing(spacing));
+            }
+            Some(s) => {
+                // Every line carries the default style as a strut, so with two types it must be no taller than either.
+                b.push_default(StyleProperty::FontSize(1.0));
+                b.push_default(LineHeight::FontSizeRelative(0.0));
+                // Each piece takes the newline that ends it, so that a line has one language's height only.
+                let mut at = 0;
+                for r in &body.second {
+                    let end = r.end + usize::from(text.as_bytes().get(r.end) == Some(&b'\n'));
+                    put(&mut b, font, st, size, 0, at..r.start);
+                    put(&mut b, &s.font, &s.st, size * ratio, 1, r.start..end);
+                    at = end;
+                }
+                put(&mut b, font, st, size, 0, at..text.len());
+            }
+        }
         let mut layout = b.build(text);
         layout.set_alignment(Alignment::Left, AlignmentOptions::default());
         layout.break_all_lines(Some(wrap));
@@ -213,10 +342,14 @@ impl Fonts {
         let mut lines = Vec::new();
         for line in layout.lines() {
             let m = line.metrics();
-            let blank = text
-                .get(line.text_range())
-                .is_none_or(|t| t.trim().is_empty());
-            // The letter spacing after the last letter is not part of the line.
+            let range = line.text_range();
+            let blank = text.get(range.clone()).is_none_or(|t| t.trim().is_empty());
+            // The letter spacing after the last letter is not part of the line; a line has its own language's.
+            let spacing = if body.second.iter().any(|r| r.contains(&range.start)) {
+                spacing2
+            } else {
+                spacing
+            };
             let width = if blank {
                 0.0
             } else {
@@ -326,6 +459,7 @@ impl Fonts {
             size,
             missing,
             layout,
+            colors: [st.color, sec.map_or(st.color, |s| s.st.color)],
             lines,
             top,
             extents,
@@ -362,7 +496,6 @@ impl Fonts {
             cx.set_paint(color(o.color));
             laid.glyphs(cx, resources, true);
         }
-        cx.set_paint(color(st.color));
         let lost = laid.glyphs(cx, resources, false);
         if st.shadow.is_some() {
             cx.pop_layer();
@@ -392,6 +525,11 @@ impl Laid {
                     continue;
                 };
                 let r = run.run();
+                if !stroke {
+                    let [first, second] = self.colors;
+                    let at = run.style().brush;
+                    cx.set_paint(color(if at == 1 { second } else { first }));
+                }
                 let glyphs = run.positioned_glyphs().map(|g| Glyph {
                     id: g.id,
                     x: g.x + *dx as f32,
