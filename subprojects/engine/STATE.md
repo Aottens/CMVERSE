@@ -14,6 +14,8 @@ What is true now, for the next build. History is in git.
   (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
 - The routes of this computer (OUT-01) are `routes.json` in the data folder, read once at start, and go to the output in every
   `scenes` as `outputs`. `output.on` and `output.ready` count the screens with a route, else the leading one (OUT-12).
+- The state has `displays` (OUT-02), from the first output answer that tells any, and `outputs` (OUT-09), each output of the routes (or
+  `""` with the leading screen) with its screens and the state its output says: `output::outputs()`.
 - Every event ends in one place of the main loop: the saver, then the outputs, then the apps each get what changed for them.
 - After a start `LiveState::black` is set and every screen is empty until a live command works (ENG-08), unless the first answer of an
   output shows the saved place or the Go after it: then `Show::keep()` or that Go, and nothing changes on screen (ENG-06, `found()`).
@@ -35,7 +37,7 @@ What is true now, for the next build. History is in git.
 - The daemon gives every output it starts `--daemon <itself> --daemon-arg <word>…`, its own command line, so the output can start it again
   (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
 - The output's `picture` messages (UI-11) go to every app as they come and are kept per output's `Client`, for an app that
-  comes later; they change no state. VSA-05b: a screen that changes output keeps the old one's picture until the new one sends; the Screens page needs a command
+  comes later; they change no state. VSA-05h: a screen that changes output keeps the old one's picture until the new one sends; the Screens page needs a command
   that changes `routes.json`, as it is read only at start now.
 - VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
 - The types of the contract with the output are in `cmverse-core/src/contract.rs`, used by both programs. The real output is tried with this daemon in

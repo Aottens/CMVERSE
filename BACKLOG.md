@@ -52,7 +52,7 @@ Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05d; VSA-05e; VSA-05f; 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | VSA-05a | Several screens and routes: a screen to any number of outputs, several routes on one output for a splitter, black where no route lies, the leading screen until a route is set, and which screens count for `output.on` and `output.ready`. | OUT-01, OUT-12, FIX-10 | M | gate3: `tests/hardware/vsa-05a.md` |
-| VSA-05b | Displays and their state on the Screens page. Tasks: the output tells its displays and the state of each output, with a line while a display is gone (M); the daemon passes both to the apps (S); the Screens page shows them (S). | OUT-02 (the list), OUT-04 (the rest), OUT-09 (the state) | M | todo |
+| VSA-05b | Displays and their state on the Screens page. Tasks: the output tells its displays and the state of each output, with a line while a display is gone (M); the daemon passes both to the apps (S); the Screens page shows them (S). | OUT-02 (the list), OUT-04 (the rest), OUT-09 (the state) | M | gate3: `tests/hardware/vsa-05b.md` |
 | VSA-05h | Routes set on the Screens page, written for the next start, and *Lock screens*. Tasks: the command and its file (S), the editor (M), the lock (S). | OUT-13, OUT-10, OUT-09 (the lock) | M | todo |
 | VSA-05i | *Identify* and the test picture, each on one display by a command. | OUT-02 (identify), OUT-08 | M | todo |
 | VSA-05c | Looks and languages. | LAY-04, LAY-05, LAY-09, LAY-11 | M | todo |
@@ -136,6 +136,7 @@ follows after it (ADR-004).
 | FIX-13 | `subprojects/output/cmverse-output/src/system/mac.rs:142`: `separate_spaces()` says off while *Displays have separate Spaces* is on (the owner's run, `tests/hardware/runs/2026-12-18-VSA-02b.md`), so a run cannot tell which way it was made. | OUT-03 | S | todo |
 | FIX-14 | Plausible: the owner's run lost 3 frames of the video in the minute of Mission Control, a desktop change and a full-screen window on the other display (`tests/hardware/runs/2026-12-18-VSA-02b.md`); none in ten minutes hands off. Find which one, and whether the output can keep its frames. | MED-06, OUT-03 | S | todo |
 | FIX-15 | `subprojects/output/cmverse-output/src/live.rs:481`: a scene that gets no picture (its drawing failed, or the picture is over 768 KiB) sends nothing, so the daemon and the app keep the slide before as that screen's picture, with nothing saying it is old. Not reachable with today's scenes; with photos or video (VSA-06, VSA-07) it is. Let the app show *No picture* when the picture's `id` is not what the state says is on. | UI-11, LAY-10 (#25) | S | todo |
+| FIX-16 | `subprojects/output/cmverse-output/src/system/mac/stage.rs:519`: a display that turns into a mirror while its output runs makes that output *Gone*, with the words of a display that went; the Screens page names the mirror, the output's line does not. Say *Waiting* with the mirror's words (`display::mirror_line`). Found in the review of VSA-05b. | OUT-09, OUT-02 | S | todo |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
