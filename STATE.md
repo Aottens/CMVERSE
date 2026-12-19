@@ -36,7 +36,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-05c: looks and languages.
+1. VSA-05c: looks; then VSA-05j: two languages, and the layouts and looks CMVERSE begins with.
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting.
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
@@ -55,6 +55,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
+- LAY-04, LAY-05 and LAY-09 as written for VSA-05c, and its split into VSA-05c and VSA-05j (gate 1).
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 - IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
 

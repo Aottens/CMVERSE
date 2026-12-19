@@ -26,11 +26,22 @@ line on the stage. Made once by the builder, right every week.
   item, that of its fullest slide, so that the text does not jump. Text below the box's smallest size: on the screen
   that leads, the slide breaks (SNG-06); on any other it gets smaller still, and *Ready?* (SVC-08) names the slide.
   *Borrowed:* ProPresenter, FreeShow; one size per item: EasyWorship. Tests `lay_03_…` measure the drawn pixels.
-- **LAY-04** **Languages.** A text box shows the first language, the second, or both, line by line or under each other,
-  each with its own type. Tests `lay_04_…`.
-- **LAY-05** **Looks.** A look gives each screen a layout per item kind and the layers it shows. *Service* may put full text
-  in the room and a lower third on the stream; *Sermon* only the stream's. Choosing another look is a live command with
-  its own fade; an item can bring its look (SVC-04). *Borrowed:* ProPresenter. Tests `lay_05_…`.
+- **LAY-04** **Languages.** The song's own text is the first language. The second is a part's translation (SNG-02) in the
+  language the look names, or, when it names none, the part's first translation by the name of its language. A text box shows
+  the first language, the second, or both: line by line (each line, then its translation) or under each other (the second as
+  a block below the first). The second has its own type (LAY-02) and keeps its size in proportion to the first: when the text
+  gets smaller (LAY-03) both do, by the same part. A part without that translation shows the first language, also in a box for
+  the second only. Line by line with more lines in one language than in the other: paired from the top, the rest after the
+  last pair. *Borrowed:* Holyrics, Quelea, OpenLyrics (`docs/research/looks-and-languages.md`). Tests `lay_04_…`.
+- **LAY-05** **Looks.** A look gives each screen a layout per kind of item (song, slides, media, countdown, blank), one
+  layout for the kinds it does not name, and the layers that screen shows (background, slide, overlay, message; all of them
+  unless it says otherwise). *Service* may put full text in the room and a lower third on the stream; *Sermon* only the
+  stream's. The service names the look it starts with. Choosing another look is a live command: every screen shows the live
+  slide in the new look at once, the place in the service stays, and the look stays until another is chosen or another
+  service is opened. It has its own fade, a time per look, 0 a cut; until the transitions of LIV-11 are built it is a cut.
+  An edited look reaches the screens at the next live command (ENG-02). An item can bring its look (SVC-04). The status bar
+  names the live look; one click there chooses another. *Borrowed:* ProPresenter, EasyWorship, Proclaim, FreeShow
+  (`docs/research/looks-and-languages.md`). Tests `lay_05_…`.
 - **LAY-06** **The stage.** A stage layout shows the current and the next slide, part labels, the arrangement with the place
   in it, chords, a clock, the countdown, the time a video has left, and a message for the stage only. The current
   and the next slide each have a box with its own size (LAY-03), whose smallest size starts at 4 % of the height. Boxes
@@ -43,7 +54,11 @@ line on the stage. Made once by the builder, right every week.
   are dragged and typed, with snapping to each other, the middle and the safe area. A change reaches no screen before
   *Save* (ENG-02). Undo works per step.
 - **LAY-09** **To begin with** CMVERSE has five layouts (full text, lower third, title, two languages, stage) and two looks,
-  so a new user shows a song without making any.
+  so a new user shows a song without making any. Both looks have the screens *Room* (leading), *Stream* and *Stage*. *Service*:
+  the room full text, the stream the lower third, the stage the stage layout. *Two languages*: the room both languages under
+  each other, the stream the lower third in the first language, the stage the stage layout. In both, media and countdown get
+  the title layout. A library without them gets them at start; a layout or look of the library with the same id stays as it
+  is. A service that names no look, or one the library lacks, starts with *Service*. Tests `lay_09_…`.
 - **LAY-10** **Drawn once, the same everywhere.** The preview in the app, the display and NDI show the same picture: the app
   shows what the output drew, not its own drawing. Tests `lay_10_…`.
 - **LAY-11** **A screen with less room** than the leading one, such as subtitles on the stream beside full text in the room,
