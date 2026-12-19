@@ -70,9 +70,10 @@ fn arg<'a>(args: &'a [String], key: &str) -> Option<&'a str> {
 }
 
 fn write(file: &str, rows: &[Shown]) {
-    let mut text = String::from("display,handed,shown,asked,scene\n");
+    let mut text = String::from("display,handed,shown,asked,scene,window\n");
     for r in rows {
-        text += &format!("{},{:.6},{:.6},{:.6},{}\n", r.display, r.handed, r.shown, r.asked, r.scene);
+        let w = u8::from(r.window);
+        text += &format!("{},{:.6},{:.6},{:.6},{},{w}\n", r.display, r.handed, r.shown, r.asked, r.scene);
     }
     std::fs::write(file, text).expect("the rows written");
 }
@@ -89,6 +90,7 @@ fn read(file: &str) -> Vec<Shown> {
                 shown: f.get(2)?.parse().ok()?,
                 asked: f.get(3)?.parse().ok()?,
                 scene: f.get(4)?.to_string(),
+                window: f.get(5) == Some(&"1"),
             })
         })
         .collect()
@@ -192,7 +194,7 @@ fn run(args: &[String]) {
         }
         orders.iter().for_each(|o| drop(o.send(Order::Stop)));
         feeding.into_iter().for_each(|f| drop(f.join()));
-        let rows = collect(logs);
+        let rows = collect(logs, &covers);
         write(&csv, &rows);
         println!("Rows: {csv}");
         judge::report(&rows, &names).iter().for_each(|l| println!("{l}"));
@@ -201,7 +203,7 @@ fn run(args: &[String]) {
     stage.run()
 }
 
-fn collect(logs: Receiver<(usize, Row)>) -> Vec<Shown> {
+fn collect(logs: Receiver<(usize, Row)>, covers: &[Cover]) -> Vec<Shown> {
     std::thread::sleep(Duration::from_millis(300));
     logs.try_iter()
         .map(|(display, r)| Shown {
@@ -210,6 +212,7 @@ fn collect(logs: Receiver<(usize, Row)>) -> Vec<Shown> {
             shown: r.shown,
             asked: r.asked,
             scene: r.scene.unwrap_or_default(),
+            window: covers.get(display) != Some(&Cover::All),
         })
         .collect()
 }

@@ -17,9 +17,11 @@ the present times it works out:
 - **each display's own rate**, to a ten-thousandth of a Hz, from the span of all its refreshes;
 - **its phase**: how long after a refresh of the first display the other refreshes, and how fast that moves (ms a minute);
 - **one Go on both**: how far apart the two displays showed it, and how often one of them took a refresh longer than usual.
+  A display in a window shows each Go a refresh later than full screen; the judge takes that refresh off first, so the
+  number compares the displays and not the window (it assumes the compositor adds exactly one; the film checks that).
 
 `cargo test` tries the judge on made-up displays: two of 60 and 59.95 Hz slip 50 ms a minute, two of equal rate keep their phase,
-and a Go held back a refresh on one display is counted. A film at 240 fps is the check that the present times tell the truth;
+a Go held back a refresh on one display is counted, and a window's extra refresh is taken off one Go on both. A film at 240 fps is the check that the present times tell the truth;
 it is optional and the owner's (`tests/hardware/spk-01.md`, part 4).
 
 ## What others say

@@ -19,4 +19,6 @@ $B judge each.csv "Mac" "HP"                # the numbers again, from the rows
 ```
 
 The Mac's own display gets a small window at the right (it is the owner's) and every other display is covered whole;
-`cover=all,all` covers all. A camera can read the number of the Go on each display.
+`cover=all,all` covers all. A camera can read the number of the Go on each display. A window shows each Go a refresh
+later than full screen (the compositor); the CSV says which display was a window and the judge takes that refresh off
+before it compares one Go on two displays.

@@ -10,6 +10,8 @@ pub struct Shown {
     pub shown: f64,
     pub asked: f64,
     pub scene: String,
+    /// Shown in a window: the compositor adds one refresh to every picture of this display.
+    pub window: bool,
 }
 
 /// The time of one refresh, from the times shown: the median gap tells how many refreshes each gap is, and the whole
@@ -122,6 +124,9 @@ pub fn report(rows: &[Shown], names: &[String]) -> Vec<String> {
     let (Some(Some(t)), Some(a)) = (periods.first(), times.first()) else {
         return lines;
     };
+    // A window shows each Go one refresh later than full screen would; take it off, so only the displays are compared.
+    let windowed = |d: usize| rows.iter().any(|r| r.display == d && r.window);
+    let extra = |d: usize| if windowed(d) { periods[d].unwrap_or(0.0) } else { 0.0 };
     let first_goes = goes(rows, 0);
     for d in 1..displays {
         let off = offsets(a, &times[d], *t);
@@ -154,6 +159,10 @@ pub fn report(rows: &[Shown], names: &[String]) -> Vec<String> {
         }
         let pairs: Vec<f64> =
             goes(rows, d).iter().filter_map(|g| first_goes.iter().find(|f| f.0 == g.0).map(|f| g.2 - f.2)).collect();
+        let pairs: Vec<f64> = pairs.iter().map(|x| x - extra(d) + extra(0)).collect();
+        for w in [0, d].into_iter().filter(|w| windowed(*w)) {
+            lines.push(format!("  {} is a window: one refresh is taken off its Go times below", name(w)));
+        }
         let apart = pairs.iter().filter(|x| x.abs() > t - 0.001).count();
         lines.push(format!(
             "  One Go on both: {} after {} by {}; a whole refresh or more apart: {apart} times",
@@ -179,7 +188,7 @@ mod tests {
     /// A display that takes a Go at the first wake (8 ms before a refresh) after it was asked, `late` refreshes later.
     fn row(display: usize, grid: &[f64], asked: f64, n: usize, late: usize) -> Shown {
         let i = grid.partition_point(|x| x - 0.008 < asked) + late;
-        Shown { display, handed: grid[i] - 0.007, shown: grid[i], asked, scene: format!("go{n}") }
+        Shown { display, handed: grid[i] - 0.007, shown: grid[i], asked, scene: format!("go{n}"), window: false }
     }
 
     fn rows(a: &[f64], b: &[f64], late_b: &[usize]) -> Vec<Shown> {
@@ -217,6 +226,26 @@ mod tests {
         // Equal rates: a steady offset.
         let off = offsets(&a, &grid(0.004, t), t);
         assert!(slope(&off).abs() < 1e-9 && (off[100].1 - 0.004).abs() < 1e-9);
+    }
+
+    #[test]
+    fn spk_01_takes_the_refresh_of_a_window_off_one_go_on_both() {
+        let t = 1.0 / 60.0;
+        let (a, b) = (grid(0.0, t), grid(0.004, t));
+        let names = ["Mac".to_string(), "HP".to_string()];
+        // The Mac is a window: every Go one refresh later than the HP would show it full screen.
+        let mut rows = rows(&a, &b, &[]);
+        for r in rows.iter_mut().filter(|r| r.display == 0) {
+            r.window = true;
+            if r.scene.starts_with("go") {
+                r.shown += t;
+            }
+        }
+        let text = report(&rows, &names).join("\n");
+        assert!(text.contains("Mac is a window"), "{text}");
+        assert!(text.contains("a whole refresh or more apart: 0 times"), "{text}");
+        // Then one Go is as far apart as the displays' own phase, 4 ms, and not a refresh more.
+        assert!(text.contains("HP after Mac by 4.0 /"), "{text}");
     }
 
     #[test]

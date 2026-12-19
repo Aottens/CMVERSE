@@ -33,6 +33,10 @@ takes your keyboard. You may go on working, but do not type into that window and
 
 - [ ] As in part 2. Copy the report.
 
+The window on your display shows each Go a refresh later than the HP would full screen; the report takes that refresh
+off and says so. If you can leave the Mac alone for ten minutes, `cover=all,all` covers both displays and needs no
+such correction: the cleanest answer, but your own display is then covered too.
+
 ## 4. Optional: filmed at 240 fps (checks that the present times tell the truth)
 - [ ] Start part 2 again with `secs=60`.
 - [ ] Hold the phone so that the HP and the small window on your own display are both in the picture. Film 30 seconds in slow motion at 240 fps.
