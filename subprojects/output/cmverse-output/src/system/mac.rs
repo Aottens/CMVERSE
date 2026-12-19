@@ -12,7 +12,7 @@ pub fn now() -> f64 {
     objc2_quartz_core::CACurrentMediaTime()
 }
 
-pub use stage::Stage;
+pub use stage::{Opened, Requests, Stage};
 
 /// The command gets a process group of its own, so what stops this program does not stop it.
 pub fn own_group(command: &mut std::process::Command) {
@@ -153,6 +153,9 @@ pub fn stay_awake() -> Awake {
     let reason = NSString::from_str("CMVERSE shows a service");
     Awake(NSProcessInfo::processInfo().beginActivityWithOptions_reason(options, &reason))
 }
+
+// SAFETY: the token is only handed back to `endActivity`, which NSProcessInfo allows from any thread.
+unsafe impl Send for Awake {}
 
 impl Drop for Awake {
     fn drop(&mut self) {

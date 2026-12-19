@@ -23,10 +23,21 @@ pub trait Glass {
     fn shown(&mut self) -> Option<(u64, f64)>;
 }
 
+/// A picture per route of the contract; `None` is black.
+pub type Routed = Vec<(cmverse_core::Route, Option<Picture>)>;
+
 pub enum Order {
     /// A slide; `asked` is when the operator said Go, or 0; `scene` names it in the first row it is handed over in.
     Show {
         picture: Picture,
+        asked: f64,
+        scene: String,
+    },
+    /// A picture made of routes of the contract (OUT-01), one picture per route, in route order; `None` is black. They
+    /// are placed on the glass's own size at every draw, from `declared`, the size the output was made for (0: its own).
+    Routes {
+        routes: Routed,
+        declared: (u32, u32),
         asked: f64,
         scene: String,
     },
@@ -59,6 +70,8 @@ pub struct Feed<G: Glass> {
     say: Sender<String>,
     held: Option<(u64, Picture)>,
     slide: Option<Picture>,
+    /// What the last `Routes` brought; a `Show` takes it away.
+    routed: Option<(Routed, (u32, u32))>,
     asked: f64,
     scene: Option<String>,
     last_shown: Option<f64>,
@@ -91,6 +104,7 @@ impl<G: Glass> Feed<G> {
             say,
             held: None,
             slide: None,
+            routed: None,
             asked: 0.0,
             scene: None,
             last_shown: None,
@@ -127,7 +141,16 @@ impl<G: Glass> Feed<G> {
                     asked,
                     scene,
                 } => {
-                    (self.slide, self.asked) = (Some(picture), asked);
+                    (self.slide, self.asked, self.routed) = (Some(picture), asked, None);
+                    self.scene = Some(scene);
+                }
+                Order::Routes {
+                    routes,
+                    declared,
+                    asked,
+                    scene,
+                } => {
+                    (self.routed, self.slide, self.asked) = (Some((routes, declared)), None, asked);
                     self.scene = Some(scene);
                 }
                 Order::Rate(rate) => {
@@ -214,6 +237,25 @@ impl<G: Glass> Feed<G> {
         let Some(texture) = self.glass.next() else {
             return Ok(false);
         };
+        if let Some((routes, declared)) = &self.routed {
+            let actual = |t: &wgpu::Texture| (t.width(), t.height());
+            let place = |t: &wgpu::Texture| -> Vec<(Route, Vec<&Picture>)> {
+                let of = |r: &cmverse_core::Route| Route::of(r, self.screen, *declared, actual(t));
+                let each = routes.iter();
+                each.map(|(r, p)| (of(r), p.iter().collect())).collect()
+            };
+            for t in self.also.iter().chain([&texture]) {
+                let placed = place(t);
+                let given: Vec<(Route, &[&Picture])> =
+                    placed.iter().map(|(r, p)| (*r, p.as_slice())).collect();
+                self.gpu.draw_routes(t, &given);
+            }
+            if let Some(fault) = self.gpu.fault() {
+                return Err(fault);
+            }
+            self.glass.show(n);
+            return Ok(true);
+        }
         let route = Route::whole(self.screen, (texture.width(), texture.height()));
         let pictures: Vec<&Picture> = [self.held.as_ref().map(|h| &h.1), self.slide.as_ref()]
             .into_iter()

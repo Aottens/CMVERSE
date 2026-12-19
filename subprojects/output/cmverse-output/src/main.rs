@@ -1,17 +1,19 @@
 //! The output program: `displays` lists what there is, `numbers` shows a number on each display, `show` puts slides on
 //! one and judges the run. Nothing here names an operating system (ADR-004).
 
+use std::collections::HashMap;
 use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmverse_core::{Layer, Outline, Scene, TextBox, TextStyle};
+use cmverse_core::{Layer, Outline, Output, Scene, TextBox, TextStyle};
 use cmverse_draw::Painter;
-use cmverse_output::display::{choose, lines, number_scene, Display};
+use cmverse_output::display::{choose, known_again, lines, number_scene, Display, Identity};
 use cmverse_output::feed::{Feed, Glass, Order};
 use cmverse_output::gpu::Gpu;
-use cmverse_output::live;
+use cmverse_output::live::{self, Outlets};
 use cmverse_output::measure::{Row, Summary};
 use cmverse_output::memory::{MemoryGlass, RATE};
 use cmverse_output::paint::{keep_drawing, renewing, Job};
@@ -496,7 +498,113 @@ fn feed_live<G: Glass + Send + 'static>(
     );
 }
 
-/// Follows the daemon: the screen it is told to show goes on one display, or into a file.
+/// What `live` makes its outputs of: files (`--memory`), or windows on displays, asked of the stage.
+struct Here {
+    gpu: Arc<Gpu>,
+    /// `--memory`: the file of the default output; every other output is `<name>.ppm` beside it.
+    memory: Option<PathBuf>,
+    windows: Option<system::Requests>,
+    /// For the default output only: `--display` and `--window`.
+    display: Option<String>,
+    window: bool,
+    /// The window of each output, and whether it covers its display.
+    open: HashMap<String, (u64, bool)>,
+    awake: Option<system::Awake>,
+}
+
+impl Here {
+    /// The display of an output and how a window covers it.
+    fn display_of(&self, o: &Output, displays: &[Display]) -> Result<(usize, Cover), String> {
+        if let Some(id) = &o.display {
+            let id: Identity = id.parse()?;
+            let at = known_again(std::slice::from_ref(&id), displays)
+                .first()
+                .copied()
+                .flatten();
+            let Some(at) = at else {
+                return Err(format!(
+                    "The output “{}” waits for its display “{id}”, which is not there.",
+                    o.name
+                ));
+            };
+            // A mirror is refused in the words of `choose`.
+            return Ok((choose(displays, Some(&(at + 1).to_string()))?, Cover::All));
+        }
+        if !o.name.is_empty() {
+            return Err(format!("The output “{}” has no display to be on.", o.name));
+        }
+        if self.window {
+            let main = displays.iter().position(|d| d.main).unwrap_or_default();
+            return Ok((main, Cover::Window));
+        }
+        Ok((choose(displays, self.display.as_deref())?, Cover::All))
+    }
+}
+
+impl Outlets for Here {
+    fn open(
+        &mut self,
+        o: &Output,
+        log: Sender<Row>,
+        say: Sender<String>,
+    ) -> Result<Sender<Order>, String> {
+        let (orders, from) = channel();
+        if let Some(file) = &self.memory {
+            let path = match o.name.as_str() {
+                "" => file.clone(),
+                name if Path::new(name).file_name() == Some(name.as_ref()) => file
+                    .parent()
+                    .unwrap_or(Path::new(""))
+                    .join(format!("{name}.ppm")),
+                name => return Err(format!("“{name}” cannot be the name of an output here.")),
+            };
+            let glass = MemoryGlass::new(self.gpu.clone(), path, (o.width, o.height))?;
+            feed_live(&self.gpu, glass, RATE, from, say, log);
+            return Ok(orders);
+        }
+        let Some(windows) = &self.windows else {
+            return Err("The output has no windows.".into());
+        };
+        let displays = system::displays()?;
+        let (at, cover) = self.display_of(o, &displays)?;
+        let Some(chosen) = displays.get(at) else {
+            return Err("There is no such display.".into());
+        };
+        let opened = windows.open(chosen.id.clone(), cover, orders.clone())?;
+        if cover == Cover::Window {
+            out("Trial: the picture is in a window, not on an output.");
+        } else {
+            out(&format!("Using display {}: {}", at + 1, chosen.name));
+        }
+        let rate = if opened.rate > 0.0 { opened.rate } else { 60.0 };
+        feed_live(&self.gpu, opened.glass, rate, from, say, log);
+        self.open
+            .insert(o.name.clone(), (opened.id, cover == Cover::All));
+        self.awake();
+        Ok(orders)
+    }
+
+    fn close(&mut self, name: &str) {
+        if let (Some((id, _)), Some(windows)) = (self.open.remove(name), &self.windows) {
+            windows.close(id);
+        }
+        self.awake();
+    }
+}
+
+impl Here {
+    /// A real output keeps the Mac awake; a trial does not need to.
+    fn awake(&mut self) {
+        let full = self.open.values().any(|w| w.1);
+        if !full {
+            self.awake = None;
+        } else if self.awake.is_none() {
+            self.awake = Some(system::stay_awake());
+        }
+    }
+}
+
+/// Follows the daemon: the outputs it asks for are made when the scenes come, as files or as windows on displays.
 fn live(args: &[String]) -> Result<(), String> {
     let o = live_options(args)?;
     let daemon = o.daemon.clone().map(|p| (p, o.daemon_args.clone()));
@@ -512,46 +620,43 @@ fn live(args: &[String]) -> Result<(), String> {
         None => None,
     };
     let gpu = gpu()?;
-    let (orders, from) = channel();
-    let (log, rows) = channel();
-    let (feed_say, said) = channel();
-    if let Some(file) = &o.memory {
-        feed_live(
-            &gpu,
-            MemoryGlass::new(gpu.clone(), file.into())?,
-            RATE,
-            from,
-            feed_say,
-            log,
+    let here = |windows| Here {
+        gpu: gpu.clone(),
+        memory: o.memory.as_ref().map(PathBuf::from),
+        windows,
+        display: o.display.clone(),
+        window: o.window,
+        open: HashMap::new(),
+        awake: None,
+    };
+    if o.memory.is_some() {
+        live::start(
+            gpu.clone(),
+            o.port,
+            o.screen.clone(),
+            daemon,
+            Box::new(here(None)),
+            written,
         );
-        live::start(gpu, o.port, o.screen, daemon, orders, rows, said, written);
         loop {
             std::thread::park();
         }
     }
     let displays = system::displays()?;
-    let at = match o.window {
-        true => displays.iter().position(|d| d.main).unwrap_or_default(),
-        false => choose(&displays, o.display.as_deref())?,
-    };
-    let Some(chosen) = displays.get(at) else {
-        return Err("There is no such display.".into());
-    };
-    let (rate, say) = (chosen.rate, printer());
-    // A real output keeps the Mac awake; a trial does not need to.
-    let (cover, _awake) = if o.window {
-        out("Trial: the picture is in a window, not on an output.");
-        (Cover::Window, None)
-    } else {
-        out(&format!("Using display {}: {}", at + 1, chosen.name));
-        (Cover::All, Some(system::stay_awake()))
-    };
-    let (stage, mut glasses) =
-        system::Stage::open(&gpu, &displays, vec![(at, cover, orders.clone())], say)?;
-    let Some(glass) = glasses.pop() else {
-        return Err("The output has no window.".into());
-    };
-    feed_live(&gpu, glass, rate, from, feed_say, log);
-    live::start(gpu, o.port, o.screen, daemon, orders, rows, said, written);
+    // A display that is asked for and cannot be used ends the program before any window; no window opens before the
+    // first scenes, and a display with no route is not touched.
+    if o.display.is_some() {
+        choose(&displays, o.display.as_deref())?;
+    }
+    let (stage, _) = system::Stage::open(&gpu, &displays, vec![], printer())?;
+    let windows = Some(stage.requests());
+    live::start(
+        gpu.clone(),
+        o.port,
+        o.screen.clone(),
+        daemon,
+        Box::new(here(windows)),
+        written,
+    );
     stage.run()
 }

@@ -10,24 +10,32 @@ use crate::feed::Glass;
 use crate::gpu::Gpu;
 use crate::system;
 
-/// What every screen is, in pixels; the rate it is fed at.
+/// What a display without glass is, in pixels, when nothing else is said; the rate it is fed at.
 pub const SIZE: (u32, u32) = (480, 270);
 pub const RATE: f64 = 60.0;
 
 pub struct MemoryGlass {
     gpu: Arc<Gpu>,
     file: PathBuf,
+    size: (u32, u32),
     target: wgpu::Texture,
     written: Option<Vec<u8>>,
     shown: Option<u64>,
 }
 
 impl MemoryGlass {
-    pub fn new(gpu: Arc<Gpu>, file: PathBuf) -> Result<MemoryGlass, String> {
-        let target = gpu.target(SIZE).map_err(|e| e.to_string())?;
+    /// A `size` of 0 × 0 is `SIZE`.
+    pub fn new(gpu: Arc<Gpu>, file: PathBuf, size: (u32, u32)) -> Result<MemoryGlass, String> {
+        let size = if size.0 == 0 || size.1 == 0 {
+            SIZE
+        } else {
+            size
+        };
+        let target = gpu.target(size).map_err(|e| e.to_string())?;
         Ok(MemoryGlass {
             gpu,
             file,
+            size,
             target,
             written: None,
             shown: None,
@@ -36,7 +44,7 @@ impl MemoryGlass {
 
     /// Written beside the file first and renamed over it, so nobody reads half a picture.
     fn write(&self, rgba: &[u8]) -> std::io::Result<()> {
-        let mut file = format!("P6\n{} {}\n255\n", SIZE.0, SIZE.1).into_bytes();
+        let mut file = format!("P6\n{} {}\n255\n", self.size.0, self.size.1).into_bytes();
         file.extend(rgba.chunks(4).flat_map(|p| p.iter().take(3).copied()));
         let mut tmp = self.file.clone().into_os_string();
         tmp.push(".tmp");

@@ -5,7 +5,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
-use crate::display::Display;
+use crate::display::{Display, Identity};
 use crate::feed::{Glass, Order, Video};
 use crate::gpu::Gpu;
 use crate::measure::Over;
@@ -76,11 +76,36 @@ impl Stage {
         Err(NO.into())
     }
 
+    pub fn requests(&self) -> Requests {
+        match *self {}
+    }
+
     pub fn over(&self) -> Arc<Mutex<Over>> {
         match *self {}
     }
 
     pub fn run(self) -> ! {
         match self {}
+    }
+}
+
+/// What a window that was opened would have given back.
+pub struct Opened {
+    pub id: u64,
+    pub glass: SystemGlass,
+    pub rate: f64,
+}
+
+/// Never made either, as there is no `Stage`.
+#[derive(Clone)]
+pub enum Requests {}
+
+impl Requests {
+    pub fn open(&self, _: Identity, _: Cover, _: Sender<Order>) -> Result<Opened, String> {
+        match *self {}
+    }
+
+    pub fn close(&self, _: u64) {
+        match *self {}
     }
 }

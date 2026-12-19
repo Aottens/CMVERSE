@@ -7,8 +7,9 @@ use std::collections::BTreeSet;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr::NonNull;
 use std::rc::Rc;
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use block2::RcBlock;
 use objc2::msg_send;
@@ -20,7 +21,7 @@ use objc2_app_kit::{
     NSEventMask, NSFloatingWindowLevel, NSPanel, NSScreen, NSWindow, NSWindowAnimationBehavior,
     NSWindowCollectionBehavior, NSWindowStyleMask,
 };
-use objc2_core_foundation::{CFArray, CGPoint, CGSize};
+use objc2_core_foundation::{CFArray, CFRetained, CGPoint, CGSize};
 use objc2_core_graphics::{
     kCGColorSpaceSRGB, CGAssociateMouseAndMouseCursorPosition, CGColorSpace, CGDisplayBounds,
     CGDisplayMirrorsDisplay, CGEvent, CGShieldingWindowLevel, CGWarpMouseCursorPosition,
@@ -30,18 +31,20 @@ use objc2_foundation::{
     MainThreadMarker, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSNumber,
     NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer,
 };
-use objc2_metal::MTLPixelFormat;
+use objc2_metal::{MTLDevice, MTLPixelFormat};
 use objc2_quartz_core::CAMetalLayer;
 
 use super::glass::SystemGlass;
 use super::{every_display, online_ids, screen_number};
-use crate::display::{follow, pointer_home, Display, Identity};
+use crate::display::{follow, known_again, pointer_home, Display, Identity};
 use crate::feed::Order;
 use crate::gpu::{Area, Gpu};
 use crate::measure::Over;
 use crate::system::Cover;
 
 struct Win {
+    /// What a `Request::Close` names; 0 for a window the stage opened itself.
+    id: u64,
     window: Retained<NSWindow>,
     layer: Retained<CAMetalLayer>,
     /// Where its display is in the list of when the output was opened.
@@ -54,8 +57,69 @@ struct Win {
     gone: bool,
 }
 
+/// What it takes to make a window.
+struct Maker {
+    mtm: MainThreadMarker,
+    gpu: Arc<Gpu>,
+    device: Retained<ProtocolObject<dyn MTLDevice>>,
+    srgb: Option<CFRetained<CGColorSpace>>,
+}
+
+/// Something asked of the stage from another thread, which it does on the main one (a window is made nowhere else).
+pub enum Request {
+    /// A window on the display of this identity, which sends back what it needs to be fed.
+    Open {
+        display: Identity,
+        cover: Cover,
+        orders: Sender<Order>,
+        reply: Sender<Result<Opened, String>>,
+    },
+    Close(u64),
+}
+
+/// A window that was opened: its number for `Close`, the glass to feed it and its display's rate.
+pub struct Opened {
+    pub id: u64,
+    pub glass: SystemGlass,
+    pub rate: f64,
+}
+
+/// The way to the stage from other threads. Opening is a setup step, which the stage does within 100 ms.
+#[derive(Clone)]
+pub struct Requests(Sender<Request>);
+
+impl Requests {
+    pub fn open(
+        &self,
+        display: Identity,
+        cover: Cover,
+        orders: Sender<Order>,
+    ) -> Result<Opened, String> {
+        let (reply, answer) = channel();
+        let asked = Request::Open {
+            display,
+            cover,
+            orders,
+            reply,
+        };
+        let gone = || "The windows of this program are gone.".to_string();
+        self.0.send(asked).map_err(|_| gone())?;
+        // A window that comes after this is closed again by the stage: nobody is there to take it.
+        answer
+            .recv_timeout(Duration::from_secs(5))
+            .map_err(|_| "The window could not be opened in time.".to_string())?
+    }
+
+    pub fn close(&self, id: u64) {
+        let _ = self.0.send(Request::Close(id));
+    }
+}
+
 struct Inner {
     mtm: MainThreadMarker,
+    maker: Maker,
+    requests: Receiver<Request>,
+    next: u64,
     wins: Vec<Win>,
     saved: Vec<Identity>,
     names: Vec<String>,
@@ -74,6 +138,8 @@ pub struct Stage {
     over: Arc<Mutex<Over>>,
     _observer: Retained<ProtocolObject<dyn NSObjectProtocol>>,
     _timer: Retained<NSTimer>,
+    _requests_timer: Retained<NSTimer>,
+    requests: Sender<Request>,
     _monitor: Option<Retained<AnyObject>>,
 }
 
@@ -154,6 +220,142 @@ fn tune(layer: &CAMetalLayer, (width, height): (u32, u32), scale: f64) {
     layer.setContentsScale(scale);
 }
 
+/// A window on the display `d`, covering it as `cover` says, and the glass that feeds it.
+fn make_window(
+    maker: &Maker,
+    d: &Display,
+    saved: usize,
+    cover: Cover,
+    orders: Sender<Order>,
+) -> Result<(Win, SystemGlass), String> {
+    let mtm = maker.mtm;
+    let (frame, scale) = frame_of(mtm, d.handle, cover)
+        .ok_or_else(|| format!("The system has no screen for “{}”.", d.name))?;
+    let size = pixels(d, cover);
+    let window = if cover == Cover::Window {
+        trial_panel(mtm, frame)
+    } else {
+        // SAFETY: a window made and used on the main thread only.
+        let window = unsafe {
+            NSWindow::initWithContentRect_styleMask_backing_defer(
+                mtm.alloc(),
+                frame,
+                NSWindowStyleMask::Borderless,
+                NSBackingStoreType::Buffered,
+                false,
+            )
+        };
+        window.setLevel(CGShieldingWindowLevel() as isize);
+        window.setCollectionBehavior(
+            NSWindowCollectionBehavior::CanJoinAllSpaces
+                | NSWindowCollectionBehavior::Stationary
+                | NSWindowCollectionBehavior::IgnoresCycle
+                | NSWindowCollectionBehavior::FullScreenAuxiliary,
+        );
+        window.setHasShadow(false);
+        window.setIgnoresMouseEvents(true);
+        window.setFrame_display(frame, false);
+        window
+    };
+    // SAFETY: the window is held by `Win`, not by the system.
+    unsafe { window.setReleasedWhenClosed(false) };
+    window.setOpaque(true);
+    window.setBackgroundColor(Some(&NSColor::blackColor()));
+    window.setAnimationBehavior(NSWindowAnimationBehavior::None);
+    let layer = CAMetalLayer::new();
+    layer.setDevice(Some(&maker.device));
+    layer.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
+    layer.setFramebufferOnly(true);
+    layer.setOpaque(true);
+    layer.setColorspace(maker.srgb.as_deref());
+    layer.setMaximumDrawableCount(3);
+    layer.setDisplaySyncEnabled(true);
+    tune(&layer, size, scale);
+    let view = window.contentView().ok_or("The window has no view.")?;
+    // The layer first, then the view asks for layers: the view hosts this one and does not make its own.
+    view.setLayer(Some(&layer));
+    view.setWantsLayer(true);
+    window.orderFrontRegardless();
+    let glass = SystemGlass::new(maker.gpu.clone(), layer.clone());
+    let win = Win {
+        id: 0,
+        window,
+        layer,
+        saved,
+        cover,
+        orders,
+        handle: d.handle,
+        size,
+        rate: d.rate,
+        gone: false,
+    };
+    Ok((win, glass))
+}
+
+/// What was asked of the stage since the last look: windows opened and closed.
+fn serve(s: &mut Inner) {
+    while let Ok(request) = s.requests.try_recv() {
+        match request {
+            Request::Open {
+                display,
+                cover,
+                orders,
+                reply,
+            } => {
+                let made = open_one(s, &display, cover, orders);
+                let id = made.as_ref().ok().map(|o| o.id);
+                if reply.send(made).is_err() {
+                    // Nobody waits for it any more.
+                    id.into_iter().for_each(|id| close_one(s, id));
+                }
+            }
+            Request::Close(id) => close_one(s, id),
+        }
+    }
+}
+
+fn open_one(
+    s: &mut Inner,
+    display: &Identity,
+    cover: Cover,
+    orders: Sender<Order>,
+) -> Result<Opened, String> {
+    let now = every_display()?;
+    let found = known_again(std::slice::from_ref(display), &now);
+    let Some(d) = found.first().copied().flatten().and_then(|i| now.get(i)) else {
+        return Err(format!("The display “{display}” is not there."));
+    };
+    if let Some(other) = &d.mirrors {
+        return Err(format!("“{}” shows the same picture as “{other}”.", d.name));
+    }
+    let saved = match s.saved.iter().position(|i| *i == d.id) {
+        Some(i) => i,
+        None => {
+            s.saved.push(d.id.clone());
+            s.names.push(d.name.clone());
+            s.saved.len() - 1
+        }
+    };
+    let (mut win, glass) = make_window(&s.maker, d, saved, cover, orders)?;
+    s.next += 1;
+    win.id = s.next;
+    let opened = Opened {
+        id: win.id,
+        glass,
+        rate: d.rate,
+    };
+    s.wins.push(win);
+    Ok(opened)
+}
+
+fn close_one(s: &mut Inner, id: u64) {
+    if let Some(at) = s.wins.iter().position(|w| w.id == id) {
+        let w = s.wins.remove(at);
+        w.window.orderOut(None);
+        w.window.close();
+    }
+}
+
 impl Stage {
     pub fn open(
         gpu: &Arc<Gpu>,
@@ -172,72 +374,28 @@ impl Stage {
             .raw_device()
             .clone();
         let srgb = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB }));
+        let maker = Maker {
+            mtm,
+            gpu: gpu.clone(),
+            device,
+            srgb,
+        };
+        // Without windows to begin with, they come later by `Requests`, and the pointer is watched for them.
+        let later = on_displays.is_empty();
         let (mut wins, mut glasses) = (Vec::new(), Vec::new());
         for (saved, cover, orders) in on_displays {
             let d = all.get(saved).ok_or("There is no such display.")?;
-            let (frame, scale) = frame_of(mtm, d.handle, cover)
-                .ok_or_else(|| format!("The system has no screen for “{}”.", d.name))?;
-            let size = pixels(d, cover);
-            let window = if cover == Cover::Window {
-                trial_panel(mtm, frame)
-            } else {
-                // SAFETY: a window made and used on the main thread only.
-                let window = unsafe {
-                    NSWindow::initWithContentRect_styleMask_backing_defer(
-                        mtm.alloc(),
-                        frame,
-                        NSWindowStyleMask::Borderless,
-                        NSBackingStoreType::Buffered,
-                        false,
-                    )
-                };
-                window.setLevel(CGShieldingWindowLevel() as isize);
-                window.setCollectionBehavior(
-                    NSWindowCollectionBehavior::CanJoinAllSpaces
-                        | NSWindowCollectionBehavior::Stationary
-                        | NSWindowCollectionBehavior::IgnoresCycle
-                        | NSWindowCollectionBehavior::FullScreenAuxiliary,
-                );
-                window.setHasShadow(false);
-                window.setIgnoresMouseEvents(true);
-                window.setFrame_display(frame, false);
-                window
-            };
-            // SAFETY: the window is held by `Win`, not by the system.
-            unsafe { window.setReleasedWhenClosed(false) };
-            window.setOpaque(true);
-            window.setBackgroundColor(Some(&NSColor::blackColor()));
-            window.setAnimationBehavior(NSWindowAnimationBehavior::None);
-            let layer = CAMetalLayer::new();
-            layer.setDevice(Some(&device));
-            layer.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
-            layer.setFramebufferOnly(true);
-            layer.setOpaque(true);
-            layer.setColorspace(srgb.as_deref());
-            layer.setMaximumDrawableCount(3);
-            layer.setDisplaySyncEnabled(true);
-            tune(&layer, size, scale);
-            let view = window.contentView().ok_or("The window has no view.")?;
-            // The layer first, then the view asks for layers: the view hosts this one and does not make its own.
-            view.setLayer(Some(&layer));
-            view.setWantsLayer(true);
-            window.orderFrontRegardless();
-            glasses.push(SystemGlass::new(gpu.clone(), layer.clone()));
-            wins.push(Win {
-                window,
-                layer,
-                saved,
-                cover,
-                orders,
-                handle: d.handle,
-                size,
-                rate: d.rate,
-                gone: false,
-            });
+            let (win, glass) = make_window(&maker, d, saved, cover, orders)?;
+            glasses.push(glass);
+            wins.push(win);
         }
         let over = Arc::new(Mutex::new(Over::default()));
+        let (asked, requests) = channel();
         let inner = Rc::new(RefCell::new(Inner {
             mtm,
+            maker,
+            requests,
+            next: 0,
             wins,
             saved: all.iter().map(|d| d.id.clone()).collect(),
             names: all.iter().map(|d| d.name.clone()).collect(),
@@ -277,6 +435,14 @@ impl Stage {
         let timer = unsafe {
             NSTimer::scheduledTimerWithTimeInterval_repeats_block(1.0, true, &every_second)
         };
+        let every_tenth = {
+            let inner = inner.clone();
+            RcBlock::new(move |_: NonNull<NSTimer>| on(&inner, serve))
+        };
+        // SAFETY: as above.
+        let requests_timer = unsafe {
+            NSTimer::scheduledTimerWithTimeInterval_repeats_block(0.1, true, &every_tenth)
+        };
         let moved = {
             let inner = inner.clone();
             RcBlock::new(move |_: NonNull<NSEvent>| on(&inner, keep_pointer_away))
@@ -286,6 +452,7 @@ impl Stage {
             .wins
             .iter()
             .any(|w| w.cover == Cover::All)
+            .max(later)
             .then(|| {
                 NSEvent::addGlobalMonitorForEventsMatchingMask_handler(
                     NSEventMask::MouseMoved
@@ -304,10 +471,17 @@ impl Stage {
                 over,
                 _observer: observer,
                 _timer: timer,
+                _requests_timer: requests_timer,
+                requests: asked,
                 _monitor: monitor,
             },
             glasses,
         ))
+    }
+
+    /// The way to open and close windows from other threads.
+    pub fn requests(&self) -> Requests {
+        Requests(self.requests.clone())
     }
 
     pub fn over(&self) -> Arc<Mutex<Over>> {
