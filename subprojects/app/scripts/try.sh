@@ -18,6 +18,8 @@ cp scripts/try.json "$FILE"
 # A folder of its own, empty at every try: the real one is where CMVERSE goes on after a power cut (ENG-08).
 DATA="${TMPDIR:-/tmp}/cmverse-try"
 rm -rf "$DATA"
+# Routes of this computer for the try (OUT-01): CMVERSE_ROUTES=<a routes.json> scripts/try.sh
+if [ -n "${CMVERSE_ROUTES:-}" ]; then mkdir -p "$DATA" && cp "$CMVERSE_ROUTES" "$DATA/routes.json"; fi
 open -n "$APP" --args --file "$FILE" --data "$DATA" "$@"
 echo "Open: $APP with the example service $FILE; the engine goes on running when the app is closed."
 echo "Stop: scripts/try.sh stop"

@@ -30,7 +30,7 @@ What is true now, for the next build. History is in git.
     frame is due), `feed.rs` (one thread per display; on an error the display keeps its last picture), `paint.rs` (`cmverse-draw` on a thread of its own),
     `measure.rs` (the judge). `system/` has what only the Mac has, with the same names on every system; on Windows each says in words that it cannot yet.
   - The window lies over the whole display at the level of macOS's shield, in every Space, and lets clicks through. The pointer is sent back. Once a second it looks
-    what lies above it. A display that goes takes its window off the screen, and gets it back when it returns (the rest of OUT-04 is VSA-05).
+    what lies above it. A display that goes takes its window off the screen, and gets it back when it returns (the rest of OUT-04 is VSA-05b).
 - wgpu is pinned to 31.0.1 (ADR-004). The calls into its open side are in `system/mac/glass.rs` and `video.rs`.
 - Try it: `../../scripts/try.sh [window | stop]` for the whole, `scripts/try.sh` here for the ten minutes of video. Measured: `tests/manual/runs/`, VSA-02b and VSA-02c.
 
@@ -39,21 +39,22 @@ What is true now, for the next build. History is in git.
   for a second, on the link thread, in a process group of its own (`system::own_group`), then after 1, 2, 4 … 30 s while none answers. The daemon
   gives these words to every output it starts: its own program and command line. On `quit` the output ends at once with code 0.
   - Two outputs on one display are still possible when an old one connects more than a second after a daemon's start; a lock in the output
-    would end that (VSA-05).
+    would end that (VSA-05b).
 - The pictures for the apps (UI-11, `live.rs`): a thread of its own with its own painter draws each screen's `now` at 960 × 540, as an
   RGB PNG; the loop sends it after the answer, for the screen it shows once the display has it, for the others when drawn.
   VSA-07: a video or a countdown changes the picture between scenes; this draws a scene once, so it needs a picture several
   times a second from what the display shows. A picture over 768 KiB of base64 is not sent (`DECISIONS.md`).
-- VSA-05: every screen is drawn at 1920 × 1080, also for a display or a canvas that is larger. No picture over 16384 wide: the GPU refuses one in words, `draw` does not.
-- VSA-05: that a display is gone or back is printed and not yet in `failed` (OUT-04, OUT-09).
-- VSA-05: `Gpu::fault` is kept per thread, so whoever uses the GPU needs a thread of its own.
-- VSA-05b: the windows of `Stage` are made and closed on request (`Requests`, every 100 ms, main thread); the rest of OUT-04 (a display that goes and comes back, `failed` for it) is not done for them yet.
+- VSA-05e: every screen is drawn at 1920 × 1080, also for a display or a canvas that is larger. No picture over 16384 wide: the GPU refuses one in words, `draw` does not.
+- VSA-05b: that a display is gone or back is printed and not yet in `failed` (OUT-04, OUT-09).
+- `Gpu::fault` is kept per thread, so whoever uses the GPU needs a thread of its own.
+- VSA-05b: the windows of `Stage` are made and closed on request (`Requests`, every 100 ms, main thread), which also finds the display
+  there (`display::resolve`): AppKit lists displays on the main thread only; the rest of OUT-04 (a display that goes and comes back, `failed` for it) is not done for them yet.
   `Stage` keeps the identity of every window it was asked for, and `system/none.rs` has the names but cannot make a window; neither was run on Windows.
 - VSA-07: `system/mac/video.rs` is only for the run: whole frame rates, 8 bits, no sound, and each hold of the display leaves it a refresh later for good (MED-05).
 - With one size for an item all its slides are fitted at every draw: 60 ms for twenty full slides on the owner's Mac. A jump that comes while another slide is being
   drawn waits for that one too; keep the size per item if it gets slow (ENG-04).
 - VSA-04: `Problem::TooSmall` says a slide has to break (SNG-06).
-- VSA-05: text from right to left is laid out, but not measured by any test; a line of it may stand half a space off.
+- VSA-05c: text from right to left is laid out, but not measured by any test; a line of it may stand half a space off.
 - Fonts are read when a `Painter` is made: a font installed later needs a new one.
 
 ## Known limits

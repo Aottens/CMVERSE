@@ -51,7 +51,7 @@ Builds: VSA-05a; VSA-05b; VSA-05c; VSA-05d; VSA-05e; VSA-05f; VSA-05g. Each a bu
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-05a | Several screens and routes: a screen to any number of outputs, several routes on one output for a splitter, black where no route lies, the leading screen until a route is set, and which screens count for `output.on` and `output.ready`. | OUT-01, OUT-12, FIX-10 | M | doing |
+| VSA-05a | Several screens and routes: a screen to any number of outputs, several routes on one output for a splitter, black where no route lies, the leading screen until a route is set, and which screens count for `output.on` and `output.ready`. | OUT-01, OUT-12, FIX-10 | M | gate3: `tests/hardware/vsa-05a.md` |
 | VSA-05b | Displays in the app. Split into tasks when it is next. | OUT-02, OUT-04 (the rest), OUT-08, OUT-09, OUT-10 | M | todo |
 | VSA-05c | Looks and languages. | LAY-04, LAY-05, LAY-09, LAY-11 | M | todo |
 | VSA-05d | The stage, with the next slide and operator's note boxes of VSA-02d. | LAY-06, LAY-01 | M | todo |

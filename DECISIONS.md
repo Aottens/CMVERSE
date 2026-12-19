@@ -5,6 +5,25 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-19 — The routes are a file of the computer; the output opens a window only when told (OUT-01, VSA-05a)
+
+**Decision:** The routes are `routes.json` in the engine's data folder, read at start, and go to the output in every `scenes` as
+`outputs`. The output makes its outputs when the scenes come: a file each with `--memory`, a window each on a display, found by its
+identity on the main thread. No window opens before the first scenes, so a display without a route is never touched. One feed per
+output draws all its routes in one pass. `--screen`, `--display` and `--window` concern only the output of the leading screen.
+
+**Alternatives considered:** the routes in the library (they belong to the computer, not to the songs); the output reading the file
+itself (two readers that can disagree, and the engine must know them for OUT-12); the windows opened at start from a list on the
+command line (a change of routes would restart the output and blink every screen).
+
+**Why:** the Screens page (VSA-05b) will change the routes while the output runs, so the output has to make and close windows as it
+is told anyway.
+
+**Reversal trigger:** routes that change during a service often enough that reading them only at start of the engine hurts: then
+the command of VSA-05b, which it needs anyway.
+
+---
+
 ## 2026-12-19 — Routes name screens and outputs; until one is set the leading screen goes to the second display (owner, OUT-01, OUT-12, VSA-05a)
 
 **Decision:** OUT-01 is extended and OUT-12 added. A route takes a screen, or a part of it, to a place on an output in its pixels,

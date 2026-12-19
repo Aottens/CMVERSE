@@ -12,6 +12,8 @@ What is true now, for the next build. History is in git.
   live item; the daemon takes them as `Asked::Edit`, so they do not count as live commands.
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
   (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
+- The routes of this computer (OUT-01) are `routes.json` in the data folder, read once at start, and go to the output in every
+  `scenes` as `outputs`. `output.on` and `output.ready` count the screens with a route, else the leading one (OUT-12).
 - Every event ends in one place of the main loop: the saver, then the outputs, then the apps each get what changed for them.
 - After a start `LiveState::black` is set and every screen is empty until a live command works (ENG-08), unless the first answer of an
   output shows the saved place or the Go after it: then `Show::keep()` or that Go, and nothing changes on screen (ENG-06, `found()`).
@@ -33,7 +35,8 @@ What is true now, for the next build. History is in git.
 - The daemon gives every output it starts `--daemon <itself> --daemon-arg <word>…`, its own command line, so the output can start it again
   (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
 - The output's `picture` messages (UI-11) go to every app as they come and are kept per output's `Client`, for an app that
-  comes later; they change no state. VSA-05: a screen that changes output keeps the old one's picture until the new one sends.
+  comes later; they change no state. VSA-05b: a screen that changes output keeps the old one's picture until the new one sends; the Screens page needs a command
+  that changes `routes.json`, as it is read only at start now.
 - VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
 - The types of the contract with the output are in `cmverse-core/src/contract.rs`, used by both programs. The real output is tried with this daemon in
   `../output/cmverse-output/tests/live.rs`; the fake one in `cmverse-daemon/tests/common/mod.rs` is for what a real one never does.
@@ -47,7 +50,7 @@ What is true now, for the next build. History is in git.
 
 ## Not in the model yet
 Breaking a part by what fits (VSA-04: now a part is one slide), the boxes that wait for their content (VSA-02d), a layout per item
-kind (VSA-05), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
+kind (VSA-05c), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
