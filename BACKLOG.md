@@ -142,6 +142,7 @@ follows after it (ADR-004).
 | FIX-18 | `subprojects/output/cmverse-output/src/live.rs:604`: a test picture switched on while its output waits is drawn at the size it had then (1920×1080 without a declared size) and without a rate; when the display comes, `retry()` sends that picture as it is, until the next Go or route change. Make the picture again after the open, before `resend`. | OUT-08 (#31) | S | todo |
 | FIX-19 | `subprojects/engine/cmverse-core/src/show.rs:263`: a look chosen while one service is live and another is open was tied to the open one only, so a Back or Part in the live service dropped it. Found in the review of VSA-05c (#32), merged before the fix. | LAY-05 (#32) | S | done (2026-12-19, #33) |
 | FIX-20 | `subprojects/engine/cmverse-core/src/show.rs:199`: a chosen look the library no longer has (removed, or a start with a file that lacks it) made every live command fail with *no look*. Found in the review of VSA-05c (#32), merged before the fix. | LAY-05 (#32) | S | done (2026-12-19, #33) |
+| FIX-21 | `subprojects/engine/cmverse-core/src/show.rs:77`: a `live.json` written by #32 with a look chosen (`chosen.service`) could not be read after #33 renamed it to `services`, so the place was lost (ENG-08). Found in the review of #33, merged before the fix. | ENG-08, LAY-05 (#33) | S | done (2026-12-19, #34) |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
