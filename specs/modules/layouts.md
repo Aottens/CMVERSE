@@ -1,7 +1,8 @@
 # Module spec: layouts and looks (LAY)
 
 Owner: `cmverse-core` (resolving), `subprojects/output` (drawing), `subprojects/app` (the editor).
-Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1.
+Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c). Phase 1.
+Research: `docs/research/presentation-apps.md`, `docs/research/looks-and-languages.md`.
 
 ## Purpose
 The same verse is large and centred in the room, two lines low in the picture on the stream, and readable with the next

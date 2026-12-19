@@ -5,6 +5,28 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-19 — Looks per kind and layer, two languages per part, and what CMVERSE begins with (owner, LAY-04, 05, 09, VSA-05c)
+
+**Decision:** A look gives each screen a layout per kind of item, one for the rest, and the layers it shows; choosing a look is a
+live command that keeps the slide and the place, and the look stays until another is chosen or another service is opened. Its fade
+comes with LIV-11 (VSA-06); until then a cut. The second language is a part's translation in the language the look names, else the
+part's first; a box shows the first, the second or both, line by line or under each other, the second with its own type and
+shrinking with the first; a part without the translation shows the first, also in a box for the second. CMVERSE begins with five
+layouts and the looks *Service* and *Two languages*, on *Room*, *Stream* and *Stage*. VSA-05c is split: looks (VSA-05c), then
+languages and the starters (VSA-05j). The item's own look (SVC-04) and what comes after it are VSA-12's.
+
+**Alternatives considered:** two languages in two boxes that fit each by itself, as ProPresenter's Bible (the sizes differ); line by
+line only, as Quelea (its users ask for blocks); the language chosen per screen rather than per look; one build for all of it (two
+tasks of size M, against the rule of builds).
+
+**Why:** `docs/research/looks-and-languages.md`: nobody has two languages well; Holyrics and Quelea come closest. The owner approved
+the spec and the split in the build session.
+
+**Reversal trigger:** a bilingual church that needs a different second language on two screens at once, or a stream that needs
+its own language in the *Two languages* look.
+
+---
+
 ## 2026-12-19 — *Identify* is a word to the output, the test picture a state of the scenes; the lock refuses both ways (OUT-02, OUT-08, OUT-09, VSA-05i)
 
 **Decision:** *Identify* goes from the app to the daemon to every output as a message of its own (`identify`, as `quit`), never kept:

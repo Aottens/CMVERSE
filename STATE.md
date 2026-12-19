@@ -55,7 +55,6 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
-- LAY-04, LAY-05 and LAY-09 as written for VSA-05c, and its split into VSA-05c and VSA-05j (gate 1).
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 - IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
 
