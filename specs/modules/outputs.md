@@ -9,14 +9,16 @@ Content goes to a screen with a name. Which plug that is, is set once and can ch
 
 ## Definitions
 - **Screen:** a canvas with a name, a size and a kind: **Audience**, **Stream** or **Stage**.
-- **Output:** a real way out: a display, an NDI sender, (phase 2) an SDI connector.
+- **Output:** a real way out: a display, an NDI sender, (phase 2) an SDI connector or a pair of them for fill and key.
 - **Route:** which part of which screen goes to which place on which output. *Borrowed:* QLab.
 
 ## Outputs (phase 1)
 - **OUT-01** **Screens and routes.** At least 8 screens; a screen goes to any number of outputs. An output carries one route
   or several beside each other, each from a screen of its own choice, for a splitter that turns one signal into several
   pictures: a route takes the whole screen, or a part of it, to a place on the output in its pixels, scaled to fit without
-  changing its shape. The routes of one output change in the same frame. Where no route lies the output is black; a display
+  changing its shape. A route names a screen and an output, never the output's kind, so displays, NDI senders and SDI
+  connectors are routed alike, and several screens go to several outputs of one kind at once, such as two screens to
+  the two fill-and-key pairs of one card. The routes of one output change in the same frame. Where no route lies the output is black; a display
   that carries no route is not touched. The routes belong to the computer, not to the library. Services, looks and layouts
   name screens, never outputs. Until a route is set, the leading screen goes whole to the one display that is neither the
   main one nor a mirror, so a new user sees a song without setting anything up (`DECISIONS.md`, 2026-12-17); the main

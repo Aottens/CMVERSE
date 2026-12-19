@@ -65,6 +65,22 @@ From its [manual](https://www.manualslib.com/guide/4414330/datapath-fx4-multi-di
 output any rectangle of the input, overlaps allowed, scaled in the box; 2×2, 4×1 and 1×4 are the usual layouts. Without an input
 it shows a logo, not black. Whether 7680 × 1080 is accepted: not found (?).
 
+## A live input straight to an output
+Asked for by the owner (2026-12-19): CM-NDItoSDI exists because ProPresenter could not turn two NDI streams into two SDI
+outputs. Read 2026-12-19 by web search, from summaries of the pages below; no product page was read in full (?).
+- **ProPresenter 7:** an NDI or SDI source is a *video input* that is put on a screen as content; outputs carry screens, SDI
+  and NDI among them ([vMix and ProPresenter](https://images.vmix.com/knowledgebase/article.aspx/218/sending-and-receiving-between-vmix-and-propresenter-using-ndi),
+  [broadcast](https://www.renewedvision.com/industries/broadcast)). A path from an input to an output that passes no screen was
+  not found (?). Users report SDI and NDI outputs that stopped updating, fixed in a later version.
+- **Resolume Arena:** an NDI source is a live input played as a clip in a layer; a slice can take another screen as its input
+  ([NDI](https://resolume.com/support/NDI_inputs_and_outputs), [slices](https://resolume.com/support/en/slice-routing)). Whether a
+  slice can take an NDI source directly: not found (?).
+- **Millumin:** NDI and Blackmagic inputs are in its library and are played like media; its developer says an input cannot go to
+  NDI without being played, and advises a second Millumin for a pure conversion
+  ([forum](https://forum.millumin.com/discussion/comment/4078/), [capture](https://help.millumin.com/v4/connect/capture/)).
+- So none of the three has a pass-through of its own: each puts the input on a canvas and routes that. What CM-NDItoSDI adds
+  is that the picture does not depend on the service: no Go, *Black* or clear touches it.
+
 ## What nobody documents
 What a part of an output without a route shows, and what happens when a display that has routes is gone. So CMVERSE says it:
 black where no route lies, and the route kept while its display is gone (OUT-04).
@@ -78,6 +94,7 @@ black where no route lies, and the route kept while its display is gone (OUT-04)
 | The main display is never taken by itself; the second one is the default | Millumin | OUT-01 |
 | A route whose display is gone keeps its settings and says so | QLab | OUT-04 |
 | The setup of the outputs belongs to the computer, apart from the content | Resolume, ProPresenter | OUT-01 |
+| A live input is content on a screen, and that screen is routed | ProPresenter, Resolume, Millumin | proposed SDI-08 |
 
 ## Pitfalls to avoid
 - A display that shows the desktop when nothing plays (QLab), or a logo window that covers the program (OpenLP).
