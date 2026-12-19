@@ -2,7 +2,7 @@
 
 Owner: `subprojects/output`, `cmverse-daemon` (routes, the watch over the process).
 Status: **approved** 2026-12-16 (SPC-01, #1); OUT-01 extended and OUT-12 added 2026-12-19 (owner, VSA-05a); OUT-02, 04, 08, 09 and 10 made precise and OUT-13
-added 2026-12-19 (VSA-05b). OUT is phase 1,
+added 2026-12-19 (owner, VSA-05b). OUT is phase 1,
 SDI is phase 2. Projector correction is `projectors.md`. Research: `docs/research/screens-and-routes.md`.
 
 ## Purpose

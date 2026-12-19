@@ -5,6 +5,26 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-19 — The Screens page in three builds; *Identify* goes by itself, the lock comes by itself (owner, OUT-02, 04, 08, 09, 10, 13, VSA-05b)
+
+**Decision:** VSA-05b is three builds: the displays and the state of each output (VSA-05b), routes set in the app and *Lock screens*
+(VSA-05h), *Identify* and the test picture (VSA-05i). OUT-02, 04, 08, 09 and 10 are made precise and OUT-13 is added: *Identify* shows the
+number for 5 s and goes by itself; an output is *On*, *Waiting* or *Gone*, its routes kept while its display is away; the test picture is
+per output and refused while locked; the lock refuses routes, layouts, the test picture and *Identify*, comes by itself when a service goes
+live, and once opened stays open until it is closed or a service goes live again. The output tells its displays and the state of each
+output in its answer; the daemon passes them on as `displays` and `outputs`.
+
+**Alternatives considered:** one build for all of it (two tasks of size M, against the rule of builds); a lock by hand only, as FreeShow
+and MadMapper (nothing guards the routes in the first minutes of a service); *Identify* as a switch, as Resolume (a number left on a wall);
+the app listing the displays itself (two programs that may disagree on who is who, and nothing for Windows).
+
+**Why:** `docs/research/screens-and-routes.md`: identify is common, a state per output and a lock are rare, and nobody documents displays
+known again or a display that went. The owner approved the spec and the split in the build session.
+
+**Reversal trigger:** an operator who needs to change a route in the middle of a service often enough that the lock gets in the way.
+
+---
+
 ## 2026-12-19 — The routes are a file of the computer; the output opens a window only when told (OUT-01, VSA-05a)
 
 **Decision:** The routes are `routes.json` in the engine's data folder, read at start, and go to the output in every `scenes` as
