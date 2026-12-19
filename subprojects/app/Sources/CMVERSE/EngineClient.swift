@@ -13,6 +13,7 @@ enum Command: Equatable {
     case routes([EngineState.RouteOutput])
     /// *Lock screens* on or off (OUT-09).
     case lock(Bool)
+    case look(String)
     /// The test picture of one output on or off (OUT-08), and *Identify* on one display (OUT-02).
     case test(output: String, on: Bool), identify(String)
 
@@ -34,6 +35,7 @@ enum Command: Equatable {
         case .move(let item, let after): body["cmd"] = "move"; body["item"] = item; body["after"] = after ?? NSNull()
         case .remove(let item): body["cmd"] = "remove"; body["item"] = item
         case .routes(let outputs): body["cmd"] = "routes"; body["outputs"] = outputs.map(\.json)
+        case .look(let id): body["cmd"] = "look"; body["look"] = id
         case .lock(let on): body["cmd"] = "lock"; body["on"] = on
         case .test(let output, let on): body["cmd"] = "test"; body["output"] = output; body["on"] = on
         case .identify(let display): body["cmd"] = "identify"; body["display"] = display

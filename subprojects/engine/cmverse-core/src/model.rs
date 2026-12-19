@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::str::FromStr;
 
@@ -147,7 +147,119 @@ pub enum Content {
     },
 }
 
-/// Screen to layout.
+/// The kind of an item, for the layout a look gives it (LAY-05).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Song,
+    Slides,
+    Media,
+    Countdown,
+    Blank,
+}
+
+/// The layers a screen can show (LAY-05).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LayerKind {
+    Background,
+    Slide,
+    Overlay,
+    Message,
+}
+
+impl Content {
+    /// `None` for a heading: it has no slides.
+    pub fn kind(&self) -> Option<Kind> {
+        match self {
+            Content::Song { .. } => Some(Kind::Song),
+            Content::Slides { .. } => Some(Kind::Slides),
+            Content::Media { .. } => Some(Kind::Media),
+            Content::Countdown { .. } => Some(Kind::Countdown),
+            Content::Blank { .. } => Some(Kind::Blank),
+            Content::Heading { .. } => None,
+        }
+    }
+}
+
+fn all_layers() -> BTreeSet<LayerKind> {
+    use LayerKind::*;
+    BTreeSet::from([Background, Slide, Overlay, Message])
+}
+
+/// What one screen shows in a look: a layout per kind of item and the layers. A plain layout id stands for that
+/// layout for every kind and all the layers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(from = "ScreenLookForm")]
+pub struct ScreenLook {
+    /// For the kinds `kinds` does not name.
+    pub layout: String,
+    pub kinds: BTreeMap<Kind, String>,
+    pub layers: BTreeSet<LayerKind>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ScreenLookForm {
+    Plain(String),
+    Full {
+        layout: String,
+        #[serde(default)]
+        kinds: BTreeMap<Kind, String>,
+        #[serde(default = "all_layers")]
+        layers: BTreeSet<LayerKind>,
+    },
+}
+
+impl From<ScreenLookForm> for ScreenLook {
+    fn from(form: ScreenLookForm) -> ScreenLook {
+        match form {
+            ScreenLookForm::Plain(layout) => ScreenLook::from(layout),
+            ScreenLookForm::Full {
+                layout,
+                kinds,
+                layers,
+            } => ScreenLook {
+                layout,
+                kinds,
+                layers,
+            },
+        }
+    }
+}
+
+impl From<String> for ScreenLook {
+    fn from(layout: String) -> ScreenLook {
+        ScreenLook {
+            layout,
+            kinds: BTreeMap::new(),
+            layers: all_layers(),
+        }
+    }
+}
+
+impl From<&str> for ScreenLook {
+    fn from(layout: &str) -> ScreenLook {
+        ScreenLook::from(layout.to_string())
+    }
+}
+
+impl ScreenLook {
+    /// The layout for an item of this kind.
+    pub fn layout_for(&self, kind: Option<Kind>) -> &str {
+        kind.and_then(|k| self.kinds.get(&k))
+            .unwrap_or(&self.layout)
+    }
+
+    /// Every layout this screen can use.
+    pub fn layouts(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(&self.layout)
+            .chain(self.kinds.values())
+            .map(String::as_str)
+    }
+}
+
+/// Screen to what it shows.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Look {
     pub id: String,
@@ -155,7 +267,7 @@ pub struct Look {
     /// The leading screen, normally the room (SNG-06).
     #[serde(default)]
     pub leading: Option<String>,
-    pub screens: BTreeMap<String, String>,
+    pub screens: BTreeMap<String, ScreenLook>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

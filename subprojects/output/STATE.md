@@ -11,6 +11,7 @@ What is true now, for the next build. History is in git.
 - Outline, shadow, plate margin and spacing are parts of the size (`DECISIONS.md`, 2026-12-17). The types are in `cmverse-core/src/model.rs`.
 - The app's own font is Inter (`fonts/`, OFL 1.1), from Google Fonts at commit `dbfdcd6`, `ofl/inter/Inter[opsz,wght].ttf`, unchanged. It is in the program under a name
   of its own, so that an installed Inter changes nothing.
+- LAY-11 is measured in `cmverse-draw/tests/screens.rs`: the core's scenes of one Go, drawn for a room and a lower third.
 - CI draws and measures on the Mac and on Windows; `lay_03_a_line_breaks_at_the_same_word_on_every_system` holds the numbers.
 - Try it: `cargo run --release --example draw -- scene.json out.png`. A scene as the daemon sends it.
 
@@ -63,7 +64,7 @@ What is true now, for the next build. History is in git.
 - With one size for an item all its slides are fitted at every draw: 60 ms for twenty full slides on the owner's Mac. A jump that comes while another slide is being
   drawn waits for that one too; keep the size per item if it gets slow (ENG-04).
 - VSA-04: `Problem::TooSmall` says a slide has to break (SNG-06).
-- VSA-05c: text from right to left is laid out, but not measured by any test; a line of it may stand half a space off.
+- VSA-05j: text from right to left is laid out, but not measured by any test; a line of it may stand half a space off.
 - Fonts are read when a `Painter` is made: a font installed later needs a new one.
 
 ## Known limits

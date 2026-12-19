@@ -47,7 +47,7 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 ### Screens, layouts and the stage (VSA-05, split 2026-12-19)
 
 VSA-05 was too large for one build; the owner approved this split on 2026-12-19. Clock, countdown and video time on the stage come with VSA-06 and VSA-07.
-Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05d; VSA-05e; VSA-05f; VSA-05g. Each a build of its own, in this order: VSA-05f last of the building, so that everything it edits exists; VSA-05g after SPK-01's run. VSA-05b was too large for one build and became three (2026-12-19): what the displays are and how each output is, then routes and the lock, then identify and the test picture, which need a display more than the others.
+Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05j; VSA-05d; VSA-05e; VSA-05f; VSA-05g. Each a build of its own, in this order: VSA-05f last of the building, so that everything it edits exists; VSA-05g after SPK-01's run. VSA-05b was too large for one build and became three (2026-12-19): what the displays are and how each output is, then routes and the lock, then identify and the test picture, which need a display more than the others. VSA-05c was two M and became two builds (2026-12-19): looks first, then languages with the layouts and looks to begin with, which need both.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
@@ -55,7 +55,8 @@ Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05d; VSA-05e; VSA-05f; 
 | VSA-05b | Displays and their state on the Screens page. Tasks: the output tells its displays and the state of each output, with a line while a display is gone (M); the daemon passes both to the apps (S); the Screens page shows them (S). | OUT-02 (the list), OUT-04 (the rest), OUT-09 (the state) | M | gate3: `tests/hardware/vsa-05b.md` |
 | VSA-05h | Routes set on the Screens page, written for the next start, and *Lock screens*. Tasks: the command and its file (S), the editor (M), the lock (S). | OUT-13, OUT-10, OUT-09 (the lock) | M | gate3: `tests/hardware/vsa-05h.md` |
 | VSA-05i | *Identify* and the test picture, each on one display by a command. Tasks: the commands in the daemon (S), the picture in the output (M), the buttons in the app (S). | OUT-02 (identify), OUT-08 | M | gate3: `tests/hardware/vsa-05i.md` |
-| VSA-05c | Looks and languages. | LAY-04, LAY-05, LAY-09, LAY-11 | M | todo |
+| VSA-05c | Looks. Tasks: a layout per kind and the layers per screen, and the command that chooses a look, in the core and the daemon (M); the live look in the status bar (S); one Go for a room and a stream each in its own layout, drawn (S). | LAY-05, LAY-11 | M | done (2026-12-19, #32) |
+| VSA-05j | Languages and what CMVERSE begins with. Tasks: a part's translation in the core and in the scene (S); two languages drawn in one box, each with its own type (M); the five layouts and two looks (S). The editing of translations is VSA-04's (SNG-02). | LAY-04, LAY-09, SNG-02 | M | todo |
 | VSA-05d | The stage, with the next slide and operator's note boxes of VSA-02d. | LAY-06, LAY-01 | M | todo |
 | VSA-05e | Wide pictures and zones. | LAY-07 | M | todo |
 | VSA-05f | The layout editor. | LAY-08 | L | todo |

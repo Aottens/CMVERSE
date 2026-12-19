@@ -20,6 +20,8 @@ What is true now, for the next build. History is in git.
 - The routes are edited there (OUT-13): *Make output* on a free display (`freeDisplays`: not the main one, not a mirror), then per
   output its name, *Remove*, a row per route (screen, *Whole screen*/*Part*, *Whole output*/*Place*, numbers on a row below) and
   *Add route*. Pure functions in `EngineState` (`making`, `renaming`, `changing`, …) make the whole new list; `Command.routes` sends it.
+- *Looks* in the status bar (LAY-05): a `BarToggle` per look of the state's `looks`, the live one (`look`) on; a click sends `choosing`.
+  Many looks would crowd the bar: a menu then, which `Desk` cannot click. Not seen by a person yet.
 - *Lock* in the status bar is the engine's `locked` (OUT-09); the editor is off with `routesOff` while it is on.
 - *Quit* (`Quit.swift`, UI-14, UI-18): ⌘Q, the menu and closing the main window ask while an output is there, send `quit`, and
   `DaemonLauncher.quit()` keeps the launcher from starting the daemon again.

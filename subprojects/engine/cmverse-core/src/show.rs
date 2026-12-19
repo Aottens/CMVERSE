@@ -1,8 +1,8 @@
 //! The show: live commands and the copy of everything the screens draw from (ENG-02, LIV-01, 02, 04, 05).
 //!
 //! `Show` holds the library and the service as they are edited. `Air` holds copies taken at the last live
-//! command, and `scene` reads only those. One function writes `air`, and only live commands call it, so an
-//! edit, a refused command or an ignored Go cannot change a screen.
+//! command, with the look chosen live (LAY-05), and `scene` reads only those. Only live commands write `air`, so
+//! an edit, a refused command or an ignored Go cannot change a screen.
 
 use std::collections::BTreeSet;
 use std::mem::discriminant;
@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     scene, Content, CoreError, Item, Layout, Library, LiveSlide, LiveState, Look, PartLabel, Scene,
-    Service, Slide, Song,
+    ScreenLook, Service, Slide, Song,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -28,6 +28,8 @@ pub enum Command {
     SetLayout(Layout),
     RemoveLayout(String),
     SetLook(Look),
+    /// Another look for every screen, live: the place stays (LAY-05).
+    ChooseLook(String),
     RemoveLook(String),
     /// An edit of the open service, or opening another one.
     SetService(Service),
@@ -63,6 +65,16 @@ pub struct Air {
     service: Service,
     look: Look,
     live: LiveState,
+    /// The look chosen live, with the service it was chosen in (LAY-05); an older save has none.
+    #[serde(default)]
+    chosen: Option<Chosen>,
+}
+
+/// A look chosen live and the id of the service it was chosen in: it stays until another service is opened.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Chosen {
+    service: String,
+    look: String,
 }
 
 impl Air {
@@ -174,6 +186,28 @@ impl Show {
         names.into_iter().collect()
     }
 
+    /// The id of the look on the screens while a slide is live; else the one the next live command brings.
+    pub fn look(&self) -> &str {
+        if self.air.live.slide.is_some() {
+            &self.air.look.id
+        } else {
+            self.look_for(&self.service)
+        }
+    }
+
+    /// The look chosen when it was chosen in `service`, else the service's own.
+    fn look_for<'a>(&'a self, service: &'a Service) -> &'a str {
+        match &self.air.chosen {
+            Some(c) if c.service == service.id => &c.look,
+            _ => &service.look,
+        }
+    }
+
+    /// The looks of the library, by id.
+    pub fn looks(&self) -> impl Iterator<Item = &Look> {
+        self.library.looks.values()
+    }
+
     pub fn live(&self) -> &LiveState {
         &self.air.live
     }
@@ -222,6 +256,29 @@ impl Show {
                 return Ok(());
             }
             Command::SetService(service) => return self.set_service(service),
+            Command::ChooseLook(id) => {
+                if !self.library.looks.contains_key(&id) {
+                    return Err(CoreError::NoLook(id));
+                }
+                let chosen = Chosen {
+                    service: self.service.id.clone(),
+                    look: id,
+                };
+                let mut air = if let Some(slide) = self.air.live.slide.clone() {
+                    // The air keeps its own service and songs: an edit of what is live waits (LIV-09).
+                    let service = self.air.service.clone();
+                    let mut air = self.air_with(service, slide, &chosen.look)?;
+                    for (id, song) in &self.air.library.songs {
+                        air.library.songs.insert(id.clone(), song.clone());
+                    }
+                    air
+                } else {
+                    self.air.clone()
+                };
+                air.chosen = Some(chosen);
+                self.air = air;
+                return Ok(());
+            }
             Command::AddItem { item, after } => {
                 let mut service = self.service.clone();
                 let at = place(&service.items, &after)?;
@@ -314,16 +371,23 @@ impl Show {
 
     /// The copy the screens would draw from with `slide` live, made without changing anything.
     fn air_for(&self, service: Service, slide: LiveSlide) -> Result<Air, CoreError> {
+        let id = self.look_for(&service).to_string();
+        self.air_with(service, slide, &id)
+    }
+
+    /// Like `air_for`, with the look named. The choice goes along only when it was made in this service.
+    fn air_with(&self, service: Service, slide: LiveSlide, id: &str) -> Result<Air, CoreError> {
+        let chosen = self.air.chosen.clone().filter(|c| c.service == service.id);
         let look = self
             .library
             .looks
-            .get(&service.look)
-            .ok_or_else(|| CoreError::NoLook(service.look.clone()))?;
+            .get(id)
+            .ok_or_else(|| CoreError::NoLook(id.to_string()))?;
         // Only what the screens need: a library may have 10 000 songs. A layout that is missing stays missing.
         let mut library = Library::default();
-        for id in look.screens.values() {
+        for id in look.screens.values().flat_map(ScreenLook::layouts) {
             if let Some(layout) = self.library.layouts.get(id) {
-                library.layouts.insert(id.clone(), layout.clone());
+                library.layouts.insert(id.to_string(), layout.clone());
             }
         }
         if let Some(
@@ -346,6 +410,7 @@ impl Show {
                 slide: Some(slide),
                 black: false,
             },
+            chosen,
         })
     }
 

@@ -31,6 +31,8 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
         json!({
             "v": 1,
             "type": "state",
+            "look": "service",
+            "looks": [{"id": "service", "name": "Service"}],
             "service": {"id": "sunday", "name": "Sunday", "look": "service", "items": [
                 {"id": "h1", "kind": "heading", "title": "Before the service", "key": null, "slides": [], "aside": []},
                 {"id": "welcome", "kind": "slides", "title": "Welcome", "key": null, "aside": [], "slides": [
