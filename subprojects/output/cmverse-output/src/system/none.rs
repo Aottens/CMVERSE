@@ -111,6 +111,10 @@ impl Requests {
         Err(NO.into())
     }
 
+    pub fn identify(&self, _: Wanted, _: Sender<Order>) -> Result<Opened, String> {
+        Err(NO.into())
+    }
+
     pub fn close(&self, _: u64) {}
 
     pub fn displays(&self) -> Vec<Display> {

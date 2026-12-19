@@ -11,4 +11,5 @@ pub mod measure;
 pub mod memory;
 pub mod pace;
 pub mod paint;
+pub mod pattern;
 pub mod system;

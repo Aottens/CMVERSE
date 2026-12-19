@@ -146,7 +146,7 @@ pub fn follow(saved: &[Identity], now: &[Display]) -> (Vec<Option<usize>>, bool)
     (found, now.iter().any(Display::unread))
 }
 
-fn mirror_line(name: &str, other: &str) -> String {
+pub fn mirror_line(name: &str, other: &str) -> String {
     format!("“{name}” shows the same picture as “{other}”. Switch mirroring off in the display settings of this computer, so that each shows its own.")
 }
 
@@ -212,7 +212,7 @@ pub fn lines(displays: &[Display]) -> Vec<String> {
 }
 
 /// The picture a display shows for the operator to find out which is which.
-pub fn number_scene(n: usize, d: &Display) -> Scene {
+pub fn number_scene(n: usize, d: &Monitor) -> Scene {
     let area = |y: f32, h: f32| TextBox {
         x: 0.0,
         y,

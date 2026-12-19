@@ -21,11 +21,13 @@ use serde_json::{json, Value};
 use tungstenite::protocol::Role;
 use tungstenite::{Message, WebSocket};
 
+use crate::display::{mirror_line, number_scene};
 use crate::feed::Order;
 use crate::follow::{wanted, Do, Follow, Output};
-use crate::gpu::{Gpu, Picture};
+use crate::gpu::{Area, Gpu, Picture, Route};
 use crate::measure::Row;
 use crate::paint::{make, renewing};
+use crate::pattern::test_scene;
 use crate::system;
 
 /// Every screen is drawn at this size, as `show` does.
@@ -40,6 +42,8 @@ const REACH: Duration = Duration::from_millis(250);
 const GRACE: Duration = Duration::from_secs(1);
 /// An output that could not be made is tried again this often.
 const RETRY: Duration = Duration::from_secs(1);
+/// *Identify* keeps its number on the display this long (OUT-02).
+const IDENTIFY: f64 = 5.0;
 
 /// What makes and ends the outputs the scenes ask for (OUT-01). A made output is a feed on its own thread; its rows
 /// and its lines go back to the loop through `log` and `say`. The loop calls it from its own thread, and only for a
@@ -66,6 +70,12 @@ pub trait Outlets: Send {
     fn gone(&self, _name: &str) -> Option<String> {
         None
     }
+    /// Puts `scene` in the middle of the display of this identity (OUT-02); the number says which window to end.
+    fn identify(&mut self, _display: &str, _scene: Scene) -> Result<u64, String> {
+        Err("This output has no displays to show a number on.".into())
+    }
+    /// Ends what `identify` made.
+    fn unidentify(&mut self, _handle: u64) {}
 }
 
 enum Event {
@@ -77,6 +87,8 @@ enum Event {
     Drawn(String, Option<Picture>, Vec<String>),
     /// A small picture for the apps (UI-11): the scene's id and its PNG in base64, when it could be made.
     Small(String, Option<String>),
+    /// The test picture of this key, when it could be made.
+    Tested(String, Option<Picture>),
     /// A row of the output of this name.
     Row(String, Row),
     Said(String),
@@ -93,6 +105,19 @@ pub fn start(
 ) {
     let (events, from) = channel();
     let (jobs, work) = channel::<(String, Scene)>();
+    let (tests, tested) = channel::<(String, Scene, (u32, u32))>();
+    let (e, painter) = (events.clone(), gpu.clone());
+    std::thread::spawn(move || {
+        let mut draw = renewing();
+        let fit = |n: u32| u16::try_from(n).unwrap_or(u16::MAX);
+        for (key, scene, size) in tested {
+            let (picture, lines) = make(&mut draw, &painter, &scene, (fit(size.0), fit(size.1)));
+            lines.into_iter().for_each(|l| drop(e.send(Event::Said(l))));
+            if e.send(Event::Tested(key, picture)).is_err() {
+                return;
+            }
+        }
+    });
     let e = events.clone();
     std::thread::spawn(move || {
         let mut draw = renewing();
@@ -117,7 +142,9 @@ pub fn start(
     });
     let e = events.clone();
     std::thread::spawn(move || link(port, daemon, &e));
-    std::thread::spawn(move || Loop::new(told, outlets, events, jobs, small, written).run(from));
+    std::thread::spawn(move || {
+        Loop::new(told, outlets, events, jobs, small, tests, written).run(from)
+    });
 }
 
 /// What the apps get of a scene (UI-11): its picture at 960 x 540 as an RGB PNG in base64.
@@ -315,6 +342,9 @@ fn is_quit(text: &str) -> bool {
         && value.get("type").and_then(Value::as_str) == Some("quit")
 }
 
+/// A test picture: its key, its size and the picture, once it is drawn.
+type TestPicture = (String, (u32, u32), Option<Picture>);
+
 struct Loop {
     follow: Follow<Picture>,
     outlets: Box<dyn Outlets>,
@@ -332,6 +362,12 @@ struct Loop {
     /// Scenes to be drawn small for the apps, and what came of them: `None` for one that could not be drawn.
     small: Sender<(String, Scene)>,
     previews: HashMap<String, Option<String>>,
+    /// Test pictures to be drawn: key, scene and size.
+    tests: Sender<(String, Scene, (u32, u32))>,
+    /// The outputs that show their test picture: its key, its size and the picture when it is drawn.
+    test: HashMap<String, TestPicture>,
+    /// The displays that show their number (by identity): the handle of its window and when it ends.
+    identified: HashMap<String, (u64, f64)>,
     pending: HashSet<String>,
     told: Option<String>,
     /// The `now` of every screen of the last scenes, and the id of the picture sent last on this connection.
@@ -352,6 +388,7 @@ impl Loop {
         events: Sender<Event>,
         jobs: Sender<(String, Scene)>,
         small: Sender<(String, Scene)>,
+        tests: Sender<(String, Scene, (u32, u32))>,
         written: Option<File>,
     ) -> Loop {
         Loop {
@@ -365,6 +402,9 @@ impl Loop {
             jobs,
             small,
             previews: HashMap::new(),
+            tests,
+            test: HashMap::new(),
+            identified: HashMap::new(),
             pending: HashSet::new(),
             told,
             now: HashMap::new(),
@@ -380,7 +420,10 @@ impl Loop {
         // An open feed sends a row at every refresh, so the retry cannot wait for a quiet second.
         let mut tried = Instant::now();
         loop {
-            let todo = match events.recv_timeout(RETRY) {
+            self.expire(system::now());
+            let next = (self.identified.values()).map(|e| e.1 - system::now());
+            let wait = next.fold(RETRY.as_secs_f64(), f64::min).max(0.0);
+            let todo = match events.recv_timeout(Duration::from_secs_f64(wait)) {
                 Ok(event) => self.on(event),
                 Err(RecvTimeoutError::Timeout) => vec![],
                 Err(RecvTimeoutError::Disconnected) => return,
@@ -420,6 +463,15 @@ impl Loop {
             Event::Small(id, png) => {
                 self.pending.remove(&id);
                 self.previews.insert(id, png);
+                vec![]
+            }
+            Event::Tested(key, picture) => {
+                let found = self.test.iter_mut().find(|(_, t)| t.0 == key);
+                let name = found.map(|(name, t)| {
+                    t.2 = picture;
+                    name.clone()
+                });
+                name.iter().for_each(|n| self.send_test(n));
                 vec![]
             }
             Event::Row(output, row) => {
@@ -505,24 +557,116 @@ impl Loop {
 
     /// What `name` was given last, to its feed, placed by its routes. A feed that is gone changes nothing.
     fn resend(&self, name: &str) {
-        let (Some((o, orders)), Some((key, pictures))) = (self.open.get(name), self.last.get(name))
-        else {
+        let Some((o, orders)) = self.open.get(name) else {
             return;
         };
-        if pictures.len() != o.routes.len() {
-            return;
+        if let Some((key, pictures)) = self.last.get(name).filter(|l| l.1.len() == o.routes.len()) {
+            let _ = orders.send(Order::Routes {
+                routes: o
+                    .routes
+                    .iter()
+                    .cloned()
+                    .zip(pictures.iter().cloned())
+                    .collect(),
+                declared: (o.width, o.height),
+                asked: self.asked,
+                scene: key.clone(),
+            });
         }
-        let _ = orders.send(Order::Routes {
-            routes: o
-                .routes
-                .iter()
-                .cloned()
-                .zip(pictures.iter().cloned())
-                .collect(),
-            declared: (o.width, o.height),
-            asked: self.asked,
-            scene: key.clone(),
-        });
+        self.send_test(name);
+    }
+
+    /// The test picture of `name`, when it has one that is drawn, to its feed.
+    fn send_test(&self, name: &str) {
+        if let (Some((_, orders)), Some((_, size, Some(picture)))) =
+            (self.open.get(name), self.test.get(name))
+        {
+            let _ = orders.send(Order::Test(Some((picture.clone(), *size))));
+        }
+    }
+
+    /// The outputs in `names` show their test picture: it is asked for when it is not there, and taken away at once from
+    /// the ones that are not in `names` any more (OUT-08).
+    fn test_pictures(&mut self, names: &[String]) {
+        let wanted = self.wanted.clone();
+        let off: Vec<String> = (self.test.keys())
+            .filter(|n| !names.contains(n) || !wanted.iter().any(|o| &o.name == *n))
+            .cloned()
+            .collect();
+        for name in off {
+            self.test.remove(&name);
+            if let Some((_, orders)) = self.open.get(&name) {
+                let _ = orders.send(Order::Test(None));
+            }
+        }
+        let displays = self.outlets.displays();
+        for o in wanted.iter().filter(|o| names.contains(&o.name)) {
+            let shown = self.outlets.display(&o.name);
+            let monitor = shown.and_then(|id| displays.iter().find(|m| m.display == id));
+            let size = match (o.width, o.height) {
+                (0, _) | (_, 0) => monitor.map_or((1920, 1080), |m| (m.width, m.height)),
+                declared => declared,
+            };
+            let rate = monitor.map(|m| m.rate).filter(|r| *r > 0.0);
+            let routes: Vec<(String, Area)> = (o.routes.iter())
+                .map(|r| {
+                    (
+                        r.screen.clone(),
+                        Route::of(r, (1920, 1080), size, size).place,
+                    )
+                })
+                .collect();
+            let key = format!("{}|{size:?}|{rate:?}|{routes:?}", o.name);
+            if self.test.get(&o.name).is_some_and(|t| t.0 == key) {
+                continue;
+            }
+            self.test.insert(o.name.clone(), (key.clone(), size, None));
+            let scene = test_scene(&o.name, size, rate, &routes);
+            // The painter gone changes nothing on the screens.
+            drop(self.tests.send((key, scene, size)));
+        }
+    }
+
+    /// *Identify* (OUT-02): the number of a display, in the middle of it, for 5 s; asked again, it is 5 s from then.
+    fn identify(&mut self, display: &str, at: f64) {
+        let all = self.outlets.displays();
+        let found = all.iter().enumerate().find(|(_, m)| m.display == display);
+        let shown = match found {
+            None => Err(format!(
+                "There is no display “{display}” to show a number on."
+            )),
+            Some((i, m)) => match (&m.mirrors, self.identified.get_mut(display)) {
+                (Some(other), _) => Err(mirror_line(&m.name, other)),
+                (None, Some(on)) => {
+                    on.1 = at + IDENTIFY;
+                    Ok(())
+                }
+                (None, None) => {
+                    let number = number_scene(i + 1, m);
+                    let made = self.outlets.identify(display, number);
+                    made.map(|handle| {
+                        self.identified
+                            .insert(display.into(), (handle, at + IDENTIFY));
+                    })
+                }
+            },
+        };
+        if let Err(line) = shown {
+            self.follow.trouble(at, line);
+        }
+    }
+
+    /// Ends the numbers that have been there long enough.
+    fn expire(&mut self, now: f64) {
+        let over: Vec<String> = (self.identified.iter())
+            .filter(|(_, e)| e.1 <= now)
+            .map(|(d, _)| d.clone())
+            .collect();
+        for display in over {
+            if let Some((handle, _)) = self.identified.remove(&display) {
+                self.outlets.unidentify(handle);
+            }
+        }
     }
 
     fn heard(&mut self, text: &str, at: f64) -> Vec<Do<Picture>> {
@@ -536,9 +680,14 @@ impl Loop {
                     self.asked = at;
                     self.preview(&scenes);
                     self.sync(wanted(&scenes, self.told.as_deref()));
+                    self.test_pictures(&scenes.test);
                     return self.follow.scenes(scenes);
                 }
                 Err(_) => self.follow.garbled(),
+            },
+            (Some(1), Some("identify")) => match value.get("display").and_then(Value::as_str) {
+                Some(display) => self.identify(display, at),
+                None => self.follow.garbled(),
             },
             // The daemon's word that something was wrong is not for the operator.
             (Some(1), Some("error")) => {
@@ -675,7 +824,7 @@ impl Loop {
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::unwrap_used)]
+    #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
     use super::*;
 
@@ -916,13 +1065,13 @@ mod tests {
         let hall = &Shown(said.clone()).displays()[1];
         let number = format!("id-2: {}", texts(&number_scene(2, hall)).join("|"));
         looping.on(Event::Heard(identify("id-2"), 10.0));
-        assert_eq!(*said.lock().unwrap(), [number.clone()]);
+        assert_eq!(*said.lock().unwrap(), std::slice::from_ref(&number));
         looping.expire(14.9);
         assert_eq!(said.lock().unwrap().len(), 1, "still there");
         // A second one within the 5 s counts them again, on the same picture.
         looping.on(Event::Heard(identify("id-2"), 12.0));
         looping.expire(15.0);
-        assert_eq!(*said.lock().unwrap(), [number.clone()]);
+        assert_eq!(*said.lock().unwrap(), std::slice::from_ref(&number));
         looping.expire(17.0);
         assert_eq!(*said.lock().unwrap(), [number, "end 7".to_string()]);
         // Once gone it can be asked again.

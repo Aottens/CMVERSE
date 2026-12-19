@@ -71,6 +71,8 @@ pub enum Request {
     Open {
         wanted: Wanted,
         orders: Sender<Order>,
+        /// *Identify* (OUT-02): the window covers the middle of the display, whatever the display is.
+        identify: bool,
         reply: Sender<Result<Opened, String>>,
     },
     Close(u64),
@@ -95,10 +97,20 @@ pub struct Requests(Sender<Request>, Arc<Mutex<Seen>>);
 
 impl Requests {
     pub fn open(&self, wanted: Wanted, orders: Sender<Order>) -> Result<Opened, String> {
+        self.ask(wanted, orders, false)
+    }
+
+    /// A window over the middle of the display `wanted` names, for *Identify*; the main display is allowed.
+    pub fn identify(&self, wanted: Wanted, orders: Sender<Order>) -> Result<Opened, String> {
+        self.ask(wanted, orders, true)
+    }
+
+    fn ask(&self, wanted: Wanted, orders: Sender<Order>, identify: bool) -> Result<Opened, String> {
         let (reply, answer) = channel();
         let asked = Request::Open {
             wanted,
             orders,
+            identify,
             reply,
         };
         let gone = || "The windows of this program are gone.".to_string();
@@ -313,9 +325,10 @@ fn serve(s: &mut Inner) {
             Request::Open {
                 wanted,
                 orders,
+                identify,
                 reply,
             } => {
-                let made = open_one(s, &wanted, orders);
+                let made = open_one(s, &wanted, orders, identify);
                 let id = made.as_ref().ok().map(|o| o.id);
                 if reply.send(made).is_err() {
                     // Nobody waits for it any more.
@@ -327,9 +340,15 @@ fn serve(s: &mut Inner) {
     }
 }
 
-fn open_one(s: &mut Inner, wanted: &Wanted, orders: Sender<Order>) -> Result<Opened, String> {
+fn open_one(
+    s: &mut Inner,
+    wanted: &Wanted,
+    orders: Sender<Order>,
+    identify: bool,
+) -> Result<Opened, String> {
     let now = every_display()?;
     let (at, cover) = resolve(&now, wanted)?;
+    let cover = if identify { Cover::Middle } else { cover };
     let d = now.get(at).ok_or("There is no such display.")?;
     let saved = match s.saved.iter().position(|i| *i == d.id) {
         Some(i) => i,
