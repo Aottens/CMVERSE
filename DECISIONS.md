@@ -5,6 +5,22 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-18 — SPK-01: the trial is built on the output itself; its run waits for a second display (SPK-01)
+
+**Decision:** the trial measures with the output as a library (its windows, feeds, pace and present times) instead of a program of its
+own, so its numbers hold for what VSA-05 builds. The second display was not at hand, so the trial ships with a checklist for the owner
+(`tests/hardware/spk-01.md`) and SPK-01 stays gate 3. PRJ-08 and OUT-11 stay as they are until the run has numbers.
+
+**Alternatives considered:** keep the branch open until the display is back (a week with one build blocked); a bare Swift program as
+SPK-02's control (measures macOS, not the output's own pace).
+
+**Why:** the owner wants one build at a time, and VSA-05 does not need the numbers to start. Every source found
+(`docs/research/display-sync.md`) already says separate outputs of one Mac are not promised to be in step, which PRJ-08 allows for.
+
+**Reversal trigger:** the run shows two displays in step; then PRJ-08 may promise more.
+
+---
+
 ## 2026-12-18 — UI-11: a changed picture within 0.2 s, a moving one at least 5 a second (owner, VSA-03d)
 
 **Decision:** UI-11 no longer asks for 5 pictures a second of every preview. A changed picture is in the app within 0.2 s of the screen

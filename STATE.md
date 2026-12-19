@@ -26,10 +26,11 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. SPK-01: do two displays refresh in step? It decides what edge blending may promise.
-2. VSA-05: several screens and their displays; then each picture in the app can say whether a display shows it.
+1. VSA-05: several screens and their displays; then each picture in the app can say whether a display shows it.
+2. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
 
 ## Waiting on the owner
+- SPK-01: the run on two displays when the HP is back next week (`tests/hardware/spk-01.md`); the trial is ready.
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
