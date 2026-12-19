@@ -22,10 +22,11 @@ pub fn video(_path: &Path, _gpu: &Arc<Gpu>, _say: Sender<String>) -> Result<Vide
     Err(NO.into())
 }
 
-/// Seconds since the first call: a clock that only goes on.
+/// Seconds since a second before the first call: a clock that only goes on, and never says 0, which is "never" to
+/// whoever reads a time (`Row`: `asked` 0 is no Go). The first call may well be the first scenes (ENG-03).
 pub fn now() -> f64 {
     static FIRST: OnceLock<Instant> = OnceLock::new();
-    FIRST.get_or_init(Instant::now).elapsed().as_secs_f64()
+    1.0 + FIRST.get_or_init(Instant::now).elapsed().as_secs_f64()
 }
 
 pub struct Awake;
