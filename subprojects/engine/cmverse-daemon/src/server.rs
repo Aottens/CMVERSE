@@ -23,6 +23,8 @@ pub enum Event {
     Gone(u64),
     /// The saver: `true` when what is on cannot be saved, `false` when it can again.
     Saving(bool),
+    /// The saver of the routes (OUT-13): the same, for `routes.json`.
+    SavingRoutes(bool),
     /// The watch: what the operator should hear about the output.
     Watch(crate::watch::Notice),
     /// The watch is done with quitting: the daemon ends.

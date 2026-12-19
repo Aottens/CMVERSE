@@ -39,7 +39,7 @@ What is true now, for the next build. History is in git.
   for a second, on the link thread, in a process group of its own (`system::own_group`), then after 1, 2, 4 … 30 s while none answers. The daemon
   gives these words to every output it starts: its own program and command line. On `quit` the output ends at once with code 0.
   - Two outputs on one display are still possible when an old one connects more than a second after a daemon's start; a lock in the output
-    would end that (VSA-05h or later).
+    would end that (later).
 - The pictures for the apps (UI-11, `live.rs`): a thread of its own with its own painter draws each screen's `now` at 960 × 540, as an
   RGB PNG; the loop sends it after the answer, for the screen it shows once the display has it, for the others when drawn.
   VSA-07: a video or a countdown changes the picture between scenes; this draws a scene once, so it needs a picture several

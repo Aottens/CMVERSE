@@ -34,6 +34,9 @@ draws that.
  "output": {"on": true, "ready": false},
  "displays": [{"display": "0610-a050-00000001-1", "name": "Projector", "width": 1920, "height": 1080, "rate": 60, "main": false, "mirrors": null}],
  "outputs": [{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null}],
+ "routes": [],
+ "screen_names": ["room", "stage", "stream"],
+ "locked": true,
  "messages": [{"text": "The screen stage has no layout: “notes” does not exist any more."}]}
 ```
 
@@ -62,6 +65,14 @@ draws that.
   `""` that carries the leading screen. `display`: the identity of the display it is on or waits for, `null` when it has none.
   `screens`: the screens its routes take, each once, in the order of its routes. `state`: `on`, `waiting` or `gone`, as the output says;
   `waiting` while no output says anything of it. `why`: the words for the operator when it is not `on`, else `null`.
+- `routes`: the routes of this computer (OUT-13), as `routes.json` holds them and `outputs` in *Scenes* below has them: what the Screens
+  page edits. Empty until a route is set.
+- `screen_names`: every screen that the looks of the library name, each once, by name: what a route can take (OUT-13), also before a look
+  is live.
+- `locked`: *Lock screens* is on (OUT-09): `routes` is refused, and later the layouts, the test picture and *Identify*. It comes on by itself
+  when a slide comes on while none was on: the first live command of a service, the first after a start (black until then), or an output
+  that still shows the saved slide after a start (ENG-06). Once opened it stays open until the command `lock` closes it or a slide comes on
+  while none was on again. It is not saved: after a start nothing is on, so it is open until the service is live again.
 - `messages`: what is wrong now, one line each in words for the operator (ENG-12). A line is there once, however often the same thing
   fails, and goes when it is solved: that of a screen when it can be drawn again, that of a refused command when a command
   works (a later refusal takes its place), that of a file that could not be used when the daemon starts again, that of a failure to
@@ -91,6 +102,8 @@ app when it comes, and after the first `state` to an app that connects later, on
 | `{"v": 1, "cmd": "add", "item": {"id": "x1", "kind": "heading", "title": "Prayer"}, "after": "song1"}` | Puts an item right after `after`; `null` puts it first (SVC-13). The app chooses the new `id`; one that is there already is refused. `item` is as in the file: `{"kind": "song", "song": "<id of the library>"}`, `{"kind": "blank", "title": "…"}` and so on. |
 | `{"v": 1, "cmd": "move", "item": "song1", "after": null}` | Moves an item right after `after`, or first (SVC-14). |
 | `{"v": 1, "cmd": "remove", "item": "welcome"}` | Removes an item (SVC-14). The live one is refused (SVC-03). |
+| `{"v": 1, "cmd": "routes", "outputs": [{"name": "Wall", "display": "0610-a050-00000001-1", "width": 3840, "height": 1080, "routes": [{"screen": "room", "part": null, "place": null}]}]}` | All the routes of this computer, in place of those before (OUT-13), as `outputs` in *Scenes*. They go to the outputs at once and to `routes.json` within a second. `[]` is no route: the leading screen goes to the second display again (OUT-01). Two outputs with one name, or on one display, and an output without a name are refused as a fault of the app. Changes nothing that is live. |
+| `{"v": 1, "cmd": "lock", "on": true}` | Closes (`true`) or opens (`false`) *Lock screens* (OUT-09). While it is on, `routes` is refused with a line in `messages`. |
 | `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (UI-18). |
 
 A command that changes something is answered by the new state, to every app; one that changes nothing is not answered. One that is
@@ -237,9 +250,10 @@ After every change the open service, the live state and the copy the screens are
 goes on where the last one was. A file that is damaged is kept as `live.json.damaged` and said in `messages`.
 
 ## Routes (OUT-01)
-`routes.json` in the data folder, `{"outputs": […]}` as in *Scenes*, says which screen goes to which output of this computer. It is read once,
-at the start; no file means no routes. A file that cannot be read or is damaged is one line in `messages` and the daemon runs without routes.
-The Screens page that edits it comes with VSA-05b.
+`routes.json` in the data folder, `{"outputs": […]}` as in *Scenes*, says which screen goes to which output of this computer. It is read at
+the start; no file means no routes. A file that cannot be read or is damaged is one line in `messages` and the daemon runs without routes.
+The command `routes` writes it, as `live.json` is written: to `routes.json.tmp` first, then renamed, on a thread of its own, within a second
+(OUT-13). A write that fails leaves the file before it whole, and is one line in `messages` until a write works; it is tried again every second.
 
 ## Until the library is there (VSA-04)
 `--file <path>` reads songs, layouts, looks and the service from one file: `{"library": …, "service": …}`, as in

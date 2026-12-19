@@ -17,6 +17,10 @@ What is true now, for the next build. History is in git.
   shown while the state has an output. A click opens `ScreenWindow` in a window of its own.
 - The rail's *Screens* (⌘5) puts `ScreensPage` in the middle, *Service* (⌘1) the slides (`UIState.page`): every display and each output
   with its state (OUT-02, OUT-09). Each preview says the worst state of the outputs that carry it (`outputSays`, UI-11).
+- The routes are edited there (OUT-13): *Make output* on a free display (`freeDisplays`: not the main one, not a mirror), then per
+  output its name, *Remove*, a row per route (screen, *Whole screen*/*Part*, *Whole output*/*Place*, numbers on a row below) and
+  *Add route*. Pure functions in `EngineState` (`making`, `renaming`, `changing`, …) make the whole new list; `Command.routes` sends it.
+- *Lock* in the status bar is the engine's `locked` (OUT-09); the editor is off with `routesOff` while it is on.
 - *Quit* (`Quit.swift`, UI-14, UI-18): ⌘Q, the menu and closing the main window ask while an output is there, send `quit`, and
   `DaemonLauncher.quit()` keeps the launcher from starting the daemon again.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
@@ -40,7 +44,9 @@ What is true now, for the next build. History is in git.
 - VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it.
 - Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of
   the service is a tap, not a `Button`: on the Mac a button keeps a drag from starting, which only that try showed.
-- VSA-05h: the routes are set on the Screens page (`ScreensPage.swift`), and *Lock* in the status bar comes alive (OUT-09, OUT-13).
+- VSA-05i: *Identify* and the test picture go on the Screens page, off while `isLocked` as the editor is.
+- The editor's menus and number fields were seen in a picture of the tests, not clicked: `Desk` cannot open a menu. The owner's run
+  (`tests/hardware/vsa-05h.md`) clicks them.
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).
 - A part beside the arrangement has no cell: the GO block and the item say its name. A key brings it.
 - `--output` and `--output-arg` go to the daemon as `--file` and `--data` do; `scripts/try.sh` at the root uses them.

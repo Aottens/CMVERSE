@@ -237,7 +237,7 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let routes = read_routes(&data).unwrap_or_else(|line| {
+    let mut routes = read_routes(&data).unwrap_or_else(|line| {
         lines.push(line);
         Vec::new()
     });
@@ -254,7 +254,19 @@ fn main() -> ExitCode {
             None
         }
     };
-    let saver = match save::start(data.clone(), events) {
+    let route_saver = match save::start(
+        data.clone(),
+        "routes.json",
+        events.clone(),
+        Event::SavingRoutes,
+    ) {
+        Ok(saver) => Some(saver),
+        Err(e) => {
+            log(format_args!("cannot start the routes saver: {e}"));
+            None
+        }
+    };
+    let saver = match save::start(data.clone(), "live.json", events, Event::Saving) {
         Ok(saver) => Some(saver),
         Err(e) => {
             log(format_args!("cannot start the saver: {e}"));
@@ -262,6 +274,8 @@ fn main() -> ExitCode {
         }
     };
     let saving = save::failing_line(&data);
+    let routes_saving = save::routes_failing_line(&data);
+    let mut routes_failing = false;
     let (mut failing, mut handed) = (false, None::<String>);
     let _ = writeln!(std::io::stdout(), "listening on {addr}");
     let _ = std::io::stdout().flush();
@@ -270,6 +284,8 @@ fn main() -> ExitCode {
     let mut clients: Vec<Client> = Vec::new();
     let mut last = Utf8Bytes::from("");
     let mut refused: Option<String> = None;
+    // *Lock screens* (OUT-09): the engine's, not saved.
+    let (mut locked, mut was_on) = (false, false);
     // What the watch said about the output, and whether its first answer has decided about ENG-06.
     let (mut restarted, mut keeps, mut cannot) = (false, false, None::<String>);
     let (mut decided, mut reported) = (false, 0);
@@ -303,6 +319,7 @@ fn main() -> ExitCode {
                 count(&clients, &mut reported, watch.as_ref());
             }
             Event::Saving(now) => failing = now,
+            Event::SavingRoutes(now) => routes_failing = now,
             Event::Watch(Notice::Restarted) => restarted = true,
             Event::Watch(Notice::Keeps(now)) => keeps = now,
             Event::Watch(Notice::Cannot(line)) => cannot = line,
@@ -352,6 +369,24 @@ fn main() -> ExitCode {
                             refused = show.apply(clock(), command).err().map(|e| e.to_string());
                             None
                         }
+                        Ok(Asked::Lock(on)) => {
+                            locked = on;
+                            refused = None;
+                            None
+                        }
+                        Ok(Asked::Routes(_)) if locked => {
+                            refused =
+                                Some("Lock screens is on: open it to change the routes.".into());
+                            None
+                        }
+                        Ok(Asked::Routes(outputs)) => {
+                            let text = json!({"outputs": outputs}).to_string();
+                            routes_failing |=
+                                !route_saver.as_ref().is_some_and(|s| s.send(text).is_ok());
+                            routes = outputs;
+                            refused = None;
+                            None
+                        }
                         Ok(Asked::Quit) => {
                             let quit = json!({"v": state::VERSION, "type": "quit"}).to_string();
                             tell(&mut clients, |c| {
@@ -377,6 +412,10 @@ fn main() -> ExitCode {
         }
         // One place for what a change leads to: the saver gets the new text, the outputs the new scenes and
         // then the apps the new state.
+        // A service goes live when a slide comes on while none was: the lock comes on (OUT-09).
+        let on = show.live().slide.is_some() && !show.live().black;
+        locked |= on && !was_on;
+        was_on = on;
         if let Some(text) = save::text(&show).filter(|t| handed.as_ref() != Some(t)) {
             let sent = saver.as_ref().is_some_and(|s| s.send(text.clone()).is_ok());
             failing |= !sent;
@@ -407,6 +446,7 @@ fn main() -> ExitCode {
             .collect();
         let mut all = lines.clone();
         all.extend(failing.then(|| saving.clone()));
+        all.extend(routes_failing.then(|| routes_saving.clone()));
         all.extend(restarted.then(|| "The output stopped and was started again.".to_string()));
         all.extend(keeps.then(|| {
             "The output keeps stopping: it is started again less often, at most every 30 s."
@@ -419,13 +459,14 @@ fn main() -> ExitCode {
             &failed,
             in_step,
             refused.as_deref(),
-            !failing,
+            (!failing, locked),
             (
                 answers
                     .iter()
                     .find(|a| !a.displays.is_empty())
                     .map_or(&[][..], |a| &a.displays),
                 output::outputs(&show, &routes, &answers),
+                &routes,
             ),
         ));
         if now != last {

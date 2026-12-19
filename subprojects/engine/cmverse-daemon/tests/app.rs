@@ -56,7 +56,10 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
             "output": null,
             "messages": [],
             "displays": [],
-            "outputs": [{"name": "", "display": null, "screens": ["room"], "state": "waiting", "why": null}]
+            "outputs": [{"name": "", "display": null, "screens": ["room"], "state": "waiting", "why": null}],
+            "routes": [],
+            "screen_names": ["room", "stream"],
+            "locked": false
         })
     );
 }

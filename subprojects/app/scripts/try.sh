@@ -16,8 +16,9 @@ scripts/bundle-app.sh debug
 FILE="${TMPDIR:-/tmp}/cmverse-try.json"
 cp scripts/try.json "$FILE"
 # A folder of its own, empty at every try: the real one is where CMVERSE goes on after a power cut (ENG-08).
+# CMVERSE_KEEP=1 keeps what the try before left, its routes too, to try a restart (OUT-10).
 DATA="${TMPDIR:-/tmp}/cmverse-try"
-rm -rf "$DATA"
+[ -n "${CMVERSE_KEEP:-}" ] || rm -rf "$DATA"
 # Routes of this computer for the try (OUT-01): CMVERSE_ROUTES=<a routes.json> scripts/try.sh
 if [ -n "${CMVERSE_ROUTES:-}" ]; then mkdir -p "$DATA" && cp "$CMVERSE_ROUTES" "$DATA/routes.json"; fi
 open -n "$APP" --args --file "$FILE" --data "$DATA" "$@"

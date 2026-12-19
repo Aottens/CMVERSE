@@ -219,3 +219,190 @@ fn out_09_until_a_route_is_set_the_one_output_carries_the_leading_screen() {
         json!([{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null}])
     );
 }
+
+/// What `routes.json` holds now, when it is there and whole.
+fn written_routes(data: &Path) -> Option<Value> {
+    let file: Value =
+        serde_json::from_slice(&std::fs::read(data.join("routes.json")).ok()?).ok()?;
+    Some(file["outputs"].clone())
+}
+
+/// Waits until `routes.json` holds `outputs`: OUT-13 gives it a second.
+fn written_within_a_second(data: &Path, outputs: &Value) {
+    let start = std::time::Instant::now();
+    while written_routes(data).as_ref() != Some(outputs) {
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "not written in time: {:?}",
+            written_routes(data)
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn out_13_a_change_of_routes_goes_to_the_output_at_once_and_is_in_the_state() {
+    let (_daemon, mut app, mut output) = started(None);
+    output.follow();
+    let outputs = wall(Some("room"), Some("stream"));
+    app.send(json!({"cmd": "routes", "outputs": outputs}));
+    app.until(Duration::from_secs(2), |s| s["routes"] == outputs);
+    assert_eq!(output.scenes()["outputs"], outputs);
+}
+
+#[test]
+fn out_13_until_a_route_is_set_the_state_has_no_routes() {
+    let (_daemon, mut app, _output) = started(None);
+    assert_eq!(app.state()["routes"], json!([]));
+}
+
+#[test]
+fn out_13_routes_are_written_within_a_second_whole() {
+    let data = folder();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    for n in 0..20 {
+        let left = if n % 2 == 0 { "room" } else { "stream" };
+        let outputs = wall(Some(left), Some("stream"));
+        app.after(json!({"cmd": "routes", "outputs": outputs}));
+        // What is there is a whole file at any moment, the one before or a newer one.
+        if data.join("routes.json").exists() {
+            assert!(written_routes(&data).is_some(), "half a file");
+        }
+    }
+    let outputs = wall(None, Some("room"));
+    app.after(json!({"cmd": "routes", "outputs": outputs}));
+    written_within_a_second(&data, &outputs);
+    assert!(!data.join("routes.json.tmp").exists());
+}
+
+#[test]
+fn out_13_a_failed_write_keeps_the_routes_before_and_says_so() {
+    let data = folder();
+    let before = wall(Some("room"), None);
+    routes(&data, &before);
+    // A folder where the new file is first written: the write fails.
+    std::fs::create_dir_all(data.join("routes.json.tmp")).unwrap();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    let outputs = wall(Some("room"), Some("stream"));
+    app.send(json!({"cmd": "routes", "outputs": outputs}));
+    let state = app.until(Duration::from_secs(2), |s| {
+        lines(s).iter().any(|l| l.contains("routes"))
+    });
+    assert_eq!(state["routes"], outputs, "the output has them all the same");
+    assert_eq!(
+        written_routes(&data),
+        Some(before),
+        "the routes before are not lost"
+    );
+    // The disk lets it be written again: the line goes and the file is whole.
+    std::fs::remove_dir_all(data.join("routes.json.tmp")).unwrap();
+    app.until(Duration::from_secs(3), |s| {
+        !lines(s).iter().any(|l| l.contains("routes"))
+    });
+    written_within_a_second(&data, &outputs);
+}
+
+#[test]
+fn out_13_without_any_route_the_default_is_back() {
+    let outputs = wall(Some("room"), Some("stream"));
+    let (_daemon, mut app, mut output) = started(Some(&outputs));
+    output.follow();
+    app.send(json!({"cmd": "routes", "outputs": []}));
+    let state = app.until(Duration::from_secs(2), |s| s["routes"] == json!([]));
+    assert_eq!(state["outputs"][0]["name"], "");
+    assert_eq!(state["outputs"][0]["screens"], json!(["room"]));
+    let scenes = output.scenes();
+    assert!(scenes.get("outputs").is_none(), "{scenes}");
+}
+
+#[test]
+fn out_13_a_change_of_routes_changes_nothing_live() {
+    let (_daemon, mut app, mut output) = started(None);
+    output.follow();
+    app.send(json!({"cmd": "go"}));
+    let shown = output.follow();
+    let before = app.until(Duration::from_secs(2), |s| {
+        !s["live"].is_null() && s["output"]["on"] == true
+    });
+    // The service went live, so the lock is on (OUT-09): the operator opens it.
+    app.send(json!({"cmd": "lock", "on": false}));
+    app.until(Duration::from_secs(2), |s| s["locked"] == false);
+    let outputs = wall(Some("stream"), Some("room"));
+    app.send(json!({"cmd": "routes", "outputs": outputs}));
+    let state = app.until(Duration::from_secs(2), |s| s["routes"] == outputs);
+    for same in ["live", "next", "black", "screens", "service"] {
+        assert_eq!(state[same], before[same], "{same}");
+    }
+    let scenes = output.scenes();
+    assert_eq!(scenes["screens"], shown["screens"]);
+}
+
+#[test]
+fn out_13_two_outputs_with_one_name_or_on_one_display_are_refused() {
+    let (_daemon, mut app, _output) = started(None);
+    let one = |name: &str, display: &str| json!({"name": name, "display": display, "width": 1920, "height": 1080, "routes": []});
+    for outputs in [
+        json!([
+            one("Wall", "0610-a050-00000001-1"),
+            one("Wall", "0610-a050-00000002-1")
+        ]),
+        json!([
+            one("Wall", "0610-a050-00000001-1"),
+            one("Side", "0610-a050-00000001-1")
+        ]),
+        json!([one("", "0610-a050-00000001-1")]),
+    ] {
+        app.send(json!({"cmd": "routes", "outputs": outputs}));
+        let error = loop {
+            let message = app.next();
+            if message["type"] == "error" {
+                break message;
+            }
+        };
+        assert!(
+            error["message"].as_str().is_some_and(|m| !m.is_empty()),
+            "{outputs}"
+        );
+    }
+    app.send(json!({"cmd": "go"}));
+    let state = app.until(Duration::from_secs(2), |s| !s["live"].is_null());
+    assert_eq!(state["routes"], json!([]));
+}
+
+#[test]
+fn out_10_routes_set_in_the_app_are_back_after_a_restart() {
+    let data = folder();
+    let outputs = wall(Some("room"), Some("stream"));
+    {
+        let daemon = Daemon::start_in(&data, Some(&fixture()));
+        let mut app = daemon.app();
+        app.state();
+        app.after(json!({"cmd": "routes", "outputs": outputs}));
+        written_within_a_second(&data, &outputs);
+    }
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let (mut app, mut output) = (daemon.app(), daemon.output());
+    assert_eq!(app.state()["routes"], outputs);
+    output.say();
+    let scenes = output.scenes();
+    assert_eq!(scenes["outputs"], outputs);
+    // Black on every screen until the operator starts (ENG-08), and each output waits for its display.
+    assert!(scenes["screens"]
+        .as_object()
+        .unwrap()
+        .values()
+        .all(|s| s["now"]["scene"]["slide"].is_null()));
+    assert_eq!(app.state()["outputs"][0]["state"], "waiting");
+}
+
+#[test]
+fn out_13_the_state_names_every_screen_a_route_can_take_also_before_go() {
+    let daemon = Daemon::start(&fixture());
+    let state = daemon.app().state();
+    assert_eq!(state["screens"], json!({}), "no look is live yet");
+    assert_eq!(state["screen_names"], json!(["room", "stream"]));
+}
