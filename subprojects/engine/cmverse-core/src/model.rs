@@ -30,6 +30,9 @@ pub struct Song {
 pub struct Part {
     pub label: PartLabel,
     pub text: String,
+    /// Language name to the part's text in that language, line by line (SNG-02).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub translations: BTreeMap<String, String>,
 }
 
 /// A kind and a number from 1: V1, C, B2. Kinds: Verse, Chorus, Pre-chorus, Bridge, Tag, Intro, Ending, Other.
@@ -267,7 +270,21 @@ pub struct Look {
     /// The leading screen, normally the room (SNG-06).
     #[serde(default)]
     pub leading: Option<String>,
+    /// The language the look shows as the second; empty: the first translation a part has (LAY-04).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub second_language: String,
     pub screens: BTreeMap<String, ScreenLook>,
+}
+
+/// Which languages a slide box shows (LAY-04).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Languages {
+    #[default]
+    First,
+    Second,
+    LineByLine,
+    UnderEachOther,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -307,6 +324,11 @@ pub struct LayoutBox {
     pub radius: f32,
     #[serde(default)]
     pub style: TextStyle,
+    #[serde(default)]
+    pub languages: Languages,
+    /// The type of the second language; none: the box's `style`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second: Option<TextStyle>,
 }
 
 pub(crate) fn one() -> f32 {

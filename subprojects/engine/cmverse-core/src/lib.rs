@@ -1,6 +1,7 @@
 //! The core of CMVERSE: the data model and the scene a screen shows. Pure: no I/O, no clock; time and
 //! everything else comes in as a parameter. Errors are values, worded for the operator.
 
+mod begin;
 mod contract;
 mod model;
 mod scene;
@@ -10,11 +11,11 @@ pub use contract::{
     Answer, Coming, Failed, Monitor, Output, OutputState, Ready, Rect, Route, Scenes, State,
 };
 pub use model::{
-    Align, BoxContent, Color, Content, Item, Kind, LayerKind, Layout, LayoutBox, Library, Look,
-    Outline, Part, PartLabel, Plate, ScreenLook, Service, Shadow, Slide, Song, TextStyle,
-    VerticalAlign,
+    Align, BoxContent, Color, Content, Item, Kind, Languages, LayerKind, Layout, LayoutBox,
+    Library, Look, Outline, Part, PartLabel, Plate, ScreenLook, Service, Shadow, Slide, Song,
+    TextStyle, VerticalAlign,
 };
-pub use scene::{scene, Layer, LiveSlide, LiveState, Scene, TextBox};
+pub use scene::{scene, Layer, LiveSlide, LiveState, Scene, Second, TextBox};
 pub use show::{Air, Command, Show};
 
 use thiserror::Error;

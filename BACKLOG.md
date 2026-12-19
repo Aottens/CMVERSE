@@ -56,7 +56,7 @@ Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05j; VSA-05d; VSA-05e; 
 | VSA-05h | Routes set on the Screens page, written for the next start, and *Lock screens*. Tasks: the command and its file (S), the editor (M), the lock (S). | OUT-13, OUT-10, OUT-09 (the lock) | M | gate3: `tests/hardware/vsa-05h.md` |
 | VSA-05i | *Identify* and the test picture, each on one display by a command. Tasks: the commands in the daemon (S), the picture in the output (M), the buttons in the app (S). | OUT-02 (identify), OUT-08 | M | gate3: `tests/hardware/vsa-05i.md` |
 | VSA-05c | Looks. Tasks: a layout per kind and the layers per screen, and the command that chooses a look, in the core and the daemon (M); the live look in the status bar (S); one Go for a room and a stream each in its own layout, drawn (S). | LAY-05, LAY-11 | M | done (2026-12-19, #32) |
-| VSA-05j | Languages and what CMVERSE begins with. Tasks: a part's translation in the core and in the scene (S); two languages drawn in one box, each with its own type (M); the five layouts and two looks (S). The editing of translations is VSA-04's (SNG-02). | LAY-04, LAY-09, SNG-02 | M | todo |
+| VSA-05j | Languages and what CMVERSE begins with. Tasks: a part's translation in the core and in the scene (S); two languages drawn in one box, each with its own type (M); the five layouts and two looks (S). The editing of translations is VSA-04's (SNG-02). | LAY-04, LAY-09, SNG-02 | M | done (2026-12-19, #35) |
 | VSA-05d | The stage, with the next slide and operator's note boxes of VSA-02d. | LAY-06, LAY-01 | M | todo |
 | VSA-05e | Wide pictures and zones. | LAY-07 | M | todo |
 | VSA-05f | The layout editor. | LAY-08 | L | todo |
@@ -143,6 +143,7 @@ follows after it (ADR-004).
 | FIX-19 | `subprojects/engine/cmverse-core/src/show.rs:263`: a look chosen while one service is live and another is open was tied to the open one only, so a Back or Part in the live service dropped it. Found in the review of VSA-05c (#32), merged before the fix. | LAY-05 (#32) | S | done (2026-12-19, #33) |
 | FIX-20 | `subprojects/engine/cmverse-core/src/show.rs:199`: a chosen look the library no longer has (removed, or a start with a file that lacks it) made every live command fail with *no look*. Found in the review of VSA-05c (#32), merged before the fix. | LAY-05 (#32) | S | done (2026-12-19, #33) |
 | FIX-21 | `subprojects/engine/cmverse-core/src/show.rs:77`: a `live.json` written by #32 with a look chosen (`chosen.service`) could not be read after #33 renamed it to `services`, so the place was lost (ENG-08). Found in the review of #33, merged before the fix. | ENG-08, LAY-05 (#33) | S | done (2026-12-19, #34) |
+| FIX-22 | `subprojects/engine/cmverse-core/src/scene.rs:198`: with one size for an item in a box with both languages, a slide whose part has no translation gets no `second`, so it is sized on the first language alone and drawn larger than the translated slides: the text jumps. Found in the review of VSA-05j (#35). | LAY-03, LAY-04 (#35) | S | done (2026-12-19, #35) |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps

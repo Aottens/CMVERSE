@@ -183,7 +183,21 @@ impl Painter {
                 named.push(name.to_string());
                 problems.push(Problem::MissingFont(name.to_string()));
             }
-            let laid = self.fonts.fit(b, &font, &style, room);
+            let sec = b.second.as_ref().map(|s| {
+                let st = tidy(&s.style);
+                let (font, known) = self.fonts.resolve(&st.font);
+                let name = st.font.trim();
+                if !known && !named.iter().any(|n| n == name) {
+                    named.push(name.to_string());
+                    problems.push(Problem::MissingFont(name.to_string()));
+                }
+                text::Sec {
+                    font,
+                    st,
+                    line_by_line: s.line_by_line,
+                }
+            });
+            let laid = self.fonts.fit(b, &font, &style, sec.as_ref(), room);
             if laid.is_none() {
                 problems.push(Problem::NoRoom { place });
             }

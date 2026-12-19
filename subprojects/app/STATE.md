@@ -31,6 +31,7 @@ What is true now, for the next build. History is in git.
 ## Try it
 - `scripts/try.sh` builds the app and the daemon and opens them on a service of made-up songs (`scripts/try.json`); `scripts/try.sh stop` stops
   both. What follows goes to the app: `--port 7461`, `-dayTheme YES`.
+- The first song of `scripts/try.json` has a made-up Dutch translation: *Two languages* in the status bar shows it in the room.
 - `CMVERSE_PICTURES=<folder> swift test --filter WindowTests` writes what the tests saw as PNGs.
 
 ## For the next builds

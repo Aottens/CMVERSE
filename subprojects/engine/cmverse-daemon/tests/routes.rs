@@ -404,7 +404,11 @@ fn out_13_the_state_names_every_screen_a_route_can_take_also_before_go() {
     let daemon = Daemon::start(&fixture());
     let state = daemon.app().state();
     assert_eq!(state["screens"], json!({}), "no look is live yet");
-    assert_eq!(state["screen_names"], json!(["room", "stream"]));
+    // The fixture's own and those of the look *Two languages* that every library gets (LAY-09).
+    assert_eq!(
+        state["screen_names"],
+        json!(["Room", "Stage", "Stream", "room", "stream"])
+    );
 }
 
 #[test]

@@ -30,8 +30,26 @@ fn lay_05_the_state_names_the_live_look_and_every_look() {
     assert_eq!(state["look"], "service");
     assert_eq!(
         state["looks"],
-        json!([{"id": "sermon", "name": "Sermon"}, {"id": "service", "name": "Service"}])
+        json!([
+            {"id": "sermon", "name": "Sermon"},
+            {"id": "service", "name": "Service"},
+            {"id": "two-languages", "name": "Two languages"}
+        ])
     );
+}
+
+/// LAY-09: without a file, the engine still has the five layouts and the two looks, and a service starts with *Service*.
+#[test]
+fn lay_09_the_engine_begins_with_the_looks_to_begin_with() {
+    let data = common::folder();
+    let daemon = Daemon::start_in(&data, None);
+    let state = daemon.app().state();
+    assert_eq!(
+        state["looks"],
+        json!([{"id": "service", "name": "Service"}, {"id": "two-languages", "name": "Two languages"}])
+    );
+    assert_eq!(state["look"], "service");
+    assert_eq!(state["screen_names"], json!(["Room", "Stage", "Stream"]));
 }
 
 #[test]
