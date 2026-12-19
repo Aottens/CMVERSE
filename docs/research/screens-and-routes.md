@@ -81,6 +81,20 @@ outputs. Read 2026-12-19 by web search, from summaries of the pages below; no pr
 - So none of the three has a pass-through of its own: each puts the input on a canvas and routes that. What CM-NDItoSDI adds
   is that the picture does not depend on the service: no Go, *Black* or clear touches it.
 
+## A guest source on a wide picture
+The owner's case (2026-12-19): a visiting source plugged into the room's triple-wide picture, as a band into the house PA.
+Read 2026-12-19 by web search, from summaries; no page read in full (?).
+- **ProPresenter 7** switches several live inputs; a live input is a background with slides on top, and a look turns the input
+  layer off per screen ([switching inputs](https://renewedvision.com/blog/?p=891)). An edge-blended screen is one screen of up
+  to five projectors ([edge blending](https://renewedvision.com/blog/edge-blending-in-propresenter-7)), so an input on it covers
+  the whole width. No feature named for a guest was found (?).
+- **Resolume:** an input on a layer of its own, mixed by opacity or a crossfade; a forum user keeps one input on one layer and
+  routes from there ([forum](https://www.resolume.com/forum/viewtopic.php?p=87330)). Nothing named for a guest (?).
+- **Millumin:** an input is dragged onto a layer, given an opacity and faded with a column
+  ([forum](https://forum.millumin.com/discussion/2295/live-camera-over-video-tracks)).
+- So operators take a guest in as a layer of the house's canvas, and the house's fades and covers stay in their hands. Recorded as
+  IDEA-02.
+
 ## What nobody documents
 What a part of an output without a route shows, and what happens when a display that has routes is gone. So CMVERSE says it:
 black where no route lies, and the route kept while its display is gone (OUT-04).
@@ -94,7 +108,7 @@ black where no route lies, and the route kept while its display is gone (OUT-04)
 | The main display is never taken by itself; the second one is the default | Millumin | OUT-01 |
 | A route whose display is gone keeps its settings and says so | QLab | OUT-04 |
 | The setup of the outputs belongs to the computer, apart from the content | Resolume, ProPresenter | OUT-01 |
-| A live input is content on a screen, and that screen is routed | ProPresenter, Resolume, Millumin | proposed SDI-08 |
+| A live input is a layer of a screen, and that screen is routed | ProPresenter, Resolume, Millumin | MED-07, IDEA-02 |
 
 ## Pitfalls to avoid
 - A display that shows the desktop when nothing plays (QLab), or a logo window that covers the program (OpenLP).
