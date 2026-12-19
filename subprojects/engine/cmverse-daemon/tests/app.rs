@@ -32,7 +32,7 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
             "v": 1,
             "type": "state",
             "look": "service",
-            "looks": [{"id": "service", "name": "Service"}],
+            "looks": [{"id": "service", "name": "Service"}, {"id": "two-languages", "name": "Two languages"}],
             "service": {"id": "sunday", "name": "Sunday", "look": "service", "items": [
                 {"id": "h1", "kind": "heading", "title": "Before the service", "key": null, "slides": [], "aside": []},
                 {"id": "welcome", "kind": "slides", "title": "Welcome", "key": null, "aside": [], "slides": [
@@ -60,7 +60,7 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
             "displays": [],
             "outputs": [{"name": "", "display": null, "screens": ["room"], "state": "waiting", "why": null, "test": false}],
             "routes": [],
-            "screen_names": ["room", "stream"],
+            "screen_names": ["Room", "Stage", "Stream", "room", "stream"],
             "locked": false
         })
     );

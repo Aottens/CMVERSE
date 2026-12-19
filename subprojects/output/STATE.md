@@ -11,6 +11,10 @@ What is true now, for the next build. History is in git.
 - Outline, shadow, plate margin and spacing are parts of the size (`DECISIONS.md`, 2026-12-17). The types are in `cmverse-core/src/model.rs`.
 - The app's own font is Inter (`fonts/`, OFL 1.1), from Google Fonts at commit `dbfdcd6`, `ofl/inter/Inter[opsz,wght].ttf`, unchanged. It is in the program under a name
   of its own, so that an installed Inter changes nothing.
+- Two languages (LAY-04): `text.rs` `compose` makes one text of both, line by line or a block under the first, and lays it out in one
+  layout, the second's pieces with their own type at `size × second.size / first.size`, so one bisection shrinks both. The brush of a
+  run (0, 1) picks its colour. With two types the default style is a strut of size 1, or a line of the second gets the first's height.
+  Outline, shadow, plate and alignment are the first's. Measured in `tests/languages.rs`; the layouts to begin with in `tests/begin.rs`.
 - LAY-11 is measured in `cmverse-draw/tests/screens.rs`: the core's scenes of one Go, drawn for a room and a lower third.
 - CI draws and measures on the Mac and on Windows; `lay_03_a_line_breaks_at_the_same_word_on_every_system` holds the numbers.
 - Try it: `cargo run --release --example draw -- scene.json out.png`. A scene as the daemon sends it.
@@ -64,7 +68,7 @@ What is true now, for the next build. History is in git.
 - With one size for an item all its slides are fitted at every draw: 60 ms for twenty full slides on the owner's Mac. A jump that comes while another slide is being
   drawn waits for that one too; keep the size per item if it gets slow (ENG-04).
 - VSA-04: `Problem::TooSmall` says a slide has to break (SNG-06).
-- VSA-05j: text from right to left is laid out, but not measured by any test; a line of it may stand half a space off.
+- Text from right to left is laid out, but not measured by any test; a line of it may stand half a space off.
 - Fonts are read when a `Painter` is made: a font installed later needs a new one.
 
 ## Known limits

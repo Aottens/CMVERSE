@@ -230,6 +230,9 @@ impl Show {
             {
                 &c.look
             }
+            _ if self.library.looks.contains_key(&service.look) => &service.look,
+            // LAY-09: no look, or one the library lacks, starts with Service.
+            _ if self.library.looks.contains_key("service") => "service",
             _ => &service.look,
         }
     }

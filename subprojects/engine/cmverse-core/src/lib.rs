@@ -1,6 +1,7 @@
 //! The core of CMVERSE: the data model and the scene a screen shows. Pure: no I/O, no clock; time and
 //! everything else comes in as a parameter. Errors are values, worded for the operator.
 
+mod begin;
 mod contract;
 mod model;
 mod scene;

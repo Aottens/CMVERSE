@@ -14,6 +14,11 @@ What is true now, for the next build. History is in git.
   plain layout id in a file stands for all kinds and layers. `Command::ChooseLook` is live: the choice is in the `Air` (`chosen`), with the
   services it belongs to (open and live), so it is saved and goes when another service goes on air; a look the library lost gives way to
   the service's. `Show::look()` is the air's look while a slide is live. It keeps the air's songs (LIV-09).
+- Two languages (LAY-04, SNG-02): `Part.translations` (language to text), `Look.second_language` (empty: a part's first by
+  name), `LayoutBox.languages` and `second` (the second's type). `scene()` puts the translation in a slide box's `second`
+  (`Second`), or in its text for a box of the second only; a part without it shows the first. One size counts both.
+- `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id; the daemon's `load()` calls it
+  at start. A service whose look the library lacks starts with `service` (`look_for`).
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
   (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
 - The routes of this computer (OUT-01) are `routes.json` in the data folder, read at start, and go to the output in every
@@ -60,12 +65,11 @@ What is true now, for the next build. History is in git.
   or of a slides item changes that: the state then has to give the place from `Show::here()`, and say when the live slide is gone.
 - VSA-04, VSA-12: the state sends all the library's songs (`songs`) for adding; with search that becomes what matches.
 - VSA-06, VSA-07: the slides of countdown and media items (`Item::slides`) and their layers; until then Go passes them by.
-- VSA-05j: the second language is named by the look (a field of `Look`), and the five layouts and two looks to begin with.
 - VSA-06: the fade of a look (a time per look, LIV-11); until then `ChooseLook` cuts. VSA-12: an item's own look (SVC-04).
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 
 ## Not in the model yet
-Breaking a part by what fits (VSA-04: now a part is one slide), the boxes that wait for their content (VSA-02d), a second language (VSA-05j), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
+Breaking a part by what fits (VSA-04: now a part is one slide), the boxes that wait for their content (VSA-02d), editing translations (VSA-04), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.

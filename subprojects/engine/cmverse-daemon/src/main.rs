@@ -53,6 +53,12 @@ fn read_file(path: &str) -> Result<(Library, Service), String> {
     Ok((file.library, file.service))
 }
 
+/// The library with what CMVERSE begins with (LAY-09).
+fn begun(mut library: Library) -> Library {
+    library.begin();
+    library
+}
+
 /// The show and the operator's lines about what could not be used: the daemon runs on. What was saved wins
 /// over the service of the file, unless the file holds another service (ENG-08).
 fn load(path: Option<&str>, data: &Path) -> Result<(Show, Vec<String>), String> {
@@ -71,11 +77,12 @@ fn load(path: Option<&str>, data: &Path) -> Result<(Show, Vec<String>), String> 
     });
     let fresh = |file: Option<(Library, Service)>| {
         let (library, service) = file.unwrap_or_default();
+        let library = begun(library);
         Show::new(library, service).map_err(|e| e.to_string())
     };
     let show = match saved {
         Some((service, air)) if file.as_ref().is_none_or(|(_, f)| f.id == service.id) => {
-            let library = file.clone().unwrap_or_default().0;
+            let library = begun(file.clone().unwrap_or_default().0);
             match Show::restore(library, service, air) {
                 Ok(show) => show,
                 Err(e) => {

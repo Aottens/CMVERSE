@@ -5,6 +5,24 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-19 — Two languages in one layout; the second's type is its letters only; the starters are named as an operator reads them (LAY-04, LAY-09, VSA-05j)
+
+**Decision:** Both languages of a box are laid out as one text, the second's pieces with their own font, weight, size, spacing,
+capitals and colour; outline, shadow, plate and alignment are the box's (the first's). The second's size is the first's times the
+ratio of the two sizes the layout gives, so one search for the size shrinks both. A box for the second only uses the box's own type,
+also when it shows the first for want of a translation. A blank translation is none. The screens of the starting looks are named
+*Room*, *Stream* and *Stage*, as the operator sees them; a library's own looks keep their names, so a library with a look of its own
+lists both.
+
+**Alternatives considered:** each language in a box of its own, fitted apart (sizes differ, LAY-04 forbids); the second with its own
+outline, shadow and plate (more to set, no one asked); lower-case screen names as in the test files.
+
+**Why:** the smallest drawing that meets LAY-04 and measures right; the rest of LAY-02 for the second can follow when a layout needs it.
+
+**Reversal trigger:** a layout that needs the second language with its own outline, plate or alignment.
+
+---
+
 ## 2026-12-19 — Looks per kind and layer, two languages per part, and what CMVERSE begins with (owner, LAY-04, 05, 09, VSA-05c)
 
 **Decision:** A look gives each screen a layout per kind of item, one for the rest, and the layers it shows; choosing a look is a
