@@ -77,6 +77,7 @@ pub fn state(
         "why": show.next().err().map(|e| e.to_string()),
         "screens": screens,
         "leading": show.leading(),
+        "screen_names": show.screen_names(),
         "output": output.map(|(on, ready)| json!({"on": on, "ready": ready})),
         "messages": messages,
         "displays": displays,

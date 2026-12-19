@@ -82,6 +82,80 @@ import XCTest
         XCTAssertFalse(try decoded(running).isLocked)
     }
 
+    // MARK: OUT-13, the editor
+
+    private typealias RO = EngineState.RouteOutput
+    private typealias R = EngineState.Route
+    private typealias Rc = EngineState.Rect
+    private let side: [String: Any] = ["display": "0610-a050-00000003-1", "name": "Side", "width": 1280, "height": 720, "rate": 60,
+                                       "main": false, "mirrors": NSNull()]
+    private var wall: [String: Any] {
+        ["name": "Wall", "display": projectorID, "width": 1920, "height": 1080,
+         "routes": [["screen": "room", "part": NSNull(), "place": NSNull()]]]
+    }
+    private func editing(_ keys: [String: Any] = [:]) throws -> EngineState {
+        var all: [String: Any] = ["displays": [own, projector, copy, side], "routes": [wall], "screen_names": ["lobby", "room", "stream"],
+                                  "leading": "room"]
+        all.merge(keys) { $1 }
+        return try decoded(changed(all))
+    }
+    private func sent(_ command: Command?) -> [RO]? { if case .routes(let all)? = command { return all }; return nil }
+
+    func test_out_13_an_output_is_made_on_a_free_display_with_its_size_and_the_leading_screen() throws {
+        let state = try editing()
+        // Not the operator's own display (OUT-03), not a mirror (OUT-02), not one that carries an output already.
+        XCTAssertEqual(state.freeDisplays.map(\.name), ["Side"])
+        let side = try XCTUnwrap(state.freeDisplays.first)
+        XCTAssertEqual(sent(state.making(on: side)), (state.routes ?? []) + [
+            RO(name: "Side", display: "0610-a050-00000003-1", width: 1280, height: 720, routes: [R(screen: "room", part: nil, place: nil)])])
+        // A name that is there already gets a number.
+        let taken = try editing(["routes": [["name": "Side", "display": projectorID, "width": 1920, "height": 1080, "routes": []]]])
+        XCTAssertEqual(sent(taken.making(on: side))?.last?.name, "Side 2")
+        // Before any look is live the screen names still come from the library; the leading one is the first route.
+        XCTAssertEqual(try editing(["leading": NSNull()]).screenNames, ["lobby", "room", "stream"])
+        XCTAssertEqual(sent(try editing(["leading": NSNull()]).making(on: side))?.last?.routes.first?.screen, "lobby")
+    }
+
+    func test_out_13_a_new_route_takes_the_whole_screen_to_the_whole_output() throws {
+        let state = try editing()
+        let routes = sent(state.addingRoute(to: "Wall"))?.first?.routes
+        XCTAssertEqual(routes, [R(screen: "room", part: nil, place: nil), R(screen: "room", part: nil, place: nil)])
+        XCTAssertNil(state.addingRoute(to: "Nowhere"))
+    }
+
+    func test_out_13_an_output_has_a_name_of_its_own() throws {
+        let state = try editing(["routes": [wall, ["name": "Side", "display": "0610-a050-00000003-1", "width": 1280, "height": 720,
+                                                   "routes": []]]])
+        XCTAssertEqual(sent(state.renaming("Wall", to: "  Room wall "))?.map(\.name), ["Room wall", "Side"])
+        XCTAssertNil(state.renaming("Wall", to: "  "), "a name is needed")
+        XCTAssertNil(state.renaming("Wall", to: "Side"), "one name, one output")
+        XCTAssertNil(state.renaming("Wall", to: "Wall"), "nothing changes")
+    }
+
+    func test_out_13_a_route_takes_a_part_in_fractions_to_a_place_in_pixels() throws {
+        let state = try editing()
+        let half = R(screen: "stream", part: Rc(x: 0.5, y: 0, w: 0.5, h: 1), place: Rc(x: 960, y: 0, w: 960, h: 1080))
+        XCTAssertEqual(sent(state.changing("Wall", route: 0, to: half))?.first?.routes, [half])
+        for wrong in [R(screen: "room", part: Rc(x: 0.5, y: 0, w: 0.6, h: 1), place: nil),
+                      R(screen: "room", part: Rc(x: -0.1, y: 0, w: 0.5, h: 1), place: nil),
+                      R(screen: "room", part: nil, place: Rc(x: 0, y: 0, w: 0, h: 1080)),
+                      R(screen: "room", part: nil, place: Rc(x: 0, y: 0, w: .nan, h: 1080))] {
+            XCTAssertNil(state.changing("Wall", route: 0, to: wrong), "\(wrong)")
+        }
+        XCTAssertNil(state.changing("Wall", route: 1, to: half), "no such route")
+        XCTAssertEqual(sent(state.removingRoute("Wall", at: 0))?.first?.routes, [])
+        XCTAssertNil(state.removingRoute("Wall", at: 3))
+    }
+
+    func test_out_13_without_any_route_the_default_is_back() throws {
+        XCTAssertEqual(sent(try editing().removing("Wall")), [])
+    }
+
+    func test_out_09_the_editor_is_off_while_locked_and_says_why() throws {
+        XCTAssertEqual(try editing(["locked": true]).routesOff, Words.locked)
+        XCTAssertNil(try editing(["locked": false]).routesOff)
+    }
+
     /// The rail's Screens shows the page in the middle; ⌘1's Service the slides again. Colours measured in the picture.
     func test_out_09_the_screens_page_shows_on_in_green_and_gone_in_amber() throws {
         let text = try changed(["displays": [own, projector], "outputs": [

@@ -62,6 +62,14 @@ struct EngineState: Decodable, Equatable {
     /// OUT-09: *Lock screens*, the engine's; an older engine has none.
     let locked: Bool?
     var isLocked: Bool { locked == true }
+    /// OUT-13: every screen a route can take, also before a look is live; an older engine has none.
+    private let names: [String]?
+    var screenNames: [String] { names ?? [] }
+
+    private enum CodingKeys: String, CodingKey {
+        case service, live, next, black, why, saved, leading, songs, screens, messages, output, displays, outputs, routes, locked
+        case names = "screen_names"
+    }
     var lockSwitch: Command { .lock(!isLocked) }
 
     enum Mark { case live, next }
@@ -200,5 +208,70 @@ struct EngineState: Decodable, Equatable {
     /// UI-05: the leading screen first, the rest by name.
     var orderedScreens: [Screen] {
         screens.keys.sorted { ($0 == leading ? 0 : 1, $0) < ($1 == leading ? 0 : 1, $1) }.map { Screen(name: $0, scene: screens[$0] ?? nil) }
+    }
+}
+
+// MARK: OUT-13, the routes editor: each change is the whole new list of routes, for `Command.routes`.
+extension EngineState {
+    /// OUT-03, OUT-02: not the operator's display, not a mirror, not one that has an output.
+    var freeDisplays: [Display] {
+        (displays ?? []).filter { d in !d.main && d.mirrors == nil && !(routes ?? []).contains { $0.display == d.display } }
+    }
+
+    /// OUT-09: *Lock screens* refuses the routes.
+    var routesOff: String? { isLocked ? CMVERSE.Words.locked : nil }
+
+    private var newRoute: [Route] { (leading ?? screenNames.first).map { [Route(screen: $0, part: nil, place: nil)] } ?? [] }
+
+    func making(on d: Display) -> Command {
+        let names = Set((routes ?? []).map(\.name))
+        var name = d.name, n = 2
+        while names.contains(name) { name = "\(d.name) \(n)"; n += 1 }
+        return .routes((routes ?? []) + [RouteOutput(name: name, display: d.display, width: d.width, height: d.height, routes: newRoute)])
+    }
+
+    func addingRoute(to output: String) -> Command? { edit(output) { $0 + newRoute } }
+
+    func renaming(_ output: String, to name: String) -> Command? {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, name != output, !(routes ?? []).contains(where: { $0.name == name }),
+              let all = routes, let i = all.firstIndex(where: { $0.name == output }) else { return nil }
+        var all2 = all
+        let o = all[i]
+        all2[i] = RouteOutput(name: name, display: o.display, width: o.width, height: o.height, routes: o.routes)
+        return .routes(all2)
+    }
+
+    func changing(_ output: String, route index: Int, to route: Route) -> Command? {
+        func fine(_ r: Rect?, part: Bool) -> Bool {
+            guard let r else { return true }
+            guard [r.x, r.y, r.w, r.h].allSatisfy(\.isFinite), r.w > 0, r.h > 0 else { return false }
+            return !part || (r.x >= 0 && r.y >= 0 && r.x + r.w <= 1 && r.y + r.h <= 1)
+        }
+        guard fine(route.part, part: true), fine(route.place, part: false) else { return nil }
+        return edit(output) { old in
+            guard old.indices.contains(index) else { return nil }
+            var all = old
+            all[index] = route
+            return all
+        }
+    }
+
+    func removingRoute(_ output: String, at index: Int) -> Command? {
+        edit(output) { old in
+            guard old.indices.contains(index) else { return nil }
+            var all = old
+            all.remove(at: index)
+            return all
+        }
+    }
+
+    func removing(_ output: String) -> Command { .routes((routes ?? []).filter { $0.name != output }) }
+
+    private func edit(_ output: String, _ change: ([Route]) -> [Route]?) -> Command? {
+        guard let all = routes, let i = all.firstIndex(where: { $0.name == output }), let new = change(all[i].routes) else { return nil }
+        var next = all
+        next[i] = RouteOutput(name: output, display: all[i].display, width: all[i].width, height: all[i].height, routes: new)
+        return .routes(next)
     }
 }

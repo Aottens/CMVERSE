@@ -163,6 +163,17 @@ impl Show {
         self.air.screens()
     }
 
+    /// OUT-13: every screen name of every look of the library, each once, by name.
+    pub fn screen_names(&self) -> Vec<&str> {
+        let names: BTreeSet<&str> = self
+            .library
+            .looks
+            .values()
+            .flat_map(|look| look.screens.keys().map(String::as_str))
+            .collect();
+        names.into_iter().collect()
+    }
+
     pub fn live(&self) -> &LiveState {
         &self.air.live
     }

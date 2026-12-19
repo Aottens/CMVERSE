@@ -35,6 +35,7 @@ draws that.
  "displays": [{"display": "0610-a050-00000001-1", "name": "Projector", "width": 1920, "height": 1080, "rate": 60, "main": false, "mirrors": null}],
  "outputs": [{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null}],
  "routes": [],
+ "screen_names": ["room", "stage", "stream"],
  "locked": true,
  "messages": [{"text": "The screen stage has no layout: “notes” does not exist any more."}]}
 ```
@@ -66,6 +67,8 @@ draws that.
   `waiting` while no output says anything of it. `why`: the words for the operator when it is not `on`, else `null`.
 - `routes`: the routes of this computer (OUT-13), as `routes.json` holds them and `outputs` in *Scenes* below has them: what the Screens
   page edits. Empty until a route is set.
+- `screen_names`: every screen that the looks of the library name, each once, by name: what a route can take (OUT-13), also before a look
+  is live.
 - `locked`: *Lock screens* is on (OUT-09): `routes` is refused, and later the layouts, the test picture and *Identify*. It comes on by itself
   when a slide comes on while none was on: the first live command of a service, the first after a start (black until then), or an output
   that still shows the saved slide after a start (ENG-06). Once opened it stays open until the command `lock` closes it or a slide comes on

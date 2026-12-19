@@ -398,3 +398,11 @@ fn out_10_routes_set_in_the_app_are_back_after_a_restart() {
         .all(|s| s["now"]["scene"]["slide"].is_null()));
     assert_eq!(app.state()["outputs"][0]["state"], "waiting");
 }
+
+#[test]
+fn out_13_the_state_names_every_screen_a_route_can_take_also_before_go() {
+    let daemon = Daemon::start(&fixture());
+    let state = daemon.app().state();
+    assert_eq!(state["screens"], json!({}), "no look is live yet");
+    assert_eq!(state["screen_names"], json!(["room", "stream"]));
+}
