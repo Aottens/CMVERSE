@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use cmverse_core::{Layer, Outline, Output, Scene, TextBox, TextStyle};
 use cmverse_draw::Painter;
-use cmverse_output::display::{choose, known_again, lines, number_scene, Display, Identity};
+use cmverse_output::display::{choose, lines, number_scene, Display, Wanted};
 use cmverse_output::feed::{Feed, Glass, Order};
 use cmverse_output::gpu::Gpu;
 use cmverse_output::live::{self, Outlets};
@@ -512,35 +512,6 @@ struct Here {
     awake: Option<system::Awake>,
 }
 
-impl Here {
-    /// The display of an output and how a window covers it.
-    fn display_of(&self, o: &Output, displays: &[Display]) -> Result<(usize, Cover), String> {
-        if let Some(id) = &o.display {
-            let id: Identity = id.parse()?;
-            let at = known_again(std::slice::from_ref(&id), displays)
-                .first()
-                .copied()
-                .flatten();
-            let Some(at) = at else {
-                return Err(format!(
-                    "The output “{}” waits for its display “{id}”, which is not there.",
-                    o.name
-                ));
-            };
-            // A mirror is refused in the words of `choose`.
-            return Ok((choose(displays, Some(&(at + 1).to_string()))?, Cover::All));
-        }
-        if !o.name.is_empty() {
-            return Err(format!("The output “{}” has no display to be on.", o.name));
-        }
-        if self.window {
-            let main = displays.iter().position(|d| d.main).unwrap_or_default();
-            return Ok((main, Cover::Window));
-        }
-        Ok((choose(displays, self.display.as_deref())?, Cover::All))
-    }
-}
-
 impl Outlets for Here {
     fn open(
         &mut self,
@@ -565,21 +536,23 @@ impl Outlets for Here {
         let Some(windows) = &self.windows else {
             return Err("The output has no windows.".into());
         };
-        let displays = system::displays()?;
-        let (at, cover) = self.display_of(o, &displays)?;
-        let Some(chosen) = displays.get(at) else {
-            return Err("There is no such display.".into());
+        // The display is found on the main thread, by the stage.
+        let wanted = Wanted {
+            name: o.name.clone(),
+            display: o.display.clone(),
+            choice: self.display.clone(),
+            trial: self.window,
         };
-        let opened = windows.open(chosen.id.clone(), cover, orders.clone())?;
-        if cover == Cover::Window {
+        let opened = windows.open(wanted, orders.clone())?;
+        if opened.cover == Cover::Window {
             out("Trial: the picture is in a window, not on an output.");
         } else {
-            out(&format!("Using display {}: {}", at + 1, chosen.name));
+            out(&format!("Using display {}: {}", opened.number, opened.name));
         }
         let rate = if opened.rate > 0.0 { opened.rate } else { 60.0 };
         feed_live(&self.gpu, opened.glass, rate, from, say, log);
         self.open
-            .insert(o.name.clone(), (opened.id, cover == Cover::All));
+            .insert(o.name.clone(), (opened.id, opened.cover == Cover::All));
         self.awake();
         Ok(orders)
     }

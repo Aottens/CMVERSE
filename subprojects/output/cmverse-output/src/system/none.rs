@@ -5,7 +5,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
-use crate::display::{Display, Identity};
+use crate::display::{Display, Wanted};
 use crate::feed::{Glass, Order, Video};
 use crate::gpu::Gpu;
 use crate::measure::Over;
@@ -94,6 +94,9 @@ pub struct Opened {
     pub id: u64,
     pub glass: SystemGlass,
     pub rate: f64,
+    pub number: usize,
+    pub name: String,
+    pub cover: Cover,
 }
 
 /// Never made either, as there is no `Stage`.
@@ -101,7 +104,7 @@ pub struct Opened {
 pub enum Requests {}
 
 impl Requests {
-    pub fn open(&self, _: Identity, _: Cover, _: Sender<Order>) -> Result<Opened, String> {
+    pub fn open(&self, _: Wanted, _: Sender<Order>) -> Result<Opened, String> {
         match *self {}
     }
 

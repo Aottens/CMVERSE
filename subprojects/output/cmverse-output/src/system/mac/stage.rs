@@ -36,7 +36,7 @@ use objc2_quartz_core::CAMetalLayer;
 
 use super::glass::SystemGlass;
 use super::{every_display, online_ids, screen_number};
-use crate::display::{follow, known_again, pointer_home, Display, Identity};
+use crate::display::{follow, pointer_home, resolve, Display, Identity, Wanted};
 use crate::feed::Order;
 use crate::gpu::{Area, Gpu};
 use crate::measure::Over;
@@ -67,10 +67,9 @@ struct Maker {
 
 /// Something asked of the stage from another thread, which it does on the main one (a window is made nowhere else).
 pub enum Request {
-    /// A window on the display of this identity, which sends back what it needs to be fed.
+    /// A window on the display this wants, found on the main thread; it sends back what it needs to be fed.
     Open {
-        display: Identity,
-        cover: Cover,
+        wanted: Wanted,
         orders: Sender<Order>,
         reply: Sender<Result<Opened, String>>,
     },
@@ -82,6 +81,10 @@ pub struct Opened {
     pub id: u64,
     pub glass: SystemGlass,
     pub rate: f64,
+    /// For the line "Using display …".
+    pub number: usize,
+    pub name: String,
+    pub cover: Cover,
 }
 
 /// The way to the stage from other threads. Opening is a setup step, which the stage does within 100 ms.
@@ -89,16 +92,10 @@ pub struct Opened {
 pub struct Requests(Sender<Request>);
 
 impl Requests {
-    pub fn open(
-        &self,
-        display: Identity,
-        cover: Cover,
-        orders: Sender<Order>,
-    ) -> Result<Opened, String> {
+    pub fn open(&self, wanted: Wanted, orders: Sender<Order>) -> Result<Opened, String> {
         let (reply, answer) = channel();
         let asked = Request::Open {
-            display,
-            cover,
+            wanted,
             orders,
             reply,
         };
@@ -297,12 +294,11 @@ fn serve(s: &mut Inner) {
     while let Ok(request) = s.requests.try_recv() {
         match request {
             Request::Open {
-                display,
-                cover,
+                wanted,
                 orders,
                 reply,
             } => {
-                let made = open_one(s, &display, cover, orders);
+                let made = open_one(s, &wanted, orders);
                 let id = made.as_ref().ok().map(|o| o.id);
                 if reply.send(made).is_err() {
                     // Nobody waits for it any more.
@@ -314,20 +310,10 @@ fn serve(s: &mut Inner) {
     }
 }
 
-fn open_one(
-    s: &mut Inner,
-    display: &Identity,
-    cover: Cover,
-    orders: Sender<Order>,
-) -> Result<Opened, String> {
+fn open_one(s: &mut Inner, wanted: &Wanted, orders: Sender<Order>) -> Result<Opened, String> {
     let now = every_display()?;
-    let found = known_again(std::slice::from_ref(display), &now);
-    let Some(d) = found.first().copied().flatten().and_then(|i| now.get(i)) else {
-        return Err(format!("The display “{display}” is not there."));
-    };
-    if let Some(other) = &d.mirrors {
-        return Err(format!("“{}” shows the same picture as “{other}”.", d.name));
-    }
+    let (at, cover) = resolve(&now, wanted)?;
+    let d = now.get(at).ok_or("There is no such display.")?;
     let saved = match s.saved.iter().position(|i| *i == d.id) {
         Some(i) => i,
         None => {
@@ -343,6 +329,9 @@ fn open_one(
         id: win.id,
         glass,
         rate: d.rate,
+        number: at + 1,
+        name: d.name.clone(),
+        cover,
     };
     s.wins.push(win);
     Ok(opened)
