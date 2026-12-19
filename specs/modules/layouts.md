@@ -1,8 +1,8 @@
 # Module spec: layouts and looks (LAY)
 
 Owner: `cmverse-core` (resolving), `subprojects/output` (drawing), `subprojects/app` (the editor).
-Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c). Phase 1.
-Research: `docs/research/presentation-apps.md`, `docs/research/looks-and-languages.md`.
+Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c); LAY-06 made precise 2026-12-19 (proposed, VSA-05d). Phase 1.
+Research: `docs/research/presentation-apps.md`, `docs/research/looks-and-languages.md`, `docs/research/stage.md`.
 
 ## Purpose
 The same verse is large and centred in the room, two lines low in the picture on the stream, and readable with the next
@@ -13,8 +13,8 @@ line on the stage. Made once by the builder, right every week.
 - **Look:** for every screen, which layout each kind of item gets and which layers show.
 
 ## Criteria
-- **LAY-01** **Boxes.** A layout has a size and boxes: text (slide text, title, rights, free text), image, shape, clock,
-  countdown, next slide, operator's note. A box has a place, size, order, opacity and corner radius, in units of the
+- **LAY-01** **Boxes.** A layout has a size and boxes: text (slide text, title, rights, free text, the part, the arrangement),
+  image, shape, clock, countdown, next slide, next title, operator's note. A box has a place, size, order, opacity and corner radius, in units of the
   canvas, so that a layout fits every resolution of its shape. Tests `lay_01_…`.
 - **LAY-02** **Type.** Font, weight, size, smallest size, line and letter spacing, capitals, colour, alignment in both
   directions, outline, shadow, and a plate behind the text (per line or per block) with colour, opacity and margin.
@@ -43,11 +43,25 @@ line on the stage. Made once by the builder, right every week.
   An edited look reaches the screens at the next live command (ENG-02). An item can bring its look (SVC-04). The status bar
   names the live look; one click there chooses another. *Borrowed:* ProPresenter, EasyWorship, Proclaim, FreeShow
   (`docs/research/looks-and-languages.md`). Tests `lay_05_…`.
-- **LAY-06** **The stage.** A stage layout shows the current and the next slide, part labels, the arrangement with the place
-  in it, chords, a clock, the countdown, the time a video has left, and a message for the stage only. The current
-  and the next slide each have a box with its own size (LAY-03), whose smallest size starts at 4 % of the height. Boxes
-  cannot overlap. It is made and changed in the editor like any other (LAY-08), and there
-  can be several, such as one for the singers and one for the speaker. Tests `lay_06_…`.
+- **LAY-06** **The stage.** A stage layout is for those who sing or speak; there can be several, such as one for the singers
+  and one for the speaker, each on a screen of its own in a look (LAY-05). Besides the slide box it can have:
+  - **the next slide:** what Go will bring (LIV-01), the next slide of the item or else the first slide of the next item that
+    has slides; empty after the last slide of the service. It shows its languages and keeps one size as a slide box does
+    (LAY-03, LAY-04), over the slides of its own item.
+  - **the next title:** the title of the next slide's item, empty while that is the live item, so the singers see which song
+    comes when the last slide of one is up.
+  - **the part:** the label of the live part as an arrangement writes it (`V1`, `C`), also of a part from aside; empty for a
+    slide without a part.
+  - **the arrangement:** the labels of the live song in the order Go takes them, a space between, with the place in it in the
+    box's second type (the second language's, LAY-04; without one, in yellow). While a part from aside is live, the place where
+    Go goes on stays marked.
+  - **the note:** the note of the live item (SVC-04), for whoever reads the stage.
+  - chords where a slide box asks for them (SNG-13), and a clock, the countdown, the time a video has left and a message for the
+    stage only (LIV-13, MED-04, LIV-12).
+  The stage changes with a live command only, as every screen: an edit of the service reaches the next slide at the next live
+  command (ENG-02). The slide and next slide boxes of the stage layout CMVERSE begins with have a smallest size of 4 % of the
+  height, and the editor gives a new one that too; its boxes do not overlap, and the editor does not let the boxes of a stage
+  layout overlap (LAY-08). *Borrowed:* ProPresenter, OpenLP, FreeShow, Proclaim (`docs/research/stage.md`). Tests `lay_06_…`.
 - **LAY-07** **Wide pictures.** A canvas may have any size up to 16384 × 16384 and **zones** with a name (*Left*, *Centre*,
   *Right*). Boxes and media are placed against a zone or the whole. Another screen may show one zone, as the stream
   shows the centre of a triple-wide room. Tests `lay_07_…`.
