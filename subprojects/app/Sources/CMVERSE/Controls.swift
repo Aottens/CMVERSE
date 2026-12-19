@@ -48,9 +48,10 @@ struct RailItem: View {
     let shortcut: KeyEquivalent
     var on = false
     var off: String?
+    var action: () -> Void = {}
 
     var body: some View {
-        Button {} label: {
+        Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Typo.legend(Typo.body)).foregroundStyle(on ? t.fg : t.fg2).lineLimit(1)
                 Text(key).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3)

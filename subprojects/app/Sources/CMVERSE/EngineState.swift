@@ -14,6 +14,13 @@ struct EngineState: Decodable, Equatable {
     struct Picture: Decodable, Equatable { let width, height: Double; let boxes: [Box] }
     struct Box: Decodable, Equatable { let x, y, w, h: Double; let text: String }
     struct Output: Decodable, Equatable { let on, ready: Bool }
+    struct Display: Decodable, Equatable { let display, name: String; let width, height: Int; let rate: Double; let main: Bool; let mirrors: String? }
+    struct OutputInfo: Decodable, Equatable { let name: String; let display: String?; let screens: [String]; let state: String; let why: String? }
+    /// How an output stands; a state this app does not know is waiting.
+    enum Standing { case on, waiting, gone }
+    struct DisplayRow: Equatable { let number: Int; let name, size: String; let note: String?; let isProblem: Bool; let output: String? }
+    struct OutputRow: Equatable { let name, word: String; let standing: Standing; let why: String?; let display: String; let screens: [String] }
+    struct OutputSays { let word: String; let standing: Standing? }
     struct Message: Decodable, Equatable { let text: String }
     struct Song: Decodable, Equatable { let id, title: String; let key: String? }
     /// What the operator adds; the song case holds the library song's id.
@@ -34,6 +41,9 @@ struct EngineState: Decodable, Equatable {
     let messages: [Message]
     /// The output the daemon drives; `nil` when there is none (INTERFACE.md, `state`).
     let output: Output?
+    /// OUT-02, OUT-09: the displays and each output's state; an older engine sends neither.
+    let displays: [Display]?
+    let outputs: [OutputInfo]?
 
     enum Mark { case live, next }
     /// What the GO block says of a place: where, which part, and the first words.
@@ -50,8 +60,37 @@ struct EngineState: Decodable, Equatable {
 
     var isBlack: Bool { black == true }
 
-    /// UI-11: what a screen says of its output, and what covers it.
-    var outputSays: String { output == nil ? CMVERSE.Words.noOutput : CMVERSE.Words.onOutput }
+    /// UI-11: what a screen says of its output: the worst state of the outputs that carry it.
+    func outputSays(_ screen: String) -> OutputSays {
+        guard let outputs else { return OutputSays(word: output == nil ? CMVERSE.Words.noOutput : CMVERSE.Words.onOutput, standing: nil) }
+        let all = outputs.filter { $0.screens.contains(screen) }.map { Self.standing($0.state) }
+        guard let worst = all.contains(.gone) ? .gone : all.contains(.waiting) ? .waiting : all.first else {
+            return OutputSays(word: CMVERSE.Words.noOutput, standing: nil)
+        }
+        return OutputSays(word: Self.word(worst), standing: worst)
+    }
+
+    private static func standing(_ state: String) -> Standing { state == "on" ? .on : state == "gone" ? .gone : .waiting }
+    static func word(_ s: Standing) -> String { s == .on ? CMVERSE.Words.on : s == .gone ? CMVERSE.Words.gone : CMVERSE.Words.waiting }
+
+    /// OUT-02: one row per display, numbered in the order given.
+    var displayRows: [DisplayRow] {
+        (displays ?? []).enumerated().map { index, d in
+            let note = d.main ? CMVERSE.Words.operatorsDisplay : d.mirrors.map(CMVERSE.Words.mirrors)
+            return DisplayRow(number: index + 1, name: d.name, size: CMVERSE.Words.size(d.width, d.height, d.rate), note: note,
+                              isProblem: d.mirrors != nil && !d.main,
+                              output: outputs?.first { $0.display == d.display }.map { CMVERSE.Words.outputName($0.name) })
+        }
+    }
+
+    /// OUT-09: one row per output.
+    var outputRows: [OutputRow] {
+        (outputs ?? []).map { o in
+            let standing = Self.standing(o.state)
+            return OutputRow(name: CMVERSE.Words.outputName(o.name), word: Self.word(standing), standing: standing, why: o.why,
+                             display: displays?.first { $0.display == o.display }?.name ?? CMVERSE.Words.notThere, screens: o.screens)
+        }
+    }
     var covers: String? { isBlack ? CMVERSE.Words.black : nil }
 
     /// SVC-13: the new item goes below `below`, else at the end; `nil` is the top of an empty service.

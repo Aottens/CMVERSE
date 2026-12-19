@@ -8,6 +8,10 @@ import Foundation
     /// The item looked at while the middle does not follow the service (UI-08).
     @Published private(set) var looking: String?
 
+    /// The middle shows the service's slides or the Screens page (UI-06); the rest of the window stays.
+    enum Page { case service, screens }
+    @Published var page: Page = .service
+
     nonisolated init() {}
 
     /// A click: the slide command, or with Prepare on only the choice.

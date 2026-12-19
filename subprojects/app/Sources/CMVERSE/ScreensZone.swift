@@ -65,7 +65,9 @@ private struct ScreenCaption: View {
         HStack(spacing: 6) {
             Text(name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).lineLimit(1)
             Spacer(minLength: 0)
-            Text(engine.state?.outputSays ?? Words.noOutput).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1)
+            let says = engine.state?.outputSays(name)
+            Text(says?.word ?? Words.noOutput).font(Typo.legend())
+                .foregroundStyle(says?.standing == .on ? t.green : says?.standing == nil ? t.fg2 : t.amber).lineLimit(1)
             if let covers = engine.state?.covers { Text(covers).font(Typo.legend()).foregroundStyle(t.red).lineLimit(1) }
         }
     }
