@@ -30,7 +30,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-05b: the displays in the app, the Screens page that sets the routes, state and lock per output.
+1. VSA-05b: the displays and the state of each output on the Screens page; then VSA-05h (routes in the app, lock) and
+   VSA-05i (identify, the test picture).
 2. VSA-05a's run on two displays (`tests/hardware/vsa-05a.md`), in the same sitting as SPK-01's.
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
 

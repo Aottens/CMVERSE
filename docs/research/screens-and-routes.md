@@ -95,6 +95,79 @@ Read 2026-12-19 by web search, from summaries; no page read in full (?).
 - So operators take a guest in as a layer of the house's canvas, and the house's fades and covers stay in their hands. Recorded as
   IDEA-02.
 
+## The Screens page, identify, test picture, state and lock (VSA-05b)
+Read 2026-12-19 by three research agents, for OUT-02, OUT-04, OUT-08, OUT-09 and OUT-10. Most pages came through a summarising
+fetch or a search summary, so much is **(?)**. Not read: ProPresenter's user guide (PDF), Proclaim's help pages (refused).
+
+### ProPresenter 7
+- **Page:** *Screens* (Single, Mirror, Grouped, Edge Blend) apart from *Outputs* (System, Blackmagic, NDI, Syphon, Placeholder). An
+  output gets a device and a resolution from a list on the Hardware tab; the list shows name and size, not the rate (?)
+  ([screen configuration](https://support.renewedvision.com/hc/en-us/articles/360041879173)). A *Placeholder* builds screens without
+  hardware. Whether a display is known again by identity or by order: not found (?).
+- **Identify:** *Identify Screens* and *Identify Outputs* in the screen configuration, one at a time, and only while the outputs are on
+  (search summary of the same page). What it shows and for how long: not found (?); it seems a switch, not a timer (?).
+- **Test patterns:** under View, or a button in the screen configuration: eleven, among them colour bars, grey scale, focus, lines,
+  a blend grid and three that move ([test patterns](https://support.renewedvision.com/hc/en-us/articles/23669417696147)). Per output
+  or for all, how the app marks it and whether it names the output: not found (?).
+- **State, lock, restart:** nothing documented (?). Users report a dongle that goes blank without a word (above).
+
+### EasyWorship 7 and Proclaim
+- **EasyWorship:** an output monitor chosen from a list in the options, by number (?)
+  ([options](https://support.easyworship.com/support/solutions/articles/24000020390-options)); no identify, test pattern, state or lock
+  found (?). One user saw the choice reset after a restart (forum, above).
+- **Proclaim:** the display settings list the monitors; *Identify Displays* puts each output's name large on its screen (search summary of
+  [display outputs](https://support.proclaim.logos.com/hc/en-us/articles/19864180144013)). No test pattern: its advice is to go on air
+  and look (same). A monitor off at start makes it move the output elsewhere (forum, above).
+
+### Resolume Arena 7
+- **Page:** *Advanced Output* lists its screens; each takes a connected display, named with its size, from a list
+  ([screens](https://resolume.com/support/en/screens)). Giving a display to a second screen makes the first one virtual without a word.
+  Rate, main display and identity: not documented (?); users report numbers that shift after a restart and assignments made again by hand
+  ([forum](https://resolume.com/forum/viewtopic.php?p=77329)).
+- **Identify:** *Identify Displays* lays a coloured number over every output, the system's numbers; *Show Display Info* shows each
+  display's EDID and graphics card ([article 20](https://resolume.com/article/20)). Both cover what is on while they are on (?).
+- **Test card:** *Show Test Card*: colour bars, the resolution and the time, and a moving diagonal line (same article). It seems to be
+  for all outputs at once and to cover all slices (?, a forum reply).
+- **State:** a switch per screen turns its output off; a shortcut turns all off, for an output that landed on the operator's display
+  ([screens](https://resolume.com/support/en/screens)). No state for a missing display; a display pulled out while it runs gives black
+  or a crash, by users' reports (forum above). **Lock:** none.
+
+### Millumin 4 and MadMapper 6
+- **Millumin:** the output panel lists the displays as macOS does, marks the main one against accidents and chooses the second by
+  default ([outputs](https://help.millumin.com/v4/display/outputs/)). No identify (?); no test card for one canvas, by its staff on
+  the forum (?). State, lock and restart: not documented (?).
+- **MadMapper:** an output's *Destination* names the display with its graphics card, size and rate; *Show Test Pattern* is a switch
+  per output ([outputs](https://docs.madmapper.com/madmapper/6/6.-outputs)), its content not described (?). Outputs can be locked and
+  unlocked from their list, and an output switched off ends its picture at once (same page); what the lock refuses: not described (?).
+
+### FreeShow, OpenLP and QLab 5
+- **FreeShow:** an output's window is put on a display by a guided choice or by typed X and Y; no size or rate per display (?)
+  ([output](https://freeshow.app/docs/output)). A dot on each preview: green presenting, red not, blue NDI connected, grey an invisible
+  window disconnected, yellow locked. A padlock locks all outputs, a click on a preview's title one; a locked output does not change
+  until it is opened. What exactly it refuses, and whether it locks by itself: not said (?). One yellow dot hides whether it is on.
+  No identify, no test pattern (?). After a restart the operator presents again (?).
+- **OpenLP:** a monitor list for the live display (*Screen 1 (Primary)*, *Screen 2*: by order (?)), full screen or a typed place, and an
+  *Identify Screens* button ([configure](https://manual.openlp.org/configure.html)); what it shows: not said (?). No test pattern,
+  state or lock (?).
+- **QLab 5:** the output devices are listed with their maker's name, size and, for many, the rate; a missing device keeps its route,
+  in italics with *(missing)* ([video output](https://qlab.app/docs/v5/video/video-output/)). It knows a display again by name, then by
+  the system's number, which macOS can swap after a restart; two of a kind can trade places, and its developer says the system does not
+  tell enough to know them apart ([forum](https://groups.google.com/g/qlab/c/vNSzPeUTPmk)). No identify button (?): *Guides* per route
+  draw its outline, centre lines and its name over the whole output, to find and align devices; *Grid* per region shows a grid
+  (same page). No colour bars or grey steps (?). No lock for outputs (?).
+
+### What this means for CMVERSE
+- Identify is common (ProPresenter, Proclaim, OpenLP, Resolume); none says for how long or over what. A number that goes by itself after
+  a few seconds cannot be left on a wall by accident.
+- A test picture names little elsewhere: Resolume's has the size, the time and a moving line; QLab's guides the edges and name of a route.
+  Ours adds the output's name, the safe area and grey steps, and is refused while the screens are locked.
+- Only FreeShow shows a state per output, and its *locked* hides *on*. Nobody shows a display that went: QLab's *(missing)* is closest.
+  Ours keeps state and lock apart: the lock is in the status bar, the state on each output.
+- Only FreeShow and MadMapper lock outputs, by hand, and neither says what is refused. Nobody locks by itself during a show (?): that part
+  of OUT-09 is our own, from the show-proof rules.
+- Nobody documents displays known again by identity; QLab's developer calls it hard. OUT-02 keeps the rule of 2026-12-17: two of a kind
+  on other cables are not guessed.
+
 ## What nobody documents
 What a part of an output without a route shows, and what happens when a display that has routes is gone. So CMVERSE says it:
 black where no route lies, and the route kept while its display is gone (OUT-04).
@@ -109,6 +182,12 @@ black where no route lies, and the route kept while its display is gone (OUT-04)
 | A route whose display is gone keeps its settings and says so | QLab | OUT-04 |
 | The setup of the outputs belongs to the computer, apart from the content | Resolume, ProPresenter | OUT-01 |
 | A live input is a layer of a screen, and that screen is routed | ProPresenter, Resolume, Millumin | MED-07, IDEA-02 |
+| A button that puts a number on each display | ProPresenter, Proclaim, OpenLP, Resolume | OUT-02 |
+| The main display marked on the page | Millumin | OUT-02 |
+| A route kept while its display is missing, marked as such | QLab | OUT-04, OUT-09 |
+| A test picture with size, a moving line, and each route's edges and name | Resolume, QLab | OUT-08 |
+| A state per output by colour and word | FreeShow | OUT-09 |
+| A lock on the outputs | FreeShow, MadMapper | OUT-09 |
 
 ## Pitfalls to avoid
 - A display that shows the desktop when nothing plays (QLab), or a logo window that covers the program (OpenLP).
