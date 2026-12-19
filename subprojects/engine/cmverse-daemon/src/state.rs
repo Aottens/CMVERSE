@@ -1,6 +1,6 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
-use cmverse_core::{Command, Content, Item, Monitor, PartLabel, Show};
+use cmverse_core::{Command, Content, Item, Monitor, Output, PartLabel, Show};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -16,7 +16,7 @@ pub fn state(
     output: Option<(bool, bool)>,
     refused: Option<&str>,
     saved: bool,
-    (displays, outputs): (&[Monitor], Vec<Value>),
+    (displays, outputs, routes): (&[Monitor], Vec<Value>, &[Output]),
 ) -> String {
     let items: Vec<Value> = show
         .service()
@@ -80,6 +80,7 @@ pub fn state(
         "messages": messages,
         "displays": displays,
         "outputs": outputs,
+        "routes": routes,
     })
     .to_string()
 }
@@ -98,6 +99,7 @@ enum Cmd {
     Add { item: Item, after: Option<String> },
     Move { item: String, after: Option<String> },
     Remove { item: String },
+    Routes { outputs: Vec<Output> },
     Quit,
 }
 
@@ -106,6 +108,8 @@ pub enum Asked {
     Live(Command),
     /// An edit of the service: it never changes what is on the screens.
     Edit(Command),
+    /// All the routes of this computer (OUT-13): no slide and nothing live changes.
+    Routes(Vec<Output>),
     /// Stop the outputs and the daemon (ENG-05).
     Quit,
 }
@@ -133,6 +137,22 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Add { item, after } => return Ok(Asked::Edit(Command::AddItem { item, after })),
         Cmd::Move { item, after } => return Ok(Asked::Edit(Command::MoveItem { item, after })),
         Cmd::Remove { item } => return Ok(Asked::Edit(Command::RemoveItem(item))),
+        Cmd::Routes { outputs } => {
+            let mut names = std::collections::HashSet::new();
+            let mut displays = std::collections::HashSet::new();
+            for o in &outputs {
+                if o.name.is_empty() {
+                    return Err("An output needs a name.".into());
+                }
+                if !names.insert(&o.name) {
+                    return Err(format!("Two outputs are called “{}”.", o.name));
+                }
+                if o.display.as_ref().is_some_and(|d| !displays.insert(d)) {
+                    return Err("Two outputs are on one display.".into());
+                }
+            }
+            return Ok(Asked::Routes(outputs));
+        }
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },
@@ -161,9 +181,16 @@ mod tests {
         };
         let mut show = Show::new(library, service).unwrap();
         let messages = |show: &Show| {
-            let state: Value =
-                serde_json::from_str(&state(show, &[], &[], None, None, true, (&[], Vec::new())))
-                    .unwrap();
+            let state: Value = serde_json::from_str(&state(
+                show,
+                &[],
+                &[],
+                None,
+                None,
+                true,
+                (&[], Vec::new(), &[]),
+            ))
+            .unwrap();
             state["messages"].clone()
         };
         let line = "The screen stage has no layout: “notes” does not exist any more.";

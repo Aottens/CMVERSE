@@ -51,25 +51,31 @@ pub fn read(data: &Path) -> Result<Option<(Service, Air)>, String> {
 }
 
 /// After CMDMX (`cmdmx-daemon/src/shows.rs`, `write_atomic`): the file is the old one or the new one, whole.
-fn write(data: &Path, text: &str) -> io::Result<()> {
+fn write(data: &Path, name: &str, text: &str) -> io::Result<()> {
     fs::create_dir_all(data)?;
-    let tmp = data.join("live.json.tmp");
+    let tmp = data.join(format!("{name}.tmp"));
     let mut file = File::create(&tmp)?;
     file.write_all(text.as_bytes())?;
     file.sync_all()?;
     drop(file);
-    fs::rename(&tmp, data.join(FILE))?;
+    fs::rename(&tmp, data.join(name))?;
     // The rename itself must survive a power cut; not every system lets a folder be synced.
     #[cfg(unix)]
     let _ = File::open(data).and_then(|folder| folder.sync_all());
     Ok(())
 }
 
-/// Starts the thread that writes the newest text it is sent. After a failure it tries again every second,
+/// Starts the thread that writes the newest text it is sent to the file `name` (`live.json`, `routes.json`);
+/// `event` is what it tells the main loop when it starts or stops failing. After a failure it tries again every second,
 /// and tells the main loop only when it starts failing or works again.
 // ponytail: a write that hangs for ever (a dead network disk) holds up no one, but is not said either; the
 // folder is on this computer. If that changes, let the main loop miss an answer after a second.
-pub fn start(data: PathBuf, events: SyncSender<Event>) -> io::Result<Sender<String>> {
+pub fn start(
+    data: PathBuf,
+    name: &'static str,
+    events: SyncSender<Event>,
+    event: fn(bool) -> Event,
+) -> io::Result<Sender<String>> {
     let (tx, rx) = channel::<String>();
     std::thread::Builder::new()
         .name("saver".into())
@@ -80,15 +86,18 @@ pub fn start(data: PathBuf, events: SyncSender<Event>) -> io::Result<Sender<Stri
                 while let Ok(newer) = rx.try_recv() {
                     text = newer;
                 }
-                let result = write(&data, &text);
+                let result = write(&data, name, &text);
                 if let Err(e) = &result {
                     if !failing {
-                        log(format_args!("cannot save in {}: {e}", data.display()));
+                        log(format_args!(
+                            "cannot save {name} in {}: {e}",
+                            data.display()
+                        ));
                     }
                 }
                 if result.is_err() != failing {
                     failing = !failing;
-                    if events.send(Event::Saving(failing)).is_err() {
+                    if events.send(event(failing)).is_err() {
                         return;
                     }
                 }
@@ -113,6 +122,14 @@ pub fn start(data: PathBuf, events: SyncSender<Event>) -> io::Result<Sender<Stri
 pub fn failing_line(data: &Path) -> String {
     format!(
         "What is on cannot be saved in “{}”: after a power cut it would be lost.",
+        data.display()
+    )
+}
+
+/// The operator's line when the routes cannot be saved.
+pub fn routes_failing_line(data: &Path) -> String {
+    format!(
+        "The routes cannot be saved in “{}”: after a restart they would be lost.",
         data.display()
     )
 }

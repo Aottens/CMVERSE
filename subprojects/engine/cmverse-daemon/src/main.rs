@@ -237,7 +237,7 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let routes = read_routes(&data).unwrap_or_else(|line| {
+    let mut routes = read_routes(&data).unwrap_or_else(|line| {
         lines.push(line);
         Vec::new()
     });
@@ -254,7 +254,19 @@ fn main() -> ExitCode {
             None
         }
     };
-    let saver = match save::start(data.clone(), events) {
+    let route_saver = match save::start(
+        data.clone(),
+        "routes.json",
+        events.clone(),
+        Event::SavingRoutes,
+    ) {
+        Ok(saver) => Some(saver),
+        Err(e) => {
+            log(format_args!("cannot start the routes saver: {e}"));
+            None
+        }
+    };
+    let saver = match save::start(data.clone(), "live.json", events, Event::Saving) {
         Ok(saver) => Some(saver),
         Err(e) => {
             log(format_args!("cannot start the saver: {e}"));
@@ -262,6 +274,8 @@ fn main() -> ExitCode {
         }
     };
     let saving = save::failing_line(&data);
+    let routes_saving = save::routes_failing_line(&data);
+    let mut routes_failing = false;
     let (mut failing, mut handed) = (false, None::<String>);
     let _ = writeln!(std::io::stdout(), "listening on {addr}");
     let _ = std::io::stdout().flush();
@@ -303,6 +317,7 @@ fn main() -> ExitCode {
                 count(&clients, &mut reported, watch.as_ref());
             }
             Event::Saving(now) => failing = now,
+            Event::SavingRoutes(now) => routes_failing = now,
             Event::Watch(Notice::Restarted) => restarted = true,
             Event::Watch(Notice::Keeps(now)) => keeps = now,
             Event::Watch(Notice::Cannot(line)) => cannot = line,
@@ -350,6 +365,14 @@ fn main() -> ExitCode {
                         }
                         Ok(Asked::Edit(command)) => {
                             refused = show.apply(clock(), command).err().map(|e| e.to_string());
+                            None
+                        }
+                        Ok(Asked::Routes(outputs)) => {
+                            let text = json!({"outputs": outputs}).to_string();
+                            routes_failing |=
+                                !route_saver.as_ref().is_some_and(|s| s.send(text).is_ok());
+                            routes = outputs;
+                            refused = None;
                             None
                         }
                         Ok(Asked::Quit) => {
@@ -407,6 +430,7 @@ fn main() -> ExitCode {
             .collect();
         let mut all = lines.clone();
         all.extend(failing.then(|| saving.clone()));
+        all.extend(routes_failing.then(|| routes_saving.clone()));
         all.extend(restarted.then(|| "The output stopped and was started again.".to_string()));
         all.extend(keeps.then(|| {
             "The output keeps stopping: it is started again less often, at most every 30 s."
@@ -426,6 +450,7 @@ fn main() -> ExitCode {
                     .find(|a| !a.displays.is_empty())
                     .map_or(&[][..], |a| &a.displays),
                 output::outputs(&show, &routes, &answers),
+                &routes,
             ),
         ));
         if now != last {

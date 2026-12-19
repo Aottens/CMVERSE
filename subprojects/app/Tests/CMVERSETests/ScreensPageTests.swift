@@ -56,6 +56,21 @@ import XCTest
         XCTAssertNil(state.outputSays("lobby").standing)
     }
 
+    /// OUT-13: the routes as the engine has them, parts and places in full; an older engine sends none.
+    func test_out_13_the_state_has_the_routes_of_this_computer() throws {
+        let routes: [[String: Any]] = [["name": "Wall", "display": projectorID, "width": 3840, "height": 1080, "routes": [
+            ["screen": "room", "part": NSNull(), "place": ["x": 0, "y": 0, "w": 1920, "h": 1080]],
+            ["screen": "stage", "part": ["x": 0.5, "y": 0, "w": 0.5, "h": 1], "place": NSNull()]]]]
+        let state = try decoded(changed(["routes": routes]))
+        XCTAssertEqual(state.routes, [EngineState.RouteOutput(name: "Wall", display: projectorID, width: 3840, height: 1080, routes: [
+            EngineState.Route(screen: "room", part: nil, place: EngineState.Rect(x: 0, y: 0, w: 1920, h: 1080)),
+            EngineState.Route(screen: "stage", part: EngineState.Rect(x: 0.5, y: 0, w: 0.5, h: 1), place: nil)])])
+        XCTAssertNil(try decoded(running).routes)
+        // What the command sends is what the state had: null for a whole screen or a whole output.
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(Command.routes(state.routes ?? []).text.utf8)) as? NSDictionary)
+        XCTAssertEqual(sent["outputs"] as? NSArray, routes as NSArray)
+    }
+
     /// The rail's Screens shows the page in the middle; ⌘1's Service the slides again. Colours measured in the picture.
     func test_out_09_the_screens_page_shows_on_in_green_and_gone_in_amber() throws {
         let text = try changed(["displays": [own, projector], "outputs": [

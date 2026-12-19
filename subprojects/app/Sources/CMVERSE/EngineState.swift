@@ -16,6 +16,19 @@ struct EngineState: Decodable, Equatable {
     struct Output: Decodable, Equatable { let on, ready: Bool }
     struct Display: Decodable, Equatable { let display, name: String; let width, height: Int; let rate: Double; let main: Bool; let mirrors: String? }
     struct OutputInfo: Decodable, Equatable { let name: String; let display: String?; let screens: [String]; let state: String; let why: String? }
+    /// OUT-13: the routes of this computer, as `routes.json` holds them.
+    struct Rect: Decodable, Equatable {
+        let x, y, w, h: Double
+        var json: [String: Any] { ["x": x, "y": y, "w": w, "h": h] }
+    }
+    struct Route: Decodable, Equatable { let screen: String; let part: Rect?; let place: Rect? }
+    struct RouteOutput: Decodable, Equatable {
+        let name: String; let display: String?; let width, height: Int; let routes: [Route]
+        var json: [String: Any] {
+            ["name": name, "display": display ?? NSNull(), "width": width, "height": height,
+             "routes": routes.map { ["screen": $0.screen, "part": $0.part?.json ?? NSNull(), "place": $0.place?.json ?? NSNull()] as [String: Any] }]
+        }
+    }
     /// How an output stands; a state this app does not know is waiting.
     enum Standing { case on, waiting, gone }
     struct DisplayRow: Equatable { let number: Int; let name, size: String; let note: String?; let isProblem: Bool; let output: String? }
@@ -44,6 +57,8 @@ struct EngineState: Decodable, Equatable {
     /// OUT-02, OUT-09: the displays and each output's state; an older engine sends neither.
     let displays: [Display]?
     let outputs: [OutputInfo]?
+    /// OUT-13: what the Screens page edits; an older engine sends none.
+    let routes: [RouteOutput]?
 
     enum Mark { case live, next }
     /// What the GO block says of a place: where, which part, and the first words.
