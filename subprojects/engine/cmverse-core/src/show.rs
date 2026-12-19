@@ -73,9 +73,35 @@ pub struct Air {
 /// A look chosen live and the ids of the services it belongs to (each once): the open one and, while a slide is
 /// live, the live one. It stays until another service is opened.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(from = "ChosenSaved")]
 struct Chosen {
     services: Vec<String>,
     look: String,
+}
+
+/// How a save holds `Chosen`: the first build wrote one `service`, later ones write `services`.
+#[derive(Deserialize)]
+struct ChosenSaved {
+    #[serde(default)]
+    service: Option<String>,
+    #[serde(default)]
+    services: Vec<String>,
+    look: String,
+}
+
+impl From<ChosenSaved> for Chosen {
+    fn from(saved: ChosenSaved) -> Self {
+        let mut services = saved.services;
+        if let Some(service) = saved.service {
+            if !services.contains(&service) {
+                services.insert(0, service);
+            }
+        }
+        Chosen {
+            services,
+            look: saved.look,
+        }
+    }
 }
 
 impl Air {
