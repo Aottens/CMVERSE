@@ -1,7 +1,7 @@
 # Module spec: outputs (OUT, SDI)
 
 Owner: `subprojects/output`, `cmverse-daemon` (routes, the watch over the process).
-Status: **approved** 2026-12-16 (SPC-01, #1); OUT-01 extended and OUT-12 added for VSA-05a, waiting for the owner. OUT is phase 1,
+Status: **approved** 2026-12-16 (SPC-01, #1); OUT-01 extended and OUT-12 added 2026-12-19 (owner, VSA-05a). OUT is phase 1,
 SDI is phase 2. Projector correction is `projectors.md`. Research: `docs/research/screens-and-routes.md`.
 
 ## Purpose

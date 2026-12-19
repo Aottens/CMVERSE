@@ -5,6 +5,26 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-19 — Routes name screens and outputs; until one is set the leading screen goes to the second display (owner, OUT-01, OUT-12, VSA-05a)
+
+**Decision:** OUT-01 is extended and OUT-12 added. A route takes a screen, or a part of it, to a place on an output in its pixels,
+and names the output, never its kind, so NDI and SDI are routed as displays are. Where no route lies an output is black; a display
+without a route is not touched; the routes belong to the computer. Until a route is set, the leading screen goes whole to the one
+display that is neither the main one nor a mirror: the decision of 2026-12-17 is now a criterion. *On* and *ready* count the
+screens with a route, and until one is set the leading one (FIX-10). A guest source plugged into the room's picture is IDEA-02, not
+a criterion yet.
+
+**Alternatives considered:** a screen that must always be told (nothing on screen for a new user, as OpenLP's first run); counting
+only the screens in the output's answer (an output that shows nothing yet would be in step, FIX-10); a pass-through from an input
+straight to an output that no live command touches (the house would lose control of a guest's picture, IDEA-02).
+
+**Why:** QLab, Resolume and ProPresenter keep content on screens and the plugs in routes, and use a splitter as places on one output
+(`docs/research/screens-and-routes.md`). Nobody documents what an uncovered part shows; black is our show-proof rule.
+
+**Reversal trigger:** a setup that needs a screen on an output by its kind, or an operator who waits for a screen that has no output.
+
+---
+
 ## 2026-12-18 — SPK-01: the trial is built on the output itself; its run waits for a second display (SPK-01)
 
 **Decision:** the trial measures with the output as a library (its windows, feeds, pace and present times) instead of a program of its
