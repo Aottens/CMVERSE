@@ -70,10 +70,11 @@ pub struct Air {
     chosen: Option<Chosen>,
 }
 
-/// A look chosen live and the id of the service it was chosen in: it stays until another service is opened.
+/// A look chosen live and the ids of the services it belongs to (each once): the open one and, while a slide is
+/// live, the live one. It stays until another service is opened.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Chosen {
-    service: String,
+    services: Vec<String>,
     look: String,
 }
 
@@ -195,10 +196,14 @@ impl Show {
         }
     }
 
-    /// The look chosen when it was chosen in `service`, else the service's own.
+    /// The look chosen for `service` when the library still has it, else the service's own.
     fn look_for<'a>(&'a self, service: &'a Service) -> &'a str {
         match &self.air.chosen {
-            Some(c) if c.service == service.id => &c.look,
+            Some(c)
+                if c.services.contains(&service.id) && self.library.looks.contains_key(&c.look) =>
+            {
+                &c.look
+            }
             _ => &service.look,
         }
     }
@@ -260,10 +265,11 @@ impl Show {
                 if !self.library.looks.contains_key(&id) {
                     return Err(CoreError::NoLook(id));
                 }
-                let chosen = Chosen {
-                    service: self.service.id.clone(),
-                    look: id,
-                };
+                let mut services = vec![self.service.id.clone()];
+                if self.air.live.slide.is_some() && self.air.service.id != self.service.id {
+                    services.push(self.air.service.id.clone());
+                }
+                let chosen = Chosen { services, look: id };
                 let mut air = if let Some(slide) = self.air.live.slide.clone() {
                     // The air keeps its own service and songs: an edit of what is live waits (LIV-09).
                     let service = self.air.service.clone();
@@ -375,9 +381,13 @@ impl Show {
         self.air_with(service, slide, &id)
     }
 
-    /// Like `air_for`, with the look named. The choice goes along only when it was made in this service.
+    /// Like `air_for`, with the look named. The choice goes along only when it belongs to this service.
     fn air_with(&self, service: Service, slide: LiveSlide, id: &str) -> Result<Air, CoreError> {
-        let chosen = self.air.chosen.clone().filter(|c| c.service == service.id);
+        let chosen = self
+            .air
+            .chosen
+            .clone()
+            .filter(|c| c.services.contains(&service.id));
         let look = self
             .library
             .looks
