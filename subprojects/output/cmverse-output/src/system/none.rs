@@ -5,7 +5,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
-use crate::display::Display;
+use crate::display::{Display, Wanted};
 use crate::feed::{Glass, Order, Video};
 use crate::gpu::Gpu;
 use crate::measure::Over;
@@ -22,10 +22,11 @@ pub fn video(_path: &Path, _gpu: &Arc<Gpu>, _say: Sender<String>) -> Result<Vide
     Err(NO.into())
 }
 
-/// Seconds since the first call: a clock that only goes on.
+/// Seconds since a second before the first call: a clock that only goes on, and never says 0, which is "never" to
+/// whoever reads a time (`Row`: `asked` 0 is no Go). The first call may well be the first scenes (ENG-03).
 pub fn now() -> f64 {
     static FIRST: OnceLock<Instant> = OnceLock::new();
-    FIRST.get_or_init(Instant::now).elapsed().as_secs_f64()
+    1.0 + FIRST.get_or_init(Instant::now).elapsed().as_secs_f64()
 }
 
 pub struct Awake;
@@ -76,6 +77,10 @@ impl Stage {
         Err(NO.into())
     }
 
+    pub fn requests(&self) -> Requests {
+        match *self {}
+    }
+
     pub fn over(&self) -> Arc<Mutex<Over>> {
         match *self {}
     }
@@ -83,4 +88,27 @@ impl Stage {
     pub fn run(self) -> ! {
         match self {}
     }
+}
+
+/// What a window that was opened would have given back.
+pub struct Opened {
+    pub id: u64,
+    pub glass: SystemGlass,
+    pub rate: f64,
+    pub number: usize,
+    pub name: String,
+    pub cover: Cover,
+}
+
+/// Asks for windows that cannot be made here. A value, unlike `Stage`: a call that gives an empty type is code that
+/// never goes on, and the compiler of this system says so.
+#[derive(Clone)]
+pub struct Requests;
+
+impl Requests {
+    pub fn open(&self, _: Wanted, _: Sender<Order>) -> Result<Opened, String> {
+        Err(NO.into())
+    }
+
+    pub fn close(&self, _: u64) {}
 }

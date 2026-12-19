@@ -147,7 +147,17 @@ fn eng_04_the_output_speaks_first() {
 
 #[test]
 fn eng_04_what_is_on_and_what_is_ready_is_in_the_state() {
-    let daemon = Daemon::start(&fixture());
+    // Both screens count (OUT-12) because both have a route.
+    let data = common::folder();
+    let route = |screen| json!({"screen": screen, "part": null, "place": null});
+    let outputs = json!([{"name": "Wall", "display": null, "width": 1920, "height": 1080,
+        "routes": [route("room"), route("stream")]}]);
+    std::fs::write(
+        data.join("routes.json"),
+        json!({"outputs": outputs}).to_string(),
+    )
+    .unwrap();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
     let (mut app, mut output) = (daemon.app(), daemon.output());
     app.state();
     output.say();

@@ -16,6 +16,10 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
 - Engine and output start each other again: the output brings a stopped engine back within 2 s, the engine a stopped
   output within 3 s, and the picture stays.
+- Several screens: a screen goes to any number of outputs, and an output carries several routes side by side, for a
+  splitter; black where no route lies. Until a route is set the leading screen goes to the second display. The routes
+  are `routes.json` in the engine's data folder until the Screens page (VSA-05b); tried in memory, on displays after
+  the owner's run.
 - The app shows each screen as the output drew it, also one without a display; a click opens it large in a window.
 - *Quit* (⌘Q, the menu, closing the window) asks while an output is there, then stops all three for good.
 - The specs of all three phases are approved.
@@ -26,11 +30,13 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-05: several screens and their displays; then each picture in the app can say whether a display shows it.
-2. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
+1. VSA-05b: the displays in the app, the Screens page that sets the routes, state and lock per output.
+2. VSA-05a's run on two displays (`tests/hardware/vsa-05a.md`), in the same sitting as SPK-01's.
+3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
 
 ## Waiting on the owner
 - SPK-01: the run on two displays when the HP is back next week (`tests/hardware/spk-01.md`); the trial is ready.
+- VSA-05a: routes on real displays, in the same sitting (`tests/hardware/vsa-05a.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
@@ -40,8 +46,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 
 ## Owner to decide
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
-- May "an output that was not told another shows the leading screen" be a criterion? It was built in #20 and stands only
-  in `DECISIONS.md:8`; proposed for OUT-01, with VSA-05 (plausible finding of the review).
+- IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.

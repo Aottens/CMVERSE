@@ -33,7 +33,6 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
 | VSA-04 | The library: edits as files, the own database, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, LIB-03..06, 08, ENG-09, 10 | L | todo |
-| VSA-05 | Layouts, looks, several screens, the stage, the editor. `scripts/latency.sh` again, with three screens. | LAY-04..11, OUT-01 (several screens and routes), 02, 04, 08..11, ENG-03 | L | todo |
 | VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
 | VSA-07 | Media: library, backgrounds, video with sound. `scripts/latency.sh` again, with a background that plays. | MED-01..06, 08, ENG-03, UI-11 (a moving picture at least 5 a second) | L | todo |
 | VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
@@ -44,6 +43,21 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | VSA-13 | Easy, both languages, VoiceOver, the CPU budget. | LIV-14, UI-15..17 | M | todo |
 | VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; it needs the licence decided. | new REL | M | todo |
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |
+
+### Screens, layouts and the stage (VSA-05, split 2026-12-19)
+
+VSA-05 was too large for one build; the owner approved this split on 2026-12-19. Clock, countdown and video time on the stage come with VSA-06 and VSA-07.
+Builds: VSA-05a; VSA-05b; VSA-05c; VSA-05d; VSA-05e; VSA-05f; VSA-05g. Each a build of its own, in this order: VSA-05f last of the building, so that everything it edits exists; VSA-05g after SPK-01's run.
+
+| Id | Task | Spec | Size | Status |
+| --- | --- | --- | --- | --- |
+| VSA-05a | Several screens and routes: a screen to any number of outputs, several routes on one output for a splitter, black where no route lies, the leading screen until a route is set, and which screens count for `output.on` and `output.ready`. | OUT-01, OUT-12, FIX-10 | M | gate3: `tests/hardware/vsa-05a.md` |
+| VSA-05b | Displays in the app. Split into tasks when it is next. | OUT-02, OUT-04 (the rest), OUT-08, OUT-09, OUT-10 | M | todo |
+| VSA-05c | Looks and languages. | LAY-04, LAY-05, LAY-09, LAY-11 | M | todo |
+| VSA-05d | The stage, with the next slide and operator's note boxes of VSA-02d. | LAY-06, LAY-01 | M | todo |
+| VSA-05e | Wide pictures and zones. | LAY-07 | M | todo |
+| VSA-05f | The layout editor. | LAY-08 | L | todo |
+| VSA-05g | Measuring with three screens: `scripts/latency.sh` again with three screens, and LAY-10 for every screen. After SPK-01's run (gate 3, `tests/hardware/spk-01.md`). | OUT-11, ENG-03, LAY-10 | S | todo |
 
 ### The engine (VSA-01, split 2026-12-16)
 
@@ -74,7 +88,7 @@ Builds: VSA-02a; VSA-02b; VSA-02c; VSA-02d. Apart: the first three are an M each
 | VSA-02a | The output's crates with their lints and CI job; a scene in, a picture in memory out: boxes and type as the layout says, and text that always fits. The type joins the layout in the core. | LAY-01, 02, 03 | M | done (2026-12-17, #14) |
 | VSA-02b | The picture on a real display, full screen, with nothing of the Mac on it and the Mac awake. The owner's run also plays the trial's video for ten minutes at 60 fps without a lost frame (MED-06). | OUT-01 (one route), 02, 03, 05, ENG-13 | M | done (2026-12-18, #24) |
 | VSA-02c | On the daemon's contract: Go changes the display, the next slide is ready ahead. `scripts/latency.sh` prints when a picture was handed over and when it was shown. First thing on a wall. Measured with one screen of text; VSA-05, VSA-07 and VSA-08 measure again with theirs. | ENG-03, 04 | M | done (2026-12-17, #20) |
-| VSA-02d | The boxes of LAY-01 that wait for what they show, each in the build that brings it: rights (VSA-04), next slide and operator's note (VSA-05), clock and countdown (VSA-06), image (VSA-07). Slide text, title, free text and shapes are there since VSA-02a. | LAY-01 | S | todo |
+| VSA-02d | The boxes of LAY-01 that wait for what they show, each in the build that brings it: rights (VSA-04), next slide and operator's note (VSA-05d), clock and countdown (VSA-06), image (VSA-07). Slide text, title, free text and shapes are there since VSA-02a. | LAY-01 | S | todo |
 
 ### The app (VSA-03, split 2026-12-17)
 
@@ -114,7 +128,7 @@ follows after it (ADR-004).
 | FIX-07 | `subprojects/output/cmverse-output/src/gpu.rs:220`: one slot for all faults of the graphics card, so a fault of the painter or of one display could cost another display a picture and its warning. | OUT-05 (#17) | S | done (2026-12-17, #18) |
 | FIX-08 | `subprojects/output/cmverse-output/src/main.rs:301`: a scene that cannot be used ended the program when its window was already up. | OUT-03 (#17) | S | done (2026-12-17, #18) |
 | FIX-09 | `subprojects/output/cmverse-output/src/pace.rs:41`: a display that changed its rate dropped the `--lead` that was asked for, and the report still named it. | OUT-05 (#17) | S | done (2026-12-17, #18) |
-| FIX-10 | `subprojects/output/cmverse-output/src/follow.rs:111`: the output answers for the one screen it shows, the daemon asks for every screen (`subprojects/engine/cmverse-daemon/src/output.rs:77`), so `output.on` and `output.ready` stay false for a look with more screens. Nothing reads them yet. VSA-05 has to say which screens count when one has no output; counting only those in the answer would call an output that shows nothing yet in step. | ENG-06 (#20) | S | todo |
+| FIX-10 | `subprojects/output/cmverse-output/src/follow.rs:111`: the output answers for the one screen it shows, the daemon asks for every screen (`subprojects/engine/cmverse-daemon/src/output.rs:77`), so `output.on` and `output.ready` stay false for a look with more screens. Nothing reads them yet. VSA-05a says which screens count (OUT-12) when one has no output; counting only those in the answer would call an output that shows nothing yet in step. | ENG-06 (#20) | S | done (2026-12-19, #27) |
 | FIX-11 | `subprojects/engine/cmverse-daemon/src/save.rs:96`: a write that fails is tried again only after a whole second, so one short refusal of the disk is already over ENG-08's second. Plausible: `eng_08_every_change_is_saved_within_a_second_and_only_whole` failed once on CI's Windows runner, with nothing saved after 1 s; a runner that stood still explains it as well. Let the test show what the daemon said, then try sooner. | ENG-08 (#20) | S | todo |
 | FIX-12 | `subprojects/engine/cmverse-daemon/src/watch.rs:198`: a start that works after failed ones sets `stops` to 0 without `set_keeps(false)`, so after three stops, a failed start and a good one, *The output keeps stopping* stays in the app while the output runs, until it stops again. Add `self.set_keeps(false)` there. | ENG-07 (#21) | S | todo |
 | FIX-13 | `subprojects/output/cmverse-output/src/system/mac.rs:142`: `separate_spaces()` says off while *Displays have separate Spaces* is on (the owner's run, `tests/hardware/runs/2026-12-18-VSA-02b.md`), so a run cannot tell which way it was made. | OUT-03 | S | todo |

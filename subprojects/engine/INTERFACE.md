@@ -51,8 +51,9 @@ draws that.
 - `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. `slide` is `null` when empty. The keys
   of a layer and its boxes are under *A layer*.
 - `leading`: the screen of the live look that leads, normally the room (SNG-06); `null` when there are no screens.
-- `output`: what the output says back; `null` when there is none. `on`: every screen shows what `screens` says. `ready`: what Go will bring is
-  prepared on every screen, or there is nothing to prepare.
+- `output`: what the output says back; `null` when there is none. `on`: every screen that counts shows what `screens` says. `ready`: what Go will bring is
+  prepared on every screen that counts, or there is nothing to prepare. The screens that count are those with a route, or the leading one
+  until a route is set (OUT-12); a screen without a route is not waited for. A screen that counts and is missing from the output's `on` is not on.
 - `messages`: what is wrong now, one line each in words for the operator (ENG-12). A line is there once, however often the same thing
   fails, and goes when it is solved: that of a screen when it can be drawn again, that of a refused command when a command
   works (a later refusal takes its place), that of a file that could not be used when the daemon starts again, that of a failure to
@@ -110,11 +111,18 @@ goes to which display comes with the output's own rows, without raising `v`.
 {"v": 1, "type": "scenes", "leading": "room", "screens": {
   "room": {"now": {"id": "0f3a…", "scene": {"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …", "opacity": 1, …}]}}},
            "next": {"id": "77c1…", "scene": {"slide": null}}},
-  "stage": {"now": null, "next": null}}}
+  "stage": {"now": null, "next": null}},
+ "outputs": [{"name": "Wall", "display": "0610-a050-00000001-1", "width": 3840, "height": 1080, "routes": [
+   {"screen": "room", "part": null, "place": {"x": 0, "y": 0, "w": 1920, "h": 1080}},
+   {"screen": "stage", "part": {"x": 0.5, "y": 0, "w": 0.5, "h": 1}, "place": null}]}]}
 ```
 
 - `leading`: the screen of the live look that leads, before the first Go that of the look that comes. An output shows it when it was not told
   another. `null` when there are no screens.
+- `outputs`: the routes of this computer (OUT-01), from `routes.json`. Absent until a route is set; the output then shows the leading screen
+  whole. An output is named by `name`, its `display` (a display's identity, as `cmverse-output displays` prints it; the one kind there is
+  today) and its size in pixels. A route names a screen and an output, never the output's kind. `part`: the part of the screen, in fractions
+  of it (0 to 1); `null` is all of it. `place`: where it goes on the output, in the output's pixels; `null` is all of the output.
 - `screens`: every screen of the look that is live and of the one that comes. One that is not named any more shows nothing.
 - `now`: what the screen shows. The `now`s of one message go on in the same frame (OUT-11). Of two messages only the newest counts.
   `null`: it cannot be drawn, so the picture that is on stays; the daemon has told the operator.
@@ -208,6 +216,11 @@ After every change the open service, the live state and the copy the screens are
 `live.json.tmp` first and then renamed. `--data <folder>` says where; without it that is CMVERSE's own folder for this user:
 `~/Library/Application Support/CMVERSE` on a Mac, `%APPDATA%\CMVERSE` on Windows. A daemon that is only tried, or run by a test, gets a folder of its own, or it
 goes on where the last one was. A file that is damaged is kept as `live.json.damaged` and said in `messages`.
+
+## Routes (OUT-01)
+`routes.json` in the data folder, `{"outputs": […]}` as in *Scenes*, says which screen goes to which output of this computer. It is read once,
+at the start; no file means no routes. A file that cannot be read or is damaged is one line in `messages` and the daemon runs without routes.
+The Screens page that edits it comes with VSA-05b.
 
 ## Until the library is there (VSA-04)
 `--file <path>` reads songs, layouts, looks and the service from one file: `{"library": …, "service": …}`, as in

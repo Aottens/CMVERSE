@@ -38,12 +38,12 @@ What is true now, for the next build. History is in git.
 - VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it.
 - Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of
   the service is a tap, not a `Button`: on the Mac a button keeps a drag from starting, which only that try showed.
-- VSA-05: the state of each output; `output` in the contract is one for all and the window does not show it yet.
+- VSA-05b: the state of each output; `output` in the contract is one for all and counts the screens with a route (OUT-12).
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).
 - A part beside the arrangement has no cell: the GO block and the item say its name. A key brings it.
 - `--output` and `--output-arg` go to the daemon as `--file` and `--data` do; `scripts/try.sh` at the root uses them.
-- The cells of the slides (UI-08) are still text: their real pictures need the output to draw slides that are not on (VSA-05).
-- VSA-05: each screen says only *Output* or *No output*; with several outputs it can say whether a display shows it.
+- The cells of the slides (UI-08) are still text: their real pictures need the output to draw slides that are not on (VSA-05f, the editor, or earlier).
+- VSA-05b: each screen says only *Output* or *No output*; with several outputs it can say whether a display shows it.
 - The main window's close goes through `QuitOnClose`, found in `Root.onAppear` by the identifier that SwiftUI gives `main`.
 - The click on a picture and the large window were tried by hand on the bundle; `Desk` cannot open a SwiftUI window.
 - VSA-13: VoiceOver names are there, but nobody has listened to them.

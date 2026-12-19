@@ -57,6 +57,69 @@ impl Route {
     }
 }
 
+impl Route {
+    /// A route of the contract (OUT-01): its `part` of a screen of `screen` pixels, fitted in its `place` of an output
+    /// that was made for `declared` pixels, then scaled to the `actual` pixels of the display.
+    pub fn of(
+        route: &cmverse_core::Route,
+        screen: (u32, u32),
+        declared: (u32, u32),
+        actual: (u32, u32),
+    ) -> Route {
+        let declared = if declared.0 == 0 || declared.1 == 0 {
+            actual
+        } else {
+            declared
+        };
+        let (sw, sh) = (screen.0.max(1) as f32, screen.1.max(1) as f32);
+        let part = route.part.as_ref().map_or(
+            Area {
+                x: 0.0,
+                y: 0.0,
+                w: sw,
+                h: sh,
+            },
+            |p| Area {
+                x: p.x * sw,
+                y: p.y * sh,
+                w: p.w * sw,
+                h: p.h * sh,
+            },
+        );
+        let (dw, dh) = (declared.0 as f32, declared.1 as f32);
+        let area = route.place.as_ref().map_or(
+            Area {
+                x: 0.0,
+                y: 0.0,
+                w: dw,
+                h: dh,
+            },
+            |p| Area {
+                x: p.x,
+                y: p.y,
+                w: p.w,
+                h: p.h,
+            },
+        );
+        let fit = Route::whole(
+            (part.w.round() as u32, part.h.round() as u32),
+            (area.w.round() as u32, area.h.round() as u32),
+        )
+        .place;
+        let (kx, ky) = (actual.0 as f32 / dw, actual.1 as f32 / dh);
+        Route {
+            screen,
+            part,
+            place: Area {
+                x: (area.x + fit.x) * kx,
+                y: (area.y + fit.y) * ky,
+                w: fit.w * kx,
+                h: fit.h * ky,
+            },
+        }
+    }
+}
+
 /// What went wrong, in words for the operator.
 #[derive(Debug, Error)]
 pub enum Fault {
@@ -351,14 +414,13 @@ impl Gpu {
 
     /// One pass: opaque black, then each picture over the one before it, through the route.
     pub fn draw(&self, texture: &wgpu::Texture, route: &Route, pictures: &[&Picture]) {
+        self.draw_routes(texture, &[(*route, pictures)]);
+    }
+
+    /// One pass for a picture made of several routes: opaque black once, then each route's pictures through its own
+    /// viewport and scissor. A route without pictures stays black; a later route lies over an earlier one.
+    pub fn draw_routes(&self, texture: &wgpu::Texture, routes: &[(Route, &[&Picture])]) {
         let (tw, th) = (texture.width() as f32, texture.height() as f32);
-        let (part, place) = (route.part, route.place);
-        let (sw, sh) = (route.screen.0 as f32, route.screen.1 as f32);
-        // The viewport is the whole screen, stretched so that `part` lies on `place`; the scissor keeps what is outside
-        // `place` untouched.
-        let (x0, y0) = (place.x.max(0.0), place.y.max(0.0));
-        let (x1, y1) = ((place.x + place.w).min(tw), (place.y + place.h).min(th));
-        let drawable = part.w > 0.0 && part.h > 0.0 && sw > 0.0 && sh > 0.0 && x1 > x0 && y1 > y0;
         let mut encoder = self.device.create_command_encoder(&Default::default());
         {
             let view = texture.create_view(&Default::default());
@@ -374,7 +436,18 @@ impl Gpu {
                 })],
                 ..Default::default()
             });
-            if drawable {
+            for (route, pictures) in routes {
+                let (part, place) = (route.part, route.place);
+                let (sw, sh) = (route.screen.0 as f32, route.screen.1 as f32);
+                // The viewport is the whole screen, stretched so that `part` lies on `place`; the scissor keeps what is
+                // outside `place` untouched.
+                let (x0, y0) = (place.x.max(0.0), place.y.max(0.0));
+                let (x1, y1) = ((place.x + place.w).min(tw), (place.y + place.h).min(th));
+                let drawable =
+                    part.w > 0.0 && part.h > 0.0 && sw > 0.0 && sh > 0.0 && x1 > x0 && y1 > y0;
+                if !drawable {
+                    continue;
+                }
                 let (kx, ky) = (place.w / part.w, place.h / part.h);
                 pass.set_viewport(
                     place.x - part.x * kx,
@@ -386,7 +459,7 @@ impl Gpu {
                 );
                 pass.set_scissor_rect(x0 as u32, y0 as u32, (x1 - x0) as u32, (y1 - y0) as u32);
                 let [video, slide] = &self.pipes;
-                for p in pictures {
+                for p in *pictures {
                     pass.set_pipeline(if p.video { video } else { slide });
                     pass.set_bind_group(0, &p.group, &[]);
                     pass.draw(0..3, 0..1);

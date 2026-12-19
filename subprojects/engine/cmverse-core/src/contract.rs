@@ -14,6 +14,41 @@ pub struct Scenes {
     #[serde(default)]
     pub leading: Option<String>,
     pub screens: BTreeMap<String, Coming>,
+    /// The routes of this computer (OUT-01); none until one is set, then the output shows the leading screen whole.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outputs: Vec<Output>,
+}
+
+/// One output of this computer and what goes to it. A route names a screen and an output, never the output's kind.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Output {
+    pub name: String,
+    /// A display's identity, as `cmverse-output displays` prints it: the one kind of output there is today.
+    pub display: Option<String>,
+    /// Size of the output in pixels.
+    #[serde(default)]
+    pub width: u32,
+    #[serde(default)]
+    pub height: u32,
+    pub routes: Vec<Route>,
+}
+
+/// A screen, or a part of it, placed on an output.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Route {
+    pub screen: String,
+    /// The part of the screen, in fractions of it (0 to 1); `null` is the whole screen.
+    pub part: Option<Rect>,
+    /// Where it goes on the output, in the output's pixels; `null` is the whole output.
+    pub place: Option<Rect>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
 }
 
 /// `null` where the scene cannot be drawn.

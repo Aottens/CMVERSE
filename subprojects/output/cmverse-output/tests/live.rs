@@ -874,3 +874,127 @@ fn ui_11_the_output_sends_what_is_on_and_again_on_every_new_connection() {
     );
     assert_eq!(daemon.picture("room", &b, LONG)["id"], "b");
 }
+
+/// A colour of its own for each of eight screens.
+fn colour(i: usize) -> [u8; 3] {
+    let i = i as u8;
+    [
+        20 + 28 * i,
+        240 - 26 * i,
+        (60 + 90 * u32::from(i) % 196) as u8,
+    ]
+}
+
+/// The pixel at `(x, y)` of a memory picture, when the file is there.
+fn pixel(file: &Path, (x, y): (usize, usize)) -> Option<[u8; 3]> {
+    let bytes = std::fs::read(file).ok()?;
+    let text = String::from_utf8_lossy(bytes.get(..20)?);
+    let width: usize = text.split_whitespace().nth(1)?.parse().ok()?;
+    let header = text.match_indices('\n').nth(2)?.0 + 1;
+    let at = header + 3 * (y * width + x);
+    Some([*bytes.get(at)?, *bytes.get(at + 1)?, *bytes.get(at + 2)?])
+}
+
+fn close(a: [u8; 3], b: [u8; 3]) -> bool {
+    a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 3)
+}
+
+/// Waits until every `(file, place, colour)` holds.
+fn shows_colours(wanted: &[(PathBuf, (usize, usize), [u8; 3])]) {
+    let end = Instant::now() + LONG;
+    loop {
+        let seen: Vec<_> = wanted.iter().map(|(f, at, _)| pixel(f, *at)).collect();
+        let all = wanted
+            .iter()
+            .zip(&seen)
+            .all(|((_, _, c), s)| s.is_some_and(|s| close(s, *c)));
+        if all {
+            return;
+        }
+        assert!(Instant::now() < end, "not shown: {wanted:?}, seen {seen:?}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// A route of a whole screen to a place of an output, in its pixels.
+fn to(screen: &str, x: f64, y: f64, w: f64, h: f64) -> Value {
+    json!({"screen": screen, "part": null, "place": {"x": x, "y": y, "w": w, "h": h}})
+}
+
+#[test]
+fn out_01_eight_screens_on_three_outputs_with_black_where_no_route_lies() {
+    let dir = folder();
+    // Eight screens, each a full plate of its own colour under the slide.
+    service(&dir, |f| {
+        let mut screens = serde_json::Map::new();
+        for i in 1..=8 {
+            let [r, g, b] = colour(i);
+            f["library"]["layouts"][format!("c{i}")] = json!({"id": format!("c{i}"), "name": format!("c{i}"),
+                "width": 1920, "height": 1080, "boxes": [
+                    {"x": 0, "y": 0, "w": 1920, "h": 1080, "content": {"shape": [r, g, b, 255]}}]});
+            screens.insert(format!("s{i}"), json!(format!("c{i}")));
+        }
+        f["library"]["looks"]["service"]["screens"] = Value::Object(screens);
+        f["library"]["looks"]["service"]["leading"] = json!("s1");
+    });
+    // Two splitters cut 480 x 270 in four; the second has a quarter without a route. A third output has the eighth
+    // screen in its left half and the first again in its right half.
+    let (w, h) = (240.0, 135.0);
+    let quarters = |screens: [Option<&str>; 4]| -> Vec<Value> {
+        let at = [(0.0, 0.0), (w, 0.0), (0.0, h), (w, h)];
+        screens
+            .iter()
+            .zip(at)
+            .filter_map(|(s, (x, y))| s.map(|s| to(s, x, y, w, h)))
+            .collect()
+    };
+    let outputs = json!([
+        {"name": "A", "display": "0610-a050-00000001-1", "width": 480, "height": 270,
+         "routes": quarters([Some("s1"), Some("s2"), Some("s3"), Some("s4")])},
+        {"name": "B", "display": "0610-a050-00000002-2", "width": 480, "height": 270,
+         "routes": quarters([Some("s5"), Some("s6"), Some("s7"), None])},
+        {"name": "C", "display": "0610-a050-00000003-3", "width": 480, "height": 270,
+         "routes": [to("s8", 0.0, 0.0, 240.0, 270.0), to("s1", 240.0, 0.0, 240.0, 270.0)]}
+    ]);
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let routes = json!({"outputs": outputs}).to_string();
+    std::fs::write(dir.join("data/routes.json"), routes).unwrap();
+    let (_daemon, port) = daemon(0, &dir);
+    let default = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.send(json!({"v": 1, "cmd": "go"}));
+    // On only when all eight are on their routes (OUT-12).
+    app.until(|s| s["live"].is_object() && in_step(s));
+    let file = |name: &str| dir.join(format!("{name}.ppm"));
+    let middle = [(120, 67), (360, 67), (120, 202), (360, 202)];
+    let mut wanted = vec![];
+    for (i, at) in middle.into_iter().enumerate() {
+        wanted.push((file("A"), at, colour(i + 1)));
+    }
+    for (i, at) in middle.into_iter().take(3).enumerate() {
+        wanted.push((file("B"), at, colour(i + 5)));
+    }
+    wanted.push((file("B"), middle[3], [0, 0, 0]));
+    // The left half is 240 x 270: the screen keeps its shape in its middle, black above and below.
+    wanted.push((file("C"), (120, 135), colour(8)));
+    wanted.push((file("C"), (360, 135), colour(1)));
+    wanted.push((file("C"), (120, 10), [0, 0, 0]));
+    shows_colours(&wanted);
+    // With routes set the output that was not told any is no display of its own.
+    assert!(default.seen().is_empty(), "the default picture was written");
+}
+
+#[test]
+fn out_01_until_a_route_is_set_the_leading_screen_is_the_whole_picture() {
+    let dir = folder();
+    service(&dir, |f| {
+        f["library"]["looks"]["service"]["screens"] = json!({"room": "full", "stream": "lower"});
+        f["library"]["looks"]["service"]["leading"] = json!("stream");
+    });
+    let (_daemon, port) = daemon(0, &dir);
+    let output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
+    let state = app.until(|s| s["live"]["item"] == "song1" && in_step(s));
+    output.shows(&state["screens"]["stream"]);
+}

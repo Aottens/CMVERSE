@@ -1,27 +1,28 @@
 //! The output on the daemon's contract (`engine/INTERFACE.md`): it follows the scenes the daemon tells it and says what
 //! is on, what is ready and what it cannot do (ENG-03, ENG-04, ENG-06, ENG-12). Threads: the link to the daemon, the
-//! painter, the feed (made by the caller) and this loop, which owns the decisions and talks only through channels. A
-//! thread that stops changes nothing on the screens: the feed goes on with the picture it has.
+//! painter, one feed per output (made by the caller's `Outlets`, when this loop asks) and this loop, which owns the
+//! decisions and talks only through channels. A thread that stops changes nothing on the screens: a feed goes on with
+//! the picture it has.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::io::Write;
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cmverse_core::{Scene, Scenes};
+use cmverse_core::{Failed, Scene, Scenes};
 use cmverse_draw::Drawing;
 use serde_json::{json, Value};
 use tungstenite::protocol::Role;
 use tungstenite::{Message, WebSocket};
 
 use crate::feed::Order;
-use crate::follow::{Do, Follow};
+use crate::follow::{wanted, Do, Follow, Output};
 use crate::gpu::{Gpu, Picture};
 use crate::measure::Row;
 use crate::paint::{make, renewing};
@@ -37,6 +38,23 @@ const AGAIN: Duration = Duration::from_millis(250);
 const REACH: Duration = Duration::from_millis(250);
 /// No connection for this long: the daemon is started again.
 const GRACE: Duration = Duration::from_secs(1);
+/// An output that could not be made is tried again this often.
+const RETRY: Duration = Duration::from_secs(1);
+
+/// What makes and ends the outputs the scenes ask for (OUT-01). A made output is a feed on its own thread; its rows
+/// and its lines go back to the loop through `log` and `say`. The loop calls it from its own thread, and only for a
+/// setup step: nothing in a feed waits for it.
+pub trait Outlets: Send {
+    /// The orders of the new output's feed, or why it cannot be made, in words for the operator.
+    fn open(
+        &mut self,
+        output: &Output,
+        log: Sender<Row>,
+        say: Sender<String>,
+    ) -> Result<Sender<Order>, String>;
+    /// The loop has sent the output's feed `Order::Stop`: its window goes.
+    fn close(&mut self, name: &str);
+}
 
 enum Event {
     /// A new connection; the loop writes on this half.
@@ -47,21 +65,18 @@ enum Event {
     Drawn(String, Option<Picture>, Vec<String>),
     /// A small picture for the apps (UI-11): the scene's id and its PNG in base64, when it could be made.
     Small(String, Option<String>),
-    Row(Row),
+    /// A row of the output of this name.
+    Row(String, Row),
     Said(String),
 }
 
-/// Starts the link, the painter and the loop, and returns. The feed is the caller's: `orders` goes to it, and its rows
-/// and its lines come in as `rows` and `said`.
-#[allow(clippy::too_many_arguments)]
+/// Starts the link, the painter and the loop, and returns. No output exists until the first scenes ask for one.
 pub fn start(
     gpu: Arc<Gpu>,
     port: u16,
     told: Option<String>,
     daemon: Option<(String, Vec<String>)>,
-    orders: Sender<Order>,
-    rows: Receiver<Row>,
-    said: Receiver<String>,
+    outlets: Box<dyn Outlets>,
     written: Option<File>,
 ) {
     let (events, from) = channel();
@@ -89,11 +104,8 @@ pub fn start(
         }
     });
     let e = events.clone();
-    std::thread::spawn(move || rows.iter().for_each(|r| drop(e.send(Event::Row(r)))));
-    let e = events.clone();
-    std::thread::spawn(move || said.iter().for_each(|l| drop(e.send(Event::Said(l)))));
-    std::thread::spawn(move || link(port, daemon, &events));
-    std::thread::spawn(move || Loop::new(told, orders, jobs, small, written).run(from));
+    std::thread::spawn(move || link(port, daemon, &e));
+    std::thread::spawn(move || Loop::new(told, outlets, events, jobs, small, written).run(from));
 }
 
 /// What the apps get of a scene (UI-11): its picture at 960 x 540 as an RGB PNG in base64.
@@ -293,14 +305,23 @@ fn is_quit(text: &str) -> bool {
 
 struct Loop {
     follow: Follow<Picture>,
-    orders: Sender<Order>,
+    outlets: Box<dyn Outlets>,
+    /// To make the readers of an output's rows and lines.
+    events: Sender<Event>,
+    /// The outputs made, as they were asked for, with their feeds.
+    open: HashMap<String, (Output, Sender<Order>)>,
+    /// The outputs that could not be made, and why.
+    refused: BTreeMap<String, String>,
+    /// The outputs the last scenes asked for.
+    wanted: Vec<Output>,
+    /// What each output was given last: its key and a picture per route; given again to a new feed.
+    last: HashMap<String, (String, Vec<Option<Picture>>)>,
     jobs: Sender<(String, Scene)>,
     /// Scenes to be drawn small for the apps, and what came of them: `None` for one that could not be drawn.
     small: Sender<(String, Scene)>,
     previews: HashMap<String, Option<String>>,
     pending: HashSet<String>,
     told: Option<String>,
-    leading: Option<String>,
     /// The `now` of every screen of the last scenes, and the id of the picture sent last on this connection.
     now: HashMap<String, String>,
     pictured: HashMap<String, String>,
@@ -315,20 +336,25 @@ struct Loop {
 impl Loop {
     fn new(
         told: Option<String>,
-        orders: Sender<Order>,
+        outlets: Box<dyn Outlets>,
+        events: Sender<Event>,
         jobs: Sender<(String, Scene)>,
         small: Sender<(String, Scene)>,
         written: Option<File>,
     ) -> Loop {
         Loop {
             follow: Follow::new(told.clone()),
-            orders,
+            outlets,
+            events,
+            open: HashMap::new(),
+            refused: BTreeMap::new(),
+            wanted: vec![],
+            last: HashMap::new(),
             jobs,
             small,
             previews: HashMap::new(),
             pending: HashSet::new(),
             told,
-            leading: None,
             now: HashMap::new(),
             pictured: HashMap::new(),
             writer: None,
@@ -339,58 +365,152 @@ impl Loop {
     }
 
     fn run(mut self, events: Receiver<Event>) {
-        for event in events {
-            let todo = match event {
-                Event::Linked(writer) => {
-                    (self.writer, self.sent) = (Some(writer), None);
-                    self.pictured.clear();
-                    vec![]
-                }
-                Event::Lost => {
-                    self.writer = None;
-                    vec![]
-                }
-                Event::Heard(text, at) => self.heard(&text, at),
-                Event::Drawn(id, picture, lines) => self.follow.drawn(&id, picture, lines),
-                Event::Small(id, png) => {
-                    self.pending.remove(&id);
-                    self.previews.insert(id, png);
-                    vec![]
-                }
-                Event::Row(row) => {
-                    // Before the answer that says it is on, so whoever waits for that finds the line.
-                    if let (Some(file), Some(_)) = (&mut self.written, &row.scene) {
-                        let line = format!("{:.6},{:.6},{:.6}\n", row.asked, row.handed, row.shown);
-                        if file.write_all(line.as_bytes()).is_err() {
-                            self.written = None;
-                        }
-                    }
-                    self.follow.handed(row.handed, row.scene.as_deref());
-                    vec![]
-                }
-                Event::Said(line) => {
-                    self.follow.trouble(system::now(), line);
-                    vec![]
-                }
+        // An open feed sends a row at every refresh, so the retry cannot wait for a quiet second.
+        let mut tried = Instant::now();
+        loop {
+            let todo = match events.recv_timeout(RETRY) {
+                Ok(event) => self.on(event),
+                Err(RecvTimeoutError::Timeout) => vec![],
+                Err(RecvTimeoutError::Disconnected) => return,
             };
+            if tried.elapsed() >= RETRY {
+                self.retry();
+                tried = Instant::now();
+            }
             for each in todo {
-                // The feed or the painter gone changes nothing on the screens.
-                let _ = match each {
-                    Do::Draw(r) => self.jobs.send((r.id, r.scene)).is_ok(),
-                    Do::Show(scene, picture) => {
-                        let asked = self.asked;
-                        let order = Order::Show {
-                            picture,
-                            asked,
-                            scene,
-                        };
-                        self.orders.send(order).is_ok()
+                match each {
+                    // The painter gone changes nothing on the screens.
+                    Do::Draw(r) => drop(self.jobs.send((r.id, r.scene))),
+                    Do::Show(name, key, pictures) => {
+                        self.last.insert(name.clone(), (key, pictures));
+                        self.resend(&name);
                     }
-                };
+                }
             }
             self.tell();
             self.pictures();
         }
+    }
+
+    fn on(&mut self, event: Event) -> Vec<Do<Picture>> {
+        match event {
+            Event::Linked(writer) => {
+                (self.writer, self.sent) = (Some(writer), None);
+                self.pictured.clear();
+                vec![]
+            }
+            Event::Lost => {
+                self.writer = None;
+                vec![]
+            }
+            Event::Heard(text, at) => self.heard(&text, at),
+            Event::Drawn(id, picture, lines) => self.follow.drawn(&id, picture, lines),
+            Event::Small(id, png) => {
+                self.pending.remove(&id);
+                self.previews.insert(id, png);
+                vec![]
+            }
+            Event::Row(output, row) => {
+                // Before the answer that says it is on, so whoever waits for that finds the line.
+                if let (Some(file), Some(_)) = (&mut self.written, &row.scene) {
+                    let line = format!("{:.6},{:.6},{:.6}\n", row.asked, row.handed, row.shown);
+                    if file.write_all(line.as_bytes()).is_err() {
+                        self.written = None;
+                    }
+                }
+                self.follow
+                    .handed(&output, row.handed, row.scene.as_deref());
+                vec![]
+            }
+            Event::Said(line) => {
+                self.follow.trouble(system::now(), line);
+                vec![]
+            }
+        }
+    }
+
+    /// The outputs are those of `wanted`: the ones that are gone or changed their display or size are ended, the new
+    /// ones made, and an output whose routes changed is given what it shows again.
+    fn sync(&mut self, wanted: Vec<Output>) {
+        let find = |name: &str| wanted.iter().find(|w| w.name == name);
+        let kind = |o: &Output| (o.display.clone(), o.width, o.height);
+        let gone: Vec<String> = self
+            .open
+            .iter()
+            .filter(|(name, (o, _))| find(name).is_none_or(|w| kind(w) != kind(o)))
+            .map(|(name, _)| name.clone())
+            .collect();
+        for name in gone {
+            if let Some((_, orders)) = self.open.remove(&name) {
+                let _ = orders.send(Order::Stop);
+            }
+            self.outlets.close(&name);
+        }
+        self.refused.retain(|name, _| find(name).is_some());
+        self.last.retain(|name, _| find(name).is_some());
+        let mut moved = vec![];
+        for (name, (o, _)) in &mut self.open {
+            if let Some(w) = find(name).filter(|w| w.routes != o.routes) {
+                *o = w.clone();
+                moved.push(name.clone());
+            }
+        }
+        self.wanted = wanted;
+        self.retry();
+        for name in moved {
+            self.resend(&name);
+        }
+    }
+
+    /// Makes the outputs asked for that are not there; the reason one cannot be made is said until it can.
+    fn retry(&mut self) {
+        for o in self.wanted.clone() {
+            if self.open.contains_key(&o.name) {
+                continue;
+            }
+            let ((log, rows), (say, said)) = (channel(), channel());
+            match self.outlets.open(&o, log, say) {
+                Ok(orders) => {
+                    let (name, e) = (o.name.clone(), self.events.clone());
+                    std::thread::spawn(move || {
+                        rows.iter()
+                            .for_each(|r| drop(e.send(Event::Row(name.clone(), r))))
+                    });
+                    let e = self.events.clone();
+                    std::thread::spawn(move || {
+                        said.iter().for_each(|l| drop(e.send(Event::Said(l))))
+                    });
+                    self.refused.remove(&o.name);
+                    self.open.insert(o.name.clone(), (o.clone(), orders));
+                    self.resend(&o.name);
+                }
+                Err(why) => {
+                    self.refused.insert(o.name, why);
+                }
+            }
+        }
+    }
+
+    /// What `name` was given last, to its feed, placed by its routes. A feed that is gone changes nothing.
+    fn resend(&self, name: &str) {
+        let (Some((o, orders)), Some((key, pictures))) = (self.open.get(name), self.last.get(name))
+        else {
+            return;
+        };
+        if pictures.len() != o.routes.len() {
+            return;
+        }
+        let _ = orders.send(Order::Routes {
+            routes: o
+                .routes
+                .iter()
+                .cloned()
+                .zip(pictures.iter().cloned())
+                .collect(),
+            declared: (o.width, o.height),
+            asked: self.asked,
+            scene: key.clone(),
+        });
     }
 
     fn heard(&mut self, text: &str, at: f64) -> Vec<Do<Picture>> {
@@ -403,6 +523,7 @@ impl Loop {
                 Ok(scenes) => {
                     self.asked = at;
                     self.preview(&scenes);
+                    self.sync(wanted(&scenes, self.told.as_deref()));
                     return self.follow.scenes(scenes);
                 }
                 Err(_) => self.follow.garbled(),
@@ -424,7 +545,13 @@ impl Loop {
     /// thread notices and connects again.
     fn tell(&mut self) {
         let answer = self.follow.answer();
-        let text = json!({"v": 1, "type": "output", "on": answer.on, "ready": answer.ready, "failed": answer.failed})
+        let mut failed = answer.failed;
+        failed.extend(
+            self.refused
+                .values()
+                .map(|text| Failed { text: text.clone() }),
+        );
+        let text = json!({"v": 1, "type": "output", "on": answer.on, "ready": answer.ready, "failed": failed})
             .to_string();
         if self.writer.is_some() && self.sent.as_ref() != Some(&text) && self.write(text.clone()) {
             self.sent = Some(text);
@@ -446,7 +573,6 @@ impl Loop {
 
     /// Notes the `now` of every screen and has the ones not drawn small yet drawn.
     fn preview(&mut self, scenes: &Scenes) {
-        self.leading = scenes.leading.clone();
         let now = scenes
             .screens
             .iter()
@@ -463,15 +589,17 @@ impl Loop {
         }
     }
 
-    /// The pictures for the apps that were not sent yet, after the answer (UI-11): for the screen this output shows,
-    /// what the display has; for the others, their `now`.
+    /// The pictures for the apps that were not sent yet, after the answer (UI-11): for the screens with a route, what
+    /// the displays have; for the others, their `now`.
     fn pictures(&mut self) {
-        let followed = self.told.clone().or(self.leading.clone());
-        let answer = self.follow.answer();
-        let others = self
-            .now
+        let followed: HashSet<&String> = self
+            .wanted
             .iter()
-            .filter(|(n, _)| Some(*n) != followed.as_ref());
+            .flat_map(|o| &o.routes)
+            .map(|r| &r.screen)
+            .collect();
+        let answer = self.follow.answer();
+        let others = self.now.iter().filter(|(n, _)| !followed.contains(n));
         let mut todo: Vec<(String, String)> = answer.on.into_iter().collect();
         todo.extend(others.map(|(n, i)| (n.clone(), i.clone())));
         let wanted: HashSet<&String> = todo.iter().map(|t| &t.1).chain(self.now.values()).collect();
@@ -512,5 +640,50 @@ mod tests {
         ];
         let daemon = Daemon::new("d".into(), words.map(String::from).to_vec());
         assert_eq!(daemon.words, ["--data", "d", "--output-arg", "--port"]);
+    }
+    /// Output "B" cannot be made the first time; output "A" can, and the counts of both are shared.
+    struct Twice(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+    impl Outlets for Twice {
+        fn open(
+            &mut self,
+            o: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            let mut asked = self.0.lock().unwrap();
+            asked.push(o.name.clone());
+            match o.name.as_str() {
+                "B" if asked.iter().filter(|n| *n == "B").count() == 1 => Err("not yet".into()),
+                _ => Ok(channel().0),
+            }
+        }
+        fn close(&mut self, _: &str) {}
+    }
+
+    #[test]
+    fn out_12_an_output_that_could_not_be_made_is_tried_again_while_another_one_runs() {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let (events, from) = channel();
+        let (jobs, small) = (channel().0, channel().0);
+        let outlets = Box::new(Twice(asked.clone()));
+        let looping = Loop::new(None, outlets, events.clone(), jobs, small, None);
+        std::thread::spawn(move || looping.run(from));
+        let route = json!([{"screen": "room", "part": null, "place": null}]);
+        let scenes = json!({"v": 1, "type": "scenes", "leading": "room", "screens": {}, "outputs": [
+            {"name": "A", "display": null, "width": 0, "height": 0, "routes": route},
+            {"name": "B", "display": null, "width": 0, "height": 0, "routes": route}]});
+        events.send(Event::Heard(scenes.to_string(), 0.0)).unwrap();
+        // Output A hands a picture at every refresh, so the loop is never a second without news.
+        let end = Instant::now() + 3 * RETRY;
+        while Instant::now() < end && asked.lock().unwrap().iter().filter(|n| *n == "B").count() < 2
+        {
+            events.send(Event::Row("A".into(), Row::default())).unwrap();
+            std::thread::sleep(Duration::from_millis(16));
+        }
+        assert_eq!(
+            asked.lock().unwrap().iter().filter(|n| *n == "B").count(),
+            2
+        );
     }
 }

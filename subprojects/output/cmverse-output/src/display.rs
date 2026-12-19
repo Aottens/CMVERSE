@@ -6,6 +6,7 @@ use std::str::FromStr;
 use cmverse_core::{Layer, Scene, TextBox, TextStyle};
 
 use crate::gpu::Area;
+use crate::system::Cover;
 
 /// What a display is: its maker, its model and its number, plus what the system calls it on this cable.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -254,4 +255,99 @@ pub fn pointer_home(at: (f64, f64), outputs: &[Area], others: &[Area]) -> Option
         .iter()
         .map(nearest)
         .min_by(|a, b| far(a).total_cmp(&far(b)))
+}
+
+/// What an output wants of the displays: its own `display` (an identity), else, for the default output only, the
+/// `choice` of `--display` (none: `choose` finds one), or the trial window on the main display.
+#[derive(Debug, Clone, Default)]
+pub struct Wanted {
+    pub name: String,
+    pub display: Option<String>,
+    pub choice: Option<String>,
+    pub trial: bool,
+}
+
+/// The display an output goes on and how its window covers it, or the line for the operator.
+pub fn resolve(displays: &[Display], wanted: &Wanted) -> Result<(usize, Cover), String> {
+    if let Some(id) = &wanted.display {
+        let id: Identity = id.parse()?;
+        let at = known_again(std::slice::from_ref(&id), displays)
+            .first()
+            .copied()
+            .flatten();
+        let Some(at) = at else {
+            return Err(format!(
+                "The output “{}” waits for its display “{id}”, which is not there.",
+                wanted.name
+            ));
+        };
+        // A mirror is refused in the words of `choose`.
+        return Ok((choose(displays, Some(&(at + 1).to_string()))?, Cover::All));
+    }
+    if !wanted.name.is_empty() {
+        return Err(format!(
+            "The output “{}” has no display to be on.",
+            wanted.name
+        ));
+    }
+    if wanted.trial {
+        let main = displays.iter().position(|d| d.main).unwrap_or_default();
+        return Ok((main, Cover::Window));
+    }
+    Ok((choose(displays, wanted.choice.as_deref())?, Cover::All))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
+    use super::*;
+
+    fn shown(name: &str, serial: u32, main: bool, mirrors: Option<&str>) -> Display {
+        Display {
+            id: Identity {
+                vendor: 1,
+                model: 2,
+                serial,
+                system: "x".into(),
+            },
+            name: name.into(),
+            width: 1920,
+            height: 1080,
+            rate: 60.0,
+            main,
+            mirrors: mirrors.map(Into::into),
+            handle: serial,
+        }
+    }
+
+    #[test]
+    fn out_01_an_outputs_display_is_found_missing_refused_as_a_mirror_or_chosen() {
+        let all = [
+            shown("Own", 1, true, None),
+            shown("Room", 2, false, None),
+            shown("Copy", 3, false, Some("Room")),
+        ];
+        let of = |display: Option<&Identity>, name: &str, choice: Option<&str>, trial| {
+            let wanted = Wanted {
+                name: name.into(),
+                display: display.map(ToString::to_string),
+                choice: choice.map(Into::into),
+                trial,
+            };
+            resolve(&all, &wanted)
+        };
+        let id = |i: usize| all[i].id.clone();
+        assert_eq!(of(Some(&id(1)), "A", None, false), Ok((1, Cover::All)));
+        let gone = Identity { serial: 9, ..id(0) };
+        let line = of(Some(&gone), "A", None, false).unwrap_err();
+        assert!(line.contains("“A” waits for its display"), "{line}");
+        let line = of(Some(&id(2)), "A", None, false).unwrap_err();
+        assert!(line.contains("shows the same picture as “Room”"), "{line}");
+        // The default output: `choose` finds the one display that is neither the operator's nor a mirror.
+        assert_eq!(of(None, "", None, false), Ok((1, Cover::All)));
+        assert_eq!(of(None, "", Some("2"), false), Ok((1, Cover::All)));
+        assert_eq!(of(None, "", None, true), Ok((0, Cover::Window)));
+        assert!(of(None, "A", None, false).is_err());
+    }
 }

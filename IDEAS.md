@@ -12,6 +12,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | Id | Idea | Status | Phase | Module |
 | --- | --- | --- | --- | --- |
 | IDEA-01 | Music during a service: playlists, from Spotify or of our own | specced: `media.md` MED-09..12 (VSA-16 todo) | 1 (owner 2026-12-17) | MED, SVC |
+| IDEA-02 | A guest source plugged into the room's picture, as a band plugs into the house PA | triaged | 1 with NDI in (VSA-08), SDI in with phase 2 (proposed) | MED, LIV, OUT |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -39,3 +40,30 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 Playing Spotify inside CMVERSE: advised against, for the reasons above.
 **Phase:** 1 (owner, 2026-12-17), for part 1. Parts 2 and 3 wait until someone asks for them again.
 **For a venue to find out itself:** whether its licence covers recorded music (Buma and Sena in the Netherlands). The manual says so.
+
+### IDEA-02 — A guest source plugged into the room's picture (2026-12-19)
+**Owner's words:** "Die routing flexibiliteit wil ik wel in mijn software" (CM-NDItoSDI exists because ProPresenter could not
+turn two NDI streams into two SDI outputs), and "dat maakt 'inprikken' in ons triplewide setup mogelijk, net als dat met
+bandartiesten gebeurt op een bestaande PA."
+**Intent:** a visiting source (a guest's laptop, a band's visuals, another program's NDI) goes onto the house's screens, the
+whole wide room picture or one zone of it, while the house keeps control: the operator takes it in and out, and can always
+cover it. Also the plain case of CM-NDItoSDI: an NDI picture out on SDI, whatever the service does.
+**Research (2026-12-19, `docs/research/screens-and-routes.md`):** ProPresenter, Resolume and Millumin have no pass-through of their
+own. Each puts the live input in a layer of a canvas (ProPresenter: a video input as background, slides on top, switched per
+screen by a look; Resolume: an input clip on its own layer, mixed by opacity; Millumin: an input on a layer, faded with a column),
+and routes the canvas. No product was found with a feature named for a guest taking over a wide or blended output (?).
+**What it touches now:** nothing in VSA-05a. OUT-01 routes screens, never sources, so an input in a layer of the wide room screen
+(LAY-07's canvas, or one zone) reaches the three projectors through the same routes; nothing in OUT-01 blocks it.
+MED-07 already puts an NDI source in a layer; SDI-06 does so for SDI in.
+**Proposal:** a *guest* layer above the slides, a live command to take it in and out with a fade, on the screens and zone the
+builder chose. Not "no live command changes it": the house must keep control.
+**Open questions for the owner:**
+- While the guest is up, does Go change the slides underneath (as LIV-08's *Black* lets the service go on), and does the slide
+  text stay on top or go?
+- Do *Black* and *Logo* cover the guest? The proposal: yes, they are the house's last word.
+- Its own clear key, beside F2..F5 (LIV-06), or part of F1?
+- Sound with the guest's picture (NDI carries it): through CMVERSE or not?
+- The plain NDI-to-SDI case: a screen whose only content is the input, routed to an SDI pair, whose look ignores Go and the
+  clears. Enough, or does it need its own setting?
+**Phase:** proposed with NDI in (VSA-08, phase 1) for NDI, with SDI in (phase 2) for SDI; the owner confirms.
+
