@@ -148,8 +148,12 @@ fn out_12_an_output_that_shows_nothing_yet_is_not_on() {
 fn told(app: &mut App, output: &mut Output, keys: Value) -> Value {
     let scenes = output.scenes();
     output.take(&scenes);
-    let mut answer = json!({"type": "output", "on": output.on, "ready": output.ready, "failed": []});
-    answer.as_object_mut().unwrap().extend(keys.as_object().unwrap().clone());
+    let mut answer =
+        json!({"type": "output", "on": output.on, "ready": output.ready, "failed": []});
+    answer
+        .as_object_mut()
+        .unwrap()
+        .extend(keys.as_object().unwrap().clone());
     output.link.send(answer);
     app.until(Duration::from_secs(2), |s| s["output"]["ready"] == true)
 }
@@ -162,7 +166,11 @@ fn projector() -> Value {
 #[test]
 fn out_02_the_state_has_the_displays_the_output_tells() {
     let (_daemon, mut app, mut output) = started(None);
-    assert_eq!(app.state()["displays"], json!([]), "none while no output tells any");
+    assert_eq!(
+        app.state()["displays"],
+        json!([]),
+        "none while no output tells any"
+    );
     let own = json!({"display": "0610-a044-00000000-2", "name": "Built-in", "width": 1512, "height": 982, "rate": 120.0,
                      "main": true, "mirrors": null});
     let displays = json!([own, projector()]);

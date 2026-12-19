@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 pub use cmverse_core::Answer;
-use cmverse_core::{Air, Coming, Output, Ready, Scene, Scenes as Message, Show};
+use cmverse_core::{Air, Coming, Output, Ready, Route, Scene, Scenes as Message, Show, State};
 use serde_json::{json, Value};
 
 use crate::state::{self, VERSION};
@@ -85,6 +85,50 @@ pub fn scenes(show: &Show, outputs: &[Output]) -> Scenes {
         next,
         counted,
     }
+}
+
+/// The outputs of this computer for the Screens page (OUT-09): those of the routes, or until a route is set the one
+/// named `""` that carries the leading screen. State, why and display come from the first answer that names it.
+pub fn outputs(show: &Show, routes: &[Output], answers: &[&Answer]) -> Vec<Value> {
+    let ahead = show.ahead().ok();
+    let leading = show
+        .leading()
+        .or_else(|| ahead.as_ref().and_then(Air::leading));
+    let one;
+    let routed: &[Output] = if routes.is_empty() {
+        one = [Output {
+            name: String::new(),
+            display: None,
+            width: 0,
+            height: 0,
+            routes: leading
+                .map(|screen| Route {
+                    screen: screen.to_string(),
+                    part: None,
+                    place: None,
+                })
+                .into_iter()
+                .collect(),
+        }];
+        &one
+    } else {
+        routes
+    };
+    routed
+        .iter()
+        .map(|o| {
+            let mut screens: Vec<&str> = Vec::new();
+            for r in &o.routes {
+                if !screens.contains(&r.screen.as_str()) {
+                    screens.push(&r.screen);
+                }
+            }
+            let told = answers.iter().find_map(|a| a.outputs.get(&o.name));
+            let display = told.and_then(|t| t.display.clone()).or(o.display.clone());
+            json!({"name": o.name, "display": display, "screens": screens,
+                   "state": told.map_or(State::Waiting, |t| t.state), "why": told.and_then(|t| t.why.clone())})
+        })
+        .collect()
 }
 
 impl Scenes {
