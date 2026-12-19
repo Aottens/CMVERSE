@@ -328,6 +328,9 @@ fn out_13_a_change_of_routes_changes_nothing_live() {
     let before = app.until(Duration::from_secs(2), |s| {
         !s["live"].is_null() && s["output"]["on"] == true
     });
+    // The service went live, so the lock is on (OUT-09): the operator opens it.
+    app.send(json!({"cmd": "lock", "on": false}));
+    app.until(Duration::from_secs(2), |s| s["locked"] == false);
     let outputs = wall(Some("stream"), Some("room"));
     app.send(json!({"cmd": "routes", "outputs": outputs}));
     let state = app.until(Duration::from_secs(2), |s| s["routes"] == outputs);

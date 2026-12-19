@@ -11,6 +11,8 @@ enum Command: Equatable {
     case remove(item: String)
     /// All the routes of this computer, in place of those before (OUT-13).
     case routes([EngineState.RouteOutput])
+    /// *Lock screens* on or off (OUT-09).
+    case lock(Bool)
 
     var text: String {
         var body: [String: Any] = ["v": 1]
@@ -30,6 +32,7 @@ enum Command: Equatable {
         case .move(let item, let after): body["cmd"] = "move"; body["item"] = item; body["after"] = after ?? NSNull()
         case .remove(let item): body["cmd"] = "remove"; body["item"] = item
         case .routes(let outputs): body["cmd"] = "routes"; body["outputs"] = outputs.map(\.json)
+        case .lock(let on): body["cmd"] = "lock"; body["on"] = on
         }
         return (try? JSONSerialization.data(withJSONObject: body)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }

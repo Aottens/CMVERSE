@@ -71,6 +71,17 @@ import XCTest
         XCTAssertEqual(sent["outputs"] as? NSArray, routes as NSArray)
     }
 
+    /// OUT-09: the lock is the engine's, so every app shows the same; its switch asks for the other way. An older engine has none.
+    func test_out_09_the_lock_is_the_engines() throws {
+        let locked = try decoded(changed(["locked": true]))
+        XCTAssertTrue(locked.isLocked)
+        XCTAssertEqual(locked.lockSwitch, .lock(false))
+        let open = try decoded(changed(["locked": false]))
+        XCTAssertFalse(open.isLocked)
+        XCTAssertEqual(open.lockSwitch, .lock(true))
+        XCTAssertFalse(try decoded(running).isLocked)
+    }
+
     /// The rail's Screens shows the page in the middle; ⌘1's Service the slides again. Colours measured in the picture.
     func test_out_09_the_screens_page_shows_on_in_green_and_gone_in_amber() throws {
         let text = try changed(["displays": [own, projector], "outputs": [

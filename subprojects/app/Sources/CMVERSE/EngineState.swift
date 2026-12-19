@@ -59,6 +59,10 @@ struct EngineState: Decodable, Equatable {
     let outputs: [OutputInfo]?
     /// OUT-13: what the Screens page edits; an older engine sends none.
     let routes: [RouteOutput]?
+    /// OUT-09: *Lock screens*, the engine's; an older engine has none.
+    let locked: Bool?
+    var isLocked: Bool { locked == true }
+    var lockSwitch: Command { .lock(!isLocked) }
 
     enum Mark { case live, next }
     /// What the GO block says of a place: where, which part, and the first words.

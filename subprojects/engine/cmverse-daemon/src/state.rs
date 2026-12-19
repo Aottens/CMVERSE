@@ -15,7 +15,7 @@ pub fn state(
     failed: &[String],
     output: Option<(bool, bool)>,
     refused: Option<&str>,
-    saved: bool,
+    (saved, locked): (bool, bool),
     (displays, outputs, routes): (&[Monitor], Vec<Value>, &[Output]),
 ) -> String {
     let items: Vec<Value> = show
@@ -70,6 +70,7 @@ pub fn state(
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
         "songs": songs,
         "saved": saved,
+        "locked": locked,
         "live": show.live().slide,
         "black": show.live().black,
         "next": show.next().ok(),
@@ -100,6 +101,7 @@ enum Cmd {
     Move { item: String, after: Option<String> },
     Remove { item: String },
     Routes { outputs: Vec<Output> },
+    Lock { on: bool },
     Quit,
 }
 
@@ -110,6 +112,8 @@ pub enum Asked {
     Edit(Command),
     /// All the routes of this computer (OUT-13): no slide and nothing live changes.
     Routes(Vec<Output>),
+    /// *Lock screens* on or off (OUT-09).
+    Lock(bool),
     /// Stop the outputs and the daemon (ENG-05).
     Quit,
 }
@@ -153,6 +157,7 @@ pub fn command(text: &str) -> Result<Asked, String> {
             }
             return Ok(Asked::Routes(outputs));
         }
+        Cmd::Lock { on } => return Ok(Asked::Lock(on)),
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },
@@ -187,7 +192,7 @@ mod tests {
                 &[],
                 None,
                 None,
-                true,
+                (true, false),
                 (&[], Vec::new(), &[]),
             ))
             .unwrap();

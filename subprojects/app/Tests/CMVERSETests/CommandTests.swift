@@ -27,9 +27,9 @@ import XCTest
                     .move(item: "song1", after: nil), .remove(item: "welcome"),
                     .routes([EngineState.RouteOutput(name: "Wall", display: "0610-a050-00000001-1", width: 3840, height: 1080,
                                                       routes: [EngineState.Route(screen: "room", part: nil, place: nil)])]),
-                    .quit]
+                    .lock(true), .quit]
         XCTAssertEqual(rows.map(json), ours.map { json($0.text) })
-        XCTAssertEqual(rows.count, 9)
+        XCTAssertEqual(rows.count, 10)
     }
 
     /// What is typed while nobody listens is not kept: a Go that comes a minute late is a wrong slide.

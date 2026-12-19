@@ -284,6 +284,8 @@ fn main() -> ExitCode {
     let mut clients: Vec<Client> = Vec::new();
     let mut last = Utf8Bytes::from("");
     let mut refused: Option<String> = None;
+    // *Lock screens* (OUT-09): the engine's, not saved.
+    let (mut locked, mut was_on) = (false, false);
     // What the watch said about the output, and whether its first answer has decided about ENG-06.
     let (mut restarted, mut keeps, mut cannot) = (false, false, None::<String>);
     let (mut decided, mut reported) = (false, 0);
@@ -367,6 +369,16 @@ fn main() -> ExitCode {
                             refused = show.apply(clock(), command).err().map(|e| e.to_string());
                             None
                         }
+                        Ok(Asked::Lock(on)) => {
+                            locked = on;
+                            refused = None;
+                            None
+                        }
+                        Ok(Asked::Routes(_)) if locked => {
+                            refused =
+                                Some("Lock screens is on: open it to change the routes.".into());
+                            None
+                        }
                         Ok(Asked::Routes(outputs)) => {
                             let text = json!({"outputs": outputs}).to_string();
                             routes_failing |=
@@ -400,6 +412,10 @@ fn main() -> ExitCode {
         }
         // One place for what a change leads to: the saver gets the new text, the outputs the new scenes and
         // then the apps the new state.
+        // A service goes live when a slide comes on while none was: the lock comes on (OUT-09).
+        let on = show.live().slide.is_some() && !show.live().black;
+        locked |= on && !was_on;
+        was_on = on;
         if let Some(text) = save::text(&show).filter(|t| handed.as_ref() != Some(t)) {
             let sent = saver.as_ref().is_some_and(|s| s.send(text.clone()).is_ok());
             failing |= !sent;
@@ -443,7 +459,7 @@ fn main() -> ExitCode {
             &failed,
             in_step,
             refused.as_deref(),
-            !failing,
+            (!failing, locked),
             (
                 answers
                     .iter()

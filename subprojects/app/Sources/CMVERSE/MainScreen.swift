@@ -90,7 +90,9 @@ private struct StatusBar: View {
                 BarToggle(title: Words.prepare, on: ui.prepare, tint: t.blue) { ui.prepare.toggle() }
                 BarToggle(title: Words.rehearse, off: Words.notBuilt)
                 BarToggle(title: Words.signals, off: Words.notBuilt)
-                BarToggle(title: Words.lock, off: Words.notBuilt)
+                BarToggle(title: Words.lock, on: engine.state?.isLocked == true, off: engine.commandsOff) {
+                    if let state = engine.state { engine.send(state.lockSwitch) }
+                }
                 BarToggle(title: day ? Words.night : Words.day) { day.toggle() }
                 LayerClock(text: { Self.clock.string(from: $0) }, font: Typo.nsMono(Typo.body), color: NSColor(t.fg))
             }
