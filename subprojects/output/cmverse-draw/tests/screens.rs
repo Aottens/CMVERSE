@@ -23,9 +23,7 @@ const VERSE: &str = "THE MORNING COMES OVER THE WATER\nAND EVERY WINDOW IS GOLD\
 const CHORUS: &str = "SING FOR THE NIGHT IS BEHIND US\nSING FOR THE DAY HAS BEGUN";
 
 fn show() -> Show {
-    let slide = |[x, y, w, h]: [f64; 4], size: u32| {
-        json!({"x": x, "y": y, "w": w, "h": h, "content": "slide", "style": {"weight": 400, "size": size}})
-    };
+    let slide = |[x, y, w, h]: [f64; 4], size: u32| json!({"x": x, "y": y, "w": w, "h": h, "content": "slide", "style": {"weight": 400, "size": size}});
     let library: Library = from_value(json!({
         "songs": {"m": {"id": "m", "title": "M", "parts": [
             {"label": "V1", "text": VERSE}, {"label": "C", "text": CHORUS}],
@@ -73,6 +71,5 @@ fn lay_11_the_whole_slide_fits_on_the_stream_smaller() {
     let height = |rows: &[(f64, f64)]| rows[0].1 - rows[0].0;
     // Four lines of 1.2 in 160 units: a size of 33 at most, where the room keeps its 60.
     near(height(&room), 60.0 * CAP, 1.5, "a capital in the room");
-    assert!(height(&stream) <= 33.4 * CAP, "a capital on the stream: {}", height(&stream));
-    assert!(height(&stream) >= 30.0 * CAP, "no smaller than needed: {}", height(&stream));
+    near(height(&stream), 33.3 * CAP, 1.5, "a capital on the stream");
 }
