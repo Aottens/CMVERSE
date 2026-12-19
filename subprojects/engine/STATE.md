@@ -12,8 +12,12 @@ What is true now, for the next build. History is in git.
   live item; the daemon takes them as `Asked::Edit`, so they do not count as live commands.
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
   (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
-- The routes of this computer (OUT-01) are `routes.json` in the data folder, read once at start, and go to the output in every
+- The routes of this computer (OUT-01) are `routes.json` in the data folder, read at start, and go to the output in every
   `scenes` as `outputs`. `output.on` and `output.ready` count the screens with a route, else the leading one (OUT-12).
+- The command `routes` (OUT-13) replaces them all, goes out at once and is written by a second saver (`save::start` takes the file
+  name); the state has `routes` and `screen_names` (every screen of the library's looks, `Show::screen_names`) for the editor.
+- *Lock screens* (OUT-09) is `locked` in the main loop, not saved: on when a slide comes on while none was (one place, after every
+  event), set by the command `lock`; while on, `routes` is refused with a line.
 - The state has `displays` (OUT-02), from the first output answer that tells any, and `outputs` (OUT-09), each output of the routes (or
   `""` with the leading screen) with its screens and the state its output says: `output::outputs()`.
 - Every event ends in one place of the main loop: the saver, then the outputs, then the apps each get what changed for them.
@@ -37,8 +41,10 @@ What is true now, for the next build. History is in git.
 - The daemon gives every output it starts `--daemon <itself> --daemon-arg <word>…`, its own command line, so the output can start it again
   (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
 - The output's `picture` messages (UI-11) go to every app as they come and are kept per output's `Client`, for an app that
-  comes later; they change no state. VSA-05h: a screen that changes output keeps the old one's picture until the new one sends; the Screens page needs a command
-  that changes `routes.json`, as it is read only at start now.
+  comes later; they change no state.
+- VSA-05i: *Identify* and the test picture are refused while `locked`, as `routes` is; VSA-05f: so is a change of a layout.
+- VSA-06: *Black* and *Logo* (LIV-08) take the picture away; whether the lock comes on again after them is to be decided then
+  (`DECISIONS.md`, 2026-12-19, routes and the lock).
 - VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
 - The types of the contract with the output are in `cmverse-core/src/contract.rs`, used by both programs. The real output is tried with this daemon in
   `../output/cmverse-output/tests/live.rs`; the fake one in `cmverse-daemon/tests/common/mod.rs` is for what a real one never does.

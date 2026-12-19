@@ -17,9 +17,11 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Engine and output start each other again: the output brings a stopped engine back within 2 s, the engine a stopped
   output within 3 s, and the picture stays.
 - Several screens: a screen goes to any number of outputs, and an output carries several routes side by side, for a
-  splitter; black where no route lies. Until a route is set the leading screen goes to the second display. The routes
-  are `routes.json` in the engine's data folder until they are set in the app (VSA-05h); tried in memory, on displays
-  after the owner's run.
+  splitter; black where no route lies. Until a route is set the leading screen goes to the second display. Tried in
+  memory, on displays after the owner's run.
+- The routes are set on the Screens page: an output on a display, named, with routes of a screen, whole or a part, to
+  a place. A change goes to the output at once and to `routes.json` within a second, whole; a restart brings them back.
+- *Lock screens* in the status bar is the engine's: on when a service goes live, it refuses route changes until opened.
 - The Screens page (⌘5) lists every display with its size and rate and what it carries, and each output says *On*,
   *Waiting* or *Gone*, also under each screen's picture; a display pulled out is named until it is back.
 - The app shows each screen as the output drew it, also one without a display; a click opens it large in a window.
@@ -32,14 +34,16 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-05h: routes set on the Screens page and *Lock screens*; then VSA-05i (identify, the test picture).
-2. The runs of VSA-05a and VSA-05b on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`), in SPK-01's sitting.
+1. VSA-05i: *Identify* and the test picture, each on one display, refused while locked; then VSA-05c.
+2. The runs of VSA-05a, 05b and 05h on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`), in
+   SPK-01's sitting.
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
 
 ## Waiting on the owner
 - SPK-01: the run on two displays when the HP is back next week (`tests/hardware/spk-01.md`); the trial is ready.
 - VSA-05a: routes on real displays, in the same sitting (`tests/hardware/vsa-05a.md`).
 - VSA-05b: the Screens page and a pulled cable on real displays, in the same sitting (`tests/hardware/vsa-05b.md`).
+- VSA-05h: routes set in the app, a restart and the lock on real displays, same sitting (`tests/hardware/vsa-05h.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).

@@ -5,6 +5,26 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-19 — Routes are set by one command of all of them; the lock is the daemon's and comes when a slide comes on (OUT-09, OUT-13, VSA-05h)
+
+**Decision:** The app sends every route of the computer at once (`routes`), as the daemon and the output send whole states; the daemon
+writes `routes.json` with the saver of `live.json`, made for any file. *Lock screens* is a flag of the daemon's main loop, not of the
+core and not saved: it comes on whenever a slide comes on while none was on, so at the first live command, at the first after a
+start (black until then), and when an output still shows the saved slide after a start (ENG-06), which is a service going live
+again too. The editor offers no output on the operator's own display, since the app's window is there (OUT-03), nor on a mirror
+(OUT-02). The state names every screen of the library's looks (`screen_names`), so routes can be set before a look is live.
+
+**Alternatives considered:** a command per change (add, rename, move a route: more commands and two apps that can disagree half
+way); the lock in `Show` and saved in `live.json` (more code, and after a start nothing is on, so the rule gives the same);
+the main display offered with a warning (ProPresenter: the operator loses the app's window on it).
+
+**Why:** the smallest contract that holds OUT-13's whole-or-nothing, and one rule for the lock where the screens' state is known.
+
+**Reversal trigger:** an operator who must set routes on the main display, or a Black and Logo (LIV-08, VSA-06) that make "none on"
+mean something else: then the lock's rule is looked at again.
+
+---
+
 ## 2026-12-19 — The Screens page in three builds; *Identify* goes by itself, the lock comes by itself (owner, OUT-02, 04, 08, 09, 10, 13, VSA-05b)
 
 **Decision:** VSA-05b is three builds: the displays and the state of each output (VSA-05b), routes set in the app and *Lock screens*
