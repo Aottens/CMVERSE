@@ -49,7 +49,11 @@ What is true now, for the next build. History is in git.
   stage's `Seen` (`display.rs`), which the main thread fills where it follows the displays; the line of a gone display is in `failed` while
   it lasts (OUT-04). `tests/live.rs` compares answers without those two keys; the unit tests in `live.rs` hold them.
 - FIX-16: a display that turns into a mirror makes its output *Gone*, with the words of a display that went.
-- VSA-05i: *Identify* and the test picture are a picture on one output by a command; `Cover::Middle` and `number_scene` are there for the first.
+- *Identify* (OUT-02): the message `identify` opens a window with `Cover::Middle` on that display (`Requests::identify`, the main one
+  allowed, a mirror refused) with `number_scene`, its own feed, and `Loop::expire` closes it after 5 s. Not seen on a display yet.
+- The test picture (OUT-08): `pattern::test_scene`, drawn on a thread of its own at the output's size (`Event::Tested`), goes to the feed
+  as `Order::Test`; the feed lays a 1 × 1 white picture over it as the line (`SWEEP`, 4 s). Under it routes and slides go on and their
+  rows still say their key, so `on` counts them. In `--memory` the moving line has the file written at every refresh.
 - `Gpu::fault` is kept per thread, so whoever uses the GPU needs a thread of its own.
 - The windows of `Stage` are made and closed on request (`Requests`, every 100 ms, main thread), which also finds the display
   there (`display::resolve`): AppKit lists displays on the main thread only. A display that goes and comes back is followed by `screens_changed`; that it

@@ -129,6 +129,14 @@ impl Desk {
             assert!(self.feed.step(), "the feed stopped");
         }
     }
+    /// The last picture that was shown, as rows of red, green, blue.
+    fn last(&self) -> Vec<Vec<[u8; 3]>> {
+        let all = self.shown.lock().unwrap();
+        let p = self.gpu.read(all.last().unwrap()).unwrap();
+        p.chunks(64 * 4)
+            .map(|row| row.chunks(4).map(|c| [c[0], c[1], c[2]]).collect())
+            .collect()
+    }
     /// The middle of every picture that was shown so far, as red, green, blue.
     fn seen(&self) -> Vec<[u8; 3]> {
         let all = self.shown.lock().unwrap();
@@ -476,4 +484,80 @@ fn out_05_a_lead_that_was_asked_for_stays_when_the_display_changes_its_rate() {
     assert_eq!(clock.lead(), 0.008);
     clock.rate = 120.0;
     assert_eq!(clock.lead(), 0.5 / 120.0);
+}
+
+/// The columns of a picture that are white from top to bottom; a column that is white only in part is a fault.
+fn white_columns(picture: &[Vec<[u8; 3]>]) -> Vec<usize> {
+    let white = |x: usize| picture.iter().filter(|row| row[x] == [255; 3]).count();
+    let columns: Vec<usize> = (0..64).filter(|&x| white(x) > 0).collect();
+    for &x in &columns {
+        assert_eq!(white(x), picture.len(), "column {x} is white in part");
+    }
+    columns
+}
+
+#[test]
+fn out_08_the_test_picture_takes_the_place_of_the_slide_with_a_line_that_moves() {
+    use cmverse_output::feed::SWEEP;
+    let mut d = desk(&[], None);
+    d.slide([0, 200, 0, 255], 0.0);
+    d.steps(1);
+    let grey = plain(&d.gpu, [60, 60, 60, 255]);
+    d.orders.send(Order::Test(Some((grey, (64, 36))))).unwrap();
+    d.steps(1);
+    // Grey but for one white line from top to bottom, at least 2 pixels wide.
+    let first = d.last();
+    let line = white_columns(&first);
+    assert!((2..=4).contains(&line.len()), "{line:?}");
+    assert!(first
+        .iter()
+        .flatten()
+        .all(|p| *p == [60; 3] || *p == [255; 3]));
+    // It crosses the width once every SWEEP seconds, counted in refreshes: a second later it is that part further on.
+    d.steps(60);
+    let moved = white_columns(&d.last());
+    let by = (moved[0] + 64 - line[0]) % 64;
+    let wanted = (64.0 / SWEEP).round() as usize;
+    assert!(
+        by.abs_diff(wanted) <= 1,
+        "{by} pixels in a second, not {wanted}"
+    );
+    // Go goes on underneath and does not show while the test picture is on.
+    d.slide([0, 0, 200, 255], 0.0);
+    d.steps(1);
+    assert!(!d.last().iter().flatten().any(|p| *p == [0, 0, 200]));
+    // Taken away, the slide that came underneath is there at the next refresh, without the line.
+    d.orders.send(Order::Test(None)).unwrap();
+    d.steps(1);
+    assert_eq!(d.seen().last(), Some(&[0, 0, 200]));
+    assert_eq!(white_columns(&d.last()), Vec::<usize>::new());
+}
+
+#[test]
+fn out_08_the_test_picture_lies_over_routes_too_and_they_come_back() {
+    let mut d = desk(&[], None);
+    let route = cmverse_core::Route {
+        screen: "room".into(),
+        part: None,
+        place: None,
+    };
+    let routes = vec![(route, Some(plain(&d.gpu, [200, 0, 0, 255])))];
+    let order = Order::Routes {
+        routes,
+        declared: (64, 36),
+        asked: 0.0,
+        scene: "red".into(),
+    };
+    d.orders.send(order).unwrap();
+    d.orders
+        .send(Order::Test(Some((
+            plain(&d.gpu, [60, 60, 60, 255]),
+            (64, 36),
+        ))))
+        .unwrap();
+    d.steps(1);
+    assert!(!d.last().iter().flatten().any(|p| *p == [200, 0, 0]));
+    d.orders.send(Order::Test(None)).unwrap();
+    d.steps(1);
+    assert_eq!(d.seen().last(), Some(&[200, 0, 0]));
 }

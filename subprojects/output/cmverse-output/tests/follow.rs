@@ -30,6 +30,7 @@ fn screens(leading: &str, all: &[(&str, &str, &str)]) -> Scenes {
             .map(|(name, now, next)| (name.to_string(), coming(now, next)))
             .collect(),
         outputs: vec![],
+        test: vec![],
     }
 }
 

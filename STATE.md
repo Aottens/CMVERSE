@@ -22,6 +22,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The routes are set on the Screens page: an output on a display, named, with routes of a screen, whole or a part, to
   a place. A change goes to the output at once and to `routes.json` within a second, whole; a restart brings them back.
 - *Lock screens* in the status bar is the engine's: on when a service goes live, it refuses route changes until opened.
+- *Identify* puts a display's number on it for 5 s; the test picture takes the place of one output's routes, with a
+  moving line, until switched off. Both are on the Screens page and refused while locked. Tried in memory so far.
 - The Screens page (⌘5) lists every display with its size and rate and what it carries, and each output says *On*,
   *Waiting* or *Gone*, also under each screen's picture; a display pulled out is named until it is back.
 - The app shows each screen as the output drew it, also one without a display; a click opens it large in a window.
@@ -34,9 +36,9 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-05i: *Identify* and the test picture, each on one display, refused while locked; then VSA-05c.
-2. The runs of VSA-05a, 05b and 05h on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`), in
-   SPK-01's sitting.
+1. VSA-05c: looks and languages.
+2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
+   `vsa-05i.md`), in SPK-01's sitting.
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
 
 ## Waiting on the owner
@@ -44,6 +46,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - VSA-05a: routes on real displays, in the same sitting (`tests/hardware/vsa-05a.md`).
 - VSA-05b: the Screens page and a pulled cable on real displays, in the same sitting (`tests/hardware/vsa-05b.md`).
 - VSA-05h: routes set in the app, a restart and the lock on real displays, same sitting (`tests/hardware/vsa-05h.md`).
+- VSA-05i: *Identify* and the test picture on real displays, same sitting (`tests/hardware/vsa-05i.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
@@ -54,6 +57,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Owner to decide
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 - IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
+- A test picture still on when a service goes live: now it stays until the lock is opened (OUT-08 as written); or may it
+  be switched off while locked, or go by itself (`DECISIONS.md`, 2026-12-19)?
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.

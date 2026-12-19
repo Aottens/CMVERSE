@@ -15,7 +15,7 @@ struct EngineState: Decodable, Equatable {
     struct Box: Decodable, Equatable { let x, y, w, h: Double; let text: String }
     struct Output: Decodable, Equatable { let on, ready: Bool }
     struct Display: Decodable, Equatable { let display, name: String; let width, height: Int; let rate: Double; let main: Bool; let mirrors: String? }
-    struct OutputInfo: Decodable, Equatable { let name: String; let display: String?; let screens: [String]; let state: String; let why: String? }
+    struct OutputInfo: Decodable, Equatable { let name: String; let display: String?; let screens: [String]; let state: String; let why: String?; let test: Bool? }
     /// OUT-13: the routes of this computer, as `routes.json` holds them.
     struct Rect: Decodable, Equatable {
         let x, y, w, h: Double
@@ -30,7 +30,7 @@ struct EngineState: Decodable, Equatable {
         }
     }
     /// How an output stands; a state this app does not know is waiting.
-    enum Standing { case on, waiting, gone }
+    enum Standing { case on, test, waiting, gone }
     struct DisplayRow: Equatable { let number: Int; let name, size: String; let note: String?; let isProblem: Bool; let output: String? }
     struct OutputRow: Equatable { let name, word: String; let standing: Standing; let why: String?; let display: String; let screens: [String] }
     struct OutputSays { let word: String; let standing: Standing? }
@@ -90,15 +90,19 @@ struct EngineState: Decodable, Equatable {
     /// UI-11: what a screen says of its output: the worst state of the outputs that carry it.
     func outputSays(_ screen: String) -> OutputSays {
         guard let outputs else { return OutputSays(word: output == nil ? CMVERSE.Words.noOutput : CMVERSE.Words.onOutput, standing: nil) }
-        let all = outputs.filter { $0.screens.contains(screen) }.map { Self.standing($0.state) }
-        guard let worst = all.contains(.gone) ? .gone : all.contains(.waiting) ? .waiting : all.first else {
+        let all = outputs.filter { $0.screens.contains(screen) }.map(Self.standing)
+        guard let worst = all.contains(.gone) ? .gone : all.contains(.waiting) ? .waiting : all.contains(.test) ? .test : all.first else {
             return OutputSays(word: CMVERSE.Words.noOutput, standing: nil)
         }
         return OutputSays(word: Self.word(worst), standing: worst)
     }
 
-    private static func standing(_ state: String) -> Standing { state == "on" ? .on : state == "gone" ? .gone : .waiting }
-    static func word(_ s: Standing) -> String { s == .on ? CMVERSE.Words.on : s == .gone ? CMVERSE.Words.gone : CMVERSE.Words.waiting }
+    private static func standing(_ o: OutputInfo) -> Standing {
+        o.state == "on" ? (o.test == true ? .test : .on) : o.state == "gone" ? .gone : .waiting
+    }
+    static func word(_ s: Standing) -> String {
+        s == .on ? CMVERSE.Words.on : s == .test ? CMVERSE.Words.testPicture : s == .gone ? CMVERSE.Words.gone : CMVERSE.Words.waiting
+    }
 
     /// OUT-02: one row per display, numbered in the order given.
     var displayRows: [DisplayRow] {
@@ -113,7 +117,7 @@ struct EngineState: Decodable, Equatable {
     /// OUT-09: one row per output.
     var outputRows: [OutputRow] {
         (outputs ?? []).map { o in
-            let standing = Self.standing(o.state)
+            let standing = Self.standing(o)
             return OutputRow(name: CMVERSE.Words.outputName(o.name), word: Self.word(standing), standing: standing, why: o.why,
                              display: displays?.first { $0.display == o.display }?.name ?? CMVERSE.Words.notThere, screens: o.screens)
         }
@@ -220,6 +224,12 @@ extension EngineState {
 
     /// OUT-09: *Lock screens* refuses the routes.
     var routesOff: String? { isLocked ? CMVERSE.Words.locked : nil }
+
+    /// OUT-08: the other way of an output's test picture; `testOff`: the lock refuses both ways.
+    func testSwitch(_ output: String) -> Command { .test(output: output, on: outputs?.first { $0.name == output }?.test != true) }
+    var testOff: String? { isLocked ? CMVERSE.Words.lockedTest : nil }
+    /// OUT-02: *Identify* is refused while locked and for a mirror, which shows another display's picture.
+    func identifyOff(_ d: Display) -> String? { isLocked ? CMVERSE.Words.lockedIdentify : d.mirrors != nil ? CMVERSE.Words.identifyMirror : nil }
 
     private var newRoute: [Route] { (leading ?? screenNames.first).map { [Route(screen: $0, part: nil, place: nil)] } ?? [] }
 

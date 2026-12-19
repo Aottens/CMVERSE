@@ -5,6 +5,30 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-19 — *Identify* is a word to the output, the test picture a state of the scenes; the lock refuses both ways (OUT-02, OUT-08, OUT-09, VSA-05i)
+
+**Decision:** *Identify* goes from the app to the daemon to every output as a message of its own (`identify`, as `quit`), never kept:
+the output puts the display's number, as the Screens page counts it, with name, size and rate in a window over the middle third of
+that display, as `cmverse-output numbers` does, and closes it after 5 s; a second one within the 5 s counts them again. Any display
+may be identified, the operator's own too; a mirror cannot, as the system gives it no place of its own, so the app has its button off.
+The test picture is a set of output names in the daemon, not saved, sent in every `scenes` as `test`. The output draws it at the
+output's size (declared, else its display's) with `cmverse-draw`; the line that moves is laid over it by the feed at every refresh,
+from the count of refreshes, so nothing is drawn again for it. The safe area drawn is 5 %, the title-safe of broadcast and the
+`safe` of the layouts. Under it the routes are followed as before and said in `on`, so Go goes on, `output.on` stays true and the
+scene is there at the next refresh when it goes. *Lock screens* refuses the command `test` both ways, as OUT-08 says: a test picture
+still on when a service goes live stays until the lock is opened and it is switched off.
+
+**Alternatives considered:** *Identify* drawn into the output's own picture (no picture on a display without an output, nor on the
+operator's own); the daemon timing the 5 s (a state for something that is no state); the test picture drawn in the app (it would not be
+what the output does with its size and routes); the line drawn into the picture (a drawing of the whole picture at every refresh);
+switching the test picture off allowed while locked (a softer lock than OUT-08 says; asked of the owner).
+
+**Why:** the smallest change of the contract that keeps both programs saying whole states, and nothing drawn per refresh but one line.
+
+**Reversal trigger:** the owner wants the test picture to go off by itself, or to be switched off while locked, when a service goes live.
+
+---
+
 ## 2026-12-19 — Routes are set by one command of all of them; the lock is the daemon's and comes when a slide comes on (OUT-09, OUT-13, VSA-05h)
 
 **Decision:** The app sends every route of the computer at once (`routes`), as the daemon and the output send whole states; the daemon

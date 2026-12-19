@@ -54,7 +54,7 @@ Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05d; VSA-05e; VSA-05f; 
 | VSA-05a | Several screens and routes: a screen to any number of outputs, several routes on one output for a splitter, black where no route lies, the leading screen until a route is set, and which screens count for `output.on` and `output.ready`. | OUT-01, OUT-12, FIX-10 | M | gate3: `tests/hardware/vsa-05a.md` |
 | VSA-05b | Displays and their state on the Screens page. Tasks: the output tells its displays and the state of each output, with a line while a display is gone (M); the daemon passes both to the apps (S); the Screens page shows them (S). | OUT-02 (the list), OUT-04 (the rest), OUT-09 (the state) | M | gate3: `tests/hardware/vsa-05b.md` |
 | VSA-05h | Routes set on the Screens page, written for the next start, and *Lock screens*. Tasks: the command and its file (S), the editor (M), the lock (S). | OUT-13, OUT-10, OUT-09 (the lock) | M | gate3: `tests/hardware/vsa-05h.md` |
-| VSA-05i | *Identify* and the test picture, each on one display by a command. | OUT-02 (identify), OUT-08 | M | todo |
+| VSA-05i | *Identify* and the test picture, each on one display by a command. Tasks: the commands in the daemon (S), the picture in the output (M), the buttons in the app (S). | OUT-02 (identify), OUT-08 | M | gate3: `tests/hardware/vsa-05i.md` |
 | VSA-05c | Looks and languages. | LAY-04, LAY-05, LAY-09, LAY-11 | M | todo |
 | VSA-05d | The stage, with the next slide and operator's note boxes of VSA-02d. | LAY-06, LAY-01 | M | todo |
 | VSA-05e | Wide pictures and zones. | LAY-07 | M | todo |

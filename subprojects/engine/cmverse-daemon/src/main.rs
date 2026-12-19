@@ -6,7 +6,7 @@ mod server;
 mod state;
 mod watch;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -175,6 +175,7 @@ fn count(clients: &[Client], reported: &mut usize, watch: Option<&Sender<Tell>>)
 /// ENG-06: the show that the first answer of an output agrees with, when the screens are black after a start.
 /// What was saved comes first; then the Go after it, for a crash that came before the save.
 fn found(show: &Show, outputs: &[Output], answer: &output::Answer, now: u64) -> Option<Show> {
+    let none = BTreeSet::new();
     let mut kept = show.clone();
     kept.keep();
     let mut gone = show.clone();
@@ -182,7 +183,7 @@ fn found(show: &Show, outputs: &[Output], answer: &output::Answer, now: u64) -> 
     [Some(kept), gone]
         .into_iter()
         .flatten()
-        .find(|candidate| output::scenes(candidate, outputs).shows(answer))
+        .find(|candidate| output::scenes(candidate, outputs, &none).shows(answer))
 }
 
 fn main() -> ExitCode {
@@ -287,6 +288,8 @@ fn main() -> ExitCode {
     let mut refused: Option<String> = None;
     // *Lock screens* (OUT-09): the engine's, not saved.
     let (mut locked, mut was_on) = (false, false);
+    // The outputs that show the test picture (OUT-08): not saved.
+    let mut test: BTreeSet<String> = BTreeSet::new();
     // What the watch said about the output, and whether its first answer has decided about ENG-06.
     let (mut restarted, mut keeps, mut cannot) = (false, false, None::<String>);
     let (mut decided, mut reported) = (false, 0);
@@ -375,6 +378,37 @@ fn main() -> ExitCode {
                             refused = None;
                             None
                         }
+                        Ok(Asked::Test { .. }) if locked => {
+                            refused = Some(
+                                "Lock screens is on: open it to switch the test picture.".into(),
+                            );
+                            None
+                        }
+                        Ok(Asked::Identify(_)) if locked => {
+                            refused =
+                                Some("Lock screens is on: open it to identify a display.".into());
+                            None
+                        }
+                        // A name that is no output is taken out again below, so it changes nothing.
+                        Ok(Asked::Test { output, on }) => {
+                            if on {
+                                test.insert(output);
+                            } else {
+                                test.remove(&output);
+                            }
+                            refused = None;
+                            None
+                        }
+                        Ok(Asked::Identify(display)) => {
+                            let identify =
+                                json!({"v": state::VERSION, "type": "identify", "display": display})
+                                    .to_string();
+                            tell(&mut clients, |c| {
+                                c.output.is_some().then(|| Message::text(identify.clone()))
+                            });
+                            refused = None;
+                            None
+                        }
                         Ok(Asked::Routes(_)) if locked => {
                             refused =
                                 Some("Lock screens is on: open it to change the routes.".into());
@@ -423,7 +457,15 @@ fn main() -> ExitCode {
             failing |= !sent;
             handed = Some(text);
         }
-        let scenes = output::scenes(&show, &routes);
+        // An output that is no output any more loses its test picture.
+        test.retain(|name| {
+            if routes.is_empty() {
+                name.is_empty()
+            } else {
+                routes.iter().any(|o| &o.name == name)
+            }
+        });
+        let scenes = output::scenes(&show, &routes, &test);
         tell(&mut clients, |c| {
             let heard = c.output.as_mut()?;
             if heard.answer.is_none() || heard.told.as_ref() == Some(&scenes.text) {
@@ -468,7 +510,7 @@ fn main() -> ExitCode {
                     .iter()
                     .find(|a| !a.displays.is_empty())
                     .map_or(&[][..], |a| &a.displays),
-                output::outputs(&show, &routes, &answers),
+                output::outputs(&show, &routes, &answers, &test),
                 &routes,
             ),
         ));

@@ -20,6 +20,10 @@ struct ScreensPage: View {
                     if let note = d.note { Text(note).font(Typo.legend()).foregroundStyle(d.isProblem ? t.amber : t.fg2).lineLimit(1) }
                     Spacer(minLength: 0)
                     if let output = d.output { Text(output).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1) }
+                    if let state = engine.state, let display = state.displays?[safe: d.number - 1] {
+                        Button(Words.identify) { engine.send(.identify(display.display)) }
+                            .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(engine.commandsOff ?? state.identifyOff(display))
+                    }
                     if let state = engine.state, let display = state.displays?[safe: d.number - 1],
                        state.freeDisplays.contains(display) {
                         Button(Words.makeOutput) { engine.send(state.making(on: display)) }
@@ -34,7 +38,7 @@ struct ScreensPage: View {
             TitleRow(title: Words.outputsTitle, right: nil)
             HLine()
             if outputs.isEmpty { Empty(text: Words.noOutputs) }
-            ForEach(Array(outputs.enumerated()), id: \.offset) { _, o in
+            ForEach(Array(outputs.enumerated()), id: \.offset) { i, o in
                 HStack(spacing: 10) {
                     Dot(color: o.standing == .on ? t.green : t.amber, label: o.word).fixedSize()
                         .foregroundStyle(o.standing == .on ? t.green : t.amber)
@@ -42,6 +46,11 @@ struct ScreensPage: View {
                     Text(o.display).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1)
                     Spacer(minLength: 0)
                     Text(o.screens.joined(separator: ", ")).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1)
+                    if let state = engine.state, let info = state.outputs?[safe: i] {
+                        Button(Words.testPicture) { engine.send(state.testSwitch(info.name)) }
+                            .buttonStyle(FlatButton()).foregroundStyle(info.test == true ? t.amber : t.fg)
+                            .off(engine.commandsOff ?? state.testOff)
+                    }
                 }
                 .padding(.horizontal, 10).frame(height: 28)
                 .help(o.why ?? "")

@@ -6,7 +6,9 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
 
-use crate::gpu::{Gpu, Picture, Route};
+use cmverse_draw::Drawing;
+
+use crate::gpu::{Area, Gpu, Picture, Route};
 use crate::measure::Row;
 use crate::pace::{due, Clock};
 
@@ -41,9 +43,15 @@ pub enum Order {
         asked: f64,
         scene: String,
     },
+    /// The test picture (OUT-08), made for this size, in place of whatever is shown, with a line that moves over it; `None`
+    /// takes it away. Slides and routes that come meanwhile are kept, and show when it is gone.
+    Test(Option<(Picture, (u32, u32))>),
     Rate(f64),
     Stop,
 }
+
+/// Seconds the line over the test picture takes to cross the width.
+pub const SWEEP: f64 = 4.0;
 
 pub struct Video {
     pub fps: f64,
@@ -74,6 +82,9 @@ pub struct Feed<G: Glass> {
     routed: Option<(Routed, (u32, u32))>,
     asked: f64,
     scene: Option<String>,
+    test: Option<(Picture, (u32, u32))>,
+    /// One white pixel, stretched into the line over the test picture; none when it could not be made.
+    line: Option<Picture>,
     last_shown: Option<f64>,
     /// The last refresh; how many the video has had; and from which of those, at which frame, it counts.
     last: u64,
@@ -92,6 +103,13 @@ impl<G: Glass> Feed<G> {
         orders: Receiver<Order>,
         say: Sender<String>,
     ) -> Feed<G> {
+        let white = Drawing {
+            width: 1,
+            height: 1,
+            pixels: vec![255; 4],
+            problems: vec![],
+        };
+        let line = gpu.picture(&white).ok();
         Feed {
             clock: Clock::new(rate, glass.now()),
             log: None,
@@ -107,6 +125,8 @@ impl<G: Glass> Feed<G> {
             routed: None,
             asked: 0.0,
             scene: None,
+            test: None,
+            line,
             last_shown: None,
             last: 0,
             played: 0,
@@ -153,6 +173,7 @@ impl<G: Glass> Feed<G> {
                     (self.routed, self.slide, self.asked) = (Some((routes, declared)), None, asked);
                     self.scene = Some(scene);
                 }
+                Order::Test(test) => self.test = test,
                 Order::Rate(rate) => {
                     if let Some(v) = &self.video {
                         let ticks = self.played - self.base.0;
@@ -237,6 +258,43 @@ impl<G: Glass> Feed<G> {
         let Some(texture) = self.glass.next() else {
             return Ok(false);
         };
+        if let Some((picture, size)) = &self.test {
+            let lines: Vec<&Picture> = self.line.iter().collect();
+            let on = [picture];
+            for t in self.also.iter().chain([&texture]) {
+                let actual = (t.width(), t.height());
+                let width = actual.0 as f32;
+                let period = self.clock.rate * SWEEP;
+                let phase = if period > 0.0 {
+                    (n as f64 / period).fract()
+                } else {
+                    0.0
+                };
+                let sweep = Route {
+                    screen: (1, 1),
+                    part: Area {
+                        x: 0.0,
+                        y: 0.0,
+                        w: 1.0,
+                        h: 1.0,
+                    },
+                    place: Area {
+                        x: (phase as f32 * width).floor(),
+                        y: 0.0,
+                        w: (width / 480.0).floor().max(2.0),
+                        h: actual.1 as f32,
+                    },
+                };
+                let given: [(Route, &[&Picture]); 2] =
+                    [(Route::whole(*size, actual), &on), (sweep, &lines)];
+                self.gpu.draw_routes(t, &given);
+            }
+            if let Some(fault) = self.gpu.fault() {
+                return Err(fault);
+            }
+            self.glass.show(n);
+            return Ok(true);
+        }
         if let Some((routes, declared)) = &self.routed {
             let actual = |t: &wgpu::Texture| (t.width(), t.height());
             let place = |t: &wgpu::Texture| -> Vec<(Route, Vec<&Picture>)> {

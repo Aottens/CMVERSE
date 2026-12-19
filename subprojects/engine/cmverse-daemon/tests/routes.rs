@@ -190,7 +190,7 @@ fn out_09_each_output_has_its_screens_display_and_state() {
     );
     assert_eq!(
         state["outputs"],
-        json!([{"name": "Wall", "display": "0610-a050-00000001-1", "screens": ["room", "stream"], "state": "gone", "why": why}])
+        json!([{"name": "Wall", "display": "0610-a050-00000001-1", "screens": ["room", "stream"], "state": "gone", "why": why, "test": false}])
     );
 }
 
@@ -200,7 +200,7 @@ fn out_09_an_output_that_the_output_does_not_name_is_waiting() {
     let (_daemon, mut app, mut output) = started(Some(&outputs));
     // Before any answer, and after one of an older output without `outputs`.
     let before = app.state();
-    let waiting = json!([{"name": "Wall", "display": "0610-a050-00000001-1", "screens": ["stream"], "state": "waiting", "why": null}]);
+    let waiting = json!([{"name": "Wall", "display": "0610-a050-00000001-1", "screens": ["stream"], "state": "waiting", "why": null, "test": false}]);
     assert_eq!(before["outputs"], waiting);
     let state = told(&mut app, &mut output, json!({}));
     assert_eq!(state["outputs"], waiting);
@@ -216,7 +216,7 @@ fn out_09_until_a_route_is_set_the_one_output_carries_the_leading_screen() {
     );
     assert_eq!(
         state["outputs"],
-        json!([{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null}])
+        json!([{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null, "test": false}])
     );
 }
 
