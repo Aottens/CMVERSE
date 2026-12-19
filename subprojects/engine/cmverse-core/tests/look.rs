@@ -163,11 +163,72 @@ fn lay_05_a_chosen_look_stays_until_another_or_another_service() {
         .unwrap();
     desk.run(Command::Back).unwrap();
     assert_eq!(desk.screens(), ["-", "a V1 | A"]);
-    // Another service brings its own.
+    // Another service brings its own, with its first live command; until then the screens keep the chosen one.
     desk.run(Command::SetService(service("evening", "service")))
         .unwrap();
-    assert_eq!(desk.show.look(), "service");
+    assert_eq!(desk.show.look(), "sermon", "the look on the screens");
     desk.run(Command::Go).unwrap();
+    assert_eq!(desk.show.look(), "service");
+    assert_eq!(desk.screens(), ["hello 1", "hello 1 | Hello"]);
+}
+
+#[test]
+fn lay_05_the_look_named_is_the_one_on_the_screens() {
+    // Without a look chosen: two services that name different looks.
+    let mut desk = Desk::new("service");
+    desk.run(Command::Go).unwrap();
+    desk.run(Command::SetService(service("evening", "sermon")))
+        .unwrap();
+    assert_eq!(desk.screens(), ["hello 1", "hello 1 | Hello"]);
+    assert_eq!(desk.show.look(), "service", "what the screens show");
+    desk.run(Command::Go).unwrap();
+    assert_eq!(desk.screens(), ["-", "hello 1 | Hello"]);
+    assert_eq!(desk.show.look(), "sermon");
+}
+
+#[test]
+fn lay_05_a_look_chosen_after_another_service_is_opened_comes_with_its_first_go() {
+    let mut desk = Desk::new("service");
+    desk.run(Command::Go).unwrap();
+    desk.run(Command::SetService(service("evening", "service")))
+        .unwrap();
+    desk.choose("sermon");
+    assert_eq!(
+        desk.screens(),
+        ["-", "hello 1 | Hello"],
+        "at once, on what is on"
+    );
+    desk.run(Command::Go).unwrap();
+    assert_eq!(
+        desk.screens(),
+        ["-", "hello 1 | Hello"],
+        "and in the new service"
+    );
+    assert_eq!(desk.show.look(), "sermon");
+}
+
+#[test]
+fn lay_05_a_look_chosen_before_the_first_go_stays_after_a_start() {
+    let mut desk = Desk::new("service");
+    desk.choose("sermon");
+    let mut desk = started_again(&desk);
+    assert_eq!(desk.show.look(), "sermon");
+    desk.run(Command::Go).unwrap();
+    assert_eq!(desk.screens(), ["-", "hello 1 | Hello"]);
+}
+
+#[test]
+fn lay_05_a_look_chosen_in_another_service_does_not_come_back_with_it() {
+    let mut desk = Desk::new("service");
+    desk.choose("sermon");
+    desk.run(Command::Go).unwrap();
+    desk.run(Command::SetService(service("evening", "service")))
+        .unwrap();
+    desk.run(Command::Go).unwrap();
+    desk.run(Command::SetService(service("sunday", "service")))
+        .unwrap();
+    desk.run(Command::Go).unwrap();
+    assert_eq!(desk.show.look(), "service");
     assert_eq!(desk.screens(), ["hello 1", "hello 1 | Hello"]);
 }
 

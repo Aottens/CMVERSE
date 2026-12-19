@@ -68,3 +68,24 @@ fn lay_05_a_look_that_does_not_exist_is_refused_in_words() {
     assert_eq!(state["screens"], before["screens"]);
     assert!(lines(&state).iter().any(|l| l.contains("nope")), "{state}");
 }
+
+#[test]
+fn lay_05_a_look_chosen_before_the_first_go_is_there_after_a_start() {
+    let (data, file) = (common::folder(), with_sermon());
+    {
+        let daemon = Daemon::start_in(&data, Some(&file));
+        let mut app = daemon.app();
+        app.state();
+        assert_eq!(
+            app.after(json!({"cmd": "look", "look": "sermon"}))["look"],
+            "sermon"
+        );
+        // ENG-08: saved within a second.
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+    }
+    let daemon = Daemon::start_in(&data, Some(&file));
+    let mut app = daemon.app();
+    assert_eq!(app.state()["look"], "sermon");
+    let state = app.after(json!({"cmd": "go"}));
+    assert!(state["screens"]["room"].is_null(), "{state}");
+}
