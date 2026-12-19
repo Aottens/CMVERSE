@@ -362,3 +362,46 @@ fn lay_05_kinds_and_layers_have_these_names() {
     assert_eq!(look["screens"]["room"]["layers"], json!(["slide"]));
     assert_eq!(look["screens"]["room"]["kinds"]["countdown"], "d");
 }
+
+#[test]
+fn lay_05_a_look_chosen_while_another_service_is_open_stays_on_back() {
+    let mut desk = Desk::new("service");
+    desk.run(Command::Go).unwrap();
+    desk.run(Command::Go).unwrap();
+    desk.run(Command::SetService(service("evening", "service")))
+        .unwrap();
+    desk.choose("sermon");
+    desk.run(Command::Back).unwrap();
+    assert_eq!(
+        desk.screens(),
+        ["-", "hello 1 | Hello"],
+        "still the chosen look"
+    );
+    assert_eq!(desk.show.look(), "sermon");
+    // And the first Go in the service that was opened brings it too.
+    desk.run(Command::Go).unwrap();
+    assert_eq!(desk.screens(), ["-", "hello 1 | Hello"]);
+    assert_eq!(desk.show.look(), "sermon");
+}
+
+#[test]
+fn lay_05_a_chosen_look_that_is_gone_gives_way_to_the_services_own() {
+    let mut desk = Desk::new("service");
+    desk.choose("sermon");
+    desk.run(Command::Go).unwrap();
+    desk.run(Command::RemoveLook("sermon".into())).unwrap();
+    desk.run(Command::Go).unwrap();
+    assert_eq!(desk.screens(), ["a V1", "a V1 | A"]);
+    assert_eq!(desk.show.look(), "service");
+    // Also after a start with a library that lacks it.
+    let mut desk = Desk::new("service");
+    desk.choose("sermon");
+    let saved = serde_json::to_string(&(desk.show.service(), desk.show.air())).unwrap();
+    let (service, air) = serde_json::from_str(&saved).unwrap();
+    let mut library = library();
+    library.looks.remove("sermon");
+    let mut show = Show::restore(library, service, air).unwrap();
+    assert_eq!(show.look(), "service");
+    show.apply(1000, Command::Go).unwrap();
+    assert!(show.scene("room").unwrap().slide.is_some());
+}
