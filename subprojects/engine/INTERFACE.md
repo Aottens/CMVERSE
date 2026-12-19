@@ -183,7 +183,7 @@ Also in the app's `screens`. Units are those of the canvas, `width` by `height`;
   `outline`, `shadow` and `plate` may be `null`. Their numbers and both spacings are parts of the text's size.
 - `same_size_as`: the texts of all slides of the item, which share one size (LAY-03). Left out when there is nothing to share.
 - `second`: `{"text", "style", "line_by_line", "same_size_as"}`, the second language in the same box (LAY-04). `line_by_line`: line for line with
-  the first; false: a block under it. Its `same_size_as` holds the translations at the places of the box's own. Left out when the box shows one language.
+  the first; false: a block under it. Its `same_size_as` holds the translations at the places of the box's own. Left out when the box shows one language; with one size for an item it is there also when the slide has no translation, with an empty `text`.
 
 ## What is on, from the output
 

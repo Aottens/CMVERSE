@@ -180,6 +180,27 @@ fn lay_04_one_size_for_an_item_counts_both_languages_of_every_slide() {
     );
 }
 
+/// FIX-22: on a slide without a translation the others' translations still count, so the text does not jump.
+#[test]
+fn lay_04_one_size_for_an_item_counts_the_translations_also_on_a_slide_without_one() {
+    let mut library = library(Value::Null);
+    let layout = library.layouts.get_mut("all").unwrap();
+    layout.boxes[3].style.same_size = true;
+    let boxes = boxes(&library, "Dutch", 1, None);
+    assert_eq!(boxes[3]["text"], C);
+    assert_eq!(boxes[3]["same_size_as"], json!([V1, C]));
+    assert_eq!(
+        boxes[3]["second"]["text"], "",
+        "C has no Dutch: no second text"
+    );
+    assert_eq!(boxes[3]["second"]["same_size_as"], json!([V1_DUTCH, ""]));
+    assert_eq!(
+        boxes[2]["second"],
+        Value::Null,
+        "without one size nothing changes"
+    );
+}
+
 #[test]
 fn lay_04_a_box_with_one_language_goes_to_the_output_as_before() {
     let boxes = boxes(&library(Value::Null), "German", 0, None);

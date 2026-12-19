@@ -194,6 +194,29 @@ fn lay_04_one_size_for_an_item_counts_the_second_language_of_every_slide() {
     );
 }
 
+/// FIX-22: a slide without a translation is drawn in the first language alone, at the size the translated slides need.
+#[test]
+fn lay_04_one_size_for_an_item_holds_on_a_slide_without_a_translation() {
+    let area = [160.0, 300.0, 1600.0, 400.0];
+    let alone = clean(&[text(area, ONE, json!({"size": 80}))]);
+    let mut b = both(area, ONE, 80.0, "", json!({"size": 40}), false);
+    b["style"]["same_size"] = json!(true);
+    let long = [OTHER; 10].join("\n");
+    b["same_size_as"] = json!([ONE, ONE]);
+    b["second"]["same_size_as"] = json!(["", long]);
+    let drawing = clean(&[b]);
+    let rows = languages(&drawing);
+    assert!(
+        rows.iter().all(|(l, _)| *l == Lang::First),
+        "no second: {rows:?}"
+    );
+    let alone = languages(&alone);
+    assert!(
+        rows[0].1 < alone[0].1 - 5.0,
+        "smaller for the other slide: {rows:?}, {alone:?}"
+    );
+}
+
 #[test]
 fn lay_04_without_a_second_text_the_box_draws_as_before() {
     let plain = clean(&[text(BOX, ONE, json!({"size": 80}))]);

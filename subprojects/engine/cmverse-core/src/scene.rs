@@ -195,7 +195,8 @@ pub fn scene(
             } else {
                 Vec::new()
             };
-            let second = live_second.filter(|_| both).map(|t| Second {
+            let second_text = live_second.or(same.then_some(""));
+            let second = second_text.filter(|_| both).map(|t| Second {
                 text: t.to_string(),
                 style: b.second.clone().unwrap_or_else(|| b.style.clone()),
                 line_by_line: languages == Languages::LineByLine,
