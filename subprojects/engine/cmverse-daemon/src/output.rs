@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 pub use cmverse_core::Answer;
-use cmverse_core::{Air, Coming, Ready, Scene, Scenes as Message, Show};
+use cmverse_core::{Air, Coming, Output, Ready, Scene, Scenes as Message, Show};
 use serde_json::{json, Value};
 
 use crate::state::{self, VERSION};
@@ -13,7 +13,10 @@ pub struct Scenes {
     pub text: String,
     /// Screen to the id of its `now`, for the screens that can be drawn.
     now: BTreeMap<String, String>,
-    next: Vec<String>,
+    /// Screen to the id of its `next`.
+    next: BTreeMap<String, String>,
+    /// The screens that count for `is_on` and `is_ready` (OUT-12): those with a route, else the leading one.
+    counted: BTreeSet<String>,
 }
 
 /// FNV-1a over the text, as 16 hex digits. By hand because std's hasher promises nothing across versions,
@@ -33,7 +36,7 @@ fn picture(scene: Scene) -> Ready {
 
 /// What every screen shows and what Go will bring, as one message. `now` and `next` are null where a
 /// scene cannot be drawn.
-pub fn scenes(show: &Show) -> Scenes {
+pub fn scenes(show: &Show, outputs: &[Output]) -> Scenes {
     let ahead = show.ahead().ok();
     let mut names: BTreeSet<&str> = show.screens().collect();
     names.extend(ahead.iter().flat_map(Air::screens));
@@ -44,15 +47,26 @@ pub fn scenes(show: &Show) -> Scenes {
     let mut message = Message {
         leading: leading.map(str::to_string),
         screens: BTreeMap::new(),
+        outputs: outputs.to_vec(),
     };
-    let (mut now, mut next) = (BTreeMap::new(), Vec::new());
+    let counted: BTreeSet<String> = if outputs.is_empty() {
+        message.leading.iter().cloned().collect()
+    } else {
+        outputs
+            .iter()
+            .flat_map(|o| o.routes.iter().map(|r| r.screen.clone()))
+            .collect()
+    };
+    let (mut now, mut next) = (BTreeMap::new(), BTreeMap::new());
     for name in names {
         let live = show.scene(name).ok().map(picture);
         let coming = ahead.as_ref().and_then(|a| a.scene(name).ok()).map(picture);
         if let Some(r) = &live {
             now.insert(name.to_string(), r.id.clone());
         }
-        next.extend(coming.iter().map(|r| r.id.clone()));
+        if let Some(r) = &coming {
+            next.insert(name.to_string(), r.id.clone());
+        }
         message.screens.insert(
             name.to_string(),
             Coming {
@@ -69,13 +83,16 @@ pub fn scenes(show: &Show) -> Scenes {
         text: value.to_string(),
         now,
         next,
+        counted,
     }
 }
 
 impl Scenes {
-    /// Every screen that can be drawn shows the scene that is `now`.
+    /// Every counted screen that can be drawn shows the scene that is `now` (OUT-12).
     pub fn is_on(&self, answer: &Answer) -> bool {
-        self.now.iter().all(|(s, id)| answer.on.get(s) == Some(id))
+        (self.now.iter())
+            .filter(|(s, _)| self.counted.contains(*s))
+            .all(|(s, id)| answer.on.get(s) == Some(id))
     }
 
     /// The answer names something and every screen in it shows what is `now` here (ENG-06).
@@ -83,9 +100,11 @@ impl Scenes {
         !answer.on.is_empty() && answer.on.iter().all(|(s, id)| self.now.get(s) == Some(id))
     }
 
-    /// Every `next` can go on without waiting.
+    /// Every counted `next` can go on without waiting (OUT-12).
     pub fn is_ready(&self, answer: &Answer) -> bool {
-        self.next.iter().all(|id| answer.ready.contains(id))
+        (self.next.iter())
+            .filter(|(s, _)| self.counted.contains(*s))
+            .all(|(_, id)| answer.ready.contains(id))
     }
 }
 

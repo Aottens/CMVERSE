@@ -14,7 +14,7 @@ use std::process::ExitCode;
 use std::sync::mpsc::{sync_channel, Sender, SyncSender};
 use std::time::Instant;
 
-use cmverse_core::{Command, Library, Service, Show};
+use cmverse_core::{Command, Library, Output, Service, Show};
 use serde::Deserialize;
 use serde_json::json;
 use server::Event;
@@ -89,6 +89,34 @@ fn load(path: Option<&str>, data: &Path) -> Result<(Show, Vec<String>), String> 
     Ok((show, lines))
 }
 
+#[derive(Deserialize)]
+struct Routes {
+    outputs: Vec<Output>,
+}
+
+/// The routes of this computer (OUT-01): `routes.json` in the data folder. None without the file; the operator's
+/// line, and none, when it cannot be used.
+fn read_routes(data: &Path) -> Result<Vec<Output>, String> {
+    let path = data.join("routes.json");
+    // A data folder that is no folder is the saver's line, not this one's.
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) => {
+            log(format_args!("{}: {e}", path.display()));
+            return Err("The file “routes.json” cannot be read: no screen is routed.".to_string());
+        }
+    };
+    serde_json::from_str::<Routes>(&text)
+        .map(|routes| routes.outputs)
+        .map_err(|e| {
+            log(format_args!("{}: {e}", path.display()));
+            "The file “routes.json” is damaged: no screen is routed.".to_string()
+        })
+}
+
 /// Where what is on is saved, unless `--data` says otherwise.
 fn default_data() -> PathBuf {
     let var = |name| std::env::var_os(name).map(PathBuf::from);
@@ -146,7 +174,7 @@ fn count(clients: &[Client], reported: &mut usize, watch: Option<&Sender<Tell>>)
 
 /// ENG-06: the show that the first answer of an output agrees with, when the screens are black after a start.
 /// What was saved comes first; then the Go after it, for a crash that came before the save.
-fn found(show: &Show, answer: &output::Answer, now: u64) -> Option<Show> {
+fn found(show: &Show, outputs: &[Output], answer: &output::Answer, now: u64) -> Option<Show> {
     let mut kept = show.clone();
     kept.keep();
     let mut gone = show.clone();
@@ -154,7 +182,7 @@ fn found(show: &Show, answer: &output::Answer, now: u64) -> Option<Show> {
     [Some(kept), gone]
         .into_iter()
         .flatten()
-        .find(|candidate| output::scenes(candidate).shows(answer))
+        .find(|candidate| output::scenes(candidate, outputs).shows(answer))
 }
 
 fn main() -> ExitCode {
@@ -202,13 +230,17 @@ fn main() -> ExitCode {
         }
     };
     // The port is the lock: only now may this daemon touch the saved file.
-    let (mut show, lines) = match load(file.as_deref(), &data) {
+    let (mut show, mut lines) = match load(file.as_deref(), &data) {
         Ok(loaded) => loaded,
         Err(e) => {
             log(e);
             return ExitCode::from(1);
         }
     };
+    let routes = read_routes(&data).unwrap_or_else(|line| {
+        lines.push(line);
+        Vec::new()
+    });
     let spec = watch::Spec {
         program,
         args: words,
@@ -297,7 +329,7 @@ fn main() -> ExitCode {
                         Ok((t, None)) => match output::answer(t) {
                             Ok(answer) => {
                                 if !std::mem::replace(&mut decided, true) && show.live().black {
-                                    show = found(&show, &answer, clock()).unwrap_or(show);
+                                    show = found(&show, &routes, &answer, clock()).unwrap_or(show);
                                 }
                                 let heard = clients.iter_mut().find(|c| c.id == id);
                                 if let Some(heard) = heard.and_then(|c| c.output.as_mut()) {
@@ -350,7 +382,7 @@ fn main() -> ExitCode {
             failing |= !sent;
             handed = Some(text);
         }
-        let scenes = output::scenes(&show);
+        let scenes = output::scenes(&show, &routes);
         tell(&mut clients, |c| {
             let heard = c.output.as_mut()?;
             if heard.answer.is_none() || heard.told.as_ref() == Some(&scenes.text) {
