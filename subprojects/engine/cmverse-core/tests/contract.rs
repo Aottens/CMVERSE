@@ -53,3 +53,35 @@ fn eng_04_an_answer_is_always_whole() {
         assert!(serde_json::from_value::<Answer>(part).is_err(), "{key}");
     }
 }
+
+#[test]
+fn out_01_the_routes_go_with_the_scenes_and_a_route_names_no_kind() {
+    let written = json!({
+        "leading": "room",
+        "screens": {},
+        "outputs": [{"name": "Wall", "display": "0610-a050-00000001-1", "width": 3840, "height": 1080, "routes": [
+            {"screen": "room", "part": null, "place": {"x": 0.0, "y": 0.0, "w": 1920.0, "h": 1080.0}},
+            {"screen": "stage", "part": {"x": 0.5, "y": 0.0, "w": 0.5, "h": 1.0}, "place": null}
+        ]}]
+    });
+    let scenes: Scenes = serde_json::from_value(written.clone()).unwrap();
+    let wall = &scenes.outputs[0];
+    assert_eq!(
+        (wall.name.as_str(), wall.width, wall.height),
+        ("Wall", 3840, 1080)
+    );
+    assert_eq!(wall.display.as_deref(), Some("0610-a050-00000001-1"));
+    assert_eq!(wall.routes[0].screen, "room");
+    assert!(wall.routes[0].part.is_none());
+    assert_eq!(wall.routes[1].part.as_ref().unwrap().x, 0.5);
+    assert_eq!(serde_json::to_value(&scenes).unwrap(), written);
+}
+
+#[test]
+fn out_01_without_routes_the_scenes_name_no_outputs() {
+    // An older daemon sends none, and none is sent while no route is set.
+    let scenes: Scenes = serde_json::from_value(json!({"screens": {}})).unwrap();
+    assert!(scenes.outputs.is_empty());
+    let value = serde_json::to_value(&scenes).unwrap();
+    assert!(value.get("outputs").is_none(), "{value}");
+}
