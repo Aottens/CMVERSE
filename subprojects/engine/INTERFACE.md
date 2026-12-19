@@ -33,7 +33,7 @@ draws that.
  "leading": "room",
  "output": {"on": true, "ready": false},
  "displays": [{"display": "0610-a050-00000001-1", "name": "Projector", "width": 1920, "height": 1080, "rate": 60, "main": false, "mirrors": null}],
- "outputs": [{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null}],
+ "outputs": [{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null, "test": false}],
  "routes": [],
  "screen_names": ["room", "stage", "stream"],
  "locked": true,
@@ -64,12 +64,13 @@ draws that.
 - `outputs`: every output of this computer (OUT-09): those of `routes.json` in their order, or, until a route is set, the one output
   `""` that carries the leading screen. `display`: the identity of the display it is on or waits for, `null` when it has none.
   `screens`: the screens its routes take, each once, in the order of its routes. `state`: `on`, `waiting` or `gone`, as the output says;
-  `waiting` while no output says anything of it. `why`: the words for the operator when it is not `on`, else `null`.
+  `waiting` while no output says anything of it. `why`: the words for the operator when it is not `on`, else `null`. `test`: it shows
+  the test picture in place of its routes (OUT-08).
 - `routes`: the routes of this computer (OUT-13), as `routes.json` holds them and `outputs` in *Scenes* below has them: what the Screens
   page edits. Empty until a route is set.
 - `screen_names`: every screen that the looks of the library name, each once, by name: what a route can take (OUT-13), also before a look
   is live.
-- `locked`: *Lock screens* is on (OUT-09): `routes` is refused, and later the layouts, the test picture and *Identify*. It comes on by itself
+- `locked`: *Lock screens* is on (OUT-09): `routes`, `test` and `identify` are refused, and later the layouts. It comes on by itself
   when a slide comes on while none was on: the first live command of a service, the first after a start (black until then), or an output
   that still shows the saved slide after a start (ENG-06). Once opened it stays open until the command `lock` closes it or a slide comes on
   while none was on again. It is not saved: after a start nothing is on, so it is open until the service is live again.
@@ -103,7 +104,9 @@ app when it comes, and after the first `state` to an app that connects later, on
 | `{"v": 1, "cmd": "move", "item": "song1", "after": null}` | Moves an item right after `after`, or first (SVC-14). |
 | `{"v": 1, "cmd": "remove", "item": "welcome"}` | Removes an item (SVC-14). The live one is refused (SVC-03). |
 | `{"v": 1, "cmd": "routes", "outputs": [{"name": "Wall", "display": "0610-a050-00000001-1", "width": 3840, "height": 1080, "routes": [{"screen": "room", "part": null, "place": null}]}]}` | All the routes of this computer, in place of those before (OUT-13), as `outputs` in *Scenes*. They go to the outputs at once and to `routes.json` within a second. `[]` is no route: the leading screen goes to the second display again (OUT-01). Two outputs with one name, or on one display, and an output without a name are refused as a fault of the app. Changes nothing that is live. |
-| `{"v": 1, "cmd": "lock", "on": true}` | Closes (`true`) or opens (`false`) *Lock screens* (OUT-09). While it is on, `routes` is refused with a line in `messages`. |
+| `{"v": 1, "cmd": "lock", "on": true}` | Closes (`true`) or opens (`false`) *Lock screens* (OUT-09). While it is on, `routes`, `test` and `identify` are refused with a line in `messages`. |
+| `{"v": 1, "cmd": "test", "output": "Wall", "on": true}` | Puts the test picture on an output of `outputs` in place of its routes, or takes it away (OUT-08); `""` is the one output until a route is set. Go goes on underneath. An output that is not there changes nothing; one that goes from the routes loses its test picture. Not saved: after a start every test picture is off. Changes nothing that is live. |
+| `{"v": 1, "cmd": "identify", "display": "0610-a050-00000001-1"}` | Puts the number of a display of `displays`, with its name, size and rate, in the middle of it for 5 s (OUT-02): passed on to every output as `identify`. Changes no state, so it is not answered. |
 | `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (UI-18). |
 
 A command that changes something is answered by the new state, to every app; one that changes nothing is not answered. One that is
@@ -135,7 +138,8 @@ goes to which display comes with the output's own rows, without raising `v`.
   "stage": {"now": null, "next": null}},
  "outputs": [{"name": "Wall", "display": "0610-a050-00000001-1", "width": 3840, "height": 1080, "routes": [
    {"screen": "room", "part": null, "place": {"x": 0, "y": 0, "w": 1920, "h": 1080}},
-   {"screen": "stage", "part": {"x": 0.5, "y": 0, "w": 0.5, "h": 1}, "place": null}]}]}
+   {"screen": "stage", "part": {"x": 0.5, "y": 0, "w": 0.5, "h": 1}, "place": null}]}],
+ "test": ["Wall"]}
 ```
 
 - `leading`: the screen of the live look that leads, before the first Go that of the look that comes. An output shows it when it was not told
@@ -144,6 +148,9 @@ goes to which display comes with the output's own rows, without raising `v`.
   whole. An output is named by `name`, its `display` (a display's identity, as `cmverse-output displays` prints it; the one kind there is
   today) and its size in pixels. A route names a screen and an output, never the output's kind. `part`: the part of the screen, in fractions
   of it (0 to 1); `null` is all of it. `place`: where it goes on the output, in the output's pixels; `null` is all of the output.
+- `test`: the outputs, by name, that show the test picture in place of their routes (OUT-08); `""` is the one of the leading screen until a
+  route is set. Absent when none does. What their routes show is still followed and said in `on`, so it is there at once when the test
+  picture goes.
 - `screens`: every screen of the look that is live and of the one that comes. One that is not named any more shows nothing.
 - `now`: what the screen shows. The `now`s of one message go on in the same frame (OUT-11). Of two messages only the newest counts.
   `null`: it cannot be drawn, so the picture that is on stays; the daemon has told the operator.
@@ -207,6 +214,17 @@ screen, drawn by the same painter at 960 × 540, as an RGB PNG in base64; for a 
 for every screen after the first answer on a new connection. A picture of more than 768 KiB is not sent. Nothing on the thread
 that feeds a display waits for it. The daemon keeps the last one of each screen for as long as that output is connected. A `picture`
 without a `screen` or a `png` gets an `error`, as any message that is no message of this contract.
+
+## Identify, from the daemon
+
+```json
+{"v": 1, "type": "identify", "display": "0610-a050-00000001-1"}
+```
+
+The operator asked which display this is (OUT-02): the output puts the display's number (its place in its own `displays`, from 1), name,
+size and rate in the middle third of it for 5 s, over what it shows, and takes it away by itself. A second one within the 5 s counts them
+again. Sent once, when asked, and not again on a new connection. A display that is not there, or that mirrors another, is a line in
+`failed` for a moment.
 
 ## Quit, from the daemon
 

@@ -16,7 +16,7 @@ use cmverse_output::gpu::Gpu;
 use cmverse_output::live::{self, Outlets};
 use cmverse_output::measure::{Row, Summary};
 use cmverse_output::memory::{MemoryGlass, RATE};
-use cmverse_output::paint::{keep_drawing, renewing, Job};
+use cmverse_output::paint::{keep_drawing, make, renewing, Job};
 use cmverse_output::system::{self, Cover};
 
 const SCREEN: (u32, u32) = (1920, 1080);
@@ -94,13 +94,19 @@ fn numbers(args: &[String]) -> Result<(), String> {
     let (say, mut painter) = (printer(), Painter::new());
     let mut on = Vec::new();
     let mut ready = Vec::new();
+    let told = monitors(&displays);
     for (i, d) in displays
         .iter()
         .enumerate()
         .filter(|(_, d)| d.mirrors.is_none())
     {
         let (orders, from) = channel();
-        let drawing = painter.draw(&number_scene(i + 1, d), SCREEN.0 as u16, SCREEN.1 as u16);
+        let Some(monitor) = told.get(i) else { continue };
+        let drawing = painter.draw(
+            &number_scene(i + 1, monitor),
+            SCREEN.0 as u16,
+            SCREEN.1 as u16,
+        );
         let picture = gpu.picture(&drawing).map_err(|e| e.to_string())?;
         orders
             .send(Order::Show {
@@ -511,6 +517,8 @@ struct Here {
     open: HashMap<String, (u64, bool)>,
     /// The identity of the display of each output's window.
     shown: HashMap<String, String>,
+    /// The feeds of the numbers that *Identify* shows, by the id of their windows.
+    numbers: HashMap<u64, Sender<Order>>,
     awake: Option<system::Awake>,
 }
 
@@ -583,6 +591,45 @@ impl Outlets for Here {
         let (id, _) = self.open.get(name)?;
         self.windows.as_ref()?.gone(*id)
     }
+
+    fn identify(&mut self, display: &str, scene: Scene) -> Result<u64, String> {
+        let Some(windows) = &self.windows else {
+            return Err("This output has no displays to show a number on.".into());
+        };
+        let wanted = Wanted {
+            display: Some(display.into()),
+            ..Wanted::default()
+        };
+        let (orders, from) = channel();
+        let opened = windows.identify(wanted, orders.clone())?;
+        let rate = if opened.rate > 0.0 { opened.rate } else { 60.0 };
+        // Nobody listens to a number's feed; what it says is lost.
+        let (say, _) = channel();
+        let (gpu, glass) = (self.gpu.clone(), opened.glass);
+        feed_on(move || Feed::new(gpu, glass, SCREEN, rate, from, say), rate);
+        let (gpu, to) = (self.gpu.clone(), orders.clone());
+        std::thread::spawn(move || {
+            let size = (SCREEN.0 as u16, SCREEN.1 as u16);
+            let (picture, _) = make(&mut renewing(), &gpu, &scene, size);
+            let shown = picture.map(|picture| Order::Show {
+                picture,
+                asked: 0.0,
+                scene: String::new(),
+            });
+            shown.into_iter().for_each(|order| drop(to.send(order)));
+        });
+        self.numbers.insert(opened.id, orders);
+        Ok(opened.id)
+    }
+
+    fn unidentify(&mut self, handle: u64) {
+        if let Some(orders) = self.numbers.remove(&handle) {
+            let _ = orders.send(Order::Stop);
+        }
+        if let Some(windows) = &self.windows {
+            windows.close(handle);
+        }
+    }
 }
 
 impl Here {
@@ -621,6 +668,7 @@ fn live(args: &[String]) -> Result<(), String> {
         window: o.window,
         open: HashMap::new(),
         shown: HashMap::new(),
+        numbers: HashMap::new(),
         awake: None,
     };
     if o.memory.is_some() {

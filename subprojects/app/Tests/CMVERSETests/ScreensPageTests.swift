@@ -13,8 +13,11 @@ import XCTest
     private let copy: [String: Any] = ["display": "0610-a050-00000002-3", "name": "Copy", "width": 1920, "height": 1080, "rate": 60,
                                        "main": false, "mirrors": "Built-in"]
 
-    private func output(_ name: String, _ display: String?, _ screens: [String], _ state: String, _ why: String? = nil) -> [String: Any] {
-        ["name": name, "display": display ?? NSNull(), "screens": screens, "state": state, "why": why ?? NSNull()]
+    private func output(_ name: String, _ display: String?, _ screens: [String], _ state: String, _ why: String? = nil,
+                        test: Bool? = nil) -> [String: Any] {
+        var o: [String: Any] = ["name": name, "display": display ?? NSNull(), "screens": screens, "state": state, "why": why ?? NSNull()]
+        if let test { o["test"] = test }
+        return o
     }
 
     func test_out_02_each_display_has_its_number_size_rate_and_what_it_carries() throws {
@@ -174,6 +177,69 @@ import XCTest
             XCTAssertGreaterThan(page.count(amber, in: middle), 10, "Gone, day \(day)")
             ui.page = .service
             XCTAssertEqual(try picture(of: engine, ui, day: day).count(amber, in: middle), 0, "the slides again, day \(day)")
+        }
+    }
+
+    // MARK: OUT-02 Identify, OUT-08 the test picture
+
+    /// The app marks an output in amber with *Test picture* as long as it is on, on the page and under each preview it
+    /// carries; a state that is worse still says itself. An older engine says nothing of it.
+    func test_out_08_an_output_with_the_test_picture_is_marked_in_amber() throws {
+        let state = try decoded(changed(["displays": [own, projector], "outputs": [
+            output("Wall", projectorID, ["room"], "on", test: true),
+            output("Side", ownID, ["stream"], "on", test: false),
+            output("Back", "0610-a050-00000009-1", ["stage", "room"], "gone", "Gone.", test: true),
+            output("Old", ownID, ["lobby"], "on")]]))
+        let rows = state.outputRows
+        XCTAssertEqual(rows.map(\.standing), [.test, .on, .gone, .on])
+        XCTAssertEqual(rows.map(\.word), [Words.testPicture, Words.on, Words.gone, Words.on])
+        XCTAssertEqual(EngineState.word(.test), Words.testPicture)
+        XCTAssertEqual(state.outputSays("stream").standing, .on)
+        XCTAssertEqual(state.outputSays("room").standing, .gone, "gone is worse")
+        let one = try decoded(changed(["outputs": [output("Wall", projectorID, ["room"], "on", test: true),
+                                                   output("Side", ownID, ["room"], "waiting", "Waits.")]]))
+        XCTAssertEqual(one.outputSays("room").standing, .waiting, "waiting is worse")
+        let only = try decoded(changed(["outputs": [output("Wall", projectorID, ["room"], "on", test: true)]]))
+        XCTAssertEqual(only.outputSays("room").word, Words.testPicture)
+    }
+
+    /// OUT-08, OUT-09: the switch asks for the other way; while locked it is off with the reason, on and off alike.
+    func test_out_08_the_test_picture_is_switched_per_output_and_off_while_locked() throws {
+        let state = try decoded(changed(["outputs": [output("Wall", projectorID, ["room"], "on", test: false),
+                                                     output("", ownID, ["room"], "on", test: true)]]))
+        XCTAssertEqual(state.testSwitch("Wall"), .test(output: "Wall", on: true))
+        XCTAssertEqual(state.testSwitch(""), .test(output: "", on: false))
+        XCTAssertNil(state.testOff)
+        let locked = try decoded(changed(["locked": true, "outputs": [output("Wall", projectorID, ["room"], "on", test: true)]]))
+        XCTAssertEqual(locked.testOff, Words.lockedTest)
+        XCTAssertEqual(Command.test(output: "Wall", on: true).text.contains("\"cmd\":\"test\""), true)
+    }
+
+    /// OUT-02, OUT-09: *Identify* on each display; off while locked and for a mirror, which cannot be shown alone.
+    func test_out_02_identify_is_per_display_and_off_while_locked_or_for_a_mirror() throws {
+        let state = try decoded(changed(["displays": [own, projector, copy]]))
+        let displays = try XCTUnwrap(state.displays)
+        XCTAssertEqual(displays.map { state.identifyOff($0) }, [nil, nil, Words.identifyMirror])
+        XCTAssertEqual(Command.identify(projectorID), .identify(projectorID))
+        let locked = try decoded(changed(["displays": [own, projector, copy], "locked": true]))
+        XCTAssertEqual(try XCTUnwrap(locked.displays).map { locked.identifyOff($0) },
+                       [Words.lockedIdentify, Words.lockedIdentify, Words.lockedIdentify])
+    }
+
+    /// The page measured: an output that is on but shows the test picture is amber, not green.
+    func test_out_08_the_screens_page_shows_the_test_picture_in_amber() throws {
+        let text = try changed(["displays": [own, projector], "outputs": [output("Side", projectorID, ["room"], "on", test: true)]])
+        let engine = EngineClient(port: 0)
+        engine.receive(text)
+        let zones = Zones(width: 1280)
+        let left = zones.rail + zones.service + 2
+        let middle = CGRect(x: left, y: zones.status + 1, width: 1280 - zones.screens - 1 - left, height: 800 - zones.status - zones.bottom - 2)
+        for (day, green, amber) in [(false, 0x46A758, 0xF5A524), (true, 0x1F7A35, 0xB36B00)] as [(Bool, UInt32, UInt32)] {
+            let ui = UIState()
+            ui.page = .screens
+            let page = try picture(of: engine, ui, day: day)
+            XCTAssertGreaterThan(page.count(amber, in: middle), 10, "Test picture, day \(day)")
+            XCTAssertEqual(page.count(green, in: middle), 0, "not On, day \(day)")
         }
     }
 }

@@ -17,6 +17,9 @@ pub struct Scenes {
     /// The routes of this computer (OUT-01); none until one is set, then the output shows the leading screen whole.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outputs: Vec<Output>,
+    /// The outputs, by name, that show the test picture in place of their routes (OUT-08).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub test: Vec<String>,
 }
 
 /// One output of this computer and what goes to it. A route names a screen and an output, never the output's kind.

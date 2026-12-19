@@ -1007,3 +1007,66 @@ fn out_01_until_a_route_is_set_the_leading_screen_is_the_whole_picture() {
     let state = app.until(|s| s["live"]["item"] == "song1" && in_step(s));
     output.shows(&state["screens"]["stream"]);
 }
+
+/// Waits until `file` holds what `scene` is when drawn at its own size and scaled once to `SIZE`.
+fn file_shows(file: &Path, scene: &Value) {
+    let wanted = drawn(scene);
+    let end = Instant::now() + LONG;
+    while std::fs::read(file).unwrap_or_default() != wanted {
+        assert!(
+            Instant::now() < end,
+            "{} does not show {scene}",
+            file.display()
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn out_08_the_test_picture_takes_the_place_of_one_output_and_the_scene_is_back_at_once() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let whole = |name: &str, n: u32| {
+        json!({"name": name, "display": format!("0610-a050-0000000{n}-1"), "width": SIZE.0, "height": SIZE.1,
+               "routes": [{"screen": "room", "part": null, "place": null}]})
+    };
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let routes = json!({"outputs": [whole("T", 1), whole("U", 2)]}).to_string();
+    std::fs::write(dir.join("data/routes.json"), routes).unwrap();
+    let (_daemon, port) = daemon(0, &dir);
+    let _output = output(port, &dir, &[]);
+    let (t, u) = (dir.join("T.ppm"), dir.join("U.ppm"));
+    let mut app = Link::app(port);
+    app.send(json!({"v": 1, "cmd": "go"}));
+    let state = app.until(|s| s["live"].is_object() && in_step(s));
+    file_shows(&t, &state["screens"]["room"]);
+    // The service went live, so the lock is on (OUT-09): the operator opens it first.
+    app.send(json!({"v": 1, "cmd": "lock", "on": false}));
+    app.until(|s| s["locked"] == false);
+    app.send(json!({"v": 1, "cmd": "test", "output": "T", "on": true}));
+    app.until(|s| s["outputs"][0]["test"] == true);
+    // The grey steps of 480 x 270: black, the middle grey and white, at 67 % of the height.
+    let step = |i: f64| (72.0 + (i + 0.5) * 336.0 / 11.0) as usize;
+    shows_colours(&[
+        (t.clone(), (step(0.0), 181), [0, 0, 0]),
+        (t.clone(), (step(5.0), 181), [128, 128, 128]),
+        (t.clone(), (step(10.0), 181), [255, 255, 255]),
+    ]);
+    // On that output alone; Go goes on underneath and is on, as the daemon counts it.
+    file_shows(&u, &state["screens"]["room"]);
+    std::thread::sleep(Duration::from_millis(160)); // LIV-05
+    app.send(json!({"v": 1, "cmd": "go"}));
+    let next = state["next"].clone();
+    let state = app.until(|s| s["live"] == next && in_step(s));
+    file_shows(&u, &state["screens"]["room"]);
+    shows_colours(&[(t.clone(), (step(10.0), 181), [255, 255, 255])]);
+    // Taken away: the scene of now, at once.
+    app.send(json!({"v": 1, "cmd": "test", "output": "T", "on": false}));
+    let off = Instant::now();
+    file_shows(&t, &state["screens"]["room"]);
+    assert!(
+        off.elapsed() < Duration::from_secs(1),
+        "{:?}",
+        off.elapsed()
+    );
+}

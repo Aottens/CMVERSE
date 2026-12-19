@@ -103,6 +103,8 @@ enum Cmd {
     Remove { item: String },
     Routes { outputs: Vec<Output> },
     Lock { on: bool },
+    Test { output: String, on: bool },
+    Identify { display: String },
     Quit,
 }
 
@@ -115,6 +117,13 @@ pub enum Asked {
     Routes(Vec<Output>),
     /// *Lock screens* on or off (OUT-09).
     Lock(bool),
+    /// The test picture on or off for an output (OUT-08).
+    Test {
+        output: String,
+        on: bool,
+    },
+    /// Show the number on a display (OUT-02).
+    Identify(String),
     /// Stop the outputs and the daemon (ENG-05).
     Quit,
 }
@@ -159,6 +168,8 @@ pub fn command(text: &str) -> Result<Asked, String> {
             return Ok(Asked::Routes(outputs));
         }
         Cmd::Lock { on } => return Ok(Asked::Lock(on)),
+        Cmd::Test { output, on } => return Ok(Asked::Test { output, on }),
+        Cmd::Identify { display } => return Ok(Asked::Identify(display)),
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },

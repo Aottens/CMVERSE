@@ -36,7 +36,7 @@ fn picture(scene: Scene) -> Ready {
 
 /// What every screen shows and what Go will bring, as one message. `now` and `next` are null where a
 /// scene cannot be drawn.
-pub fn scenes(show: &Show, outputs: &[Output]) -> Scenes {
+pub fn scenes(show: &Show, outputs: &[Output], test: &BTreeSet<String>) -> Scenes {
     let ahead = show.ahead().ok();
     let mut names: BTreeSet<&str> = show.screens().collect();
     names.extend(ahead.iter().flat_map(Air::screens));
@@ -48,6 +48,7 @@ pub fn scenes(show: &Show, outputs: &[Output]) -> Scenes {
         leading: leading.map(str::to_string),
         screens: BTreeMap::new(),
         outputs: outputs.to_vec(),
+        test: test.iter().cloned().collect(),
     };
     let counted: BTreeSet<String> = if outputs.is_empty() {
         message.leading.iter().cloned().collect()
@@ -89,7 +90,12 @@ pub fn scenes(show: &Show, outputs: &[Output]) -> Scenes {
 
 /// The outputs of this computer for the Screens page (OUT-09): those of the routes, or until a route is set the one
 /// named `""` that carries the leading screen. State, why and display come from the first answer that names it.
-pub fn outputs(show: &Show, routes: &[Output], answers: &[&Answer]) -> Vec<Value> {
+pub fn outputs(
+    show: &Show,
+    routes: &[Output],
+    answers: &[&Answer],
+    test: &BTreeSet<String>,
+) -> Vec<Value> {
     let ahead = show.ahead().ok();
     let leading = show
         .leading()
@@ -126,7 +132,8 @@ pub fn outputs(show: &Show, routes: &[Output], answers: &[&Answer]) -> Vec<Value
             let told = answers.iter().find_map(|a| a.outputs.get(&o.name));
             let display = told.and_then(|t| t.display.clone()).or(o.display.clone());
             json!({"name": o.name, "display": display, "screens": screens,
-                   "state": told.map_or(State::Waiting, |t| t.state), "why": told.and_then(|t| t.why.clone())})
+                   "state": told.map_or(State::Waiting, |t| t.state), "why": told.and_then(|t| t.why.clone()),
+                   "test": test.contains(&o.name)})
         })
         .collect()
 }
