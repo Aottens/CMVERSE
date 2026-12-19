@@ -405,3 +405,23 @@ fn lay_05_a_chosen_look_that_is_gone_gives_way_to_the_services_own() {
     show.apply(1000, Command::Go).unwrap();
     assert!(show.scene("room").unwrap().slide.is_some());
 }
+
+#[test]
+fn eng_08_a_save_of_the_first_build_with_a_look_chosen_is_read() {
+    let mut desk = Desk::new("service");
+    desk.run(Command::Go).unwrap();
+    desk.choose("sermon");
+    let mut air = to_value(desk.show.air()).unwrap();
+    // As the build of #32 wrote it: one service.
+    air["chosen"] = json!({"service": "sunday", "look": "sermon"});
+    let air = from_value(air).unwrap();
+    let mut show = Show::restore(library(), service("sunday", "service"), air).unwrap();
+    assert_eq!(
+        show.live().slide,
+        desk.show.live().slide,
+        "the place is kept"
+    );
+    show.apply(1000, Command::Go).unwrap();
+    assert_eq!(show.look(), "sermon");
+    assert!(show.scene("room").unwrap().slide.is_none());
+}
