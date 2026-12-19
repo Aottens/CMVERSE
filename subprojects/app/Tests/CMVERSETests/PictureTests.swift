@@ -78,8 +78,9 @@ import XCTest
     }
 
     func test_ui_11_each_screen_says_its_output_and_what_covers_it() throws {
-        XCTAssertEqual(try decoded(running).outputSays, Words.noOutput)
-        XCTAssertEqual(try decoded(try withOutput()).outputSays, Words.onOutput)
+        XCTAssertEqual(try decoded(running).outputSays("room").word, Words.noOutput)
+        // An engine older than OUT-09 says only that there is an output.
+        XCTAssertEqual(try decoded(try withOutput()).outputSays("room").word, Words.onOutput)
         XCTAssertNil(try decoded(running).covers)
         XCTAssertEqual(try decoded(try changed(["black": true])).covers, Words.black)
     }

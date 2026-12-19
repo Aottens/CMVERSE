@@ -1,7 +1,8 @@
 # Module spec: outputs (OUT, SDI)
 
 Owner: `subprojects/output`, `cmverse-daemon` (routes, the watch over the process).
-Status: **approved** 2026-12-16 (SPC-01, #1); OUT-01 extended and OUT-12 added 2026-12-19 (owner, VSA-05a). OUT is phase 1,
+Status: **approved** 2026-12-16 (SPC-01, #1); OUT-01 extended and OUT-12 added 2026-12-19 (owner, VSA-05a); OUT-02, 04, 08, 09 and 10 made precise and OUT-13
+added 2026-12-19 (owner, VSA-05b). OUT is phase 1,
 SDI is phase 2. Projector correction is `projectors.md`. Research: `docs/research/screens-and-routes.md`.
 
 ## Purpose
@@ -24,14 +25,20 @@ Content goes to a screen with a name. Which plug that is, is set once and can ch
   main one nor a mirror, so a new user sees a song without setting anything up (`DECISIONS.md`, 2026-12-17); the main
   display is never taken by itself. *Borrowed:* QLab and Resolume (routes, slices), ProPresenter and Millumin (a splitter as
   places on one output, the second display by default). Tests `out_01_…`.
-- **OUT-02** **Displays.** The Screens page shows every display with its name, size and rate, and a button that puts its
-  number on it. Displays are known again by their identity, not their order, after a restart or with another cable.
-  The number of displays is what the Mac gives; a display that mirrors another is named as the problem it is.
+- **OUT-02** **Displays.** The Screens page (the rail's *Screens*, ⌘5) lists every display the system gives, with its name,
+  size and rate, the main one marked as the operator's, and the output it carries or none. A display that mirrors another
+  is named as the problem it is and carries no output. *Identify* puts that display's number, as on the page, with its
+  name, size and rate in the middle of the display for 5 s, over what it shows, and then it goes by itself. Displays are
+  known again by their identity, not their order, after a restart or with another cable; two of a kind on other cables
+  are not guessed, the operator chooses (`DECISIONS.md`, 2026-12-17). *Borrowed:* ProPresenter, Proclaim, OpenLP and
+  Resolume (identify), Millumin (the main display marked). Tests `out_02_…`.
 - **OUT-03** **Nothing of the Mac** shows on a display in use: no menu bar, Dock, pointer, notification, other window or
   desktop, with *Displays have separate Spaces* on and off. The app's own window never opens there. Tests: the run
   `tests/manual/displays.md`, with a photo of each case.
-- **OUT-04** **Pulled out and back.** When a display goes, the others do not blink and the app says which one. When it is
-  back it shows the current scene within 3 s, without a click. In between its picture does not move to another display.
+- **OUT-04** **Pulled out and back.** When a display goes, the others do not blink, its output is *Gone* (OUT-09) and a
+  line in the app names the display until it is back. Its routes are kept. When it is back it shows the current scene
+  within 3 s, without a click. In between its picture does not move to another display. *Borrowed:* QLab (a route kept
+  as *missing*). Tests `out_04_…`, and the owner's run on displays.
 - **OUT-05** **Size and rate.** A screen is drawn at its own size and scaled once to the output, sharp at 1:1. Each display
   runs at its own rate. Colours are sRGB in the file and on the display, measured within ΔE 2 in the drawn picture.
 - **OUT-06** **NDI.** Any screen or part can be an NDI sender with a name, a size and a rate (25, 29.97, 30, 50, 59.94, 60),
@@ -40,12 +47,23 @@ Content goes to a screen with a name. Which plug that is, is set once and can ch
 - **OUT-07** **NDI's library** is loaded when the output starts, from NDI's own places on the Mac. Without it the NDI
   outputs are unavailable with a line that says how to get it, and all else works. The NDI page, the About window and
   the manual carry the trademark line and the link to ndi.video that its licence asks for.
-- **OUT-08** **Test picture** per output: its name, size, rate, a grid, the safe area, grey steps, a moving line and
-  the edges of each route. Shown on that output alone; the app marks it in amber as long as it is on.
-- **OUT-09** **State and lock.** Each output shows its state by colour and word: on, waiting, gone. *Lock screens* refuses
-  changes of routes and layouts until it is opened, and is on by itself while a service is live. *Borrowed:* FreeShow.
+- **OUT-08** **Test picture** per output, switched on and off on the Screens page: the output's name, size and rate, a
+  grid, the safe area, grey steps, a line that moves, and the edges of each route with its screen's name. It takes the
+  place of that output's routes, on that output alone; Go goes on underneath, and when it is switched off the output
+  shows the current scene at once. The app marks the output in amber with *Test picture* as long as it is on. It is
+  refused while *Lock screens* is on. *Borrowed:* Resolume (the size and a moving line), QLab (a route's edges and
+  name). Tests `out_08_…`.
+- **OUT-09** **State and lock.** Each output says its state in a colour and a word, on the Screens page and under the
+  preview of each screen it carries (UI-11): *On* (green) when it shows what the engine sent; *Waiting* (amber) when it
+  has no picture yet or its display is not there, with the reason in its help tag; *Gone* (amber) when its display went
+  while it ran (OUT-04). *Lock screens*, a switch in the status bar (UI-05), refuses changes of routes and layouts, the
+  test picture and *Identify*, until the operator opens it; what it refuses is off, with the reason in its help tag
+  (UI-13). It locks by itself at the live command that brings a slide while none was on, so when a service goes live,
+  and once opened it stays open until the operator closes it or a service goes live again. It is the engine's, so every
+  app shows the same. *Borrowed:* FreeShow (a state per output, a lock), MadMapper (a lock). Tests `out_09_…`.
 - **OUT-10** **After a restart** of CMVERSE or the Mac, all routes are back by themselves and each output shows black, with
-  nothing of the Mac visible, until the operator starts (ENG-08). A background video plays again as before.
+  nothing of the Mac visible, until the operator starts (ENG-08). An output whose display is not there yet is *Waiting*
+  and gets its picture when the display comes. A background video plays again as before (VSA-07). Tests `out_10_…`.
 - **OUT-11** **Two things at once.** The audience's displays, the stage and NDI change with the same Go in the same frame of
   the output's clock; what each display adds is its own refresh.
 - **OUT-12** **Which screens count.** The engine's *on* and *ready* (ENG-04, ENG-06) count every screen that has a route, and
@@ -53,6 +71,12 @@ Content goes to a screen with a name. Which plug that is, is set once and can ch
   still drawn for the app (UI-11). A screen whose route goes to a display that is gone counts, so it is not on. An output
   that shows nothing yet is not on. *Borrowed:* ProPresenter (placeholder outputs), QLab (a region without a route is no
   error). Tests `out_12_…`.
+- **OUT-13** **Routes on the Screens page.** An output is made by choosing a display of the list and giving it a name; its
+  size is the display's. Each route takes a screen by its name, whole or a part of it, to a place on the output in its
+  pixels (OUT-01); a new route takes the whole screen to the whole output. A change goes to the output at once and is
+  written to the routes of this computer within a second, whole or not at all, so a failed write never loses the routes
+  before it; the app then says so. Without any route the default of OUT-01 is back. A change of routes changes no slide
+  and nothing that is live (ENG-02). *Borrowed:* QLab and Resolume (routes apart from the content). Tests `out_13_…`.
 
 ## Blackmagic SDI (phase 2)
 Starts from the owner's CM-NDItoSDI: its device, keyer and playback code is the first version of the output.

@@ -15,6 +15,8 @@ What is true now, for the next build. History is in git.
 - A click on an item only looks at it; from then on the middle stays there until *Go to live*, or until that item is live.
 - The screens zone shows each screen's picture as the output drew it (UI-11): `picture` messages, kept in `EngineClient.pictures`,
   shown while the state has an output. A click opens `ScreenWindow` in a window of its own.
+- The rail's *Screens* (⌘5) puts `ScreensPage` in the middle, *Service* (⌘1) the slides (`UIState.page`): every display and each output
+  with its state (OUT-02, OUT-09). Each preview says the worst state of the outputs that carry it (`outputSays`, UI-11).
 - *Quit* (`Quit.swift`, UI-14, UI-18): ⌘Q, the menu and closing the main window ask while an output is there, send `quit`, and
   `DaemonLauncher.quit()` keeps the launcher from starting the daemon again.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
@@ -38,12 +40,11 @@ What is true now, for the next build. History is in git.
 - VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it.
 - Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of
   the service is a tap, not a `Button`: on the Mac a button keeps a drag from starting, which only that try showed.
-- VSA-05b: the state of each output; `output` in the contract is one for all and counts the screens with a route (OUT-12).
+- VSA-05h: the routes are set on the Screens page (`ScreensPage.swift`), and *Lock* in the status bar comes alive (OUT-09, OUT-13).
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).
 - A part beside the arrangement has no cell: the GO block and the item say its name. A key brings it.
 - `--output` and `--output-arg` go to the daemon as `--file` and `--data` do; `scripts/try.sh` at the root uses them.
 - The cells of the slides (UI-08) are still text: their real pictures need the output to draw slides that are not on (VSA-05f, the editor, or earlier).
-- VSA-05b: each screen says only *Output* or *No output*; with several outputs it can say whether a display shows it.
 - The main window's close goes through `QuitOnClose`, found in `Root.onAppear` by the identifier that SwiftUI gives `main`.
 - The click on a picture and the large window were tried by hand on the bundle; `Desk` cannot open a SwiftUI window.
 - VSA-13: VoiceOver names are there, but nobody has listened to them.

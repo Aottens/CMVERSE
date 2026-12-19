@@ -143,3 +143,79 @@ fn out_12_an_output_that_shows_nothing_yet_is_not_on() {
         assert_eq!(state, json!({"on": false, "ready": true}), "{outputs:?}");
     }
 }
+
+/// The output's answer with what it shows and these keys of OUT-02 and OUT-09 beside it; then the state the app reads.
+fn told(app: &mut App, output: &mut Output, keys: Value) -> Value {
+    let scenes = output.scenes();
+    output.take(&scenes);
+    let mut answer =
+        json!({"type": "output", "on": output.on, "ready": output.ready, "failed": []});
+    answer
+        .as_object_mut()
+        .unwrap()
+        .extend(keys.as_object().unwrap().clone());
+    output.link.send(answer);
+    app.until(Duration::from_secs(2), |s| s["output"]["ready"] == true)
+}
+
+fn projector() -> Value {
+    json!({"display": "0610-a050-00000001-1", "name": "Projector", "width": 3840, "height": 1080, "rate": 60.0,
+           "main": false, "mirrors": null})
+}
+
+#[test]
+fn out_02_the_state_has_the_displays_the_output_tells() {
+    let (_daemon, mut app, mut output) = started(None);
+    assert_eq!(
+        app.state()["displays"],
+        json!([]),
+        "none while no output tells any"
+    );
+    let own = json!({"display": "0610-a044-00000000-2", "name": "Built-in", "width": 1512, "height": 982, "rate": 120.0,
+                     "main": true, "mirrors": null});
+    let displays = json!([own, projector()]);
+    let state = told(&mut app, &mut output, json!({"displays": displays}));
+    assert_eq!(state["displays"], displays);
+}
+
+#[test]
+fn out_09_each_output_has_its_screens_display_and_state() {
+    let outputs = wall(Some("room"), Some("stream"));
+    let (_daemon, mut app, mut output) = started(Some(&outputs));
+    let why = "The display “Projector” is gone. The output “Wall” waits until it is back.";
+    let state = told(
+        &mut app,
+        &mut output,
+        json!({"outputs": {"Wall": {"state": "gone", "display": "0610-a050-00000001-1", "why": why}}}),
+    );
+    assert_eq!(
+        state["outputs"],
+        json!([{"name": "Wall", "display": "0610-a050-00000001-1", "screens": ["room", "stream"], "state": "gone", "why": why}])
+    );
+}
+
+#[test]
+fn out_09_an_output_that_the_output_does_not_name_is_waiting() {
+    let outputs = wall(Some("stream"), Some("stream"));
+    let (_daemon, mut app, mut output) = started(Some(&outputs));
+    // Before any answer, and after one of an older output without `outputs`.
+    let before = app.state();
+    let waiting = json!([{"name": "Wall", "display": "0610-a050-00000001-1", "screens": ["stream"], "state": "waiting", "why": null}]);
+    assert_eq!(before["outputs"], waiting);
+    let state = told(&mut app, &mut output, json!({}));
+    assert_eq!(state["outputs"], waiting);
+}
+
+#[test]
+fn out_09_until_a_route_is_set_the_one_output_carries_the_leading_screen() {
+    let (_daemon, mut app, mut output) = started(None);
+    let state = told(
+        &mut app,
+        &mut output,
+        json!({"displays": [projector()], "outputs": {"": {"state": "on", "display": "0610-a050-00000001-1", "why": null}}}),
+    );
+    assert_eq!(
+        state["outputs"],
+        json!([{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null}])
+    );
+}

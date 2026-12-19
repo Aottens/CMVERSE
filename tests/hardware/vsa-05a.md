@@ -1,7 +1,8 @@
 # Checklist: several screens and routes on real displays (VSA-05a, OUT-01, OUT-12)
 
 Only the owner ticks this (gate 3). The tests check the routes with pictures in memory; this run checks the windows on real
-displays, which no test can open. About 20 minutes. It fits in the same sitting as SPK-01 (`tests/hardware/spk-01.md`).
+displays, which no test can open. About 20 minutes. It fits in the same sitting as SPK-01 (`tests/hardware/spk-01.md`),
+with VSA-05b's run (`tests/hardware/vsa-05b.md`) after part 2.
 Claude may start the runs and read the words with you, in a session of its own.
 
 **You need:** this Mac and a second display (the HP P27q G4), extended, not mirrored, and Terminal.

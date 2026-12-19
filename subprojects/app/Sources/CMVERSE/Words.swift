@@ -95,6 +95,24 @@ enum Words {
     static let noScreens = "No screens."
     static let noOutput = "No output"
     static let onOutput = "Output"
+    // The Screens page (OUT-02, OUT-09)
+    static let on = "On"
+    static let waiting = "Waiting"
+    static let gone = "Gone"
+    static let notThere = "Not there"
+    static let operatorsDisplay = "Operator's display"
+    static func mirrors(_ other: String) -> String { "Shows the same picture as “\(other)”. Switch mirroring off in the display settings." }
+    static func size(_ w: Int, _ h: Int, _ rate: Double) -> String {
+        let hz = rate == rate.rounded() ? String(Int(rate)) : String(format: "%g", (rate * 100).rounded() / 100)
+        return "\(w) × \(h) · \(hz) Hz"
+    }
+    static func outputName(_ name: String) -> String { name.isEmpty ? "Leading screen" : name }
+    static let displaysTitle = "Displays"
+    static let outputsTitle = "Outputs"
+    static let noDisplays = "No displays: the output lists them when it runs."
+    static let noOutputs = "No outputs: the output lists them when it runs."
+    static func displayLabel(_ n: Int, _ name: String, _ size: String) -> String { "Display \(n), \(name), \(size)" }
+    static let screensPage = "Screens page"
     static let black = "Black"
     static let noPicture = "No picture"
     static let openLarge = "Open large"

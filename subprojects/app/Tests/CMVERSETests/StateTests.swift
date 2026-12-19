@@ -32,7 +32,7 @@ final class StateTests: XCTestCase {
         var service = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(running.utf8)) as? [String: Any])["service"] as? [String: Any] ?? [:]
         service["saved"] = true
         service["items"] = [["id": "v", "kind": "video", "title": "Testimony", "length": 222, "slides": []] as [String: Any]]
-        let state = try decoded(changed(["service": service, "live": NSNull(), "next": NSNull(), "outputs": ["room": "on"]]))
+        let state = try decoded(changed(["service": service, "live": NSNull(), "next": NSNull(), "lights": ["room": "on"]]))
         XCTAssertEqual(state.service.items.map(\.kind), ["video"])
     }
 

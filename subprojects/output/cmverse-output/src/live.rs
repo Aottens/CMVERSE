@@ -15,7 +15,7 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cmverse_core::{Failed, Scene, Scenes};
+use cmverse_core::{Answer, Failed, Monitor, OutputState, Scene, Scenes, State};
 use cmverse_draw::Drawing;
 use serde_json::{json, Value};
 use tungstenite::protocol::Role;
@@ -54,6 +54,18 @@ pub trait Outlets: Send {
     ) -> Result<Sender<Order>, String>;
     /// The loop has sent the output's feed `Order::Stop`: its window goes.
     fn close(&mut self, name: &str);
+    /// Every display of this computer now.
+    fn displays(&self) -> Vec<Monitor> {
+        vec![]
+    }
+    /// The identity of the display that the output `name` is on.
+    fn display(&self, _name: &str) -> Option<String> {
+        None
+    }
+    /// The name of the display of the output `name`, while that display is gone.
+    fn gone(&self, _name: &str) -> Option<String> {
+        None
+    }
 }
 
 enum Event {
@@ -544,18 +556,59 @@ impl Loop {
     /// The whole answer, when it is not the one that was sent last. A write that fails ends the connection; the link
     /// thread notices and connects again.
     fn tell(&mut self) {
-        let answer = self.follow.answer();
-        let mut failed = answer.failed;
-        failed.extend(
-            self.refused
-                .values()
-                .map(|text| Failed { text: text.clone() }),
-        );
-        let text = json!({"v": 1, "type": "output", "on": answer.on, "ready": answer.ready, "failed": failed})
+        let a = self.answer();
+        let text =
+            json!({"v": 1, "type": "output", "on": a.on, "ready": a.ready, "failed": a.failed,
+            "displays": a.displays, "outputs": a.outputs})
             .to_string();
         if self.writer.is_some() && self.sent.as_ref() != Some(&text) && self.write(text.clone()) {
             self.sent = Some(text);
         }
+    }
+
+    /// What the follower says, with the outputs that could not be made and the state of each output (OUT-09).
+    fn answer(&self) -> Answer {
+        let mut answer = self.follow.answer();
+        let mut outputs = BTreeMap::new();
+        for o in &self.wanted {
+            let (state, why) = if let Some(why) = self.refused.get(&o.name) {
+                (State::Waiting, Some(why.clone()))
+            } else if let Some(d) = self
+                .open
+                .contains_key(&o.name)
+                .then(|| self.outlets.gone(&o.name))
+                .flatten()
+            {
+                let who = match o.name.as_str() {
+                    "" => "The leading screen".to_string(),
+                    name => format!("The output “{name}”"),
+                };
+                let line = format!("The display “{d}” is gone. {who} waits until it is back.");
+                answer.failed.push(Failed { text: line.clone() });
+                (State::Gone, Some(line))
+            } else if self.open.contains_key(&o.name) && self.follow.took(&o.name) {
+                (State::On, None)
+            } else {
+                (State::Waiting, Some("Nothing is shown yet.".to_string()))
+            };
+            let display = self.outlets.display(&o.name).or_else(|| o.display.clone());
+            outputs.insert(
+                o.name.clone(),
+                OutputState {
+                    state,
+                    display,
+                    why,
+                },
+            );
+        }
+        answer.failed.extend(
+            self.refused
+                .values()
+                .map(|text| Failed { text: text.clone() }),
+        );
+        answer.displays = self.outlets.displays();
+        answer.outputs = outputs;
+        answer
     }
 
     /// One text to the daemon. A write that fails ends the connection.
@@ -659,6 +712,112 @@ mod tests {
             }
         }
         fn close(&mut self, _: &str) {}
+    }
+
+    /// "B" cannot be made; "A" and "C" can, and the display of "C" is gone. Each is on display `id-<name>`.
+    struct Three;
+
+    impl Outlets for Three {
+        fn open(
+            &mut self,
+            o: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            match o.name.as_str() {
+                "B" => {
+                    Err("The output “B” waits for its display “id-B”, which is not there.".into())
+                }
+                _ => Ok(channel().0),
+            }
+        }
+        fn close(&mut self, _: &str) {}
+        fn displays(&self) -> Vec<cmverse_core::Monitor> {
+            vec![cmverse_core::Monitor {
+                display: "id-A".into(),
+                name: "Projector".into(),
+                width: 1920,
+                height: 1080,
+                rate: 60.0,
+                main: false,
+                mirrors: None,
+            }]
+        }
+        fn display(&self, name: &str) -> Option<String> {
+            Some(format!("id-{name}"))
+        }
+        fn gone(&self, name: &str) -> Option<String> {
+            (name == "C").then(|| "Side wall".into())
+        }
+    }
+
+    /// A loop that was told outputs A, B and C, run by hand on this thread.
+    fn three() -> Loop {
+        let mut looping = Loop::new(
+            None,
+            Box::new(Three),
+            channel().0,
+            channel().0,
+            channel().0,
+            None,
+        );
+        let route = json!([{"screen": "room", "part": null, "place": null}]);
+        let output = |name: &str| json!({"name": name, "display": format!("id-{name}"), "width": 0, "height": 0, "routes": route});
+        let scenes = json!({"v": 1, "type": "scenes", "leading": "room", "screens": {},
+            "outputs": [output("A"), output("B"), output("C")]});
+        looping.on(Event::Heard(scenes.to_string(), 0.0));
+        looping
+    }
+
+    #[test]
+    fn out_09_each_output_says_on_waiting_or_gone_with_its_display() {
+        use cmverse_core::State;
+        let mut looping = three();
+        let answer = looping.answer();
+        let a = answer.outputs.get("A").unwrap();
+        assert_eq!(
+            (a.state, a.display.as_deref()),
+            (State::Waiting, Some("id-A")),
+            "nothing taken yet"
+        );
+        assert!(a.why.is_some());
+        let b = answer.outputs.get("B").unwrap();
+        assert_eq!(b.state, State::Waiting);
+        assert_eq!(
+            b.why.as_deref(),
+            Some("The output “B” waits for its display “id-B”, which is not there.")
+        );
+        assert_eq!(answer.outputs.get("C").unwrap().state, State::Gone);
+        assert_eq!(answer.displays, Three.displays());
+        // The display of A takes a picture.
+        let row = Row {
+            scene: Some("k".into()),
+            ..Row::default()
+        };
+        looping.on(Event::Row("A".into(), row));
+        let a = looping.answer().outputs.get("A").unwrap().clone();
+        assert_eq!((a.state, a.why.as_deref()), (State::On, None));
+    }
+
+    #[test]
+    fn out_04_a_display_that_is_gone_is_named_with_its_output_until_it_is_back() {
+        let answer = three().answer();
+        let gone = answer.outputs.get("C").unwrap();
+        let why = gone.why.clone().unwrap();
+        assert!(why.contains("“Side wall”") && why.contains("“C”"), "{why}");
+        assert!(
+            answer.failed.iter().any(|f| f.text == why),
+            "{:?}",
+            answer.failed
+        );
+        assert_eq!(
+            answer
+                .failed
+                .iter()
+                .filter(|f| f.text.contains("Side wall"))
+                .count(),
+            1
+        );
     }
 
     #[test]

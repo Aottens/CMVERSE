@@ -35,7 +35,10 @@ struct MainScreen: View {
                     VLine()
                     ServiceZone().frame(width: zones.service)
                     VLine()
-                    SlidesZone(columns: zones.columns).frame(maxWidth: .infinity)
+                    Group {
+                        if ui.page == .screens { ScreensPage() } else { SlidesZone(columns: zones.columns) }
+                    }
+                    .frame(maxWidth: .infinity)
                     VLine()
                     ScreensZone().frame(width: zones.screens)
                 }
@@ -105,13 +108,15 @@ private struct StatusBar: View {
 
 private struct Rail: View {
     @Environment(\.theme) private var t
+    @EnvironmentObject private var ui: UIState
 
     var body: some View {
         VStack(spacing: 1) {
             ForEach(Array(Words.railItems.enumerated()), id: \.offset) { index, title in
-                // Service is the one place there is; the rest come with their windows.
+                // Service and Screens are there; the rest come with their windows.
+                let page: UIState.Page? = index == 0 ? .service : index == 4 ? .screens : nil
                 RailItem(title: title, key: Words.railKey(index + 1), shortcut: KeyEquivalent(Character(String(index + 1))),
-                         on: index == 0, off: index == 0 ? nil : Words.notBuilt)
+                         on: page != nil && page == ui.page, off: page == nil ? Words.notBuilt : nil) { if let page { ui.page = page } }
             }
             Spacer(minLength: 0)
         }

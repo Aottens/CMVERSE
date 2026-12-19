@@ -1,6 +1,6 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
-use cmverse_core::{Command, Content, Item, PartLabel, Show};
+use cmverse_core::{Command, Content, Item, Monitor, PartLabel, Show};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -16,6 +16,7 @@ pub fn state(
     output: Option<(bool, bool)>,
     refused: Option<&str>,
     saved: bool,
+    (displays, outputs): (&[Monitor], Vec<Value>),
 ) -> String {
     let items: Vec<Value> = show
         .service()
@@ -77,6 +78,8 @@ pub fn state(
         "leading": show.leading(),
         "output": output.map(|(on, ready)| json!({"on": on, "ready": ready})),
         "messages": messages,
+        "displays": displays,
+        "outputs": outputs,
     })
     .to_string()
 }
@@ -159,7 +162,8 @@ mod tests {
         let mut show = Show::new(library, service).unwrap();
         let messages = |show: &Show| {
             let state: Value =
-                serde_json::from_str(&state(show, &[], &[], None, None, true)).unwrap();
+                serde_json::from_str(&state(show, &[], &[], None, None, true, (&[], Vec::new())))
+                    .unwrap();
             state["messages"].clone()
         };
         let line = "The screen stage has no layout: “notes” does not exist any more.";

@@ -54,7 +54,9 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
             "screens": {},
             "leading": null,
             "output": null,
-            "messages": []
+            "messages": [],
+            "displays": [],
+            "outputs": [{"name": "", "display": null, "screens": ["room"], "state": "waiting", "why": null}]
         })
     );
 }

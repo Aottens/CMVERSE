@@ -420,6 +420,13 @@ fn main() -> ExitCode {
             in_step,
             refused.as_deref(),
             !failing,
+            (
+                answers
+                    .iter()
+                    .find(|a| !a.displays.is_empty())
+                    .map_or(&[][..], |a| &a.displays),
+                output::outputs(&show, &routes, &answers),
+            ),
         ));
         if now != last {
             last = now;

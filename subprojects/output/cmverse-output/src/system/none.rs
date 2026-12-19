@@ -97,6 +97,7 @@ pub struct Opened {
     pub rate: f64,
     pub number: usize,
     pub name: String,
+    pub display: String,
     pub cover: Cover,
 }
 
@@ -111,4 +112,12 @@ impl Requests {
     }
 
     pub fn close(&self, _: u64) {}
+
+    pub fn displays(&self) -> Vec<Display> {
+        vec![]
+    }
+
+    pub fn gone(&self, _: u64) -> Option<String> {
+        None
+    }
 }
