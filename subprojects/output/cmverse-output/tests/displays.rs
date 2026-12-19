@@ -9,7 +9,7 @@
 
 use cmverse_draw::Painter;
 use cmverse_output::display::{
-    choose, follow, known_again, lines, number_scene, Display, Identity,
+    choose, follow, known_again, lines, monitors, number_scene, Display, Identity,
 };
 
 fn id(system: &str, serial: u32) -> Identity {
@@ -103,7 +103,9 @@ fn out_02_every_display_is_listed_with_its_name_size_and_rate_and_a_mirror_as_a_
 
 #[test]
 fn out_02_the_number_on_a_display_is_drawn_large() {
-    let drawing = Painter::new().draw(&number_scene(2, &display("Hall", id("A", 1))), 960, 540);
+    // From the display as the answer tells it (OUT-02), so that *Identify* in `live` draws the same.
+    let hall = monitors(&[display("Hall", id("A", 1))]);
+    let drawing = Painter::new().draw(&number_scene(2, &hall[0]), 960, 540);
     assert_eq!(drawing.problems, []);
     let white = |row: &[u8]| row.chunks(4).any(|p| p[0] > 200);
     let rows = drawing.pixels.chunks(960 * 4).filter(|r| white(r)).count();

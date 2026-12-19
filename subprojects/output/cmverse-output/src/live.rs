@@ -759,6 +759,7 @@ mod tests {
             channel().0,
             channel().0,
             channel().0,
+            channel().0,
             None,
         );
         let route = json!([{"screen": "room", "part": null, "place": null}]);
@@ -826,7 +827,15 @@ mod tests {
         let (events, from) = channel();
         let (jobs, small) = (channel().0, channel().0);
         let outlets = Box::new(Twice(asked.clone()));
-        let looping = Loop::new(None, outlets, events.clone(), jobs, small, None);
+        let looping = Loop::new(
+            None,
+            outlets,
+            events.clone(),
+            jobs,
+            small,
+            channel().0,
+            None,
+        );
         std::thread::spawn(move || looping.run(from));
         let route = json!([{"screen": "room", "part": null, "place": null}]);
         let scenes = json!({"v": 1, "type": "scenes", "leading": "room", "screens": {}, "outputs": [
@@ -844,5 +853,192 @@ mod tests {
             asked.lock().unwrap().iter().filter(|n| *n == "B").count(),
             2
         );
+    }
+
+    fn monitor(display: &str, name: &str, (width, height): (u32, u32), rate: f64) -> Monitor {
+        Monitor {
+            display: display.into(),
+            name: name.into(),
+            width,
+            height,
+            rate,
+            main: false,
+            mirrors: None,
+        }
+    }
+
+    /// The texts of a scene's boxes, in the order they are drawn.
+    fn texts(scene: &Scene) -> Vec<String> {
+        let boxes = scene.slide.iter().flat_map(|l| &l.boxes);
+        boxes.map(|b| b.text.clone()).collect()
+    }
+
+    /// Displays 1 to 3 in the system's order; the third mirrors the first. Says what *Identify* asks of it.
+    struct Shown(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+    impl Outlets for Shown {
+        fn open(
+            &mut self,
+            _: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            Ok(channel().0)
+        }
+        fn close(&mut self, _: &str) {}
+        fn displays(&self) -> Vec<Monitor> {
+            let mut desk = monitor("id-1", "Desk", (1512, 982), 120.0);
+            desk.main = true;
+            let mut copy = monitor("id-3", "Copy", (1920, 1080), 60.0);
+            copy.mirrors = Some("Desk".into());
+            vec![desk, monitor("id-2", "Hall", (1920, 1080), 60.0), copy]
+        }
+        fn identify(&mut self, display: &str, scene: Scene) -> Result<u64, String> {
+            let said = format!("{display}: {}", texts(&scene).join("|"));
+            self.0.lock().unwrap().push(said);
+            Ok(7)
+        }
+        fn unidentify(&mut self, handle: u64) {
+            self.0.lock().unwrap().push(format!("end {handle}"));
+        }
+    }
+
+    fn identify(display: &str) -> String {
+        json!({"v": 1, "type": "identify", "display": display}).to_string()
+    }
+
+    #[test]
+    fn out_02_identify_shows_the_number_of_the_display_as_on_the_page_for_5_s() {
+        let said = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let outlets = Box::new(Shown(said.clone()));
+        let (a, b, c, d) = (channel().0, channel().0, channel().0, channel().0);
+        let mut looping = Loop::new(None, outlets, a, b, c, d, None);
+        let hall = &Shown(said.clone()).displays()[1];
+        let number = format!("id-2: {}", texts(&number_scene(2, hall)).join("|"));
+        looping.on(Event::Heard(identify("id-2"), 10.0));
+        assert_eq!(*said.lock().unwrap(), [number.clone()]);
+        looping.expire(14.9);
+        assert_eq!(said.lock().unwrap().len(), 1, "still there");
+        // A second one within the 5 s counts them again, on the same picture.
+        looping.on(Event::Heard(identify("id-2"), 12.0));
+        looping.expire(15.0);
+        assert_eq!(*said.lock().unwrap(), [number.clone()]);
+        looping.expire(17.0);
+        assert_eq!(*said.lock().unwrap(), [number, "end 7".to_string()]);
+        // Once gone it can be asked again.
+        looping.on(Event::Heard(identify("id-2"), 20.0));
+        assert_eq!(said.lock().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn out_02_a_mirror_or_a_display_that_is_not_there_is_not_identified_and_says_why() {
+        let said = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let outlets = Box::new(Shown(said.clone()));
+        let (a, b, c, d) = (channel().0, channel().0, channel().0, channel().0);
+        let mut looping = Loop::new(None, outlets, a, b, c, d, None);
+        looping.on(Event::Heard(identify("id-3"), 1.0));
+        let failed = looping.answer().failed;
+        assert!(failed.iter().any(|f| f.text.contains("Copy")), "{failed:?}");
+        looping.on(Event::Heard(identify("id-9"), 1.0));
+        let failed = looping.answer().failed;
+        assert!(failed.iter().any(|f| f.text.contains("id-9")), "{failed:?}");
+        assert_eq!(*said.lock().unwrap(), Vec::<String>::new());
+        assert!(
+            !failed.iter().any(|f| f.text.contains("could not be read")),
+            "{failed:?}"
+        );
+    }
+
+    /// Keeps the orders of every output it makes, by name. A is on a display of 50 Hz, B on one of 1280 × 720.
+    struct Kept(std::sync::Arc<std::sync::Mutex<HashMap<String, Receiver<Order>>>>);
+
+    impl Outlets for Kept {
+        fn open(
+            &mut self,
+            o: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            let (orders, from) = channel();
+            self.0.lock().unwrap().insert(o.name.clone(), from);
+            Ok(orders)
+        }
+        fn close(&mut self, _: &str) {}
+        fn displays(&self) -> Vec<Monitor> {
+            vec![
+                monitor("id-A", "Projector", (1920, 1080), 50.0),
+                monitor("id-B", "Side", (1280, 720), 60.0),
+            ]
+        }
+        fn display(&self, name: &str) -> Option<String> {
+            Some(format!("id-{name}"))
+        }
+    }
+
+    /// The test pictures asked of each output's feed since the last look: true for one that is put on.
+    fn tests_of(kept: &Kept, name: &str) -> Vec<bool> {
+        let all = kept.0.lock().unwrap();
+        let orders = all.get(name).unwrap().try_iter();
+        orders
+            .filter_map(|o| match o {
+                Order::Test(t) => Some(t.is_some()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn out_08_the_test_picture_goes_to_its_output_alone_at_its_size() {
+        let kept = Kept(std::sync::Arc::default());
+        let outlets = Box::new(Kept(kept.0.clone()));
+        let (tests, asked) = channel();
+        let (a, b, c) = (channel().0, channel().0, channel().0);
+        let mut looping = Loop::new(None, outlets, a, b, c, tests, None);
+        let route = json!([{"screen": "room", "part": null, "place": null}]);
+        let scenes = |test: Value| {
+            json!({"v": 1, "type": "scenes", "leading": "room", "screens": {}, "test": test, "outputs": [
+                {"name": "A", "display": "id-A", "width": 960, "height": 540, "routes": route},
+                {"name": "B", "display": "id-B", "width": 0, "height": 0, "routes": route}]})
+            .to_string()
+        };
+        looping.on(Event::Heard(scenes(json!(["A"])), 0.0));
+        let asked: Vec<(String, Scene, (u32, u32))> = asked.try_iter().collect();
+        assert_eq!(asked.len(), 1, "only A has one");
+        let (key, scene, size) = asked.into_iter().next().unwrap();
+        // At the size it was declared, with its name and its display's rate.
+        assert_eq!(size, (960, 540));
+        let all = texts(&scene).join("\n");
+        assert!(
+            all.contains('A') && all.contains("960 × 540") && all.contains("50 Hz"),
+            "{all}"
+        );
+        let gpu = crate::gpu::Gpu::new().unwrap();
+        let one = Drawing {
+            width: 1,
+            height: 1,
+            pixels: vec![60, 60, 60, 255],
+            problems: vec![],
+        };
+        looping.on(Event::Tested(key, gpu.picture(&one).ok()));
+        assert_eq!(tests_of(&kept, "A"), [true]);
+        assert_eq!(tests_of(&kept, "B"), Vec::<bool>::new());
+        // Off: it goes at once.
+        looping.on(Event::Heard(scenes(json!([])), 1.0));
+        assert_eq!(tests_of(&kept, "A"), [false]);
+    }
+
+    #[test]
+    fn out_08_an_output_without_a_size_has_its_test_picture_at_its_displays() {
+        let kept = Kept(std::sync::Arc::default());
+        let outlets = Box::new(Kept(kept.0.clone()));
+        let (tests, asked) = channel();
+        let (a, b, c) = (channel().0, channel().0, channel().0);
+        let mut looping = Loop::new(None, outlets, a, b, c, tests, None);
+        let route = json!([{"screen": "room", "part": null, "place": null}]);
+        let scenes = json!({"v": 1, "type": "scenes", "leading": "room", "screens": {}, "test": ["B"], "outputs": [
+            {"name": "B", "display": "id-B", "width": 0, "height": 0, "routes": route}]});
+        looping.on(Event::Heard(scenes.to_string(), 0.0));
+        let sizes: Vec<(u32, u32)> = asked.try_iter().map(|a| a.2).collect();
+        assert_eq!(sizes, [(1280, 720)]);
     }
 }
