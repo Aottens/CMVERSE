@@ -62,12 +62,18 @@ struct EngineState: Decodable, Equatable {
     /// OUT-09: *Lock screens*, the engine's; an older engine has none.
     let locked: Bool?
     var isLocked: Bool { locked == true }
+    /// LAY-05: the look in use and every look; an older engine sends neither.
+    let look: String?
+    let looks: [Look]?
+    struct Look: Decodable, Equatable { let id, name: String }
+    func lookOn(_ l: Look) -> Bool { l.id == look }
+    func choosing(_ l: Look) -> Command? { lookOn(l) ? nil : .look(l.id) }
     /// OUT-13: every screen a route can take, also before a look is live; an older engine has none.
     private let names: [String]?
     var screenNames: [String] { names ?? [] }
 
     private enum CodingKeys: String, CodingKey {
-        case service, live, next, black, why, saved, leading, songs, screens, messages, output, displays, outputs, routes, locked
+        case service, live, next, black, why, saved, leading, songs, screens, messages, output, displays, outputs, routes, locked, look, looks
         case names = "screen_names"
     }
     var lockSwitch: Command { .lock(!isLocked) }

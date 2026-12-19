@@ -85,6 +85,19 @@ private struct StatusBar: View {
                 }
             }
             Dot(color: online ? t.green : t.fg3, label: online ? Words.engine : Words.noEngine).fixedSize().layoutPriority(1)
+            // LAY-05: the live look is on; a click on another chooses it.
+            if let state = engine.state, let looks = state.looks, !looks.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(looks, id: \.id) { look in
+                        BarToggle(title: look.name, on: state.lookOn(look), tint: t.blue, off: engine.commandsOff) {
+                            if let command = state.choosing(look) { engine.send(command) }
+                        }
+                        .lineLimit(1)
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Words.looks)
+            }
             Spacer(minLength: 0)
             Group {
                 BarToggle(title: Words.prepare, on: ui.prepare, tint: t.blue) { ui.prepare.toggle() }

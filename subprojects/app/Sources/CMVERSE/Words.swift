@@ -17,6 +17,7 @@ enum Words {
     static let rehearse = "Rehearse"
     static let signals = "Signals"
     static let lock = "Lock"
+    static let looks = "Looks"
     static let day = "Day"
     static let night = "Night"
     static let notBuilt = "Not built yet"
