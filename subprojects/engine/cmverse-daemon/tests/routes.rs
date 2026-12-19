@@ -406,3 +406,18 @@ fn out_13_the_state_names_every_screen_a_route_can_take_also_before_go() {
     assert_eq!(state["screens"], json!({}), "no look is live yet");
     assert_eq!(state["screen_names"], json!(["room", "stream"]));
 }
+
+#[test]
+fn out_13_routes_set_in_the_app_take_away_the_line_of_a_damaged_file() {
+    let data = folder();
+    std::fs::write(data.join("routes.json"), "{\"outputs\": [{\"name\": 7}").unwrap();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    let damaged = |s: &Value| lines(s).iter().any(|l| l.contains("routes.json"));
+    assert!(damaged(&app.state()));
+    let outputs = wall(Some("room"), None);
+    app.send(json!({"cmd": "routes", "outputs": outputs}));
+    let state = app.until(Duration::from_secs(2), |s| s["routes"] == outputs);
+    assert!(!damaged(&state), "{state}");
+    written_within_a_second(&data, &outputs);
+}
