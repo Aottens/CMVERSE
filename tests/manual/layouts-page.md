@@ -31,7 +31,7 @@ with you, in a session of its own.
 
 ## 4. The stage
 - [ ] Open *Stage*. Drag a box onto another: it stops at the other's edge and slides along it.
-- [ ] Type a place that would overlap: refused, with an amber line saying why.
+- [ ] Type a place that would overlap: refused, with an amber line saying why. *Revert* or *Undo* takes the line away.
 - [ ] *New stage layout*: a slide box and a next slide box under a free row at the top; *Add box* puts a part and an
   arrangement box in that row. On a full stage it says to make a box smaller or remove one.
 

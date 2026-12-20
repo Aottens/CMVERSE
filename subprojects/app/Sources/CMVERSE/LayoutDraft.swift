@@ -150,12 +150,13 @@ struct LayoutDraft: Equatable {
         return !name.isEmpty && apply(layout.editing { $0["name"] = name })
     }
 
-    mutating func undo() { if let last = undos.popLast() { layout = last; keepChosen() } }
+    mutating func undo() { note = nil; if let last = undos.popLast() { layout = last; keepChosen() } }
 
     /// Drops what was not saved: back to the engine's layout, or for a new one to how it was made.
     mutating func revert() {
         layout = base ?? origin
         undos = []
+        note = nil
         keepChosen()
     }
 

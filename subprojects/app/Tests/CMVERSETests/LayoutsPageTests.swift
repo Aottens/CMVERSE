@@ -95,6 +95,23 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
     }
 
     /// Review of #44: *Revert* of a layout never saved goes back to it as it was made.
+    /// FIX-33: the line of a refused place goes with *Revert* and *Undo*, when nothing is refused any more.
+    func test_lay_08_revert_and_undo_take_the_line_of_a_refused_place_away() throws {
+        var d = LayoutDraft(try layout(StateTests.singers))
+        XCTAssertTrue(d.layout.stage)
+        let r = try XCTUnwrap(d.rect(0))
+        XCTAssertTrue(d.place(0, at: Rect(x: r.x, y: r.y, w: r.w - 1, h: r.h)))
+        let other = try XCTUnwrap(d.rect(1))
+        XCTAssertFalse(d.place(0, at: other), "on top of the other box")
+        XCTAssertEqual(d.note, Words.stageOverlap)
+        d.revert()
+        XCTAssertNil(d.note, "Revert")
+        XCTAssertTrue(d.place(0, at: Rect(x: r.x, y: r.y, w: r.w - 1, h: r.h)))
+        XCTAssertFalse(d.place(0, at: other))
+        d.undo()
+        XCTAssertNil(d.note, "Undo")
+    }
+
     func test_lay_08_revert_of_a_new_layout_goes_back_to_it_as_it_was_made() throws {
         var d = LayoutDraft.new(stage: false, in: try state())
         let made = d.layout
