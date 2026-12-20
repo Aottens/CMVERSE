@@ -4,11 +4,12 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
 
-use cmverse_core::{Align, TextBox, TextStyle, VerticalAlign};
+use cmverse_core::{chords, Align, TextBox, TextStyle, VerticalAlign};
 use parley::fontique::{Blob, FontInfoOverride};
 use parley::{
-    Alignment, AlignmentOptions, FontContext, FontFamily, FontWeight, Layout, LayoutContext,
-    LineHeight, OverflowWrap, PositionedLayoutItem, RangedBuilder, StyleProperty,
+    Alignment, AlignmentOptions, FontContext, FontFamily, FontWeight, GlyphRun, InlineBox, Layout,
+    LayoutContext, LineBreakContext, LineBreakOverrideFn, LineHeight, OverflowWrap,
+    PositionedLayoutItem, RangedBuilder, StyleProperty, VerticalAlign as Raise,
 };
 use skrifa::instance::{LocationRef, Size};
 use skrifa::raw::types::F2Dot14;
@@ -25,6 +26,15 @@ const INTER: &[u8] = include_bytes!("../fonts/Inter.ttf");
 /// Below this size (canvas units) a text is no text any more.
 const SMALLEST: f32 = 0.5;
 const MEASURED_AT: f32 = 1000.0;
+/// Where a chord stands in the text: the sign that an inline box takes the place of.
+const BOX: char = '\u{FFFC}';
+
+/// A chord never parts from the letter after it, nor from the one before it inside a word.
+static KEEP: &LineBreakOverrideFn = &(keep as fn(LineBreakContext) -> Option<bool>);
+
+fn keep(c: LineBreakContext) -> Option<bool> {
+    (c.before == BOX || (c.after == BOX && !c.before.is_whitespace())).then_some(false)
+}
 
 /// Ink bounds of a glyph, per font, variation and glyph id, in a font of size `MEASURED_AT`.
 type Bounds = HashMap<(u64, u32, Vec<i16>), HashMap<u32, Option<[f32; 4]>>>;
@@ -41,8 +51,11 @@ pub struct Laid {
     /// Letters that no font has.
     pub missing: usize,
     layout: Layout<u8>,
-    /// The colours of the first and the second language, as the brush of a run says.
-    colors: [[u8; 4]; 2],
+    /// The colours of the first language, the second and the chords, as the brush of a run says.
+    colors: [[u8; 4]; 3],
+    /// The chord names, laid out at the chords' size, and per chord where its row begins, in the room's rows.
+    names: Vec<Layout<u8>>,
+    marks: Vec<(usize, f64, f64)>,
     /// Per line: how far its glyphs move from where the layout put them, so that each line is aligned by itself.
     lines: Vec<f64>,
     top: f64,
@@ -64,6 +77,8 @@ pub struct Sec {
 struct Body {
     text: String,
     second: Vec<Range<usize>>,
+    /// The chords in the order of the `BOX` signs in the text.
+    chords: Vec<String>,
 }
 
 /// What `lay` needs besides the size and the room.
@@ -72,15 +87,63 @@ struct Job<'a> {
     font: &'a str,
     st: &'a TextStyle,
     sec: Option<&'a Sec>,
+    /// The chords' font and type; `line_by_line` means nothing here.
+    chords: Option<&'a Sec>,
+}
+
+/// The text with a `BOX` sign where each chord stands, and the chords; a line of chords only has no text but them.
+fn boxed(text: &str) -> (String, Vec<String>) {
+    let (mut out, mut names) = (Vec::new(), Vec::new());
+    for line in text.replace(BOX, "").split('\n') {
+        let (mut plain, found) = chords(line);
+        if plain.trim().is_empty() {
+            plain.clear();
+        }
+        let (mut line, mut last) = (String::new(), 0);
+        for c in found {
+            let at = if plain.is_empty() { 0 } else { c.at };
+            line.push_str(plain.get(last..at).unwrap_or_default());
+            line.push(BOX);
+            names.push(c.name);
+            last = at;
+        }
+        line.push_str(plain.get(last..).unwrap_or_default());
+        out.push(line);
+    }
+    (out.join("\n"), names)
+}
+
+/// The byte ranges of the lines that hold chords and nothing else, with the newline that ends each.
+fn bare(text: &str) -> Vec<Range<usize>> {
+    let mut at = 0;
+    text.split('\n')
+        .filter_map(|line| {
+            let r = at..(at + line.len() + 1).min(text.len());
+            at += line.len() + 1;
+            (!line.is_empty() && line.chars().all(|c| c == BOX)).then_some(r)
+        })
+        .collect()
 }
 
 /// The first language and its translation as one text: under each other, or paired from the top line by line.
-fn compose(first: &str, translation: Option<&str>, st: &TextStyle, sec: Option<&Sec>) -> Body {
-    let first = prepare(first, st.capitals);
+fn compose(
+    first: &str,
+    translation: Option<&str>,
+    st: &TextStyle,
+    sec: Option<&Sec>,
+    chorded: bool,
+) -> Body {
+    let (first, chords) = if chorded {
+        boxed(first)
+    } else {
+        (first.to_string(), Vec::new())
+    };
+    let first = prepare(&first, st.capitals);
     let (Some(sec), Some(t)) = (sec, translation.filter(|t| !t.trim().is_empty())) else {
         return Body {
             text: first,
             second: Vec::new(),
+            chords,
         };
     };
     let t = prepare(t, sec.st.capitals);
@@ -114,7 +177,11 @@ fn compose(first: &str, translation: Option<&str>, st: &TextStyle, sec: Option<&
         add(&first, false, &mut text);
         add(&t, true, &mut text);
     }
-    Body { text, second }
+    Body {
+        text,
+        second,
+        chords,
+    }
 }
 
 /// The text with a mark's byte range in the mark's type; `None` when the range does not fit the text.
@@ -140,6 +207,7 @@ fn marked(text: &str, mark: &cmverse_core::Mark, st: &TextStyle, sec: &Sec) -> O
     (!range.is_empty()).then_some(Body {
         text,
         second: Vec::from([range]),
+        chords: Vec::new(),
     })
 }
 
@@ -191,6 +259,63 @@ fn reach(blur_sigma: f32) -> f64 {
     }
 }
 
+/// The runs of glyphs of a layout.
+fn glyph_runs(layout: &Layout<u8>) -> impl Iterator<Item = GlyphRun<'_, u8>> {
+    layout
+        .lines()
+        .flat_map(|l| l.items().collect::<Vec<_>>())
+        .filter_map(|i| match i {
+            PositionedLayoutItem::GlyphRun(r) => Some(r),
+            PositionedLayoutItem::InlineBox(_) => None,
+        })
+}
+
+/// Grows `ink` with the glyphs of a run drawn at `(dx, top)`, and counts the letters that no font has.
+fn measure(
+    bounds: &mut Bounds,
+    run: &GlyphRun<u8>,
+    (dx, top): (f64, f64),
+    (missing, ink): (&mut usize, &mut Option<Rect>),
+) {
+    let r = run.run();
+    let font = r.font();
+    let coords: Vec<i16> = r.normalized_coords().iter().map(|c| c.to_bits()).collect();
+    // Measured once per glyph at a fixed size, for the bisection lays the same text out again and again.
+    let known = bounds
+        .entry((font.data.id(), font.index, coords.clone()))
+        .or_default();
+    let scale = r.font_size() / MEASURED_AT;
+    for g in run.positioned_glyphs() {
+        *missing += usize::from(g.id == 0);
+        let bb = known.entry(g.id).or_insert_with(|| {
+            let font = FontRef::from_index(font.data.as_ref(), font.index).ok()?;
+            let at: Vec<F2Dot14> = coords.iter().map(|c| F2Dot14::from_bits(*c)).collect();
+            let (at, id) = (LocationRef::new(&at), GlyphId::new(g.id));
+            let size = Size::new(MEASURED_AT);
+            let m = font.glyph_metrics(size, at);
+            // An emoji is a picture or a pile of layers, and its outline says little about it.
+            // ponytail: a cell that holds those of macOS, Windows and Noto; measure each format if one falls out.
+            if font.color_glyphs().get(id).is_some()
+                || font.bitmap_strikes().glyph_for_size(size, id).is_some()
+            {
+                let (em, wide) = (MEASURED_AT, m.advance_width(id)?);
+                return Some([-0.05 * em, -0.3 * em, wide + 0.05 * em, 1.1 * em]);
+            }
+            let b = m.bounds(id)?;
+            Some([b.x_min, b.y_min, b.x_max, b.y_max])
+        });
+        let Some([x0, y0, x1, y1]) = bb.map(|b| b.map(|v| f64::from(v * scale))) else {
+            continue;
+        };
+        if x1 > x0 || y1 > y0 {
+            let (gx, gy) = (dx + f64::from(g.x), top + f64::from(g.y));
+            let r = Rect::new(gx + x0, gy - y1, gx + x1, gy - y0);
+            // Skrifa measures in 1/64 pixel: the edge of a letter can be a hair outside what it says.
+            grow(ink, r.inflate(0.05, 0.05));
+        }
+    }
+}
+
 impl Fonts {
     pub fn new() -> Self {
         let mut fonts = FontContext::new();
@@ -228,6 +353,7 @@ impl Fonts {
         font: &str,
         st: &TextStyle,
         sec: Option<&Sec>,
+        chords: Option<&Sec>,
         room: Rect,
     ) -> Option<Laid> {
         let top = if st.fill_box { 16384.0 } else { st.size };
@@ -239,18 +365,20 @@ impl Fonts {
             .then(|| marked(&b.text, b.mark.as_ref()?, st, sec?))
             .flatten();
         let own = marked.unwrap_or_else(|| {
-            compose(&b.text, b.second.as_ref().map(|s| s.text.as_str()), st, sec)
+            let second = b.second.as_ref().map(|s| s.text.as_str());
+            compose(&b.text, second, st, sec, chords.is_some())
         });
         let job = Job {
             body: &own,
             font,
             st,
             sec,
+            chords,
         };
         let mut laid = self.largest(&job, room, top)?;
         let mut size = laid.size;
         for (i, other) in b.same_size_as.iter().enumerate() {
-            let other = compose(other, tr(Some(i)), st, sec);
+            let other = compose(other, tr(Some(i)), st, sec, chords.is_some());
             if !other.text.trim().is_empty() {
                 // One that fits at no size is named when it comes on, and does not take the others with it.
                 let job = Job {
@@ -297,12 +425,89 @@ impl Fonts {
         Some(best)
     }
 
-    fn lay(&mut self, job: &Job, size: f32, room: Rect) -> Laid {
+    /// The text laid out and broken into lines at one size, with a box in the place of each chord.
+    fn build(&mut self, job: &Job, size: f32, wrap: f32, boxes: &[(f32, f32)]) -> Layout<u8> {
         let Job {
             body,
             font,
             st,
             sec,
+            ..
+        } = *job;
+        let text = body.text.as_str();
+        let spacing = st.letter_spacing * size;
+        let mut b = self
+            .layouts
+            .ranged_builder(&mut self.fonts, text, 1.0, false);
+        b.set_line_break_override(Some(KEEP));
+        b.push_default(FontFamily::named(font));
+        b.push_default(StyleProperty::OverflowWrap(OverflowWrap::Normal));
+        // The second keeps its size in proportion to the first.
+        let ratio = sec.map_or(1.0, |s| s.st.size / st.size);
+        let (sec, bare) = (sec.filter(|_| !body.second.is_empty()), bare(text));
+        if sec.is_none() && bare.is_empty() {
+            b.push_default(StyleProperty::FontSize(size));
+            b.push_default(FontWeight::new(f32::from(st.weight)));
+            b.push_default(LineHeight::FontSizeRelative(st.line_spacing));
+            b.push_default(StyleProperty::LetterSpacing(spacing));
+        } else {
+            // Every line carries the default style as a strut, so with two types it must be no taller than either.
+            b.push_default(StyleProperty::FontSize(1.0));
+            b.push_default(LineHeight::FontSizeRelative(0.0));
+            // Each piece takes the newline that ends it, so that a line has one language's height only.
+            let mut at = 0;
+            for (s, r) in sec
+                .iter()
+                .flat_map(|s| body.second.iter().map(move |r| (*s, r)))
+            {
+                let end = r.end + usize::from(text.as_bytes().get(r.end) == Some(&b'\n'));
+                put(&mut b, font, st, size, 0, at..r.start);
+                put(&mut b, &s.font, &s.st, size * ratio, 1, r.start..end);
+                at = end;
+            }
+            put(&mut b, font, st, size, 0, at..text.len());
+            // A line of chords only is no taller than its chords.
+            for r in bare {
+                b.push(StyleProperty::FontSize(SMALLEST), r.clone());
+                b.push(LineHeight::FontSizeRelative(0.0), r);
+            }
+        }
+        for (n, ((at, _), (width, height))) in text.match_indices(BOX).zip(boxes).enumerate() {
+            b.push_inline_box(InlineBox {
+                id: n as u64,
+                index: at,
+                width: *width,
+                height: *height,
+                baseline: None,
+                vertical_align: Raise::BASELINE,
+            });
+        }
+        let mut layout = b.build(text);
+        layout.set_alignment(Alignment::Left, AlignmentOptions::default());
+        layout.break_all_lines(Some(wrap));
+        layout
+    }
+
+    /// One chord's name laid out on a row of its own.
+    fn name(&mut self, name: &str, font: &str, st: &TextStyle, size: f32) -> Layout<u8> {
+        let mut b = self
+            .layouts
+            .ranged_builder(&mut self.fonts, name, 1.0, false);
+        put(&mut b, font, st, size, 2, 0..name.len());
+        // Parley makes this a row of 0.75 of the size: the capitals and a hair of room, the rest in the leading under it.
+        b.push(LineHeight::FontSizeRelative(0.5), 0..name.len());
+        let mut layout = b.build(name);
+        layout.break_all_lines(None);
+        layout
+    }
+
+    fn lay(&mut self, job: &Job, size: f32, room: Rect) -> Laid {
+        let Job {
+            body,
+            font: _,
+            st,
+            sec,
+            chords,
         } = *job;
         let text = body.text.as_str();
         let (outline, margin) = (
@@ -324,40 +529,70 @@ impl Fonts {
         let wrap = (room.width() - left - right).max(1.0) as f32;
         let spacing = st.letter_spacing * size;
 
-        let mut b = self
-            .layouts
-            .ranged_builder(&mut self.fonts, text, 1.0, false);
-        b.push_default(FontFamily::named(font));
-        b.push_default(StyleProperty::OverflowWrap(OverflowWrap::Normal));
-        // The second keeps its size in proportion to the first.
-        let ratio = sec.map_or(1.0, |s| s.st.size / st.size);
-        let spacing2 = sec.map_or(spacing, |s| s.st.letter_spacing * size * ratio);
-        match sec.filter(|_| !body.second.is_empty()) {
-            None => {
-                b.push_default(StyleProperty::FontSize(size));
-                b.push_default(FontWeight::new(f32::from(st.weight)));
-                b.push_default(LineHeight::FontSizeRelative(st.line_spacing));
-                b.push_default(StyleProperty::LetterSpacing(spacing));
+        let spacing2 = sec.map_or(spacing, |s| {
+            s.st.letter_spacing * size * s.st.size / st.size
+        });
+        // A chord is an inline box: as wide as the chord needs beyond the text up to the next one, and as high as
+        // its row and the text's own height above the baseline, so that the line grows only where chords are.
+        let ratio = chords.map_or(1.0, |c| c.st.size / st.size);
+        let names: Vec<Layout<u8>> = chords.map_or(Vec::new(), |c| {
+            body.chords
+                .iter()
+                .map(|n| self.name(n, &c.font, &c.st, size * ratio))
+                .collect()
+        });
+        // ponytail: a quarter of the chord's size stands for the space of the chord type.
+        let need: Vec<f32> = names
+            .iter()
+            .map(|n| n.full_width() + 0.25 * size * ratio)
+            .collect();
+        let mut boxes = vec![(0.0, 0.0); names.len()];
+        let mut layout = self.build(job, size, wrap, &boxes);
+        let mut rise: Vec<f32> = Vec::new();
+        for _ in 0..4 {
+            if names.is_empty() {
+                break;
             }
-            Some(s) => {
-                // Every line carries the default style as a strut, so with two types it must be no taller than either.
-                b.push_default(StyleProperty::FontSize(1.0));
-                b.push_default(LineHeight::FontSizeRelative(0.0));
-                // Each piece takes the newline that ends it, so that a line has one language's height only.
-                let mut at = 0;
-                for r in &body.second {
-                    let end = r.end + usize::from(text.as_bytes().get(r.end) == Some(&b'\n'));
-                    put(&mut b, font, st, size, 0, at..r.start);
-                    put(&mut b, &s.font, &s.st, size * ratio, 1, r.start..end);
-                    at = end;
+            // Per chord: its line, its left, and how high the text of its line stands above the baseline.
+            let mut at = vec![(usize::MAX, 0.0, 0.0); names.len()];
+            for (n, line) in layout.lines().enumerate() {
+                let m = line.metrics();
+                for item in line.items() {
+                    if let PositionedLayoutItem::InlineBox(x) = item {
+                        if let Some(a) = usize::try_from(x.id).ok().and_then(|i| at.get_mut(i)) {
+                            *a = (n, x.x, m.baseline - m.block_min_coord);
+                        }
+                    }
                 }
-                put(&mut b, font, st, size, 0, at..text.len());
             }
+            // The text's own height is that of the first pass, before the boxes were as high as their rows.
+            if rise.is_empty() {
+                rise = at.iter().map(|a| a.2).collect();
+            }
+            // A chord is pushed from the one before it on its line: the text between them is as wide as it is.
+            let next: Vec<(f32, f32)> = (0..at.len())
+                .map(|i| {
+                    let before = i
+                        .checked_sub(1)
+                        .and_then(|j| Some((at.get(j)?, boxes.get(j)?, need.get(j)?)));
+                    let push = match (at.get(i), before) {
+                        (Some(a), Some((p, b, n))) if p.0 == a.0 => n - (a.1 - p.1 - b.0),
+                        _ => 0.0,
+                    };
+                    let up = rise.get(i).copied().unwrap_or(0.0);
+                    (push.max(0.0), up + names.get(i).map_or(0.0, |n| n.height()))
+                })
+                .collect();
+            if next
+                .iter()
+                .zip(&boxes)
+                .all(|(a, b)| (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01)
+            {
+                break;
+            }
+            boxes = next;
+            layout = self.build(job, size, wrap, &boxes);
         }
-        let mut layout = b.build(text);
-        layout.set_alignment(Alignment::Left, AlignmentOptions::default());
-        layout.break_all_lines(Some(wrap));
-
         let across = match st.align {
             Align::Left => 0.0,
             Align::Center => 0.5,
@@ -370,6 +605,7 @@ impl Fonts {
         };
         let top = room.y0 + down * (room.height() - f64::from(layout.height()));
         let (mut extents, mut missing, mut ink, mut rects) = (None, 0, None, Vec::new());
+        let mut marks = Vec::new();
         let mut lines = Vec::new();
         for line in layout.lines() {
             let m = line.metrics();
@@ -407,48 +643,20 @@ impl Fonts {
                 ));
             }
             for item in line.items() {
-                let PositionedLayoutItem::GlyphRun(run) = item else {
-                    continue;
-                };
-                let r = run.run();
-                let font = r.font();
-                let coords: Vec<i16> = r.normalized_coords().iter().map(|c| c.to_bits()).collect();
-                // Measured once per glyph at a fixed size, for the bisection lays the same text out again and again.
-                let known = self
-                    .bounds
-                    .entry((font.data.id(), font.index, coords.clone()))
-                    .or_default();
-                let scale = r.font_size() / MEASURED_AT;
-                for g in run.positioned_glyphs() {
-                    missing += usize::from(g.id == 0);
-                    let bb = known.entry(g.id).or_insert_with(|| {
-                        let font = FontRef::from_index(font.data.as_ref(), font.index).ok()?;
-                        let at: Vec<F2Dot14> =
-                            coords.iter().map(|c| F2Dot14::from_bits(*c)).collect();
-                        let (at, id) = (LocationRef::new(&at), GlyphId::new(g.id));
-                        let size = Size::new(MEASURED_AT);
-                        let m = font.glyph_metrics(size, at);
-                        // An emoji is a picture or a pile of layers, and its outline says little about it.
-                        // ponytail: a cell that holds those of macOS, Windows and Noto; measure each format if one falls out.
-                        if font.color_glyphs().get(id).is_some()
-                            || font.bitmap_strikes().glyph_for_size(size, id).is_some()
-                        {
-                            let (em, wide) = (MEASURED_AT, m.advance_width(id)?);
-                            return Some([-0.05 * em, -0.3 * em, wide + 0.05 * em, 1.1 * em]);
-                        }
-                        let b = m.bounds(id)?;
-                        Some([b.x_min, b.y_min, b.x_max, b.y_max])
-                    });
-                    let Some([x0, y0, x1, y1]) = bb.map(|b| b.map(|v| f64::from(v * scale))) else {
-                        continue;
-                    };
-                    if x1 > x0 || y1 > y0 {
-                        let (gx, gy) = (dx + f64::from(g.x), top + f64::from(g.y));
-                        let r = Rect::new(gx + x0, gy - y1, gx + x1, gy - y0);
-                        // Skrifa measures in 1/64 pixel: the edge of a letter can be a hair outside what it says.
-                        grow(&mut ink, r.inflate(0.05, 0.05));
+                match item {
+                    PositionedLayoutItem::GlyphRun(run) => {
+                        measure(&mut self.bounds, &run, (dx, top), (&mut missing, &mut ink))
+                    }
+                    PositionedLayoutItem::InlineBox(x) => {
+                        let at = (dx + f64::from(x.x + x.width), top + f64::from(x.y));
+                        marks.push((usize::try_from(x.id).unwrap_or(usize::MAX), at.0, at.1));
                     }
                 }
+            }
+        }
+        for (name, x, y) in &marks {
+            for run in names.get(*name).into_iter().flat_map(glyph_runs) {
+                measure(&mut self.bounds, &run, (*x, *y), (&mut missing, &mut ink));
             }
         }
         if let Some(ink) = ink {
@@ -490,7 +698,13 @@ impl Fonts {
             size,
             missing,
             layout,
-            colors: [st.color, sec.map_or(st.color, |s| s.st.color)],
+            colors: [
+                st.color,
+                sec.map_or(st.color, |s| s.st.color),
+                chords.map_or(st.color, |c| c.st.color),
+            ],
+            names,
+            marks,
             lines,
             top,
             extents,
@@ -550,34 +764,42 @@ impl Laid {
 
     fn glyphs(&self, cx: &mut RenderContext, resources: &mut Resources, stroke: bool) -> usize {
         let mut lost = 0;
+        let mut put = |run: GlyphRun<u8>, (dx, dy): (f64, f64)| {
+            let r = run.run();
+            if !stroke {
+                let at = usize::from(run.style().brush);
+                cx.set_paint(color(
+                    self.colors.get(at).copied().unwrap_or(self.colors[0]),
+                ));
+            }
+            let glyphs = run.positioned_glyphs().map(|g| Glyph {
+                id: g.id,
+                x: g.x + dx as f32,
+                y: g.y + dy as f32,
+            });
+            let coords: Vec<i16> = r.normalized_coords().iter().map(|c| c.to_bits()).collect();
+            let b = cx
+                .glyph_run(resources, r.font())
+                .font_size(r.font_size())
+                .hint(false)
+                .normalized_coords(&coords);
+            let drawn = if stroke {
+                b.stroke_glyphs(glyphs)
+            } else {
+                b.fill_glyphs(glyphs)
+            };
+            lost += drawn.err().map_or(0, |e| e.skipped_count);
+        };
         for (line, dx) in self.layout.lines().zip(&self.lines) {
             for item in line.items() {
-                let PositionedLayoutItem::GlyphRun(run) = item else {
-                    continue;
-                };
-                let r = run.run();
-                if !stroke {
-                    let [first, second] = self.colors;
-                    let at = run.style().brush;
-                    cx.set_paint(color(if at == 1 { second } else { first }));
+                if let PositionedLayoutItem::GlyphRun(run) = item {
+                    put(run, (*dx, self.top));
                 }
-                let glyphs = run.positioned_glyphs().map(|g| Glyph {
-                    id: g.id,
-                    x: g.x + *dx as f32,
-                    y: g.y + self.top as f32,
-                });
-                let coords: Vec<i16> = r.normalized_coords().iter().map(|c| c.to_bits()).collect();
-                let b = cx
-                    .glyph_run(resources, r.font())
-                    .font_size(r.font_size())
-                    .hint(false)
-                    .normalized_coords(&coords);
-                let drawn = if stroke {
-                    b.stroke_glyphs(glyphs)
-                } else {
-                    b.fill_glyphs(glyphs)
-                };
-                lost += drawn.err().map_or(0, |e| e.skipped_count);
+            }
+        }
+        for (name, x, y) in &self.marks {
+            for run in self.names.get(*name).into_iter().flat_map(glyph_runs) {
+                put(run, (*x, *y));
             }
         }
         lost
