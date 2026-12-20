@@ -5,6 +5,28 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-20 — The layout editor: five builds, the core's check at *Save*, the app's hand while dragging (owner, LAY-08, VSA-05f)
+
+**Decision:** LAY-08 is made precise: the fullest slide of the service in the picture, drawn by the output; snapping to boxes,
+zones, the middle and the safe area within 6 points, ⌘ to drag without it; arrow keys 1 and 10; typed places in canvas units; undo
+per step, 100; *Save* first, the screens at the next live command. A layout says whether it is a stage layout (`stage`). What
+*Save* refuses (a size out of 16 to 16384, zone names empty or twice, a zone outside the canvas, stage boxes that overlap) is the
+core's `Layout::check`, so the daemon refuses it whatever app sends it; snapping and a stage box that stops against another are
+the app's handling of a drag. Saved layouts go to `layouts.json` until the library (VSA-04). VSA-05f became five builds: VSA-05f,
+05l, 05m, 05n, 05o. Editing looks is IDEA-03.
+
+**Alternatives considered:** a stage layout known by its boxes (a stage without a next slide box would not be one); every mouse
+move sent to the daemon to snap (a whole state per move); a placeholder text in the editor, as EasyWorship (hides the slide that
+shrinks most); overlap allowed, as ProPresenter (the owner's rule, LAY-06).
+
+**Why:** `docs/research/layout-editor.md`: ProPresenter and Keynote snap to the middle and to other boxes; nobody documents the
+distance, undo or safe area, so those are ours.
+
+**Reversal trigger:** the owner's run of VSA-05m finds 6 points too strong or too weak, or a stage layout that needs a box over
+another.
+
+---
+
 ## 2026-12-20 — Chords on the stage: over the letter, the text pushed apart, only where a box asks (owner, LAY-06, SNG-13, VSA-05k)
 
 **Decision:** What stands between `[` and `]` on one line of a song's text is a chord (`[*…]` a remark). A slide or next slide box

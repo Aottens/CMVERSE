@@ -8,8 +8,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
   words what is wrong. It saves where the service is, and after a power cut opens there with black screens.
 - GO in the Mac app changes the picture full screen on a second display; the next slide is drawn ahead and the picture
-  stays when the engine stops. Try it: `scripts/try.sh`, or `scripts/try.sh window` in a small window.
-- From the command to the picture being seen took 60 ms or less in 95 of 100 times (`scripts/latency.sh`).
+  stays when the engine stops; 60 ms or less from command to picture, 95 of 100. Try it: `scripts/try.sh`.
 - The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
 - Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
@@ -27,20 +26,20 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   chords typed `[G]` over their letter; every other box shows the text without them.
 - Each screen is drawn at its layout's size, up to 8K's pixels, and routes cut that picture at 1:1; boxes stand in named
   zones, and a screen can show another's zone. Tried in memory.
-- *Lock screens* in the status bar is the engine's: on when a service goes live, it refuses route changes until opened.
-- *Identify* puts a display's number on it for 5 s; the test picture replaces one output's routes until switched off.
-  Both are on the Screens page and refused while locked. Tried in memory so far.
+- A layout is saved by a command into `layouts.json`, on the screens from the next live command; the engine refuses a
+  wrong size or zone, stage boxes over each other, and all of it while locked. The *Layouts* page comes with VSA-05m.
+- *Lock screens* (status bar) is the engine's: on when a service goes live, it refuses routes and layouts until opened.
+  *Identify* and the test picture, on the Screens page, are refused while locked too. Tried in memory so far.
 - The Screens page (⌘5) lists every display with its size and rate and what it carries, and each output says *On*,
   *Waiting* or *Gone*, also under each screen's picture; a display pulled out is named until it is back.
-- The app shows each screen as the output drew it, also one without a display; a click opens it large in a window.
-- *Quit* (⌘Q, the menu, closing the window) asks while an output is there, then stops all three for good.
+- The app shows each screen as the output drew it, a click opens it large; *Quit* asks while an output is there.
 - CMVERSE is for every user, tried first at the owner's church after phase 3; others may use it from the end of
   phase 1, at their own risk (`specs/PRD.md`, 4).
-- The Mac app is SwiftUI, built as CMDMX's; Windows gets its own app, chosen once for both programs (owner, ADR-004).
-- All three phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
+- The Mac app is SwiftUI, built as CMDMX's; Windows gets its own app, chosen once for both (owner, ADR-004). All three
+  phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
 
 ## Next
-1. VSA-05f: the layout editor.
+1. The layout editor: VSA-05l (its picture), 05m (the page), 05n (type), 05o (zones and size).
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting; VSA-05e's at the venue (`tests/hardware/vsa-05e.md`).
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
@@ -60,6 +59,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
+- IDEA-03, editing looks in the app: its phase, and on which page (`IDEAS.md`).
 - Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 - IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
 

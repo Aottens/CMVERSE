@@ -1,6 +1,6 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
-use cmverse_core::{Command, Content, Item, Monitor, Output, PartLabel, Show};
+use cmverse_core::{Command, Content, Item, Layout, Monitor, Output, PartLabel, Show};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -71,6 +71,7 @@ pub fn state(
         "looks": show.looks().map(|l| json!({"id": l.id, "name": l.name})).collect::<Vec<_>>(),
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
         "songs": songs,
+        "layouts": show.layouts().collect::<Vec<_>>(),
         "saved": saved,
         "locked": locked,
         "live": show.live().slide,
@@ -105,6 +106,8 @@ enum Cmd {
     Move { item: String, after: Option<String> },
     Remove { item: String },
     Routes { outputs: Vec<Output> },
+    Layout { layout: Layout },
+    RemoveLayout { layout: String },
     Lock { on: bool },
     Test { output: String, on: bool },
     Identify { display: String },
@@ -118,6 +121,9 @@ pub enum Asked {
     Edit(Command),
     /// All the routes of this computer (OUT-13): no slide and nothing live changes.
     Routes(Vec<Output>),
+    /// A layout saved in the editor (LAY-08): what is on the screens changes at the next live command.
+    Layout(Layout),
+    RemoveLayout(String),
     /// *Lock screens* on or off (OUT-09).
     Lock(bool),
     /// The test picture on or off for an output (OUT-08).
@@ -170,6 +176,8 @@ pub fn command(text: &str) -> Result<Asked, String> {
             }
             return Ok(Asked::Routes(outputs));
         }
+        Cmd::Layout { layout } => return Ok(Asked::Layout(layout)),
+        Cmd::RemoveLayout { layout } => return Ok(Asked::RemoveLayout(layout)),
         Cmd::Lock { on } => return Ok(Asked::Lock(on)),
         Cmd::Test { output, on } => return Ok(Asked::Test { output, on }),
         Cmd::Identify { display } => return Ok(Asked::Identify(display)),

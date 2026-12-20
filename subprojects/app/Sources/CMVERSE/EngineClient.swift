@@ -16,6 +16,7 @@ enum Command: Equatable {
     case look(String)
     /// The test picture of one output on or off (OUT-08), and *Identify* on one display (OUT-02).
     case test(output: String, on: Bool), identify(String)
+    case layout(EngineState.Layout), removeLayout(String)
 
     var text: String {
         var body: [String: Any] = ["v": 1]
@@ -39,6 +40,8 @@ enum Command: Equatable {
         case .lock(let on): body["cmd"] = "lock"; body["on"] = on
         case .test(let output, let on): body["cmd"] = "test"; body["output"] = output; body["on"] = on
         case .identify(let display): body["cmd"] = "identify"; body["display"] = display
+        case .layout(let layout): body["cmd"] = "layout"; body["layout"] = layout.whole.any
+        case .removeLayout(let id): body["cmd"] = "remove_layout"; body["layout"] = id
         }
         return (try? JSONSerialization.data(withJSONObject: body)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }

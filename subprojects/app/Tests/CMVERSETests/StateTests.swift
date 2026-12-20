@@ -103,4 +103,56 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(state.orderedScreens.map(\.name), ["room", "altar", "stream"])
         XCTAssertEqual(state.orderedScreens.map { $0.scene == nil }, [false, true, false])
     }
+
+    /// LAY-08: a stage layout with a box of every content kind, a zone, and type this app does not model.
+    static let singers: [String: Any] = [
+        "id": "singers", "name": "Singers", "width": 5760, "height": 1080, "safe": 0.05, "stage": true,
+        "zones": [["name": "Centre", "x": 1920, "y": 0, "w": 1920, "h": 1080]],
+        "boxes": [
+            ["x": 100, "y": 50, "w": 1720, "h": 600, "content": "slide", "zone": "Centre", "languages": "line_by_line",
+             "style": ["size": 90, "smallest": 43.2, "color": [255, 255, 255, 255]],
+             "chords": ["weight": 700, "size": 54, "color": [255, 214, 0, 255]]] as [String: Any],
+            ["x": 0, "y": 700, "w": 900, "h": 300, "content": "next_slide"] as [String: Any],
+            ["x": 1000, "y": 700, "w": 400, "h": 100, "content": ["text": "Welcome"]] as [String: Any],
+            ["x": 1500, "y": 700, "w": 100, "h": 100, "content": ["shape": [10, 20, 30, 255]], "radius": 8] as [String: Any],
+        ],
+    ]
+
+    func test_lay_08_the_state_brings_every_layout_whole() throws {
+        let plain: [String: Any] = ["id": "full", "name": "Full text", "width": 1920, "height": 1080,
+                                    "boxes": [["x": 160, "y": 140, "w": 1600, "h": 800, "content": "slide"] as [String: Any]]]
+        let state = try decoded(changed(["layouts": [plain, Self.singers]]))
+        XCTAssertEqual(state.layouts.map(\.id), ["full", "singers"])
+        XCTAssertEqual(state.layouts.map(\.stage), [false, true], "left out is not a stage layout")
+        let singers = state.layouts[1]
+        XCTAssertEqual(singers.name, "Singers")
+        XCTAssertEqual([singers.width, singers.height], [5760, 1080])
+        XCTAssertEqual(singers.zones, [EngineState.Zone(name: "Centre", x: 1920, y: 0, w: 1920, h: 1080)])
+        XCTAssertEqual(singers.boxes.map(\.content), ["slide", "next_slide", "text", "shape"])
+        XCTAssertEqual(singers.boxes.map(\.zone), ["Centre", nil, nil, nil])
+        XCTAssertEqual(singers.boxes[0].rect, EngineState.Rect(x: 100, y: 50, w: 1720, h: 600))
+    }
+
+    func test_lay_08_an_engine_without_layouts_is_read() throws {
+        XCTAssertEqual(try decoded(running).layouts, [])
+    }
+
+    /// The editor sends a layout back whole: what this app does not model yet (type, chords, languages) is kept.
+    func test_lay_08_a_layout_is_sent_back_whole_and_removed_by_its_id() throws {
+        let state = try decoded(changed(["layouts": [Self.singers]]))
+        let layout = try XCTUnwrap(state.layouts.first)
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(Command.layout(layout).text.utf8)) as? NSDictionary)
+        XCTAssertEqual(sent["cmd"] as? String, "layout")
+        XCTAssertEqual(sent["v"] as? Int, 1)
+        XCTAssertEqual(sent["layout"] as? NSDictionary, Self.singers as NSDictionary)
+        let removed = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(Command.removeLayout("singers").text.utf8)) as? NSDictionary)
+        XCTAssertEqual(removed, ["v": 1, "cmd": "remove_layout", "layout": "singers"] as NSDictionary)
+    }
+
+    /// OUT-09: what the lock refuses is off, as the routes editor is.
+    func test_out_09_saving_a_layout_is_off_while_locked() throws {
+        XCTAssertNil(try decoded(changed(["locked": false])).layoutsOff)
+        XCTAssertEqual(try decoded(changed(["locked": true])).layoutsOff, try decoded(changed(["locked": true])).routesOff)
+        XCTAssertNotNil(try decoded(changed(["locked": true])).layoutsOff)
+    }
 }

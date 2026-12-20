@@ -16,6 +16,7 @@ fn layout(id: &str, name: &str, boxes: Vec<LayoutBox>) -> Layout {
         safe: 0.05,
         boxes,
         zones: vec![],
+        stage: id == "stage",
     }
 }
 

@@ -354,6 +354,76 @@ pub struct Layout {
     /// Named rectangles in canvas units, the names unique; a box may be placed against one (LAY-07).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zones: Vec<Zone>,
+    /// A stage layout: its boxes may not overlap (LAY-06, LAY-08).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub stage: bool,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
+impl Layout {
+    /// What *Save* refuses (LAY-08): a size out of range, a zone without a name, two of one name or outside the
+    /// canvas, and on a stage layout two boxes that share area.
+    pub fn check(&self) -> Result<(), CoreError> {
+        let layout = || self.name.clone();
+        if !(16.0..=16384.0).contains(&self.width) || !(16.0..=16384.0).contains(&self.height) {
+            return Err(CoreError::LayoutSize { layout: layout() });
+        }
+        if self.zones.iter().any(|z| z.name.trim().is_empty()) {
+            return Err(CoreError::NoZoneName(layout()));
+        }
+        for (i, z) in self.zones.iter().enumerate() {
+            if self.zones.iter().skip(i + 1).any(|o| o.name == z.name) {
+                return Err(CoreError::DoubleZone {
+                    layout: layout(),
+                    zone: z.name.clone(),
+                });
+            }
+        }
+        for z in &self.zones {
+            let inside = z.x >= 0.0
+                && z.y >= 0.0
+                && z.w > 0.0
+                && z.h > 0.0
+                && z.x + z.w <= self.width
+                && z.y + z.h <= self.height;
+            if !inside {
+                return Err(CoreError::ZoneOutside {
+                    layout: layout(),
+                    zone: z.name.clone(),
+                });
+            }
+        }
+        if self.stage {
+            // On the canvas: (x, y, x + w, y + h), from the zone's corner when the layout has the zone.
+            let rects: Vec<_> = self
+                .boxes
+                .iter()
+                .map(|b| {
+                    let (ox, oy) = b
+                        .zone
+                        .as_ref()
+                        .and_then(|n| self.zones.iter().find(|z| &z.name == n))
+                        .map_or((0.0, 0.0), |z| (z.x, z.y));
+                    (b.x + ox, b.y + oy, b.x + ox + b.w, b.y + oy + b.h)
+                })
+                .collect();
+            for (i, a) in rects.iter().enumerate() {
+                for (j, b) in rects.iter().enumerate().skip(i + 1) {
+                    if a.0 < b.2 && b.0 < a.2 && a.1 < b.3 && b.1 < a.3 {
+                        return Err(CoreError::StageOverlap {
+                            layout: layout(),
+                            a: i + 1,
+                            b: j + 1,
+                        });
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 /// A named rectangle of a layout, in canvas units.

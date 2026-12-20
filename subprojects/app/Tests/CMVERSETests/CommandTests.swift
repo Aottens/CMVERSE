@@ -23,13 +23,15 @@ import XCTest
     func test_liv_01_the_commands_are_those_of_the_contract() throws {
         let contract = try String(contentsOf: repo.appendingPathComponent("subprojects/engine/INTERFACE.md"), encoding: .utf8)
         let rows = contract.components(separatedBy: "\n").filter { $0.hasPrefix("| `{") }.compactMap { $0.components(separatedBy: "`")[1] }
+        let full = try JSONDecoder().decode(EngineState.Layout.self, from: Data(#"{"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}"#.utf8))
         let ours = [Command.go, .back, .slide(item: "song1", index: 2), .part("V2"), .look("sermon"), .add(id: "x1", .heading("Prayer"), after: "song1"),
                     .move(item: "song1", after: nil), .remove(item: "welcome"),
                     .routes([EngineState.RouteOutput(name: "Wall", display: "0610-a050-00000001-1", width: 3840, height: 1080,
                                                       routes: [EngineState.Route(screen: "room", part: nil, place: nil)])]),
+                    .layout(full), .removeLayout("full"),
                     .lock(true), .test(output: "Wall", on: true), .identify("0610-a050-00000001-1"), .quit]
         XCTAssertEqual(rows.map(json), ours.map { json($0.text) })
-        XCTAssertEqual(rows.count, 13)
+        XCTAssertEqual(rows.count, 15)
     }
 
     /// What is typed while nobody listens is not kept: a Go that comes a minute late is a wrong slide.

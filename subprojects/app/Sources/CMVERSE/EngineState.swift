@@ -22,6 +22,57 @@ struct EngineState: Decodable, Equatable {
         var json: [String: Any] { ["x": x, "y": y, "w": w, "h": h] }
     }
     struct Route: Decodable, Equatable { let screen: String; let part: Rect?; let place: Rect? }
+    /// LAY-08: a JSON value, so a layout is sent back as it came (what the editor does not model survives).
+    enum JSON: Decodable, Equatable {
+        case object([String: JSON]), array([JSON]), string(String), number(Double), bool(Bool), null
+        init(from decoder: Decoder) throws {
+            let c = try decoder.singleValueContainer()
+            if c.decodeNil() { self = .null }
+            else if let v = try? c.decode(Bool.self) { self = .bool(v) }
+            else if let v = try? c.decode(Double.self) { self = .number(v) }
+            else if let v = try? c.decode(String.self) { self = .string(v) }
+            else if let v = try? c.decode([JSON].self) { self = .array(v) }
+            else { self = .object(try c.decode([String: JSON].self)) }
+        }
+        var any: Any {
+            switch self {
+            case .object(let o): return o.mapValues(\.any)
+            case .array(let a): return a.map(\.any)
+            case .string(let s): return s
+            case .number(let n): return n
+            case .bool(let b): return b
+            case .null: return NSNull()
+            }
+        }
+    }
+    struct Zone: Decodable, Equatable { let name: String; let x, y, w, h: Double }
+    /// `content` is the kind: `slide`, `next_slide`, … or the key of an object content (`text`, `shape`).
+    struct LayoutBox: Decodable, Equatable {
+        let rect: Rect; let content: String; let zone: String?
+        private enum CodingKeys: String, CodingKey { case x, y, w, h, content, zone }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            rect = Rect(x: try c.decode(Double.self, forKey: .x), y: try c.decode(Double.self, forKey: .y), w: try c.decode(Double.self, forKey: .w), h: try c.decode(Double.self, forKey: .h))
+            if let kind = try? c.decode(String.self, forKey: .content) { content = kind }
+            else { content = (try c.decode([String: JSON].self, forKey: .content)).keys.first ?? "" }
+            zone = try c.decodeIfPresent(String.self, forKey: .zone)
+        }
+    }
+    struct Layout: Decodable, Equatable {
+        let id, name: String; let width, height: Double; let stage: Bool; let zones: [Zone]; let boxes: [LayoutBox]
+        /// The whole object as the engine sent it.
+        let whole: JSON
+        private enum CodingKeys: String, CodingKey { case id, name, width, height, stage, zones, boxes }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = try c.decode(String.self, forKey: .id); name = try c.decode(String.self, forKey: .name)
+            width = try c.decode(Double.self, forKey: .width); height = try c.decode(Double.self, forKey: .height)
+            stage = try c.decodeIfPresent(Bool.self, forKey: .stage) ?? false
+            zones = try c.decodeIfPresent([Zone].self, forKey: .zones) ?? []
+            boxes = try c.decode([LayoutBox].self, forKey: .boxes)
+            whole = try JSON(from: decoder)
+        }
+    }
     struct RouteOutput: Decodable, Equatable {
         let name: String; let display: String?; let width, height: Int; let routes: [Route]
         var json: [String: Any] {
@@ -72,9 +123,13 @@ struct EngineState: Decodable, Equatable {
     private let names: [String]?
     var screenNames: [String] { names ?? [] }
 
+    /// LAY-08: the layouts of this computer, whole; an older engine has none.
+    private let layoutList: [Layout]?
+    var layouts: [Layout] { layoutList ?? [] }
+
     private enum CodingKeys: String, CodingKey {
         case service, live, next, black, why, saved, leading, songs, screens, messages, output, displays, outputs, routes, locked, look, looks
-        case names = "screen_names"
+        case names = "screen_names", layoutList = "layouts"
     }
     var lockSwitch: Command { .lock(!isLocked) }
 
@@ -230,6 +285,7 @@ extension EngineState {
 
     /// OUT-09: *Lock screens* refuses the routes.
     var routesOff: String? { isLocked ? CMVERSE.Words.locked : nil }
+    var layoutsOff: String? { routesOff }
 
     /// OUT-08: the other way of an output's test picture; `testOff`: the lock refuses both ways.
     func testSwitch(_ output: String) -> Command { .test(output: output, on: outputs?.first { $0.name == output }?.test != true) }

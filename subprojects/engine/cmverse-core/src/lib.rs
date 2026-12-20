@@ -38,6 +38,18 @@ pub enum CoreError {
     ZoneOfMissing { screen: String, of: String },
     #[error("The screen {screen} shows a zone of {of}, which shows a zone itself.")]
     ZoneOfZone { screen: String, of: String },
+    #[error("The layout “{layout}” must be 16 to 16384 units on each side.")]
+    LayoutSize { layout: String },
+    #[error("A zone of the layout “{0}” has no name.")]
+    NoZoneName(String),
+    #[error("The layout “{layout}” has two zones named {zone}.")]
+    DoubleZone { layout: String, zone: String },
+    #[error("The zone {zone} does not lie inside the layout “{layout}”.")]
+    ZoneOutside { layout: String, zone: String },
+    #[error("Boxes {a} and {b} of the stage layout “{layout}” lie over each other.")]
+    StageOverlap { layout: String, a: usize, b: usize },
+    #[error("The layout “{layout}” is used by the look “{look}”, so it cannot be removed.")]
+    LayoutInUse { layout: String, look: String },
     #[error("The service has no slides.")]
     NoSlides,
     #[error("This is the last slide of the service.")]
