@@ -33,7 +33,7 @@ What is true now, for the next build. History is in git.
   a layout in the library, `Show::delete_layout` refuses one a look uses; neither touches the air, so the screens follow at the next live
   command. `Command::SetLayout` and `RemoveLayout` stay unchecked: they are the library as it comes (a file, later a sync).
 - The daemon's `layout` and `remove_layout` (refused while locked) keep `Edited` in `layouts.json`: the editor's layouts and removed ids,
-  applied over the file's library at start, before `begin()`; a third saver writes it. The state has `layouts`, every layout whole.
+  applied at start: its layouts over the file's, then `begin()`, then its removed ids out; a third saver writes it. The state has `layouts`, every layout whole.
 - `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id; the daemon's `load()` calls it
   at start. A service whose look the library lacks starts with `service` (`look_for`).
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`

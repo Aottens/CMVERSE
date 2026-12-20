@@ -78,13 +78,14 @@ fn read_layouts(data: &Path) -> (Edited, Option<String>) {
     })
 }
 
-/// The library with the layouts of the editor and then what CMVERSE begins with (LAY-09).
+/// The library with the layouts of the editor, then what CMVERSE begins with (LAY-09), then without what the editor
+/// removed: `layouts.json` wins over both (LAY-08).
 fn begun(mut library: Library, edited: &Edited) -> Library {
     library.layouts.extend(edited.layouts.clone());
+    library.begin();
     for id in &edited.removed {
         library.layouts.remove(id);
     }
-    library.begin();
     library
 }
 

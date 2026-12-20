@@ -246,3 +246,19 @@ fn lay_08_a_damaged_layouts_json_is_named_and_the_daemon_runs_on() {
     );
     assert_eq!(layout(&state, "full").unwrap()["boxes"][0]["x"], 160.0);
 }
+
+#[test]
+fn lay_08_a_removed_layout_that_cmverse_begins_with_stays_removed_after_a_start() {
+    let data = folder();
+    // The fixture's own look "service" stands in for the begun one, so no look uses "full-text".
+    {
+        let daemon = Daemon::start_in(&data, Some(&fixture()));
+        let mut app = daemon.app();
+        app.state();
+        let state = app.after(json!({"cmd": "remove_layout", "layout": "full-text"}));
+        assert!(layout(&state, "full-text").is_none(), "{state}");
+        written(&data, |f| f["removed"] == json!(["full-text"]));
+    }
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    assert!(layout(&daemon.app().state(), "full-text").is_none());
+}

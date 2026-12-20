@@ -288,7 +288,7 @@ The command `routes` writes it, as `live.json` is written: to `routes.json.tmp` 
 ## Layouts (LAY-08)
 `layouts.json` in the data folder, `{"layouts": {"<id>": <layout>, …}, "removed": ["<id>", …]}`, holds the layouts saved in the editor and the
 ids removed in it (a save takes its id out of `removed`; a remove adds it, each id once, sorted). It is read at the start: the file's library
-first, then `layouts.json` (its layouts put in, its removed ids taken out), then what CMVERSE begins with (LAY-09). No file means no change. A
+first, then its layouts put in, then what CMVERSE begins with (LAY-09), then its removed ids taken out, also of a layout CMVERSE begins with. No file means no change. A
 file that cannot be read or is damaged is one line in `messages` naming “layouts.json”, and the daemon runs on with the file's layouts. The
 commands `layout` and `remove_layout` write it as `routes.json` is written: to `layouts.json.tmp` first, then renamed, on a thread of its own,
 within a second; a write that fails is one line in `messages` until a write works.
