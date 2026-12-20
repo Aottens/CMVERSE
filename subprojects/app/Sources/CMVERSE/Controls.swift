@@ -168,3 +168,24 @@ struct LayerClock: NSViewRepresentable {
     static func dismantleNSView(_ l: NSTextField, coordinator: Coordinator) { coordinator.timer?.invalidate() }
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSTextField, context: Context) -> CGSize? { nsView.intrinsicContentSize }
 }
+
+/// A number that commits on Return; a value `changing` refuses is not sent and the field shows the old one again.
+struct NumberField: View {
+    let label: String
+    let value: Double
+    let commit: (Double) -> Void
+    @State private var text = ""
+    private var shown: String { value.formatted(.number.precision(.fractionLength(0...3)).grouping(.never)) }
+
+    var body: some View {
+        TextField(label, text: $text)
+            .textFieldStyle(.roundedBorder).frame(width: 56).multilineTextAlignment(.trailing)
+            .onSubmit {
+                if let n = Double(text.replacingOccurrences(of: ",", with: ".")), n != value { commit(n) }
+                text = shown
+            }
+            .onAppear { text = shown }
+            .onChange(of: value) { _ in text = shown }
+            .accessibilityLabel(label)
+    }
+}

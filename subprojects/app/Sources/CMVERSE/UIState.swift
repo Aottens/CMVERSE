@@ -9,10 +9,36 @@ import Foundation
     @Published private(set) var looking: String?
 
     /// The middle shows the service's slides or the Screens page (UI-06); the rest of the window stays.
-    enum Page { case service, screens }
+    enum Page { case service, layouts, screens }
     @Published var page: Page = .service
 
+    /// LAY-08: the layout open on the Layouts page; undo lasts until the page is left.
+    @Published var draft: LayoutDraft?
+    /// Where the operator is going, or what to open, and what the changes of the draft would lose.
+    enum Away: Equatable { case page(Page), draft(LayoutDraft) }
+    @Published private(set) var asking: Away?
+
     nonisolated init() {}
+
+    /// At once when nothing would be lost; otherwise `asking` waits for `leave()` or `stay()`.
+    func go(_ away: Away) {
+        if away == .page(page) { return }
+        if draft?.changed == true { asking = away } else { perform(away) }
+    }
+    func leave() { if let away = asking { asking = nil; perform(away) } }
+    func stay() { asking = nil }
+    private func perform(_ away: Away) {
+        switch away {
+        case .page(let p): page = p; if p != .layouts { draft = nil }
+        case .draft(let d): page = .layouts; draft = d
+        }
+    }
+
+    /// *Remove*: the draft goes; the engine is asked only for a layout that was saved.
+    func removing() -> Command? {
+        defer { draft = nil }
+        return draft?.base.map { .removeLayout($0.id) }
+    }
 
     /// A click: the slide command, or with Prepare on only the choice.
     func click(_ item: String, _ index: Int) -> Command? {
@@ -47,6 +73,9 @@ import Foundation
     /// The look goes when that item is live, gone or in another service. The choice goes when it is live, when the
     /// service changed or when the middle shows another item.
     func follow(from old: EngineState?, to new: EngineState) {
+        if let id = draft?.layout.id, draft?.base != nil || new.layouts.contains(where: { $0.id == id }) {
+            draft?.follow(new.layouts.first { $0.id == id })
+        }
         if let looking, new.live?.item == looking || !new.service.items.contains(where: { $0.id == looking })
             || old.map({ $0.service.id != new.service.id }) == true { self.looking = nil }
         guard let chosen else { return }

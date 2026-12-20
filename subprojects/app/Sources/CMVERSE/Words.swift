@@ -166,4 +166,35 @@ enum Words {
     static let noDaemon = "There is no engine program next to this app."
     static func cannotStart(_ why: String) -> String { "The engine could not be started: \(why)" }
     static func stopped(_ code: Int32) -> String { "The engine stopped (code \(code)) and is started again. Log: ~/Library/Logs/CMVERSE/daemon.log" }
+    // The Layouts page (LAY-08, UI-06)
+    static let lockedLayouts = "Lock screens is on: open it in the status bar to save or remove a layout."
+    static let layoutsPage = "Layouts page"
+    static let layoutsTitle = "Layouts"
+    static let newLayout = "New layout"
+    static let newStageLayout = "New stage layout"
+    static func numbered(_ name: String, _ n: Int) -> String { "\(name) \(n)" }
+    static let removeLayout = "Remove"
+    static let stageTag = "Stage"
+    static let noLayouts = "No layouts."
+    static let noLayoutOpen = "No layout is open."
+    static let undo = "Undo"
+    static let revert = "Revert"
+    static let save = "Save"
+    static let nothingToUndo = "Nothing to undo."
+    static let nothingToRevert = "Nothing has changed."
+    static let nothingToSave = "Nothing has changed."
+    static let fullestSlide = "Fullest slide"
+    static let pictureSlide = "Slide of the picture"
+    static func slideChoice(_ title: String, _ n: Int) -> String { "\(title) · \(n)" }
+    static func slideNumber(_ n: Int) -> String { "Slide \(n)" }
+    static let noLayoutPicture = "No output: no picture"
+    static let layoutName = "Layout name"
+    static let layoutList = "Layouts of this computer"
+    static let layoutCanvas = "The layout and its boxes"
+    static let leaveQuestion = "Leave without saving?"
+    static let leaveLine = "The changes of this layout are lost."
+    static let leave = "Leave"
+    static let stay = "Stay"
+    static func boxLabel(_ n: Int, _ content: String) -> String { "Box \(n), \(content)" }
+    static let handle = "Handle"
 }

@@ -152,7 +152,7 @@ final class StateTests: XCTestCase {
     /// OUT-09: what the lock refuses is off, as the routes editor is.
     func test_out_09_saving_a_layout_is_off_while_locked() throws {
         XCTAssertNil(try decoded(changed(["locked": false])).layoutsOff)
-        XCTAssertEqual(try decoded(changed(["locked": true])).layoutsOff, try decoded(changed(["locked": true])).routesOff)
+        XCTAssertEqual(try decoded(changed(["locked": true])).layoutsOff, Words.lockedLayouts)
         XCTAssertNotNil(try decoded(changed(["locked": true])).layoutsOff)
     }
 }

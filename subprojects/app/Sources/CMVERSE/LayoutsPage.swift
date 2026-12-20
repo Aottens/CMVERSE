@@ -1,0 +1,262 @@
+import SwiftUI
+
+/// LAY-08, UI-06: the layouts of this computer, and the one open: its picture, its boxes and their places.
+struct LayoutsPage: View {
+    @Environment(\.theme) private var t
+    @EnvironmentObject private var engine: EngineClient
+    @EnvironmentObject private var ui: UIState
+
+    private var ready: Bool { engine.link == .online && engine.state?.output != nil }
+
+    private func openFirst() {
+        if ui.draft == nil, let first = engine.state?.layouts.first { ui.draft = LayoutDraft(first) }
+    }
+    private func ask() { if let draft = ui.draft { engine.send(draft.drawing) } }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TitleRow(title: Words.layoutsTitle, right: nil)
+            HLine()
+            HStack(spacing: 0) {
+                LayoutList().frame(width: 150)
+                VLine()
+                if let draft = ui.draft {
+                    Editor(draft: draft)
+                } else {
+                    Text(Words.noLayoutOpen).font(Typo.legend()).foregroundStyle(t.fg2).padding(10)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .font(Typo.legend(Typo.body, .regular))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(t.bg)
+        .clipped()
+        .onAppear { openFirst(); ask() }
+        .onChange(of: engine.state?.layouts.first?.id) { _, _ in openFirst() }
+        .onChange(of: ui.draft?.drawing) { _, new in if let new { engine.send(new) } }
+        .onChange(of: ready) { _, now in if now { ask() } }
+        .alert(Words.leaveQuestion, isPresented: Binding(get: { ui.asking != nil }, set: { if !$0 { ui.stay() } })) {
+            Button(Words.stay, role: .cancel) { ui.stay() }
+            Button(Words.leave, role: .destructive) { ui.leave() }
+        } message: { Text(Words.leaveLine) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Words.layoutsPage)
+    }
+
+    /// The layouts of the state and a new one not yet in it; a click opens one; New and Remove.
+    private struct LayoutList: View {
+        @Environment(\.theme) private var t
+        @EnvironmentObject private var engine: EngineClient
+        @EnvironmentObject private var ui: UIState
+
+        private func row(_ name: String, stage: Bool, open: Bool, _ action: @escaping () -> Void) -> some View {
+            Button(action: action) {
+                HStack(spacing: 6) {
+                    Text(name).font(Typo.legend(Typo.body, open ? .semibold : .regular)).foregroundStyle(open ? t.blue : t.fg).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if stage { Text(Words.stageTag).font(Typo.legend(Typo.small)).foregroundStyle(t.fg2) }
+                }
+                .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                .background(open ? t.surf2 : t.bg)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(FlatButton())
+            .accessibilityAddTraits(open ? .isSelected : [])
+        }
+
+        var body: some View {
+            let state = engine.state
+            let layouts = state?.layouts ?? []
+            let draft = ui.draft
+            let removeOff = draft == nil ? Words.noLayoutOpen : draft?.base == nil ? nil : engine.commandsOff ?? state?.layoutsOff
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        if let draft, !layouts.contains(where: { $0.id == draft.layout.id }) {
+                            row(draft.layout.name, stage: draft.layout.stage, open: true) {}
+                        }
+                        ForEach(layouts, id: \.id) { l in
+                            let open = draft?.layout.id == l.id
+                            row(open ? draft?.layout.name ?? l.name : l.name, stage: l.stage, open: open) { if !open { ui.go(.draft(LayoutDraft(l))) } }
+                        }
+                        if layouts.isEmpty, draft == nil { Text(Words.noLayouts).font(Typo.legend()).foregroundStyle(t.fg2).padding(8) }
+                    }
+                }
+                .frame(maxHeight: .infinity)
+                HLine()
+                VStack(alignment: .leading, spacing: 4) {
+                    Button(Words.newLayout) { if let state { ui.go(.draft(.new(stage: false, in: state))) } }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(state == nil ? Words.noLayoutOpen : nil)
+                    Button(Words.newStageLayout) { if let state { ui.go(.draft(.new(stage: true, in: state))) } }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(state == nil ? Words.noLayoutOpen : nil)
+                    Button(Words.removeLayout) { if let c = ui.removing() { engine.send(c) } }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(removeOff)
+                }
+                .padding(8).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Words.layoutList)
+        }
+    }
+
+    /// The toolbar, the canvas and the typed places of the open draft.
+    private struct Editor: View {
+        @Environment(\.theme) private var t
+        @EnvironmentObject private var engine: EngineClient
+        @EnvironmentObject private var ui: UIState
+        let draft: LayoutDraft
+        @State private var name = ""
+
+        private var slideTitle: String {
+            guard let s = draft.slide, let item = engine.state?.service.items.first(where: { $0.id == s.item }) else { return Words.fullestSlide }
+            return Words.slideChoice(item.title, s.index + 1)
+        }
+
+        var body: some View {
+            let saveOff = engine.commandsOff ?? engine.state?.layoutsOff ?? (draft.changed ? nil : Words.nothingToSave)
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Button(Words.undo) { ui.draft?.undo() }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).keyboardShortcut("z", modifiers: .command).off(draft.canUndo ? nil : Words.nothingToUndo)
+                    Button(Words.revert) { ui.draft?.revert() }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(draft.changed ? nil : Words.nothingToRevert)
+                    Button(Words.save) { if let c = ui.draft?.save() { engine.send(c) } }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(saveOff)
+                    Spacer(minLength: 0)
+                    Menu(slideTitle) {
+                        Button(Words.fullestSlide) { ui.draft?.slide = nil }
+                        ForEach(engine.state?.service.items.filter { !$0.slides.isEmpty } ?? [], id: \.id) { item in
+                            Menu(item.title) {
+                                ForEach(item.slides.indices, id: \.self) { i in
+                                    Button(Words.slideNumber(i + 1)) { ui.draft?.slide = EngineState.Place(item: item.id, index: i, aside: nil) }
+                                }
+                            }
+                        }
+                    }
+                    .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize().accessibilityLabel(Words.pictureSlide)
+                }
+                .padding(.horizontal, 10).frame(height: 28)
+                HLine()
+                Board(draft: draft).padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
+                HLine()
+                fields.padding(.horizontal, 10).frame(height: 32)
+            }
+            .onAppear { name = draft.layout.name }
+            .onChange(of: draft.layout.name) { _, new in name = new }
+        }
+
+        private var fields: some View {
+            HStack(spacing: 6) {
+                TextField(Words.layoutName, text: $name)
+                    .textFieldStyle(.roundedBorder).frame(width: 110)
+                    .onSubmit { if ui.draft?.rename(name) != true { name = draft.layout.name } }
+                    .accessibilityLabel(Words.layoutName)
+                Spacer(minLength: 0)
+                if let i = draft.chosen, let r = draft.rect(i) {
+                    Text(Words.x).foregroundStyle(t.fg2)
+                    NumberField(label: Words.x, value: r.x) { ui.draft?.place(i, at: EngineState.Rect(x: $0, y: r.y, w: r.w, h: r.h)) }
+                    Text(Words.y).foregroundStyle(t.fg2)
+                    NumberField(label: Words.y, value: r.y) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: $0, w: r.w, h: r.h)) }
+                    Text(Words.w).foregroundStyle(t.fg2)
+                    NumberField(label: Words.w, value: r.w) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: r.y, w: $0, h: r.h)) }
+                    Text(Words.h).foregroundStyle(t.fg2)
+                    NumberField(label: Words.h, value: r.h) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: r.y, w: r.w, h: $0)) }
+                }
+            }
+        }
+    }
+
+    /// The layout at its real proportion: the output's picture under, the outlines and handles over.
+    private struct Board: View {
+        @Environment(\.theme) private var t
+        @EnvironmentObject private var engine: EngineClient
+        @EnvironmentObject private var ui: UIState
+        let draft: LayoutDraft
+        /// The box being dragged and where it is now; only the drop is one `place`, one undo step.
+        @State private var live: (box: Int, rect: EngineState.Rect)?
+
+        /// The one place where the wanted rect becomes the rect that is shown and dropped; snapping (LAY-08) goes here.
+        private func snapped(_ wanted: EngineState.Rect, box: Int) -> EngineState.Rect { wanted }
+
+        /// A handle is a direction on each axis: -1 the low edge, 1 the high one, 0 neither; (0, 0) is the box itself.
+        private func dragged(_ start: EngineState.Rect, _ h: (Int, Int), by d: CGSize, scale: Double) -> EngineState.Rect {
+            let dx = Double(d.width) / scale, dy = Double(d.height) / scale
+            var r = start
+            if h.0 == 0 && h.1 == 0 { r = EngineState.Rect(x: start.x + dx, y: start.y + dy, w: start.w, h: start.h) }
+            if h.0 < 0 { let w = max(1, start.w - dx); r = EngineState.Rect(x: start.x + start.w - w, y: r.y, w: w, h: r.h) }
+            if h.0 > 0 { r = EngineState.Rect(x: r.x, y: r.y, w: max(1, start.w + dx), h: r.h) }
+            if h.1 < 0 { let hh = max(1, start.h - dy); r = EngineState.Rect(x: r.x, y: start.y + start.h - hh, w: r.w, h: hh) }
+            if h.1 > 0 { r = EngineState.Rect(x: r.x, y: r.y, w: r.w, h: max(1, start.h + dy)) }
+            return r
+        }
+
+        private func drag(_ box: Int, _ h: (Int, Int), scale: Double) -> some Gesture {
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in
+                    guard let start = draft.rect(box) else { return }
+                    if ui.draft?.chosen != box { ui.draft?.chosen = box }
+                    live = (box, snapped(dragged(start, h, by: v.translation, scale: scale), box: box))
+                }
+                .onEnded { v in
+                    if let start = draft.rect(box) { ui.draft?.place(box, at: snapped(dragged(start, h, by: v.translation, scale: scale), box: box)) }
+                    live = nil
+                }
+        }
+
+        private func shown(_ box: Int) -> EngineState.Rect? { live?.box == box ? live?.rect : draft.rect(box) }
+
+        var body: some View {
+            GeometryReader { room in
+                let l = draft.layout
+                let scale = max(0.000_001, min(Double(room.size.width) / l.width, Double(room.size.height) / l.height))
+                let w = l.width * scale, h = l.height * scale
+                ZStack(alignment: .topLeading) {
+                    if let image = engine.layoutPicture(of: l.id) {
+                        Image(nsImage: image).resizable().frame(width: w, height: h)
+                    } else {
+                        Rectangle().fill(t.panel).frame(width: w, height: h)
+                            .overlay(Text(Words.noLayoutPicture).font(Typo.legend()).foregroundStyle(t.fg2))
+                    }
+                    Color.clear.frame(width: w, height: h).contentShape(Rectangle()).onTapGesture { ui.draft?.chosen = nil }
+                    ForEach(l.zones, id: \.name) { z in
+                        Rectangle().strokeBorder(t.fg3, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                            .frame(width: z.w * scale, height: z.h * scale)
+                            .overlay(alignment: .topLeading) { Text(z.name).font(Typo.legend(Typo.small)).foregroundStyle(t.fg3).padding(2) }
+                            .offset(x: z.x * scale, y: z.y * scale).allowsHitTesting(false)
+                    }
+                    ForEach(l.boxes.indices, id: \.self) { i in
+                        if let r = shown(i) {
+                            let on = draft.chosen == i
+                            Rectangle().strokeBorder(on ? t.blue : t.fg2, lineWidth: 1)
+                                .contentShape(Rectangle())
+                                .frame(width: r.w * scale, height: r.h * scale)
+                                .offset(x: r.x * scale, y: r.y * scale)
+                                .gesture(drag(i, (0, 0), scale: scale))
+                                .accessibilityElement()
+                                .accessibilityLabel(Words.boxLabel(i + 1, l.boxes[i].content))
+                                .accessibilityAddTraits(on ? .isSelected : [])
+                        }
+                    }
+                    if let i = draft.chosen, let r = shown(i) {
+                        ForEach(Self.handles, id: \.id) { hd in
+                            Rectangle().fill(t.blue).frame(width: 8, height: 8)
+                                .frame(width: 16, height: 16).contentShape(Rectangle())
+                                .offset(x: (r.x + r.w * Double(hd.x + 1) / 2) * scale - 8, y: (r.y + r.h * Double(hd.y + 1) / 2) * scale - 8)
+                                .gesture(drag(i, (hd.x, hd.y), scale: scale))
+                                .accessibilityLabel(Words.handle)
+                        }
+                    }
+                }
+                .frame(width: w, height: h, alignment: .topLeading)
+                .position(x: room.size.width / 2, y: room.size.height / 2)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Words.layoutCanvas)
+            }
+        }
+
+        private struct Handle { let x, y: Int; var id: Int { (x + 1) * 3 + y + 1 } }
+        private static let handles: [Handle] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)].map { Handle(x: $0.0, y: $0.1) }
+    }
+}

@@ -1,0 +1,366 @@
+import AppKit
+import XCTest
+@testable import CMVERSE
+
+typealias Layout = EngineState.Layout
+typealias Rect = EngineState.Rect
+
+/// A layout as the engine writes it, from a dictionary.
+func layout(_ dict: [String: Any]) throws -> Layout {
+    try XCTUnwrap(decoded(changed(["layouts": [dict]])).layouts.first)
+}
+
+/// What a layout sends back, as a dictionary.
+func whole(_ l: Layout) throws -> [String: Any] { try XCTUnwrap(l.whole.any as? [String: Any]) }
+func boxes(_ l: Layout) throws -> [[String: Any]] { try XCTUnwrap(whole(l)["boxes"] as? [[String: Any]]) }
+
+/// Two boxes overlap when they share more than an edge (LAY-08).
+func overlap(_ a: Rect, _ b: Rect) -> Bool { a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h }
+
+/// A PNG of one colour, as the output sends a `layout_picture`.
+func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
+    let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 3,
+                                             hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+    let color = NSColor(deviceRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    for x in 0..<width { for y in 0..<height { rep.setColor(color, atX: x, y: y) } }
+    return try XCTUnwrap(rep.representation(using: .png, properties: [:])).base64EncodedString()
+}
+
+/// LAY-08 and UI-06: the *Layouts* page (⌘4): the list, new and remove, the canvas with the picture, typed places, the arrow keys,
+/// undo, *Save* and *Revert*.
+@MainActor final class LayoutsPageTests: XCTestCase {
+    static let full: [String: Any] = [
+        "id": "full", "name": "Full text", "width": 1920, "height": 1080, "safe": 0.05,
+        "boxes": [["x": 96, "y": 54, "w": 1728, "h": 972, "content": "slide", "style": ["size": 80, "line_spacing": 1.2]] as [String: Any]],
+    ]
+    private var tasks: [Task<Void, Never>] = []
+    override func tearDown() async throws { tasks.forEach { $0.cancel() }; tasks = [] }
+
+    private func state(_ keys: [String: Any] = [:]) throws -> EngineState {
+        var all: [String: Any] = ["layouts": [Self.full, StateTests.singers], "output": ["on": true, "ready": true]]
+        all.merge(keys) { $1 }
+        return try decoded(changed(all))
+    }
+    private func draft() throws -> LayoutDraft { LayoutDraft(try layout(Self.full)) }
+
+    // MARK: The draft: typed places, undo, revert
+
+    func test_lay_08_a_layout_of_the_list_is_edited_as_a_draft_and_sent_back_whole() throws {
+        var d = try draft()
+        XCTAssertFalse(d.changed)
+        XCTAssertEqual(d.base, try layout(Self.full))
+        XCTAssertTrue(d.place(0, at: Rect(x: 100, y: 60, w: 1700, h: 900)))
+        XCTAssertTrue(d.changed)
+        XCTAssertEqual(d.layout.boxes[0].rect, Rect(x: 100, y: 60, w: 1700, h: 900))
+        XCTAssertEqual(d.base, try layout(Self.full), "the engine's layout is not touched before Save")
+        // What the app does not model survives: the box's type, the layout's safe area.
+        let sent = try boxes(d.layout)[0]
+        XCTAssertEqual(sent["style"] as? NSDictionary, ["size": 80, "line_spacing": 1.2] as NSDictionary)
+        XCTAssertEqual(try whole(d.layout)["safe"] as? Double, 0.05)
+        XCTAssertEqual([sent["x"], sent["y"], sent["w"], sent["h"]] as? [Double], [100, 60, 1700, 900])
+        // Places are whole canvas units, so what the engine sends back is what was sent.
+        XCTAssertTrue(d.place(0, at: Rect(x: 100.4, y: 60.6, w: 1700.2, h: 899.5)))
+        XCTAssertEqual(d.layout.boxes[0].rect, Rect(x: 100, y: 61, w: 1700, h: 900))
+        XCTAssertFalse(d.place(0, at: Rect(x: 100, y: 61, w: 1700, h: 900)), "nothing changes, no step")
+        XCTAssertFalse(d.place(5, at: Rect(x: 0, y: 0, w: 10, h: 10)), "no such box")
+        XCTAssertFalse(d.place(0, at: Rect(x: 0, y: 0, w: 0, h: 10)), "a box has a size")
+        XCTAssertFalse(d.place(0, at: Rect(x: .nan, y: 0, w: 10, h: 10)))
+    }
+
+    func test_lay_08_undo_is_per_step_100_steps() throws {
+        var d = try draft()
+        XCTAssertFalse(d.canUndo)
+        for x in [100.0, 200, 300] { d.place(0, at: Rect(x: x, y: 54, w: 1728, h: 972)) }
+        d.undo()
+        XCTAssertEqual(d.layout.boxes[0].rect.x, 200)
+        d.undo(); d.undo()
+        XCTAssertEqual(d.layout, d.base)
+        XCTAssertFalse(d.changed)
+        XCTAssertFalse(d.canUndo)
+        d.undo()
+        XCTAssertEqual(d.layout, d.base, "nothing to undo is nothing")
+        for x in 1...101 { d.place(0, at: Rect(x: Double(x), y: 54, w: 1728, h: 972)) }
+        for _ in 0..<100 { XCTAssertTrue(d.canUndo); d.undo() }
+        XCTAssertFalse(d.canUndo, "100 steps")
+        XCTAssertEqual(d.layout.boxes[0].rect.x, 1)
+    }
+
+    func test_lay_08_revert_drops_what_was_not_saved() throws {
+        var d = try draft()
+        d.place(0, at: Rect(x: 1, y: 2, w: 3, h: 4))
+        d.revert()
+        XCTAssertEqual(d.layout, d.base)
+        XCTAssertFalse(d.changed)
+        XCTAssertFalse(d.canUndo)
+    }
+
+    func test_lay_08_the_arrow_keys_move_the_chosen_box_1_unit_10_with_shift() throws {
+        var d = try draft()
+        XCTAssertFalse(d.nudge(1, 0), "no box chosen")
+        d.chosen = 0
+        XCTAssertTrue(d.nudge(1, 0))
+        XCTAssertTrue(d.nudge(0, -10))
+        XCTAssertEqual(d.layout.boxes[0].rect, Rect(x: 97, y: 44, w: 1728, h: 972))
+        d.undo()
+        XCTAssertEqual(d.layout.boxes[0].rect, Rect(x: 97, y: 54, w: 1728, h: 972), "each key is a step")
+    }
+
+    /// On the Layouts page with a box chosen the arrows are the box's, never Go or Back; anywhere else they stay Go and Back.
+    func test_lay_08_the_arrows_move_a_box_on_the_layouts_page_and_are_not_go() throws {
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 10, height: 10), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let ui = UIState()
+        var sent: [Command] = []
+        let keys = LiveKeys(ui: ui) { sent.append($0) }
+        let arrow: NSEvent.ModifierFlags = [.numericPad, .function]
+        func press(_ code: UInt16, _ flags: NSEvent.ModifierFlags = []) throws -> Bool {
+            let c = code == 124 ? "\u{F703}" : code == 123 ? "\u{F702}" : code == 125 ? "\u{F701}" : "\u{F700}"
+            let event = try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: arrow.union(flags), timestamp: 0, windowNumber: window.windowNumber,
+                context: nil, characters: c, charactersIgnoringModifiers: c, isARepeat: false, keyCode: code))
+            return keys.handle(event, in: window, state: try state())
+        }
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        XCTAssertTrue(try press(124))
+        XCTAssertEqual(sent, [.go], "no box chosen: the arrow is Go")
+        sent = []
+        ui.draft?.chosen = 0
+        XCTAssertTrue(try press(124))
+        XCTAssertTrue(try press(125, .shift))
+        XCTAssertTrue(try press(123))
+        XCTAssertTrue(try press(126))
+        XCTAssertEqual(sent, [], "never Go or Back")
+        XCTAssertEqual(ui.draft?.layout.boxes[0].rect, Rect(x: 96, y: 63, w: 1728, h: 972))
+        ui.go(.page(.service))
+        ui.leave()
+        XCTAssertTrue(try press(124))
+        XCTAssertEqual(sent, [.go])
+    }
+
+    // MARK: Save and the engine
+
+    func test_lay_08_save_sends_the_whole_layout_and_the_draft_follows_the_engine() throws {
+        var d = try draft()
+        d.place(0, at: Rect(x: 100, y: 60, w: 1700, h: 900))
+        let saving = d.layout
+        XCTAssertEqual(d.save(), .layout(saving))
+        XCTAssertTrue(d.changed, "until the engine has it")
+        // The engine writes it back with what it fills in itself.
+        var canonical = Self.full
+        canonical["boxes"] = [["x": 100, "y": 60, "w": 1700, "h": 900, "content": "slide", "opacity": 1, "style": ["size": 80, "line_spacing": 1.2]]]
+        d.follow(try layout(canonical))
+        XCTAssertFalse(d.changed)
+        XCTAssertEqual(d.layout, try layout(canonical))
+        // An edit between Save and the engine's answer stays.
+        d.place(0, at: Rect(x: 1, y: 1, w: 10, h: 10))
+        _ = d.save()
+        d.place(0, at: Rect(x: 2, y: 2, w: 10, h: 10))
+        canonical["boxes"] = [["x": 1, "y": 1, "w": 10, "h": 10, "content": "slide", "opacity": 1]]
+        d.follow(try layout(canonical))
+        XCTAssertTrue(d.changed)
+        XCTAssertEqual(d.base, try layout(canonical))
+        XCTAssertEqual(d.layout.boxes[0].rect, Rect(x: 2, y: 2, w: 10, h: 10))
+        // Another app's save reaches a draft without changes.
+        var other = try draft()
+        other.follow(try layout(canonical))
+        XCTAssertEqual(other.layout, try layout(canonical))
+        XCTAssertFalse(other.changed)
+    }
+
+    func test_lay_08_new_layout_and_new_stage_layout() throws {
+        let s = try state(["layouts": [Self.full, StateTests.singers, ["id": "x", "name": Words.newLayout, "width": 16, "height": 16, "boxes": []]]])
+        var plain = LayoutDraft.new(stage: false, in: s)
+        XCTAssertNil(plain.base)
+        XCTAssertTrue(plain.changed, "a new layout is not saved")
+        XCTAssertFalse(s.layouts.map(\.id).contains(plain.layout.id))
+        XCTAssertFalse(s.layouts.map(\.name).contains(plain.layout.name), "a name of its own")
+        XCTAssertTrue(plain.layout.name.hasPrefix(Words.newLayout))
+        XCTAssertFalse(plain.layout.stage)
+        XCTAssertEqual([plain.layout.width, plain.layout.height], [1920, 1080])
+        XCTAssertEqual(plain.layout.boxes.map(\.content), ["slide"])
+        XCTAssertEqual(plain.save(), .layout(plain.layout))
+
+        let stage = LayoutDraft.new(stage: true, in: s)
+        XCTAssertTrue(stage.layout.stage)
+        XCTAssertEqual(stage.layout.name, Words.newStageLayout)
+        XCTAssertNotEqual(stage.layout.id, plain.layout.id)
+        XCTAssertEqual(stage.layout.boxes.map(\.content), ["slide", "next_slide"])
+        XCTAssertFalse(overlap(stage.layout.boxes[0].rect, stage.layout.boxes[1].rect), "LAY-06: no overlap on the stage")
+        for box in try boxes(stage.layout) {
+            // LAY-06: the slide and next slide of a stage never shrink below 4 % of the height.
+            XCTAssertEqual(try XCTUnwrap((box["style"] as? [String: Any])?["smallest"] as? Double), 1080 * 0.04, accuracy: 0.001)
+        }
+    }
+
+    func test_lay_08_remove_drops_the_draft_and_is_the_engines_for_a_saved_layout() throws {
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        XCTAssertEqual(ui.removing(), .removeLayout("full"))
+        XCTAssertNil(ui.draft)
+        ui.go(.draft(LayoutDraft.new(stage: false, in: try state())))
+        XCTAssertNil(ui.removing(), "a layout never saved is only dropped")
+        XCTAssertNil(ui.draft)
+        XCTAssertNil(ui.removing())
+    }
+
+    /// OUT-09: *Save* and *Remove* say why they are off while the screens are locked.
+    func test_lay_08_save_and_remove_are_off_while_locked() throws {
+        XCTAssertEqual(try state(["locked": true]).layoutsOff, Words.lockedLayouts)
+        XCTAssertNil(try state(["locked": false]).layoutsOff)
+        XCTAssertNotEqual(Words.lockedLayouts, Words.locked, "the routes' line speaks of routes")
+    }
+
+    // MARK: Leaving
+
+    /// Undo lasts until the page is left; leaving with changes, or opening another layout, asks first.
+    func test_lay_08_leaving_the_page_with_changes_asks_first() throws {
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        XCTAssertNil(ui.asking)
+        ui.go(.page(.service))
+        XCTAssertEqual(ui.page, .service, "nothing to lose: at once")
+        XCTAssertNil(ui.draft, "undo lasts until the page is left")
+
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        ui.draft?.place(0, at: Rect(x: 1, y: 1, w: 10, h: 10))
+        ui.go(.page(.layouts))
+        XCTAssertNil(ui.asking, "the page that is open: nothing to ask")
+        ui.go(.page(.screens))
+        XCTAssertEqual(ui.page, .layouts)
+        XCTAssertEqual(ui.asking, .page(.screens))
+        ui.stay()
+        XCTAssertNil(ui.asking)
+        XCTAssertEqual(ui.draft?.changed, true)
+        let other = LayoutDraft(try layout(StateTests.singers))
+        ui.go(.draft(other))
+        XCTAssertEqual(ui.asking, .draft(other))
+        XCTAssertEqual(ui.draft?.layout.id, "full")
+        ui.leave()
+        XCTAssertEqual(ui.draft?.layout.id, "singers")
+        XCTAssertEqual(ui.page, .layouts)
+        ui.draft?.place(0, at: Rect(x: 1, y: 1, w: 10, h: 10))
+        ui.go(.page(.service))
+        ui.leave()
+        XCTAssertEqual(ui.page, .service)
+        XCTAssertNil(ui.draft)
+    }
+
+    /// The state's layouts reach the draft: a save that came through, or another app's.
+    func test_lay_08_the_window_follows_the_engines_layouts() throws {
+        let ui = UIState()
+        let before = try state()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        ui.draft?.place(0, at: Rect(x: 100, y: 60, w: 1700, h: 900))
+        _ = ui.draft?.save()
+        var saved = Self.full
+        saved["boxes"] = [["x": 100, "y": 60, "w": 1700, "h": 900, "content": "slide", "opacity": 1, "style": ["size": 80, "line_spacing": 1.2]]]
+        ui.follow(from: before, to: try state(["layouts": [saved, StateTests.singers]]))
+        XCTAssertEqual(ui.draft?.changed, false)
+    }
+
+    // MARK: The picture
+
+    func test_lay_08_the_layout_picture_is_kept_by_layout_and_shown_only_with_an_output() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["output": ["on": true, "ready": true]]))
+        XCTAssertNil(engine.layoutPicture(of: "full"))
+        engine.receive(#"{"v":1,"type":"layout_picture","layout":"full","id":"s1","png":"\#(try png(0x204060))"}"#)
+        XCTAssertNotNil(engine.layoutPicture(of: "full"))
+        XCTAssertNil(engine.layoutPicture(of: "singers"))
+        engine.receive(#"{"v":1,"type":"layout_picture","layout":"full","id":"s2","png":"not a picture"}"#)
+        XCTAssertNotNil(engine.layoutPicture(of: "full"), "one that cannot be read changes nothing")
+        XCTAssertTrue(engine.pictures.isEmpty, "no screen's picture")
+        engine.receive(running)
+        XCTAssertNil(engine.layoutPicture(of: "full"), "no output, no picture")
+    }
+
+    func test_lay_08_the_picture_is_asked_for_the_draft_with_the_fullest_or_a_chosen_slide() throws {
+        var d = try draft()
+        XCTAssertEqual(d.drawing, .drawLayout(d.layout, item: nil, index: 0))
+        d.slide = EngineState.Place(item: "song1", index: 2, aside: nil)
+        d.place(0, at: Rect(x: 1, y: 1, w: 10, h: 10))
+        XCTAssertEqual(d.drawing, .drawLayout(d.layout, item: "song1", index: 2))
+    }
+
+    /// Every change of the draft asks the output for its picture, before any Save.
+    func test_lay_08_every_change_asks_for_a_new_picture() async throws {
+        let fake = try FakeEngine(greeting: try changed(["layouts": [Self.full], "output": ["on": true, "ready": true]]))
+        defer { fake.stop() }
+        let engine = EngineClient(port: fake.port)
+        tasks.append(Task { await engine.run() })
+        await eventually("online") { engine.link == .online }
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        let desk = Desk(engine, ui)
+        defer { desk.close() }
+        func drawn(x: Double) -> Bool {
+            fake.heard.contains { text in
+                guard let o = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], o["cmd"] as? String == "draw_layout",
+                      let l = o["layout"] as? [String: Any], let b = (l["boxes"] as? [[String: Any]])?.first else { return false }
+                return b["x"] as? Double == x
+            }
+        }
+        await eventually("the picture of the layout opened") { desk.wait(0.02); return drawn(x: 96) }
+        ui.draft?.chosen = 0
+        ui.draft?.nudge(1, 0)
+        await eventually("the picture of the change") { desk.wait(0.02); return drawn(x: 97) }
+        XCTAssertFalse(fake.heard.contains { $0.contains(#""cmd":"layout""#) }, "nothing is saved")
+    }
+
+    // MARK: The page in the window (UI-06)
+
+    func test_ui_06_layouts_is_on_the_rail_and_changes_the_middle_only() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["layouts": [Self.full], "output": ["on": true, "ready": true]]))
+        let service = try picture(of: engine)
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        let layouts = try picture(of: engine, ui)
+        let zones = Zones(width: 1280), middle = zones.rail + zones.service + 2
+        var differs = 0
+        for y in stride(from: CGFloat(30), to: 800, by: 23) {
+            for x in stride(from: CGFloat(2), to: 1280, by: 19) {
+                let inMiddle = x > middle && x < 1280 - zones.screens - 1 && y < 800 - zones.bottom - 1
+                if inMiddle { if !near(service[x, y], layouts[x, y]) { differs += 1 } }
+                else if x > zones.rail + 1 { XCTAssertTrue(near(service[x, y], layouts[x, y]), "outside the middle at \(x), \(y)") }
+            }
+        }
+        XCTAssertGreaterThan(differs, 20, "the middle shows the page")
+        // A click on the rail's Layouts (the fourth place) opens it.
+        let clicked = UIState()
+        let desk = Desk(engine, clicked)
+        defer { desk.close() }
+        try desk.click(zones.rail / 2, zones.status + 1 + 4 + 3 * 41 + 20)
+        XCTAssertEqual(clicked.page, .layouts)
+    }
+
+    /// The output's picture fills the canvas at the layout's proportion; the chosen box's outline is blue over it (UI-03).
+    func test_lay_08_the_canvas_shows_the_picture_with_the_outlines_over_it() throws {
+        let colour: UInt32 = 0x204060
+        for withOutput in [true, false] {
+            let engine = EngineClient(port: 0)
+            engine.receive(try changed(["layouts": [Self.full], "output": ["on": true, "ready": true]]))
+            engine.receive(#"{"v":1,"type":"layout_picture","layout":"full","id":"s1","png":"\#(try png(colour))"}"#)
+            if !withOutput { engine.receive(try changed(["layouts": [Self.full]])) }
+            let ui = UIState()
+            ui.go(.page(.layouts))
+            ui.go(.draft(try draft()))
+            ui.draft?.chosen = 0
+            let seen = try picture(of: engine, ui)
+            let zones = Zones(width: 1280)
+            let middle = CGRect(x: zones.rail + zones.service + 2, y: zones.status + 1, width: 1280 - zones.rail - zones.service - zones.screens - 3,
+                                height: 800 - zones.status - zones.bottom - 2)
+            let picture = seen.count(colour, in: middle), blue = seen.count(0x3E8EF7, in: middle)
+            if withOutput { XCTAssertGreaterThan(picture, 40000, "the picture, as large as the middle lets it be") }
+            else { XCTAssertEqual(picture, 0, "no output, no picture") }
+            XCTAssertGreaterThan(blue, 300, "the chosen box's outline and handles, with output \(withOutput)")
+        }
+    }
+}
