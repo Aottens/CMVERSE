@@ -172,6 +172,7 @@ enum Words {
     static let layoutsTitle = "Layouts"
     static let newLayout = "New layout"
     static let newStageLayout = "New stage layout"
+    static let stageOverlap = "The boxes of a stage layout may not overlap."
     static func numbered(_ name: String, _ n: Int) -> String { "\(name) \(n)" }
     static let removeLayout = "Remove"
     static let stageTag = "Stage"

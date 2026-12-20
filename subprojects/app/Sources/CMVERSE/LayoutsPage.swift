@@ -142,6 +142,7 @@ struct LayoutsPage: View {
                 Board(draft: draft).padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
                 HLine()
                 fields.padding(.horizontal, 10).frame(height: 32)
+                if let note = draft.note { Text(note).font(Typo.legend()).foregroundStyle(t.amber).padding(.horizontal, 10).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading) }
             }
             .onAppear { name = draft.layout.name }
             .onChange(of: draft.layout.name) { _, new in name = new }
@@ -175,10 +176,21 @@ struct LayoutsPage: View {
         @EnvironmentObject private var ui: UIState
         let draft: LayoutDraft
         /// The box being dragged and where it is now; only the drop is one `place`, one undo step.
-        @State private var live: (box: Int, rect: EngineState.Rect)?
+        @State private var live: (box: Int, rect: EngineState.Rect, lines: [LayoutDraft.Guide])?
 
-        /// The one place where the wanted rect becomes the rect that is shown and dropped; snapping (LAY-08) goes here.
-        private func snapped(_ wanted: EngineState.Rect, box: Int) -> EngineState.Rect { wanted }
+        /// The one place where the wanted rect becomes the rect that is shown and dropped (LAY-08): snapped, unless ⌘ is held, then stopped on a stage.
+        private func settled(_ wanted: EngineState.Rect, box: Int, _ h: (Int, Int), scale: Double) -> (rect: EngineState.Rect, lines: [LayoutDraft.Guide]) {
+            var edges: LayoutDraft.Edges = []
+            if h == (0, 0) { edges = .all }
+            if h.0 < 0 { edges.insert(.left) }
+            if h.0 > 0 { edges.insert(.right) }
+            if h.1 < 0 { edges.insert(.top) }
+            if h.1 > 0 { edges.insert(.bottom) }
+            let snap = NSEvent.modifierFlags.contains(.command)
+                ? LayoutDraft.Snap(rect: wanted, lines: [])
+                : draft.snapped(box, to: wanted, edges: edges, within: LayoutDraft.snapDistance(scale: scale))
+            return (draft.stopped(box, at: snap.rect, keepsSize: h == (0, 0)), snap.lines)
+        }
 
         /// A handle is a direction on each axis: -1 the low edge, 1 the high one, 0 neither; (0, 0) is the box itself.
         private func dragged(_ start: EngineState.Rect, _ h: (Int, Int), by d: CGSize, scale: Double) -> EngineState.Rect {
@@ -197,10 +209,11 @@ struct LayoutsPage: View {
                 .onChanged { v in
                     guard let start = draft.rect(box) else { return }
                     if ui.draft?.chosen != box { ui.draft?.chosen = box }
-                    live = (box, snapped(dragged(start, h, by: v.translation, scale: scale), box: box))
+                    let s = settled(dragged(start, h, by: v.translation, scale: scale), box: box, h, scale: scale)
+                    live = (box, s.rect, s.lines)
                 }
                 .onEnded { v in
-                    if let start = draft.rect(box) { ui.draft?.place(box, at: snapped(dragged(start, h, by: v.translation, scale: scale), box: box)) }
+                    if let start = draft.rect(box) { ui.draft?.place(box, at: settled(dragged(start, h, by: v.translation, scale: scale), box: box, h, scale: scale).rect) }
                     live = nil
                 }
         }
@@ -238,6 +251,15 @@ struct LayoutsPage: View {
                                 .accessibilityLabel(Words.boxLabel(i + 1, l.boxes[i].content))
                                 .accessibilityAddTraits(on ? .isSelected : [])
                         }
+                    }
+                    ForEach(Array((live?.lines ?? []).enumerated()), id: \.offset) { _, g in
+                        Path { p in
+                            switch g {
+                            case .vertical(let x): p.move(to: CGPoint(x: x * scale, y: 0)); p.addLine(to: CGPoint(x: x * scale, y: h))
+                            case .horizontal(let y): p.move(to: CGPoint(x: 0, y: y * scale)); p.addLine(to: CGPoint(x: w, y: y * scale))
+                            }
+                        }
+                        .stroke(t.amber, lineWidth: 1).allowsHitTesting(false)
                     }
                     if let i = draft.chosen, let r = shown(i) {
                         ForEach(Self.handles, id: \.id) { hd in
