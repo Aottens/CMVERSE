@@ -32,6 +32,9 @@ What is true now, for the next build. History is in git.
   the canvas, no two boxes of a stage layout over each other, counted on the canvas with their zones). `Show::save_layout` checks and puts
   a layout in the library, `Show::delete_layout` refuses one a look uses; neither touches the air, so the screens follow at the next live
   command. `Command::SetLayout` and `RemoveLayout` stay unchecked: they are the library as it comes (a file, later a sync).
+- The editor's picture (LAY-08): `Show::fullest` (the open service's slide with the most characters, a song's chords not counted) and
+  `Show::edited` (a layout drawn with a chosen slide, the fullest or a made-up text; changes nothing). The daemon's `draw_layout` sends
+  it to the outputs as `draw_layout`, also while locked, and passes their `layout_picture` to every app, not kept.
 - The daemon's `layout` and `remove_layout` (refused while locked) keep `Edited` in `layouts.json`: the editor's layouts and removed ids,
   applied at start: its layouts over the file's, then `begin()`, then its removed ids out; a third saver writes it. The state has `layouts`, every layout whole.
 - `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id; the daemon's `load()` calls it
@@ -70,7 +73,6 @@ What is true now, for the next build. History is in git.
   (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
 - The output's `picture` messages (UI-11) go to every app as they come and are kept per output's `Client`, for an app that
   comes later; they change no state.
-- VSA-05l: the picture of a layout being edited needs a scene of a layout that is not on any screen, sent to the output apart from `scenes`.
 - VSA-04: `layouts.json` goes into the library; its removed ids are there so that a layout of `--file` stays removed.
 - VSA-06: *Black* and *Logo* (LIV-08) take the picture away; whether the lock comes on again after them is to be decided then
   (`DECISIONS.md`, 2026-12-19, routes and the lock).

@@ -24,10 +24,10 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   *Service* and *Two languages*; a service without a look starts with *Service*. Typing translations comes with VSA-04.
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
   chords typed `[G]` over their letter; every other box shows the text without them.
-- Each screen is drawn at its layout's size, up to 8K's pixels, and routes cut that picture at 1:1; boxes stand in named
-  zones, and a screen can show another's zone. Tried in memory.
+- Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - A layout is saved by a command into `layouts.json`, on the screens from the next live command; the engine refuses a
-  wrong size or zone, stage boxes over each other, and all of it while locked. The *Layouts* page comes with VSA-05m.
+  wrong size or zone, stage boxes over each other, and all of it while locked. A layout being edited is drawn by the
+  output for the app with the service's fullest slide, within 0.5 s and on no screen. The *Layouts* page is VSA-05m's.
 - *Lock screens* (status bar) is the engine's: on when a service goes live, it refuses routes and layouts until opened.
   *Identify* and the test picture, on the Screens page, are refused while locked too. Tried in memory so far.
 - The Screens page (⌘5) lists every display with its size and rate and what it carries, and each output says *On*,
@@ -39,7 +39,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
 
 ## Next
-1. The layout editor: VSA-05l (its picture), 05m (the page), 05n (type), 05o (zones and size).
+1. The layout editor: VSA-05m (the page), 05n (type), 05o (zones and size).
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting; VSA-05e's at the venue (`tests/hardware/vsa-05e.md`).
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
