@@ -94,6 +94,19 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertFalse(d.canUndo)
     }
 
+    /// Review of #44: *Revert* of a layout never saved goes back to it as it was made.
+    func test_lay_08_revert_of_a_new_layout_goes_back_to_it_as_it_was_made() throws {
+        var d = LayoutDraft.new(stage: false, in: try state())
+        let made = d.layout
+        XCTAssertTrue(d.add("text"))
+        XCTAssertTrue(d.place(1, at: Rect(x: 100, y: 60, w: 1000, h: 500)))
+        d.revert()
+        XCTAssertEqual(d.layout, made)
+        XCTAssertFalse(d.canUndo)
+        XCTAssertNil(d.base)
+        XCTAssertTrue(d.changed, "still not saved")
+    }
+
     func test_lay_08_the_arrow_keys_move_the_chosen_box_1_unit_10_with_shift() throws {
         var d = try draft()
         XCTAssertFalse(d.nudge(1, 0), "no box chosen")
@@ -245,6 +258,20 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertEqual(ui.page, .layouts)
         ui.draft?.place(0, at: Rect(x: 1, y: 1, w: 10, h: 10))
         ui.go(.page(.service))
+        ui.leave()
+        XCTAssertEqual(ui.page, .service)
+        XCTAssertNil(ui.draft)
+    }
+
+    /// Review of #44: the alert's own dismissal never takes away what *Leave* is to do; only its buttons answer.
+    func test_lay_08_leave_works_also_after_the_alert_closed_itself() throws {
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        ui.draft?.place(0, at: Rect(x: 1, y: 1, w: 10, h: 10))
+        ui.go(.page(.service))
+        XCTAssertTrue(ui.askingShown)
+        ui.askingShown = false
         ui.leave()
         XCTAssertEqual(ui.page, .service)
         XCTAssertNil(ui.draft)

@@ -8,6 +8,8 @@ struct LayoutDraft: Equatable {
     /// The engine's layout; nil for a new one that was never saved.
     private(set) var base: Layout?
     private(set) var layout: Layout
+    /// The layout as it was given, for Revert of a new one.
+    private let origin: Layout
     /// What the last Save sent, until the engine answers.
     private var sent: Layout?
     private var undos: [Layout] = []
@@ -18,7 +20,7 @@ struct LayoutDraft: Equatable {
     /// A line for the builder: why the last typed place was refused.
     var note: String?
 
-    init(_ layout: Layout) { base = layout; self.layout = layout }
+    init(_ layout: Layout) { base = layout; origin = layout; self.layout = layout }
 
     var changed: Bool { layout != base }
     var canUndo: Bool { !undos.isEmpty }
@@ -149,9 +151,9 @@ struct LayoutDraft: Equatable {
 
     mutating func undo() { if let last = undos.popLast() { layout = last; keepChosen() } }
 
-    /// Drops what was not saved; a new layout stays as it was made.
+    /// Drops what was not saved: back to the engine's layout, or for a new one to how it was made.
     mutating func revert() {
-        if let base { layout = base }
+        layout = base ?? origin
         undos = []
         keepChosen()
     }

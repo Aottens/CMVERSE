@@ -37,7 +37,7 @@ struct LayoutsPage: View {
         .onChange(of: engine.state?.layouts.first?.id) { _, _ in openFirst() }
         .onChange(of: ui.draft?.drawing) { _, new in if let new { engine.send(new) } }
         .onChange(of: ready) { _, now in if now { ask() } }
-        .alert(Words.leaveQuestion, isPresented: Binding(get: { ui.asking != nil }, set: { if !$0 { ui.stay() } })) {
+        .alert(Words.leaveQuestion, isPresented: $ui.askingShown) {
             Button(Words.stay, role: .cancel) { ui.stay() }
             Button(Words.leave, role: .destructive) { ui.leave() }
         } message: { Text(Words.leaveLine) }

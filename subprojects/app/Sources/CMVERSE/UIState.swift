@@ -18,6 +18,9 @@ import Foundation
     enum Away: Equatable { case page(Page), draft(LayoutDraft) }
     @Published private(set) var asking: Away?
 
+    /// For the alert. The setter does nothing on purpose: only the buttons answer, through `leave()` or `stay()`.
+    var askingShown: Bool { get { asking != nil } set {} }
+
     nonisolated init() {}
 
     /// At once when nothing would be lost; otherwise `asking` waits for `leave()` or `stay()`.
