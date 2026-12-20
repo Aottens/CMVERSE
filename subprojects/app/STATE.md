@@ -25,6 +25,9 @@ What is true now, for the next build. History is in git.
 - *Lock* in the status bar is the engine's `locked` (OUT-09); the editor is off with `routesOff` while it is on.
 - *Quit* (`Quit.swift`, UI-14, UI-18): ⌘Q, the menu and closing the main window ask while an output is there, send `quit`, and
   `DaemonLauncher.quit()` keeps the launcher from starting the daemon again.
+- The state's `layouts` (LAY-08) are `EngineState.Layout`: what the editor reads (size, `stage`, zones, each box's place, kind and zone)
+  and `whole`, the object as it came (`JSON`), which `Command.layout` sends back so that what the app does not model survives.
+  `Command.removeLayout`; `layoutsOff` is the lock's, as `routesOff`. No page yet: the *Layouts* page is VSA-05m.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
 
