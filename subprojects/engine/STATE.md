@@ -17,6 +17,9 @@ What is true now, for the next build. History is in git.
 - Two languages (LAY-04, SNG-02): `Part.translations` (language to text), `Look.second_language` (empty: a part's first by
   name), `LayoutBox.languages` and `second` (the second's type). `scene()` puts the translation in a slide box's `second`
   (`Second`), or in its text for a box of the second only; a part without it shows the first. One size counts both.
+- The stage (LAY-06): `BoxContent` has `NextSlide`, `NextTitle`, `Part`, `Arrangement` and `Note`; `Item.note` (left out when empty).
+  `scene()` reads a slide box through a `Target` (the live slide or `next_target`, what Go brings on the air); an arrangement box gets a
+  `Mark` (bytes of its text and the type: the box's `second`, else its style in yellow). `air_with` keeps the next item's song too.
 - `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id; the daemon's `load()` calls it
   at start. A service whose look the library lacks starts with `service` (`look_for`).
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
