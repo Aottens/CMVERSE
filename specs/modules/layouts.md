@@ -1,7 +1,7 @@
 # Module spec: layouts and looks (LAY)
 
 Owner: `cmverse-core` (resolving), `subprojects/output` (drawing), `subprojects/app` (the editor).
-Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c); LAY-06 made precise 2026-12-19 (proposed, VSA-05d). Phase 1.
+Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c); LAY-06 made precise 2026-12-20 (owner, VSA-05d). Phase 1.
 Research: `docs/research/presentation-apps.md`, `docs/research/looks-and-languages.md`, `docs/research/stage.md`.
 
 ## Purpose

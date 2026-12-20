@@ -5,6 +5,25 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-20 — The stage's boxes, and chords as a build of their own (owner, LAY-06, LAY-01, VSA-05d)
+
+**Decision:** A stage layout may show, besides the slide: the next slide (what Go brings, also the first slide of the next item;
+empty after the last slide of the service), the next title (empty while the next slide is in the live item), the label of the live
+part, the live song's arrangement with its place marked in the box's second type (yellow without one), and the live item's note.
+The stage changes with a live command only. The begun stage layout's slide boxes shrink no smaller than 4 % of the height and do not
+overlap; that the editor keeps them apart is VSA-05f's. Chords on the stage are VSA-05k, a build of their own; clock, countdown,
+video time and the stage's message come with VSA-06 and VSA-07.
+
+**Alternatives considered:** the next slide empty at the end of an item, as ProPresenter (the singers lose the next song); the
+arrangement as a list of boxes (more drawing for the same reading); chords in this build (two builds of size M in one).
+
+**Why:** `docs/research/stage.md`: every program shows current and next; nobody handles the end of a song well; OpenLP's title of the
+next item and order of parts are the most useful additions.
+
+**Reversal trigger:** singers on the owner's run who find the next song's first slide confusing at the end of a song.
+
+---
+
 ## 2026-12-19 — Two languages in one layout; the second's type is its letters only; the starters are named as an operator reads them (LAY-04, LAY-09, VSA-05j)
 
 **Decision:** Both languages of a box are laid out as one text, the second's pieces with their own font, weight, size, spacing,
