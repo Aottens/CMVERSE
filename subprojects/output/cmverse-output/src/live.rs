@@ -26,12 +26,12 @@ use crate::feed::Order;
 use crate::follow::{wanted, Do, Follow, Output};
 use crate::gpu::{Area, Gpu, Picture, Route};
 use crate::measure::Row;
-use crate::paint::{make, renewing};
+use crate::paint::{make, renewing, screen_size};
 use crate::pattern::test_scene;
 use crate::system;
 
-/// Every screen is drawn at this size, as `show` does.
-const SCREEN: (u16, u16) = (1920, 1080);
+/// What a route's screen is, when its picture says nothing of its own.
+const SCREEN: (u32, u32) = (1920, 1080);
 /// A peer that says nothing does not hold the link up longer than this.
 const PATIENCE: Duration = Duration::from_secs(1);
 const AGAIN: Duration = Duration::from_millis(250);
@@ -122,7 +122,9 @@ pub fn start(
     std::thread::spawn(move || {
         let mut draw = renewing();
         for (id, scene) in work {
-            let (picture, lines) = make(&mut draw, &gpu, &scene, SCREEN);
+            let (size, said) = screen_size(&scene, gpu.limit());
+            let (picture, mut lines) = make(&mut draw, &gpu, &scene, size);
+            lines.splice(0..0, said);
             if e.send(Event::Drawn(id, picture, lines)).is_err() {
                 return;
             }
@@ -608,12 +610,12 @@ impl Loop {
                 declared => declared,
             };
             let rate = monitor.map(|m| m.rate).filter(|r| *r > 0.0);
-            let routes: Vec<(String, Area)> = (o.routes.iter())
-                .map(|r| {
-                    (
-                        r.screen.clone(),
-                        Route::of(r, (1920, 1080), size, size).place,
-                    )
+            let made = self.last.get(&o.name).map(|l| &l.1);
+            let routes: Vec<(String, Area)> = (o.routes.iter().enumerate())
+                .map(|(i, r)| {
+                    let picture = made.and_then(|m| m.get(i)).and_then(Option::as_ref);
+                    let screen = Picture::screen(picture, SCREEN);
+                    (r.screen.clone(), Route::of(r, screen, size, size).place)
                 })
                 .collect();
             let key = format!("{}|{size:?}|{rate:?}|{routes:?}", o.name);

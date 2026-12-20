@@ -1070,3 +1070,85 @@ fn out_08_the_test_picture_takes_the_place_of_one_output_and_the_scene_is_back_a
         off.elapsed()
     );
 }
+
+/// A route of a part of a screen, in fractions of it, to the whole of an output.
+fn part_of(screen: &str, x: f64, w: f64) -> Value {
+    json!({"screen": screen, "part": {"x": x, "y": 0.0, "w": w, "h": 1.0}, "place": null})
+}
+
+#[test]
+fn lay_07_a_wide_screen_is_drawn_once_at_its_own_size_and_its_routes_cut_it_at_1_to_1() {
+    let dir = folder();
+    // A room of 5760 x 1080: a third red, a third green, a third blue, and a white line one unit wide in the middle third.
+    service(&dir, |f| {
+        f["library"]["layouts"]["wide"] = json!({"id": "wide", "name": "wide", "width": 5760, "height": 1080,
+            "boxes": [
+                {"x": 0, "y": 0, "w": 1920, "h": 1080, "content": {"shape": [200, 30, 30, 255]}},
+                {"x": 1920, "y": 0, "w": 1920, "h": 1080, "content": {"shape": [30, 200, 30, 255]}},
+                {"x": 3840, "y": 0, "w": 1920, "h": 1080, "content": {"shape": [30, 30, 200, 255]}},
+                {"x": 2020, "y": 0, "w": 1, "h": 1080, "content": {"shape": [255, 255, 255, 255]}}]});
+        f["library"]["looks"]["service"]["screens"] = json!({"room": "wide"});
+    });
+    // A splitter's three outputs, each 1920 x 1080 and a third of the room.
+    let third = |name: &str, n: u32, i: f64| {
+        json!({"name": name, "display": format!("0610-a050-0000000{n}-{n}"), "width": 1920, "height": 1080,
+               "routes": [part_of("room", i / 3.0, 1.0 / 3.0)]})
+    };
+    let outputs = json!([third("L", 1, 0.0), third("M", 2, 1.0), third("R", 3, 2.0)]);
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let routes = json!({"outputs": outputs}).to_string();
+    std::fs::write(dir.join("data/routes.json"), routes).unwrap();
+    let (_daemon, port) = daemon(0, &dir);
+    let _output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.send(json!({"v": 1, "cmd": "go"}));
+    app.until(|s| s["live"].is_object() && in_step(s));
+    let file = |name: &str| dir.join(format!("{name}.ppm"));
+    let (red, green, blue, white) = ([200, 30, 30], [30, 200, 30], [30, 30, 200], [255; 3]);
+    shows_colours(&[
+        (file("L"), (960, 540), red),
+        (file("R"), (960, 540), blue),
+        // The whole height: the room is not fitted into 1920 x 1080 first.
+        (file("M"), (960, 4), green),
+        (file("M"), (960, 1075), green),
+        // One unit is one pixel: the line stands at 2020 - 1920 and is not smeared.
+        (file("M"), (100, 540), white),
+        (file("M"), (98, 540), green),
+        (file("M"), (102, 540), green),
+    ]);
+}
+
+#[test]
+fn lay_07_a_canvas_over_8k_pixels_is_drawn_smaller_in_its_shape_and_said_once() {
+    let dir = folder();
+    // 16384 x 2160 has more pixels than 7680 x 4320: red on the left edge, blue on the right edge.
+    service(&dir, |f| {
+        f["library"]["layouts"]["huge"] = json!({"id": "huge", "name": "huge", "width": 16384, "height": 2160,
+            "boxes": [
+                {"x": 0, "y": 0, "w": 320, "h": 2160, "content": {"shape": [200, 30, 30, 255]}},
+                {"x": 16064, "y": 0, "w": 320, "h": 2160, "content": {"shape": [30, 30, 200, 255]}}]});
+        f["library"]["looks"]["service"]["screens"] = json!({"room": "huge"});
+    });
+    let outputs = json!([{"name": "A", "display": "0610-a050-00000001-1", "width": 1024, "height": 135,
+                          "routes": [{"screen": "room", "part": null, "place": null}]}]);
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let routes = json!({"outputs": outputs}).to_string();
+    std::fs::write(dir.join("data/routes.json"), routes).unwrap();
+    let (_daemon, port) = daemon(0, &dir);
+    let _output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.send(json!({"v": 1, "cmd": "go"}));
+    let file = dir.join("A.ppm");
+    // Never dark: the picture is there, in the canvas's shape, edge to edge.
+    shows_colours(&[
+        (file.clone(), (5, 67), [200, 30, 30]),
+        (file.clone(), (1018, 67), [30, 30, 200]),
+        (file, (512, 67), [0, 0, 0]),
+    ]);
+    let state = app.until(|s| lines(s).iter().any(|l| l.contains("16384 × 2160")));
+    let said: Vec<&str> = lines(&state)
+        .into_iter()
+        .filter(|l| l.contains("16384 × 2160"))
+        .collect();
+    assert_eq!(said.len(), 1, "{said:?}");
+}
