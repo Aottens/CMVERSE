@@ -213,7 +213,7 @@ enum Words {
         }
     }
     static let newText = "Text"
-    static let noRoom = "No room for another box: make room first."
+    static let noRoom = "No room for another box: make a box smaller or remove one first."
     static let addBox = "Add box"
     static let inFront = "In front"
     static let behind = "Behind"

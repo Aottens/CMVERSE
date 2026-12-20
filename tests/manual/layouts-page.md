@@ -32,7 +32,8 @@ with you, in a session of its own.
 ## 4. The stage
 - [ ] Open *Stage*. Drag a box onto another: it stops at the other's edge and slides along it.
 - [ ] Type a place that would overlap: refused, with an amber line saying why.
-- [ ] *New stage layout*: a slide box and a next slide box; *Add box* finds room, or says there is none.
+- [ ] *New stage layout*: a slide box and a next slide box under a free row at the top; *Add box* puts a part and an
+  arrangement box in that row. On a full stage it says to make a box smaller or remove one.
 
 ## 5. Saving
 - [ ] GO once (*Lock* comes on by itself) and open *Lock* again. Open *Full text* (the room's), change it and *Save*: the

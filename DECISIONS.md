@@ -5,6 +5,22 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-20 — A new stage layout leaves a row free at the top (FIX-31, LAY-08, LAY-06)
+
+**Decision:** *New stage layout* puts its slide box and next slide box under a free row at the top of the canvas (216 units
+of 1080), so the first boxes the builder adds, the part and the arrangement, find room there. When a stage is full, *Add box*
+says to make a box smaller or remove one. The boxes still do not overlap, each with 4 % of the height as smallest size.
+
+**Alternatives considered:** *Add box* shrinking the largest box to make room (it changes a box the builder did not touch);
+naming the box to shrink in the refusal (the free row makes this rare); a new box over the others, as ProPresenter (LAY-06
+forbids overlap).
+
+**Why:** the first hand check of the *Layouts* page (`tests/manual/runs/2026-12-20-VSA-05m.md`) found every kind refused on a new
+stage layout. ProPresenter and FreeShow start a stage layout near empty and drop a new item in the middle; none has a full stage,
+because none forbids overlap (`docs/research/layout-editor.md`).
+
+**Reversal trigger:** builders want the row elsewhere, or want *Add box* to make room by itself.
+
 ## 2026-12-20 — The layout editor: five builds, the core's check at *Save*, the app's hand while dragging (owner, LAY-08, VSA-05f)
 
 **Decision:** LAY-08 is made precise: the fullest slide of the service in the picture, drawn by the output; snapping to boxes,

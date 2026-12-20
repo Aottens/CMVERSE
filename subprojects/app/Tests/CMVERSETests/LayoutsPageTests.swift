@@ -207,6 +207,18 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         }
     }
 
+    /// FIX-31: the first thing a builder does on a new stage layout is add the part or the arrangement; there is room for them.
+    func test_lay_08_a_new_stage_layout_has_room_for_the_part_and_the_arrangement() throws {
+        var d = LayoutDraft.new(stage: true, in: try state())
+        for kind in ["part", "arrangement"] { XCTAssertTrue(d.add(kind), "\(kind): \(d.note ?? "")") }
+        XCTAssertNil(d.note)
+        XCTAssertEqual(d.layout.boxes.map(\.content), ["slide", "next_slide", "part", "arrangement"])
+        for (i, a) in d.layout.boxes.enumerated() {
+            XCTAssertTrue(a.rect.x >= 0 && a.rect.y >= 0 && a.rect.x + a.rect.w <= 1920 && a.rect.y + a.rect.h <= 1080, "\(i) inside the canvas")
+            for (j, b) in d.layout.boxes.enumerated() where j > i { XCTAssertFalse(overlap(a.rect, b.rect), "\(i) and \(j) overlap") }
+        }
+    }
+
     func test_lay_08_remove_drops_the_draft_and_is_the_engines_for_a_saved_layout() throws {
         let ui = UIState()
         ui.go(.page(.layouts))

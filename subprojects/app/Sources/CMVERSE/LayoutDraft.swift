@@ -236,7 +236,7 @@ struct LayoutDraft: Equatable {
         base = engine
     }
 
-    /// LAY-08: a plain layout is one slide box over the safe area; a stage one a slide and the next slide, each at least 4 % of the height.
+    /// LAY-08: a plain layout is one slide box over the safe area; a stage one a slide and the next slide under a free row at the top (for the part and the arrangement), each at least 4 % of the height.
     static func new(stage: Bool, in state: EngineState) -> LayoutDraft {
         var id: String
         repeat { id = "layout-" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8).lowercased() }
@@ -247,7 +247,7 @@ struct LayoutDraft: Equatable {
         func box(_ y: Double, _ h: Double, _ content: String) -> [String: Any] {
             ["x": 96.0, "y": y, "w": 1728.0, "h": h, "content": content, "style": ["smallest": 1080 * 0.04]]
         }
-        let boxes = stage ? [box(54, 594, "slide"), box(648, 378, "next_slide")] : [["x": 96.0, "y": 54.0, "w": 1728.0, "h": 972.0, "content": "slide"] as [String: Any]]
+        let boxes = stage ? [box(216, 432, "slide"), box(648, 378, "next_slide")] : [["x": 96.0, "y": 54.0, "w": 1728.0, "h": 972.0, "content": "slide"] as [String: Any]]
         var object: [String: Any] = ["id": id, "name": name, "width": 1920.0, "height": 1080.0, "safe": 0.05, "boxes": boxes]
         if stage { object["stage"] = true }
         var draft = LayoutDraft(Layout.read(object) ?? Layout(blank: id, name: name))
