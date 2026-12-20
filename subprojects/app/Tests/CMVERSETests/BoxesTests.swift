@@ -72,6 +72,29 @@ final class BoxesTests: XCTestCase {
         }
     }
 
+    /// FIX-38: boxes added one after another on a plain layout each get a spot of their own inside the safe area, a free one where
+    /// there is one; each can still be clicked, its top left corner under no box added after it.
+    func test_lay_08_boxes_added_on_a_plain_layout_each_land_on_a_spot_of_their_own() throws {
+        let slide: [String: Any] = ["x": 96, "y": 54, "w": 1728, "h": 972, "content": "slide"]
+        for start in [[], [slide]] {
+            var d = try draft(start)
+            for _ in 0..<6 { XCTAssertTrue(d.add("text")) }
+            let added = try (start.count..<d.layout.boxes.count).map { try XCTUnwrap(d.rect($0)) }
+            XCTAssertEqual(Set(added.map { "\($0.x),\($0.y)" }).count, added.count, "one spot each: \(added)")
+            for (i, r) in added.enumerated() {
+                XCTAssertTrue(r.x >= 96 && r.y >= 54 && r.x + r.w <= 1824 && r.y + r.h <= 1026, "inside the safe area: \(r)")
+                for later in added[(i + 1)...] {
+                    XCTAssertFalse(later.x < r.x + 1 && r.x + 1 < later.x + later.w && later.y < r.y + 1 && r.y + 1 < later.y + later.h,
+                                   "\(r) is clickable at its top left, not under \(later)")
+                }
+            }
+        }
+        var empty = try draft([])
+        XCTAssertTrue(empty.add("title"))
+        XCTAssertTrue(empty.add("note"))
+        XCTAssertFalse(overlap(try XCTUnwrap(empty.rect(0)), try XCTUnwrap(empty.rect(1))), "a free place where there is one")
+    }
+
     func test_lay_08_the_chosen_box_is_removed_and_undo_brings_it_back() throws {
         var d = try draft(three)
         XCTAssertFalse(d.removeChosen(), "nothing chosen")

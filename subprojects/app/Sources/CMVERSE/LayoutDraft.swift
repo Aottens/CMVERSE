@@ -171,7 +171,7 @@ struct LayoutDraft: Equatable {
     /// Every kind the core draws.
     static let kinds = ["slide", "title", "text", "shape", "next_slide", "next_title", "part", "arrangement", "note"]
 
-    /// A new box on top, chosen: half the safe area's width and a fifth of its height, in the middle; on a stage where that is taken, in a free place inside the safe area, or half as big.
+    /// A new box on top, chosen: half the safe area's width and a fifth of its height, in the middle; where that overlaps a box, in a free place inside the safe area, or half as big. On a stage with no free place nothing is added; on a plain layout the box goes where no box has its top left corner, so each stays clickable.
     @discardableResult mutating func add(_ kind: String) -> Bool {
         guard Self.kinds.contains(kind) else { return false }
         let (cw, ch) = (layout.width, layout.height)
@@ -179,24 +179,25 @@ struct LayoutDraft: Equatable {
         let m = (0...0.4).contains(safe) ? safe : 0
         let (x0, y0) = ((cw * m).rounded(.up), (ch * m).rounded(.up))
         let (x1, y1) = ((cw * (1 - m)).rounded(.down), (ch * (1 - m)).rounded(.down))
-        let taken = layout.stage ? layout.boxes.indices.compactMap { rect($0) } : []
+        let taken = layout.boxes.indices.compactMap { rect($0) }
         func free(_ r: Rect) -> Bool { !taken.contains { Self.overlap($0, r) } }
-        var spot: Rect?
-        for scale in [1.0, 0.5] where spot == nil {
+        /// The middle, then the safe area scanned from its top left.
+        func candidates(_ scale: Double) -> [Rect] {
             let (w, h) = (((x1 - x0) / 2 * scale).rounded(), ((y1 - y0) / 5 * scale).rounded())
-            let middle = Rect(x: ((cw - w) / 2).rounded(), y: ((ch - h) / 2).rounded(), w: w, h: h)
-            if free(middle) { spot = middle; break }
+            var all = [Rect(x: ((cw - w) / 2).rounded(), y: ((ch - h) / 2).rounded(), w: w, h: h)]
             let (dx, dy) = ((cw / 20).rounded(.up), (ch / 20).rounded(.up))
             var y = y0
-            scan: while y + h <= y1 {
+            while y + h <= y1 {
                 var x = x0
-                while x + w <= x1 {
-                    let r = Rect(x: x, y: y, w: w, h: h)
-                    if free(r) { spot = r; break scan }
-                    x += dx
-                }
+                while x + w <= x1 { all.append(Rect(x: x, y: y, w: w, h: h)); x += dx }
                 y += dy
             }
+            return all
+        }
+        var spot = [1.0, 0.5].lazy.compactMap { candidates($0).first(where: free) }.first
+        if spot == nil, !layout.stage {
+            let all = candidates(1)
+            spot = all.first { c in !taken.contains { $0.x == c.x && $0.y == c.y } } ?? all.first
         }
         guard let spot else { note = Words.noRoom; return false }
         var box: [String: Any] = ["x": spot.x, "y": spot.y, "w": spot.w, "h": spot.h]
