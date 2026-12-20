@@ -21,6 +21,11 @@ import Foundation
     /// For the alert. The setter does nothing on purpose: only the buttons answer, through `leave()` or `stay()`.
     var askingShown: Bool { get { asking != nil } set {} }
 
+    @Published private(set) var removeAsked = false
+
+    /// For the alert. The setter does nothing on purpose: only the buttons answer, through `confirmRemove()` or `keep()`.
+    var removingShown: Bool { get { removeAsked } set {} }
+
     nonisolated init() {}
 
     /// At once when nothing would be lost; otherwise `asking` waits for `leave()` or `stay()`.
@@ -36,6 +41,18 @@ import Foundation
         case .draft(let d): page = .layouts; draft = d
         }
     }
+
+    /// *Remove*: asks first when the layout is saved or changed; an unsaved, unchanged draft goes at once.
+    func remove() -> Command? {
+        if let d = draft, d.base != nil || d.edited { removeAsked = true; return nil }
+        return removing()
+    }
+    func confirmRemove() -> Command? {
+        guard removeAsked else { return nil }
+        removeAsked = false
+        return removing()
+    }
+    func keep() { removeAsked = false }
 
     /// *Remove*: the draft goes; the engine is asked only for a layout that was saved.
     func removing() -> Command? {

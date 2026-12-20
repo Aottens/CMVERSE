@@ -27,20 +27,22 @@ with you, in a session of its own.
 - [ ] *Undo* (⌘Z) takes back one drag, one key or one typed value at a time; *Revert* takes back all of them.
 
 ## 3. Boxes
-- [ ] *Add box* adds each kind in the menu, chosen, in the middle; *In front*, *Behind* and *Remove box* do what they say.
+- [ ] *Add box* adds each kind in the menu, chosen: the first in the middle, the next ones each on a spot of their own inside
+  the safe area, apart where there is room; *In front*, *Behind* and *Remove box* do what they say.
 
 ## 4. The stage
 - [ ] Open *Stage*. Drag a box onto another: it stops at the other's edge and slides along it.
 - [ ] Type a place that would overlap: refused, with an amber line saying why. *Revert* or *Undo* takes the line away.
 - [ ] *New stage layout*: a slide box and a next slide box under a free row at the top; *Add box* puts a part and an
-  arrangement box in that row. On a full stage it says to make a box smaller or remove one.
+  arrangement box in that row, inside the safe area, not in the margin above it. On a full stage it says to make a box smaller or remove one.
 
 ## 5. Saving
 - [ ] GO once (*Lock* comes on by itself) and open *Lock* again. Open *Full text* (the room's), change it and *Save*: the
   screens do not change. GO again: the room shows the change.
 - [ ] *Lock* on in the status bar: *Save* and *Remove* are off, with the reason in their help tag. The canvas still works.
 - [ ] Change something and click *Service* (⌘1): the app asks first. *Stay* keeps the change; *Leave* drops it.
-- [ ] *New layout*, give it a name, *Save*: it is in the list. *Remove* takes it away again.
+- [ ] *New layout*, give it a name, *Save*: it is in the list. *Remove* asks first: *Cancel* keeps it; *Remove* in the
+  question takes it away.
 - [ ] `scripts/try.sh stop`, then `scripts/try.sh`: the saved layout is still there.
 
 ## Open points

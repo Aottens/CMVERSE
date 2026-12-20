@@ -41,6 +41,10 @@ struct LayoutsPage: View {
             Button(Words.stay, role: .cancel) { ui.stay() }
             Button(Words.leave, role: .destructive) { ui.leave() }
         } message: { Text(Words.leaveLine) }
+        .alert(Words.removeQuestion(ui.draft?.layout.name ?? ""), isPresented: $ui.removingShown) {
+            Button(Words.cancel, role: .cancel) { ui.keep() }
+            Button(Words.removeLayout, role: .destructive) { if let c = ui.confirmRemove() { engine.send(c) } }
+        } message: { Text(Words.removeLine) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Words.layoutsPage)
     }
@@ -91,7 +95,7 @@ struct LayoutsPage: View {
                         .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(state == nil ? Words.noLayoutOpen : nil)
                     Button(Words.newStageLayout) { if let state { ui.go(.draft(.new(stage: true, in: state))) } }
                         .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(state == nil ? Words.noLayoutOpen : nil)
-                    Button(Words.removeLayout) { if let c = ui.removing() { engine.send(c) } }
+                    Button(Words.removeLayout) { if let c = ui.remove() { engine.send(c) } }
                         .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(removeOff)
                 }
                 .padding(8).frame(maxWidth: .infinity, alignment: .leading)

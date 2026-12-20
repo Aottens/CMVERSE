@@ -5,6 +5,26 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-20 — *Remove* asks first; *Add box* finds a spot of its own inside the safe area (FIX-32, FIX-38, FIX-42, LAY-08)
+
+**Decision:** *Remove* on the *Layouts* page asks *Remove “name”?* with *Cancel* as the default and *Remove* in red, for a saved
+layout or one with changes; a new layout never saved and not changed goes at once. There is no undo of *Remove*: it goes to the
+engine and `layouts.json` at once, and undo lasts only while the page is open. *Add box* makes a box half the safe area's width and
+a fifth of its height and puts it in the middle, or else in the first free place of the safe area from its top left, else half as
+big. On a stage that is all (no room: the line of FIX-31). On a plain layout, where boxes may overlap, a box that finds no free place
+goes on the first of those spots where no box has its top left corner, so each box keeps a corner to click.
+
+**Alternatives considered:** undo of *Remove* by sending the layout back (it would outlive the page's undo and could come back
+under a look that changed meanwhile); a question and undo both; every new box on a plain layout in the middle, a step down and right
+from the last (Keynote's paste; the free place first keeps boxes apart where there is room); scanning the whole canvas on a stage
+(the new box lands in the margin, FIX-42).
+
+**Why:** OpenLP asks before a theme is deleted, Keynote on iPhone and iPad before a theme is; the Mac's guidelines ask for a question
+where an action cannot be undone. Nobody documents where a new box lands; the hand checks of the page found boxes on one spot
+(FIX-38) and in the margin (FIX-42).
+
+**Reversal trigger:** builders want *Remove* undone, or new boxes elsewhere (VSA-05n and 05o may move *Add box*).
+
 ## 2026-12-20 — A new stage layout leaves a row free at the top (FIX-31, LAY-08, LAY-06)
 
 **Decision:** *New stage layout* puts its slide box and next slide box under a free row at the top of the canvas (216 units

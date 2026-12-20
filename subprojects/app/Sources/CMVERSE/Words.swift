@@ -175,6 +175,8 @@ enum Words {
     static let stageOverlap = "The boxes of a stage layout may not overlap."
     static func numbered(_ name: String, _ n: Int) -> String { "\(name) \(n)" }
     static let removeLayout = "Remove"
+    static func removeQuestion(_ name: String) -> String { "Remove “\(name)”?" }
+    static let removeLine = "The layout is taken off this computer. This cannot be undone."
     static let stageTag = "Stage"
     static let noLayouts = "No layouts."
     static let noLayoutOpen = "No layout is open."
