@@ -224,11 +224,12 @@ struct LayoutsPage: View {
                 .onChanged { v in
                     guard let start = draft.rect(box) else { return }
                     if ui.draft?.chosen != box { ui.draft?.chosen = box }
+                    if v.translation == .zero { live = (box, start, []); return }
                     let s = settled(dragged(start, h, by: v.translation, scale: scale), box: box, h, scale: scale)
                     live = (box, s.rect, s.lines)
                 }
                 .onEnded { v in
-                    if let start = draft.rect(box) { ui.draft?.place(box, at: settled(dragged(start, h, by: v.translation, scale: scale), box: box, h, scale: scale).rect) }
+                    if v.translation != .zero, let start = draft.rect(box) { ui.draft?.place(box, at: settled(dragged(start, h, by: v.translation, scale: scale), box: box, h, scale: scale).rect) }
                     live = nil
                 }
         }

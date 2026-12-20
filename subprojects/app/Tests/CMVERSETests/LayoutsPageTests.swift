@@ -368,6 +368,25 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertEqual(clicked.page, .layouts)
     }
 
+    /// Review of #44: a click only chooses a box; it does not snap it to a place nearby, and it is no undo step.
+    func test_lay_08_a_click_on_a_box_chooses_it_and_changes_nothing() throws {
+        var near = Self.full
+        near["boxes"] = [["x": 93, "y": 50, "w": 1740, "h": 980, "content": "slide"] as [String: Any]]
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["layouts": [near], "output": ["on": true, "ready": true]]))
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(LayoutDraft(try layout(near))))
+        let desk = Desk(engine, ui)
+        defer { desk.close() }
+        // The middle of the canvas, under the toolbars and above the fields: inside the box, 3 units from the safe area's edge.
+        let zones = Zones(width: 1280), editor = zones.rail + zones.service + 2 + 151
+        try desk.click((editor + 1280 - zones.screens - 1) / 2, 354)
+        XCTAssertEqual(ui.draft?.chosen, 0, "the click chose the box")
+        XCTAssertEqual(ui.draft?.changed, false)
+        XCTAssertEqual(ui.draft?.canUndo, false)
+    }
+
     /// The output's picture fills the canvas at the layout's proportion; the chosen box's outline is blue over it (UI-03).
     func test_lay_08_the_canvas_shows_the_picture_with_the_outlines_over_it() throws {
         let colour: UInt32 = 0x204060
