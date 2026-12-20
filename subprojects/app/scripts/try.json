@@ -45,19 +45,6 @@
         ],
         "arrangements": {"Standard": "V1 C V2 C V3 C V4 C V5 C V6 C V7 C V8 C V9 C V10 C V11 C V12 C C"}
       }
-    },
-    "layouts": {
-      "full": {
-        "id": "full", "name": "Full text", "width": 1920, "height": 1080,
-        "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "content": "slide"}]
-      },
-      "lower": {
-        "id": "lower", "name": "Lower third", "width": 1920, "height": 1080,
-        "boxes": [{"x": 200, "y": 820, "w": 1520, "h": 160, "content": "slide"}]
-      }
-    },
-    "looks": {
-      "service": {"id": "service", "name": "Service", "leading": "room", "screens": {"lobby": "full", "room": "full", "stream": "lower"}}
     }
   },
   "service": {
