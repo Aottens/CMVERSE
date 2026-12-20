@@ -23,6 +23,8 @@ struct LayoutDraft: Equatable {
     init(_ layout: Layout) { base = layout; origin = layout; self.layout = layout }
 
     var changed: Bool { layout != base }
+    /// Different from how it was given: unlike `changed`, a new layout nobody touched is not edited.
+    var edited: Bool { layout != (base ?? origin) }
     var canUndo: Bool { !undos.isEmpty }
     var drawing: Command { .drawLayout(layout, item: slide?.item, index: slide?.index ?? 0) }
 

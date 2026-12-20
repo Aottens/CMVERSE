@@ -248,6 +248,45 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertNil(ui.removing())
     }
 
+    /// FIX-32: *Remove* asks first, as leaving with changes does; only *Remove* in the question takes the layout away, *Cancel*
+    /// keeps it open. A new layout never saved and not changed loses nothing: it goes at once.
+    func test_lay_08_remove_asks_first_and_cancel_keeps_the_layout() throws {
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        XCTAssertNil(ui.remove(), "asks; nothing sent yet")
+        XCTAssertTrue(ui.removingShown)
+        XCTAssertEqual(ui.draft?.layout.id, "full")
+        ui.keep()
+        XCTAssertFalse(ui.removingShown)
+        XCTAssertEqual(ui.draft?.layout.id, "full", "Cancel keeps the layout open")
+        XCTAssertNil(ui.confirmRemove(), "nothing was asked")
+        XCTAssertEqual(ui.draft?.layout.id, "full")
+
+        XCTAssertNil(ui.remove())
+        ui.removingShown = false
+        XCTAssertTrue(ui.removingShown, "the alert's own dismissal does not answer; only its buttons do")
+        XCTAssertEqual(ui.confirmRemove(), .removeLayout("full"))
+        XCTAssertNil(ui.draft)
+        XCTAssertFalse(ui.removingShown)
+
+        ui.go(.draft(LayoutDraft.new(stage: false, in: try state())))
+        XCTAssertNil(ui.remove(), "a layout never saved is only dropped")
+        XCTAssertFalse(ui.removingShown, "nothing to lose: no question")
+        XCTAssertNil(ui.draft)
+
+        ui.go(.draft(LayoutDraft.new(stage: false, in: try state())))
+        ui.draft?.place(0, at: Rect(x: 1, y: 1, w: 10, h: 10))
+        XCTAssertNil(ui.remove())
+        XCTAssertTrue(ui.removingShown, "a new layout with changes asks")
+        XCTAssertNil(ui.confirmRemove(), "never saved: the engine is not asked")
+        XCTAssertNil(ui.draft)
+
+        XCTAssertNotEqual(Words.removeQuestion("Full text"), Words.leaveQuestion)
+        XCTAssertTrue(Words.removeQuestion("Full text").contains("Full text"), "the question names the layout")
+        XCTAssertFalse(Words.removeLine.isEmpty)
+    }
+
     /// OUT-09: *Save* and *Remove* say why they are off while the screens are locked.
     func test_lay_08_save_and_remove_are_off_while_locked() throws {
         XCTAssertEqual(try state(["locked": true]).layoutsOff, Words.lockedLayouts)
