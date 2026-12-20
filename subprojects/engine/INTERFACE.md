@@ -42,7 +42,8 @@ draws that.
 ```
 
 - `service`: the open one, its items in order. `kind` is `song`, `slides`, `heading`, `media`, `countdown` or `blank` (SVC-01).
-  `slides` are in the order Go takes them. A `blank` has one empty slide, which shows the background alone. `media` and `countdown`
+  `slides` are in the order Go takes them, each `text` as the room sees it: a song's without its chord marks (SNG-13), a
+  slides item's as typed. A `blank` has one empty slide, which shows the background alone. `media` and `countdown`
   have none until their builds (VSA-07, VSA-06), so Go passes them by.
   A song that the library does not have has an empty `title` and no slides; Go passes it by. `key` is the song's, as it was typed;
   `null` when it has none; that of the item goes before the song's (SVC-01). `aside`: the parts of the song that its arrangement leaves out, each with its text; `part` brings them (LIV-02).

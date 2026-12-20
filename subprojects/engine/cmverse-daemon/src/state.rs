@@ -31,8 +31,14 @@ pub fn state(
                 Content::Countdown { .. } => "countdown",
                 Content::Blank { .. } => "blank",
             };
+            let shown = |slides: Vec<cmverse_core::Slide>| -> Vec<Value> {
+                slides
+                    .iter()
+                    .map(|s| json!({"label": s.label, "text": show.shown(item, s.text)}))
+                    .collect()
+            };
             json!({"id": item.id, "kind": kind, "title": show.title(item), "key": show.key(item),
-                   "slides": show.slides(item), "aside": show.aside(item)})
+                   "slides": shown(show.slides(item)), "aside": shown(show.aside(item))})
         })
         .collect();
     let service = show.service();

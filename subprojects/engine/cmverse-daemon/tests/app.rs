@@ -82,6 +82,27 @@ fn ui_05_the_state_says_which_screen_leads() {
     assert_eq!(app.after(json!({"cmd": "go"}))["leading"], "stream");
 }
 
+/// SNG-13, UI-08, UI-10: the app shows a song's slides as the room does, without its chord marks; a slides item as typed.
+#[test]
+fn sng_13_the_state_gives_a_songs_slides_and_parts_aside_without_chords() {
+    let file = changed("chords.json", |f| {
+        let parts = &mut f["library"]["songs"]["morning"]["parts"];
+        parts[0]["text"] =
+            json!("[G]The morning [C]comes over the water\n[D] [G]\nand every window is gold");
+        parts[3]["text"] = json!("[Em]Hold on, [*Coda]hold on");
+        f["service"]["items"][1]["slides"][0] = json!("Good [morning]");
+    });
+    let daemon = Daemon::start(&file);
+    let state = daemon.app().state();
+    let items = &state["service"]["items"];
+    assert_eq!(
+        items[2]["slides"][0]["text"],
+        "The morning comes over the water\nand every window is gold"
+    );
+    assert_eq!(items[2]["aside"][0]["text"], "Hold on, hold on");
+    assert_eq!(items[1]["slides"][0]["text"], "Good [morning]");
+}
+
 #[test]
 fn eng_05_every_app_follows_every_command() {
     let daemon = Daemon::start(&fixture());
