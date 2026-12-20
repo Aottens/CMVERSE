@@ -9,14 +9,14 @@ complete without it.
 *A sketch: there is no program to download yet.*
 
 ## Status
-The first song is on a screen: GO in the Mac app changes the picture of the program that draws, full screen on a second
-display, on a made-up service; `scripts/try.sh` opens all of it.
+GO in the Mac app changes the picture full screen on a second display, on a made-up service; `scripts/try.sh` opens it.
 Items of the service are added, moved and removed in the app, also while live, and the screens stay as they are.
 The engine opens where it was after a power cut; engine and picture program start each other again when one stops.
 The app shows the real picture of every screen; Quit asks first and then stops all three.
 Several screens go to several outputs; the Screens page sets the routes, identifies displays and shows a test picture.
 Looks are chosen live; a song shows in two languages in one box; the stage shows the next slide, the note and chords.
-VSA-05e is next; VSA-05a, b, h, i and SPK-01 wait for two displays. The owner's venue comes after all three phases.
+A wide room is drawn sharp and cut for a splitter; layouts have zones, and a screen can show another's zone.
+VSA-05f is next; VSA-05a, b, h, i and SPK-01 wait for two displays, VSA-05e for the venue's splitter.
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.

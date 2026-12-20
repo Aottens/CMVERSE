@@ -23,6 +23,11 @@ What is true now, for the next build. History is in git.
 - Chords (SNG-13): `chords.rs` is the one parser (`chords`, `without_chords`, `Chord`). `LayoutBox.chords` is a box's chord type;
   `Target::asks` gives it to a slide or next slide box of a song, whose `TextBox.text` and `same_size_as` then keep `[G]`; every other
   box of a song gets them taken out, a translation always. Slide items, titles, free text and notes are as typed.
+- Wide pictures (LAY-07): `Layout.zones` (`Zone`, named rectangles) and `LayoutBox.zone`; `scene()` counts a zone box from its zone's
+  corner. A `ScreenLook` may have `zone` (`ZoneOf`: another screen and a zone name) in place of layouts: `scene()` gives it that
+  screen's scene with `Layer.view`, the zone of its layout of the moment, or none. `Look::check_zones` refuses a zone of a missing
+  screen or of a zone screen at `ChooseLook`; in `scene()` only that screen fails. Zone names are not checked for being unique (the
+  editor's, VSA-05f); a box against a name the layout lacks counts from the canvas.
 - `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id; the daemon's `load()` calls it
   at start. A service whose look the library lacks starts with `service` (`look_for`).
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
