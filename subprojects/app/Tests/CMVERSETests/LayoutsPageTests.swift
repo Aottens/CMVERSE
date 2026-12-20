@@ -387,6 +387,36 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertEqual(ui.draft?.canUndo, false)
     }
 
+    /// FIX-30: the typed place under the canvas follows a drag, a key or a typed value at once, not one step later.
+    func test_lay_08_the_typed_place_shows_the_new_place_at_once() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["layouts": [Self.full], "output": ["on": true, "ready": true]]))
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        ui.draft?.chosen = 0
+        let desk = Desk(engine, ui)
+        defer { desk.close() }
+        func shown() -> [String] {
+            var all: [String] = [], views: [NSView] = [desk.window.contentView].compactMap { $0 }
+            while let v = views.popLast() {
+                if let f = v as? NSTextField, f.isEditable { all.append(f.stringValue) }
+                views += v.subviews
+            }
+            return all
+        }
+        XCTAssertTrue(shown().contains("96"), "\(shown())")
+        for (n, (dx, dy)) in [(1.0, 0.0), (0, 10), (-11, 0)].enumerated() {
+            ui.draft?.nudge(dx, dy)
+            desk.wait()
+            let r = try XCTUnwrap(ui.draft?.rect(0))
+            for v in [r.x, r.y] { XCTAssertTrue(shown().contains(String(Int(v))), "step \(n + 1): \(v) in \(shown())") }
+        }
+        ui.draft?.place(0, at: Rect(x: 100, y: 60, w: 1000, h: 500))
+        desk.wait()
+        for v in ["100", "60", "1000", "500"] { XCTAssertTrue(shown().contains(v), "a typed place: \(v) in \(shown())") }
+    }
+
     /// The output's picture fills the canvas at the layout's proportion; the chosen box's outline is blue over it (UI-03).
     func test_lay_08_the_canvas_shows_the_picture_with_the_outlines_over_it() throws {
         let colour: UInt32 = 0x204060

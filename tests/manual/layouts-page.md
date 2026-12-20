@@ -22,7 +22,8 @@ with you, in a session of its own.
 - [ ] Drag a box near another box's edge or middle, the canvas's middle or the safe area: it snaps, with an amber line.
 - [ ] The same drag with ⌘ held: no snapping, no line.
 - [ ] With a box chosen, the arrow keys move it 1, with Shift 10; the slide on the screens does not change (no Go).
-- [ ] Type x, y, w and h under the canvas and press Return: the box moves there.
+- [ ] Type x, y, w and h under the canvas and press Return: the box moves there. After a drag, a key or a typed value the
+  four fields show the new place at once.
 - [ ] *Undo* (⌘Z) takes back one drag, one key or one typed value at a time; *Revert* takes back all of them.
 
 ## 3. Boxes

@@ -175,7 +175,8 @@ struct NumberField: View {
     let value: Double
     let commit: (Double) -> Void
     @State private var text = ""
-    private var shown: String { value.formatted(.number.precision(.fractionLength(0...3)).grouping(.never)) }
+    private var shown: String { Self.shown(value) }
+    private static func shown(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(0...3)).grouping(.never)) }
 
     var body: some View {
         TextField(label, text: $text)
@@ -185,7 +186,7 @@ struct NumberField: View {
                 text = shown
             }
             .onAppear { text = shown }
-            .onChange(of: value) { _ in text = shown }
+            .onChange(of: value) { _, new in text = Self.shown(new) }
             .accessibilityLabel(label)
     }
 }
