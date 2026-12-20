@@ -722,3 +722,19 @@ up to 16384 wide; refusing the picture while locked.
 
 **Reversal trigger:** the builder misses the slide that shrinks most in a two-language layout, or the picture is too coarse to place
 boxes by.
+
+## 2026-12-20 — The Layouts page: what the app does, and what it leaves to the core
+
+**Decision:** The page edits a copy of the layout in the app (`LayoutDraft`) and sends it whole, by `draw_layout` after every change and by
+`layout` on *Save*; what *Save* refuses is the core's `Layout::check`. Places are whole canvas units, typed and shown on the canvas (a box
+in a zone counted with the zone's corner). The boxes the editor adds are the kinds the core draws today; LAY-01's image, clock, countdown
+and rights come with the builds that draw them. With a box chosen on the page the arrow keys move it and are not Go or Back; Space stays
+Go. A dragged stage box clamps across and down, both ways round, and keeps the one nearest the pointer. A new layout has one slide box
+over the safe area; a new stage layout a slide box and a next slide box, each with 4 % of the height as smallest size.
+
+**Alternatives considered:** checking the layout in the app before *Save*; fractional places; the arrows staying Go everywhere.
+
+**Why:** the app holds no presentation logic (`ARCHITECTURE.md`); whole units come back from the engine's `f32` as they were sent, so a
+saved layout is not seen as changed; Keynote's arrows move the chosen object (`docs/research/layout-editor.md`).
+
+**Reversal trigger:** the owner wants an image or clock box before its drawing exists, or misses Go on the arrows while on the page.

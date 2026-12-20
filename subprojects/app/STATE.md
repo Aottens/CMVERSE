@@ -27,8 +27,16 @@ What is true now, for the next build. History is in git.
   `DaemonLauncher.quit()` keeps the launcher from starting the daemon again.
 - The state's `layouts` (LAY-08) are `EngineState.Layout`: what the editor reads (size, `stage`, zones, each box's place, kind and zone)
   and `whole`, the object as it came (`JSON`), which `Command.layout` sends back so that what the app does not model survives.
-  `Command.removeLayout`; `layoutsOff` is the lock's, as `routesOff`. No page yet: the *Layouts* page is VSA-05m.
-  `Command.drawLayout` asks the output for the picture of a layout being edited; its `layout_picture` is not read yet (VSA-05m).
+  `Command.removeLayout`; `layoutsOff` is the lock's (`Words.lockedLayouts`). `Layout.editing` changes the whole JSON and decodes it again.
+- The rail's *Layouts* (⌘4) puts `LayoutsPage` in the middle (LAY-08). The open layout is a `LayoutDraft` in `UIState.draft`: pure, with
+  undo (100), `place` (canvas units, whole), `nudge`, `snapped`, `stopped` (stage), `add`, `removeChosen`, `toFront`, `toBack`, `save`,
+  `follow` (the state's layout of that id comes in where nothing of the builder's is in the way). `UIState.go` asks (`asking`) before a
+  page or another layout drops changes. Every change of `draft.drawing` sends `draw_layout`; `EngineClient.layoutPictures` keeps the
+  `layout_picture` of each layout, shown under the canvas while there is an output. With a box chosen there, `LiveKeys` gives the
+  arrows to the box, never Go or Back. What *Save* refuses is the engine's: its line comes in `messages`.
+- The page's dragging, snapping lines, menus and the question on leaving were not tried by hand yet (`tests/manual/layouts-page.md`):
+  `Desk` cannot drag, open a menu or an alert. VSA-05n adds the type of the chosen box; VSA-05o zones and the size. Typed places are
+  on the canvas, also for a box in a zone; 05o decides whether that stays.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
 
