@@ -222,6 +222,7 @@ fn slide(n: u32) -> Scene {
             width: 1920.0,
             height: 1080.0,
             safe: 0.05,
+            view: None,
             boxes: vec![boxed],
         }),
     }

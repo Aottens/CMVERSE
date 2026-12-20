@@ -1152,3 +1152,40 @@ fn lay_07_a_canvas_over_8k_pixels_is_drawn_smaller_in_its_shape_and_said_once() 
         .collect();
     assert_eq!(said.len(), 1, "{said:?}");
 }
+
+#[test]
+fn lay_07_a_screen_that_shows_a_zone_is_drawn_at_the_zones_size_at_1_to_1() {
+    let dir = folder();
+    // The room of 5760 x 1080 as above, with its middle third a zone; the stream shows that zone.
+    service(&dir, |f| {
+        f["library"]["layouts"]["wide"] = json!({"id": "wide", "name": "wide", "width": 5760, "height": 1080,
+            "zones": [{"name": "Centre", "x": 1920, "y": 0, "w": 1920, "h": 1080}],
+            "boxes": [
+                {"x": 0, "y": 0, "w": 1920, "h": 1080, "content": {"shape": [200, 30, 30, 255]}},
+                {"x": 1920, "y": 0, "w": 1920, "h": 1080, "content": {"shape": [30, 200, 30, 255]}},
+                {"x": 3840, "y": 0, "w": 1920, "h": 1080, "content": {"shape": [30, 30, 200, 255]}},
+                {"x": 100, "y": 0, "w": 1, "h": 1080, "zone": "Centre", "content": {"shape": [255, 255, 255, 255]}}]});
+        f["library"]["looks"]["service"]["screens"] =
+            json!({"room": "wide", "stream": {"zone": {"screen": "room", "zone": "Centre"}}});
+    });
+    let outputs = json!([{"name": "S", "display": "0610-a050-00000001-1", "width": 1920, "height": 1080,
+                          "routes": [{"screen": "stream", "part": null, "place": null}]}]);
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let routes = json!({"outputs": outputs}).to_string();
+    std::fs::write(dir.join("data/routes.json"), routes).unwrap();
+    let (_daemon, port) = daemon(0, &dir);
+    let _output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.send(json!({"v": 1, "cmd": "go"}));
+    let file = dir.join("S.ppm");
+    let (green, white) = ([30, 200, 30], [255; 3]);
+    shows_colours(&[
+        (file.clone(), (960, 4), green),
+        (file.clone(), (960, 1075), green),
+        (file.clone(), (4, 540), green),
+        (file.clone(), (1915, 540), green),
+        (file.clone(), (100, 540), white),
+        (file.clone(), (98, 540), green),
+        (file, (102, 540), green),
+    ]);
+}

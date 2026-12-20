@@ -198,16 +198,30 @@ fn all_layers() -> BTreeSet<LayerKind> {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(from = "ScreenLookForm")]
 pub struct ScreenLook {
-    /// For the kinds `kinds` does not name.
+    /// For the kinds `kinds` does not name. Empty for a screen that shows a zone.
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub layout: String,
     pub kinds: BTreeMap<Kind, String>,
     pub layers: BTreeSet<LayerKind>,
+    /// A zone of another screen shown in place of layouts of its own (LAY-07).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zone: Option<ZoneOf>,
+}
+
+/// A zone of a screen of the same look.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ZoneOf {
+    pub screen: String,
+    pub zone: String,
 }
 
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum ScreenLookForm {
     Plain(String),
+    Zone {
+        zone: ZoneOf,
+    },
     Full {
         layout: String,
         #[serde(default)]
@@ -221,6 +235,10 @@ impl From<ScreenLookForm> for ScreenLook {
     fn from(form: ScreenLookForm) -> ScreenLook {
         match form {
             ScreenLookForm::Plain(layout) => ScreenLook::from(layout),
+            ScreenLookForm::Zone { zone } => ScreenLook {
+                zone: Some(zone),
+                ..ScreenLook::from(String::new())
+            },
             ScreenLookForm::Full {
                 layout,
                 kinds,
@@ -229,6 +247,7 @@ impl From<ScreenLookForm> for ScreenLook {
                 layout,
                 kinds,
                 layers,
+                zone: None,
             },
         }
     }
@@ -240,6 +259,7 @@ impl From<String> for ScreenLook {
             layout,
             kinds: BTreeMap::new(),
             layers: all_layers(),
+            zone: None,
         }
     }
 }
@@ -262,6 +282,35 @@ impl ScreenLook {
         std::iter::once(&self.layout)
             .chain(self.kinds.values())
             .map(String::as_str)
+            .filter(|l| !l.is_empty())
+    }
+}
+
+impl Look {
+    /// A screen that shows a zone must name another screen of this look, one that has layouts of its own (LAY-07).
+    pub fn check_zones(&self) -> Result<(), CoreError> {
+        for (screen, look) in &self.screens {
+            if let Some(zone) = &look.zone {
+                self.check_zone(screen, zone)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The check of `check_zones` for one screen and its zone.
+    pub fn check_zone(&self, screen: &str, zone: &ZoneOf) -> Result<(), CoreError> {
+        let of = || zone.screen.clone();
+        match self.screens.get(&zone.screen) {
+            None => Err(CoreError::ZoneOfMissing {
+                screen: screen.to_string(),
+                of: of(),
+            }),
+            Some(other) if other.zone.is_some() => Err(CoreError::ZoneOfZone {
+                screen: screen.to_string(),
+                of: of(),
+            }),
+            Some(_) => Ok(()),
+        }
     }
 }
 

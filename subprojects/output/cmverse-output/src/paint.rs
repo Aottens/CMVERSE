@@ -60,8 +60,13 @@ pub fn screen_size(scene: &Scene, limit: u32) -> ((u16, u16), Option<String>) {
     let Some(layer) = &scene.slide else {
         return ((1920, 1080), None);
     };
-    let drawn = size(layer.width, layer.height, limit);
-    let (w, h) = (layer.width.round(), layer.height.round());
+    // A view is drawn at its own size.
+    let (vw, vh) = layer
+        .view
+        .as_ref()
+        .map_or((layer.width, layer.height), |v| (v.w, v.h));
+    let drawn = size(vw, vh, limit);
+    let (w, h) = (vw.round(), vh.round());
     let said = (f32::from(drawn.0) != w || f32::from(drawn.1) != h).then(|| {
         format!(
             "The picture of {w} × {h} is larger than the output can draw sharp; it is drawn at {} × {} in the same shape.",

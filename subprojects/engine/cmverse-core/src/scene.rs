@@ -5,7 +5,7 @@ use crate::model::{
     default_safe, one, BoxContent, Color, Content, Item, Languages, LayerKind, LayoutBox, Library,
     Look, Part, PartLabel, Service, Song, TextStyle,
 };
-use crate::CoreError;
+use crate::{CoreError, Rect};
 
 /// What is live. Later commands change it; nothing else does.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -49,6 +49,9 @@ pub struct Layer {
     /// The part of the width and of the height that text keeps free at every edge.
     #[serde(default = "default_safe")]
     pub safe: f32,
+    /// The part of the canvas that is shown, in canvas units; none: all of it (LAY-07).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view: Option<Rect>,
     pub boxes: Vec<TextBox>,
 }
 
@@ -261,6 +264,11 @@ pub fn scene(
     live: &LiveState,
     screen: &str,
 ) -> Result<Scene, CoreError> {
+    if let Some(zone) = look.screens.get(screen).and_then(|s| s.zone.as_ref()) {
+        // Only this screen fails for a zone of a screen the look lacks or that shows a zone itself.
+        look.check_zone(screen, zone)?;
+        return seen_through(library, service, look, live, &zone.screen, &zone.zone);
+    }
     if live.black {
         return Ok(Scene::default());
     }
@@ -386,7 +394,41 @@ pub fn scene(
             width: layout.width,
             height: layout.height,
             safe: layout.safe,
+            view: None,
             boxes,
         }),
     })
+}
+
+/// The scene of `screen`, seen through its zone `zone` when its layout of the moment has one (LAY-07).
+fn seen_through(
+    library: &Library,
+    service: &Service,
+    look: &Look,
+    live: &LiveState,
+    screen: &str,
+    zone: &str,
+) -> Result<Scene, CoreError> {
+    let mut scene = scene(library, service, look, live, screen)?;
+    let kind = live
+        .slide
+        .as_ref()
+        .and_then(|l| service.item(&l.item))
+        .and_then(|i| i.content.kind());
+    let layout = look
+        .screens
+        .get(screen)
+        .and_then(|s| library.layouts.get(s.layout_for(kind)));
+    let rect = layout
+        .and_then(|l| l.zones.iter().find(|z| z.name == zone))
+        .map(|z| Rect {
+            x: z.x,
+            y: z.y,
+            w: z.w,
+            h: z.h,
+        });
+    if let Some(layer) = scene.slide.as_mut() {
+        layer.view = rect;
+    }
+    Ok(scene)
 }
