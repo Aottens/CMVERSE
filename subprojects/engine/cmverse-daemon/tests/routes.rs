@@ -406,7 +406,8 @@ fn out_10_routes_set_in_the_app_are_back_after_a_restart() {
 fn out_13_the_state_names_every_screen_a_route_can_take_also_before_go() {
     let daemon = Daemon::start(&fixture());
     let state = daemon.app().state();
-    assert_eq!(state["screens"], json!({}), "no look is live yet");
+    // No look is live yet: the screens of the look Go brings are listed, each with nothing drawn (UI-05).
+    assert_eq!(state["screens"], json!({"room": null, "stream": null}));
     // The fixture's own and those of the look *Two languages* that every library gets (LAY-09).
     assert_eq!(
         state["screen_names"],

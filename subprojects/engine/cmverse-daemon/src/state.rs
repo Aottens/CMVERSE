@@ -1,6 +1,8 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
-use cmverse_core::{Command, Content, Item, Layout, LiveSlide, Monitor, Output, PartLabel, Show};
+use cmverse_core::{
+    Air, Command, Content, Item, Layout, LiveSlide, Monitor, Output, PartLabel, Show,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -48,11 +50,23 @@ pub fn state(
         .into_iter()
         .map(|s| json!({"id": s.id, "title": s.title, "key": s.key}))
         .collect();
-    let screens: Value = show
-        .screens()
-        .map(|name| (name.to_string(), json!(show.scene(name).ok())))
-        .collect::<serde_json::Map<_, _>>()
-        .into();
+    // Before the first live command only the look that Go would bring has screens, each empty, and a leading one.
+    let ahead = show.ahead().ok();
+    let screens: Value = if show.screens().next().is_none() {
+        ahead
+            .iter()
+            .flat_map(Air::screens)
+            .map(|name| (name.to_string(), Value::Null))
+            .collect::<serde_json::Map<_, _>>()
+    } else {
+        show.screens()
+            .map(|name| (name.to_string(), json!(show.scene(name).ok())))
+            .collect()
+    }
+    .into();
+    let leading = show
+        .leading()
+        .or_else(|| ahead.as_ref().and_then(Air::leading));
     // Screens are asked again each time, so their line goes by itself when they can be drawn.
     let mut messages: Vec<String> = Vec::new();
     let screen_errors = show.screens().filter_map(|name| show.scene(name).err());
@@ -85,7 +99,7 @@ pub fn state(
         "next": show.next().ok(),
         "why": show.next().err().map(|e| e.to_string()),
         "screens": screens,
-        "leading": show.leading(),
+        "leading": leading,
         "screen_names": show.screen_names(),
         "output": output.map(|(on, ready)| json!({"on": on, "ready": ready})),
         "messages": messages,

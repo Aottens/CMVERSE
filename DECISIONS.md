@@ -5,6 +5,26 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-20 — Before anything is live the engine lists the screens of the look Go brings; the app's slide text has no chords (FIX-37, FIX-44, UI-05, UI-11, SNG-13)
+
+**Decision:** Before the first live command the state's `screens` holds the screens of the look the next live command brings
+(the state's `look`), each `null`, and `leading` that look's leading screen; once a slide is live, those of the live look, as
+before. The app then lists each screen, black with its name and its output's state, never *No screens.* while a look has
+screens. The state's slide and part texts of a song come without chord marks, as the core says the operator sees them
+(`Show::shown`); the app shows them as they come.
+
+**Alternatives considered:** the app falling back to `screen_names` (every screen of every look of the library, not those of the
+look that comes, and the app choosing what to list is presentation logic); the app taking out the chords itself (a second chord
+parser, in Swift).
+
+**Why:** `look` already means "live, else the one the next live command brings"; `screens` and `leading` now follow it, as the
+daemon's message to the output did already (`output.rs`). SNG-13 takes chords out everywhere but a box that asks for them.
+
+**Reversal trigger:** a screen that should show something of its own before the first Go (a logo, VSA-06): then `null` becomes its
+scene.
+
+---
+
 ## 2026-12-20 — *Remove* asks first; *Add box* finds a spot of its own inside the safe area (FIX-32, FIX-38, FIX-42, LAY-08)
 
 **Decision:** *Remove* on the *Layouts* page asks *Remove “name”?* with *Cancel* as the default and *Remove* in red, for a saved
