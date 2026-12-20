@@ -117,6 +117,32 @@ fn compose(first: &str, translation: Option<&str>, st: &TextStyle, sec: Option<&
     Body { text, second }
 }
 
+/// The text with a mark's byte range in the mark's type; `None` when the range does not fit the text.
+fn marked(text: &str, mark: &cmverse_core::Mark, st: &TextStyle, sec: &Sec) -> Option<Body> {
+    let (before, piece, after) = (
+        text.get(..mark.start)?,
+        text.get(mark.start..mark.end)?,
+        text.get(mark.end..)?,
+    );
+    // A piece is prepared by itself, but its spaces stay where the next piece follows: a sentinel guards them.
+    let keep = |s: &str, capitals: bool, more: bool| {
+        let mut p = prepare(&format!("{s}{}", if more { "x" } else { "" }), capitals);
+        if more {
+            p.pop();
+        }
+        p
+    };
+    let mut text = keep(before, st.capitals, true);
+    let start = text.len();
+    text.push_str(&keep(piece, sec.st.capitals, !after.is_empty()));
+    let range = start..text.len();
+    text.push_str(&prepare(after, st.capitals));
+    (!range.is_empty()).then_some(Body {
+        text,
+        second: Vec::from([range]),
+    })
+}
+
 /// One language's type on a piece of the text, or on all of it.
 fn put(
     b: &mut RangedBuilder<u8>,
@@ -209,7 +235,12 @@ impl Fonts {
             at.and_then(|i| b.second.as_ref()?.same_size_as.get(i))
                 .map(String::as_str)
         };
-        let own = compose(&b.text, b.second.as_ref().map(|s| s.text.as_str()), st, sec);
+        let marked = (b.second.is_none() && sec.is_some())
+            .then(|| marked(&b.text, b.mark.as_ref()?, st, sec?))
+            .flatten();
+        let own = marked.unwrap_or_else(|| {
+            compose(&b.text, b.second.as_ref().map(|s| s.text.as_str()), st, sec)
+        });
         let job = Job {
             body: &own,
             font,
