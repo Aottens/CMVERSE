@@ -2,11 +2,13 @@
 //! everything else comes in as a parameter. Errors are values, worded for the operator.
 
 mod begin;
+mod chords;
 mod contract;
 mod model;
 mod scene;
 mod show;
 
+pub use chords::{chords, without_chords, Chord};
 pub use contract::{
     Answer, Coming, Failed, Monitor, Output, OutputState, Ready, Rect, Route, Scenes, State,
 };

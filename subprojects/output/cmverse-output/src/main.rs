@@ -215,6 +215,7 @@ fn slide(n: u32) -> Scene {
         same_size_as: vec![],
         second: None,
         mark: None,
+        chords: None,
     };
     Scene {
         slide: Some(Layer {

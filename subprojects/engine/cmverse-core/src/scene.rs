@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::chords::without_chords;
 use crate::model::{
     default_safe, one, BoxContent, Color, Content, Item, Languages, LayerKind, LayoutBox, Library,
     Look, Part, PartLabel, Service, Song, TextStyle,
@@ -77,6 +78,9 @@ pub struct TextBox {
     /// A piece of the text drawn in its own type; only in an arrangement box.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mark: Option<Mark>,
+    /// The type of the chords: set when the text keeps its chord marks `[G]` for the drawing to put over their letters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chords: Option<TextStyle>,
 }
 
 /// A piece of the text, in bytes, drawn in its own type: the live place in an arrangement (LAY-06).
@@ -127,13 +131,31 @@ fn part_of(song: Option<&Song>, label: Option<PartLabel>) -> Option<&Part> {
 }
 
 impl Target<'_> {
+    /// The chord type of a box that asks for it, when this slide is a song's and the box shows the first language.
+    fn asks(&self, b: &LayoutBox) -> Option<TextStyle> {
+        b.chords
+            .clone()
+            .filter(|_| self.song.is_some() && b.languages != Languages::Second)
+    }
+
     /// What a slide box shows of this slide: text, second language, and the texts that share one size (LAY-03, LAY-04).
     fn show(&self, b: &LayoutBox, look: &Look) -> (String, Option<Second>, Vec<String>) {
         let languages = b.languages;
         let second_of = translation(self.part, look);
+        // A song's text keeps its chord marks only for a box that asks; a translation never has them.
+        let song = self.song.is_some();
+        let asks = self.asks(b).is_some();
+        let first = |t: &str| match song && !asks {
+            true => without_chords(t),
+            false => t.to_string(),
+        };
+        let plain = |t: &str| match song {
+            true => without_chords(t),
+            false => t.to_string(),
+        };
         let text = match languages {
-            Languages::Second => second_of.unwrap_or(self.text),
-            _ => self.text,
+            Languages::Second => plain(second_of.unwrap_or(self.text)),
+            _ => first(self.text),
         };
         let both = matches!(languages, Languages::LineByLine | Languages::UnderEachOther);
         let same = b.style.same_size;
@@ -153,10 +175,10 @@ impl Target<'_> {
             .or(same.then_some(""))
             .filter(|_| both)
             .map(|t| Second {
-                text: t.to_string(),
+                text: plain(t),
                 style: b.second.clone().unwrap_or_else(|| b.style.clone()),
                 line_by_line: languages == Languages::LineByLine,
-                same_size_as: pairs.iter().map(|(_, s)| s.clone()).collect(),
+                same_size_as: pairs.iter().map(|(_, s)| plain(s)).collect(),
             });
         // Each text once, in order: the slides of the item, not a part from aside that its arrangement leaves out.
         let each_once = |text_of: &dyn Fn(&crate::model::Slide) -> String| {
@@ -172,17 +194,15 @@ impl Target<'_> {
         let same_size_as = if !same {
             Vec::new()
         } else if both {
-            pairs.into_iter().map(|(f, _)| f).collect()
+            pairs.into_iter().map(|(f, _)| first(&f)).collect()
         } else if languages == Languages::Second {
             each_once(&|sl| {
-                translation(part_of(self.song, sl.label), look)
-                    .unwrap_or(sl.text)
-                    .to_string()
+                plain(translation(part_of(self.song, sl.label), look).unwrap_or(sl.text))
             })
         } else {
-            each_once(&|sl| sl.text.to_string())
+            each_once(&|sl| first(sl.text))
         };
-        (text.to_string(), second, same_size_as)
+        (text, second, same_size_as)
     }
 }
 
@@ -296,15 +316,18 @@ pub fn scene(
             let mut same_size_as = Vec::new();
             let mut mark = None;
             let mut fill = None;
+            let mut chords = None;
             let text = match &b.content {
                 BoxContent::Slide => {
                     let shown = current.show(b, look);
+                    chords = current.asks(b);
                     (second, same_size_as) = (shown.1, shown.2);
                     shown.0
                 }
                 BoxContent::NextSlide => match &next {
                     Some((_, target)) => {
                         let shown = target.show(b, look);
+                        chords = target.asks(b);
                         (second, same_size_as) = (shown.1, shown.2);
                         shown.0
                     }
@@ -348,6 +371,7 @@ pub fn scene(
                 same_size_as,
                 second,
                 mark,
+                chords,
             }
         })
         .collect();
