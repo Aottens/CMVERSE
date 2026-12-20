@@ -28,6 +28,12 @@ What is true now, for the next build. History is in git.
   screen's scene with `Layer.view`, the zone of its layout of the moment, or none. `Look::check_zones` refuses a zone of a missing
   screen or of a zone screen at `ChooseLook`; in `scene()` only that screen fails. Zone names are not checked for being unique (the
   editor's, VSA-05f); a box against a name the layout lacks counts from the canvas.
+- The editor's rules (LAY-08): `Layout.stage`, and `Layout::check` (a size of 16 to 16384, zone names not empty and unique, zones inside
+  the canvas, no two boxes of a stage layout over each other, counted on the canvas with their zones). `Show::save_layout` checks and puts
+  a layout in the library, `Show::delete_layout` refuses one a look uses; neither touches the air, so the screens follow at the next live
+  command. `Command::SetLayout` and `RemoveLayout` stay unchecked: they are the library as it comes (a file, later a sync).
+- The daemon's `layout` and `remove_layout` (refused while locked) keep `Edited` in `layouts.json`: the editor's layouts and removed ids,
+  applied over the file's library at start, before `begin()`; a third saver writes it. The state has `layouts`, every layout whole.
 - `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id; the daemon's `load()` calls it
   at start. A service whose look the library lacks starts with `service` (`look_for`).
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
@@ -64,7 +70,8 @@ What is true now, for the next build. History is in git.
   (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
 - The output's `picture` messages (UI-11) go to every app as they come and are kept per output's `Client`, for an app that
   comes later; they change no state.
-- VSA-05f: a change of a layout is refused while `locked`, as `routes`, `test` and `identify` are.
+- VSA-05l: the picture of a layout being edited needs a scene of a layout that is not on any screen, sent to the output apart from `scenes`.
+- VSA-04: `layouts.json` goes into the library; its removed ids are there so that a layout of `--file` stays removed.
 - VSA-06: *Black* and *Logo* (LIV-08) take the picture away; whether the lock comes on again after them is to be decided then
   (`DECISIONS.md`, 2026-12-19, routes and the lock).
 - VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
