@@ -15,6 +15,8 @@ import Foundation
     private var quitted = false
     private var startedAt = Date()
     private var notBefore = Date.distantPast
+    /// Time comes in as a parameter, so the tests decide when a wait is over.
+    var now: () -> Date = { Date() }
 
     init(program: URL, arguments: [String], log: URL) {
         self.program = program
@@ -41,7 +43,7 @@ import Foundation
 
     /// Does nothing while the child runs, before the wait is over or after `quit()`.
     func start() {
-        guard !quitted, child == nil, Date() >= notBefore else { return }
+        guard !quitted, child == nil, now() >= notBefore else { return }
         guard FileManager.default.isExecutableFile(atPath: program.path) else { note = Words.noDaemon; return }
         let process = Process()
         process.executableURL = program
@@ -62,7 +64,7 @@ import Foundation
         }
         child = process
         pid = process.processIdentifier
-        startedAt = Date()
+        startedAt = now()
     }
 
     /// An engine answers: what was wrong is solved.
@@ -71,13 +73,13 @@ import Foundation
     private func exited(_ code: Int32) {
         child = nil
         pid = nil
-        if Date().timeIntervalSince(startedAt) >= 60 { failures = 0 }
+        if now().timeIntervalSince(startedAt) >= 60 { failures = 0 }
         fail(Words.stopped(code))
     }
 
     private func fail(_ words: String) {
         failures += 1
-        notBefore = Date().addingTimeInterval(Self.wait(failures))
+        notBefore = now().addingTimeInterval(Self.wait(failures))
         note = words
     }
 
