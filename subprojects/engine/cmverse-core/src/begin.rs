@@ -34,6 +34,7 @@ fn text_box(
         style,
         languages: Languages::First,
         second: None,
+        chords: None,
     }
 }
 
@@ -42,6 +43,17 @@ const SAFE: (f32, f32, f32, f32) = (96.0, 54.0, 1728.0, 972.0);
 
 /// The stage's slide and next slide never shrink below 4 % of the height (LAY-06).
 const STAGE_SMALLEST: f32 = 1080.0 * 0.04;
+
+/// A slide box that shows the song's chords: bold, yellow, 60 % of the text's size.
+fn with_chords(mut b: LayoutBox) -> LayoutBox {
+    b.chords = Some(TextStyle {
+        weight: 700,
+        size: b.style.size * 0.6,
+        color: [255, 214, 0, 255],
+        ..TextStyle::default()
+    });
+    b
+}
 
 fn full_text(languages: Languages, size: f32, second: Option<TextStyle>) -> Vec<LayoutBox> {
     let style = TextStyle {
@@ -159,7 +171,7 @@ impl Library {
                             ..TextStyle::default()
                         },
                     ),
-                    text_box(
+                    with_chords(text_box(
                         (96.0, 140.0, 1728.0, 480.0),
                         BoxContent::Slide,
                         TextStyle {
@@ -169,7 +181,7 @@ impl Library {
                             vertical: VerticalAlign::Top,
                             ..TextStyle::default()
                         },
-                    ),
+                    )),
                     text_box(
                         (96.0, 636.0, 1728.0, 50.0),
                         BoxContent::NextTitle,
@@ -180,7 +192,7 @@ impl Library {
                             ..TextStyle::default()
                         },
                     ),
-                    text_box(
+                    with_chords(text_box(
                         (96.0, 696.0, 1728.0, 240.0),
                         BoxContent::NextSlide,
                         TextStyle {
@@ -191,7 +203,7 @@ impl Library {
                             vertical: VerticalAlign::Top,
                             ..TextStyle::default()
                         },
-                    ),
+                    )),
                     text_box(
                         (96.0, 950.0, 1100.0, 76.0),
                         BoxContent::Arrangement,

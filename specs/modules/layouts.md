@@ -1,7 +1,7 @@
 # Module spec: layouts and looks (LAY)
 
 Owner: `cmverse-core` (resolving), `subprojects/output` (drawing), `subprojects/app` (the editor).
-Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c); LAY-06 made precise 2026-12-20 (owner, VSA-05d). Phase 1.
+Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c); LAY-06 made precise 2026-12-20 (owner, VSA-05d); its chords made precise 2026-12-20 (owner, VSA-05k). Phase 1.
 Research: `docs/research/presentation-apps.md`, `docs/research/looks-and-languages.md`, `docs/research/stage.md`.
 
 ## Purpose
@@ -56,8 +56,18 @@ line on the stage. Made once by the builder, right every week.
     box's second type (the second language's, LAY-04; without one, in yellow). While a part from aside is live, the place where
     Go goes on stays marked.
   - **the note:** the note of the live item (SVC-04), for whoever reads the stage.
-  - chords where a slide box asks for them (SNG-13), and a clock, the countdown, the time a video has left and a message for the
-    stage only (LIV-13, MED-04, LIV-12).
+  - **chords:** a slide or next slide box with a chord type (LAY-02: font, weight, colour, and its size as a part of the text's)
+    shows the chords of the song's text (SNG-13) over the first language; every other box shows the text without them. A chord
+    sits on a row of its own above its line, the left of the chord at the left of the letter after it, and no pixel of it on a
+    letter of the text; a line without chords gets no row. Two chords never touch: where a chord needs more room than the text up
+    to the next chord, the text is pushed apart there, so that each chord stays over its letter. A chord with no letter after it,
+    at the end of a line or before a space, sits where it is written; a line of chords only is a row of chords with a space of the
+    chord type between them and no empty line under it. A line that wraps (LAY-03) takes each chord along with its letter. The
+    chord rows count when the text is fitted (LAY-03) and the chords shrink with the text, by the same part; the smallest size is
+    the text's. With two languages the chords stand over the first only, line by line and under each other; a box of the second
+    only shows none. The slide and next slide boxes of the stage layout CMVERSE begins with ask for chords: bold, yellow, 60 % of
+    the text's size. *Borrowed:* ChordPro, FreeShow, ProPresenter (`docs/research/stage.md`).
+  - a clock, the countdown, the time a video has left and a message for the stage only (LIV-13, MED-04, LIV-12).
   The stage changes with a live command only, as every screen: an edit of the service reaches the next slide at the next live
   command (ENG-02). The slide and next slide boxes of the stage layout CMVERSE begins with have a smallest size of 4 % of the
   height, and the editor gives a new one that too; its boxes do not overlap, and the editor does not let the boxes of a stage

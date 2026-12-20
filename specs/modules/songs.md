@@ -1,7 +1,7 @@
 # Module spec: songs (SNG)
 
 Owner: `cmverse-core` (songs, arrangements, slide breaks), `cmverse-import`, `cmverse-daemon` (the library).
-Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. Sharing it with other
+Status: **approved** 2026-12-16 (SPC-01, #1); SNG-13 made precise 2026-12-20 (owner, VSA-05k). Phase 1. Sharing it with other
 computers is `library.md`.
 
 ## Purpose
@@ -50,8 +50,12 @@ One database for all songs: every song once, found at once, right everywhere aft
   authors, numbers, parts, arrangements and languages. Tests `sng_11_…`.
 - **SNG-12** **Earlier versions.** Every saved edit keeps the version before it, with date and Mac, 20 per song. Any of them
   can be looked at and put back. Tests `sng_12_…`.
-- **SNG-13** **Chords** in ChordPro notation (`[G]`) inside the text are kept, shown on a stage layout that asks for them
-  (LAY-06), moved to the key of the service item, and never shown to the audience. Tests `sng_13_…`.
+- **SNG-13** **Chords** in ChordPro notation inside the text of a song's parts are kept: what stands between `[` and `]` on one
+  line is a chord (`[G]`, `[F#m7/C#]`), and `[*Coda]` a remark, drawn as a chord without its `*`; a `[` without `]` on its line is
+  text. Chords are shown only in a box that asks for them (LAY-06), none of the layouts CMVERSE begins with asks outside the stage,
+  and they are moved to the key of the service item. Everywhere else they are taken out: `A[G]mazing` shows `Amazing`, a space
+  doubled by a chord taken out becomes one, and a line of chords only is left out. A translation's chords are taken out too.
+  Slide items, titles, free text and notes are not a song's text: they are shown as typed. Tests `sng_13_…`.
 - **SNG-14** **Delete** asks, names the coming services that use the song, and can be undone for 30 days. Tests `sng_14_…`.
 
 ## Not now

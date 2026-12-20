@@ -14,8 +14,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
 - Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
-- Engine and output start each other again: the output brings a stopped engine back within 2 s, the engine a stopped
-  output within 3 s, and the picture stays.
+- Engine and output start each other again, the engine within 2 s, the output within 3 s, and the picture stays.
 - Several screens: a screen goes to any number of outputs, and an output carries several routes side by side, for a
   splitter; black where no route lies. Until a route is set the leading screen goes to the second display. Tried in
   memory, on displays after the owner's run.
@@ -27,6 +26,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   other, the second with its own type and shrinking with the first. CMVERSE begins with five layouts and the looks
   *Service* and *Two languages*; a service without a look starts with *Service*. Typing translations comes with VSA-04.
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement and the note.
+- Chords typed `[G]` in a song stand over their letter on the stage; every other box shows the text without them.
 - *Lock screens* in the status bar is the engine's: on when a service goes live, it refuses route changes until opened.
 - *Identify* puts a display's number on it for 5 s; the test picture takes the place of one output's routes, with a
   moving line, until switched off. Both are on the Screens page and refused while locked. Tried in memory so far.
@@ -41,7 +41,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
 
 ## Next
-1. VSA-05k: chords on the stage.
+1. VSA-05e: wide pictures and zones.
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting.
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.

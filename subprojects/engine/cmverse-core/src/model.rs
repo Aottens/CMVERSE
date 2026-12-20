@@ -332,6 +332,9 @@ pub struct LayoutBox {
     /// The type of the second language; none: the box's `style`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub second: Option<TextStyle>,
+    /// The type of the chords of a song; none: the box shows no chords. Its `size` is the chords' part of the text's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chords: Option<TextStyle>,
 }
 
 pub(crate) fn one() -> f32 {
