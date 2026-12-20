@@ -168,16 +168,40 @@ pub fn answer(text: &str) -> Result<Answer, String> {
     serde_json::from_value(value).map_err(|e| format!("That is no answer of an output: {e}."))
 }
 
-/// The screen of a picture message (UI-11), `None` for any other message of an output; a picture needs a string
-/// `screen` and a string `png`.
-pub fn seen(text: &str) -> Result<Option<String>, String> {
+/// A message of an output that is not an answer.
+pub enum Seen {
+    /// The picture of a screen (UI-11), by its screen.
+    Picture(String),
+    /// The picture of a layout being edited (LAY-08).
+    LayoutPicture,
+    /// Anything else: it is an answer.
+    Other,
+}
+
+/// What kind of message an output sent. A picture needs a string `screen` and `png`; a layout picture a string
+/// `layout`, `id` and `png`.
+pub fn seen(text: &str) -> Result<Seen, String> {
     let value = state::checked(text)?;
-    if value.get("type").and_then(Value::as_str) != Some("picture") {
-        return Ok(None);
-    }
     let text = |key| value.get(key).and_then(Value::as_str);
-    match (text("screen"), text("png")) {
-        (Some(screen), Some(_)) => Ok(Some(screen.to_string())),
-        _ => Err("That is no picture: \"screen\" and \"png\" must be text.".to_string()),
+    match value.get("type").and_then(Value::as_str) {
+        Some("picture") => match (text("screen"), text("png")) {
+            (Some(screen), Some(_)) => Ok(Seen::Picture(screen.to_string())),
+            _ => Err("That is no picture: \"screen\" and \"png\" must be text.".to_string()),
+        },
+        Some("layout_picture") => match (text("layout"), text("id"), text("png")) {
+            (Some(_), Some(_), Some(_)) => Ok(Seen::LayoutPicture),
+            _ => Err(
+                "That is no picture of a layout: \"layout\", \"id\" and \"png\" must be text."
+                    .to_string(),
+            ),
+        },
+        _ => Ok(Seen::Other),
     }
+}
+
+/// The message that has an output draw a layout being edited (LAY-08), with the id of its scene.
+pub fn draw_layout(layout: &str, scene: Scene) -> String {
+    let Ready { id, scene } = picture(scene);
+    json!({"v": VERSION, "type": "draw_layout", "layout": layout, "id": id, "scene": scene})
+        .to_string()
 }

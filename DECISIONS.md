@@ -705,3 +705,20 @@ side; a larger canvas is drawn smaller in its own shape, with one line for the o
 blurred in each third. 8K covers a triple-wide room and the usual LED walls (`docs/research/wide-pictures.md`).
 
 **Reversal trigger:** a venue needs a sharp canvas over 8K's pixels, or the measured time per picture (VSA-05g) is too long.
+
+## 2026-12-20 — The editor's picture: the fullest slide by its characters, drawn inside 1920 × 1080
+
+**Decision:** The slide of the open service with the most characters (LAY-08) counts the characters of its first language as the room
+shows it: a song's chord marks do not count, a translation does not count, the first of equal slides wins, a slide without characters
+is never the fullest. A slide the builder chose that the service no longer has gives the fullest. The output draws the picture at the
+layout's proportion, as large as fits in 1920 × 1080, on a thread of its own, the newest of several asked; it is passed to every app
+and not kept. Drawing it is allowed while *Lock screens* is on: it reaches no screen.
+
+**Alternatives considered:** counting the translation as well (a two-language box shrinks on both); drawing at the layout's own size,
+up to 16384 wide; refusing the picture while locked.
+
+**Why:** the first language is in every layout and is what shrinks first; a picture larger than the app's canvas costs time within the
+0.5 s and goes over the 768 KiB a picture may be; the builder may design while a service runs, only *Save* waits for the lock.
+
+**Reversal trigger:** the builder misses the slide that shrinks most in a two-language layout, or the picture is too coarse to place
+boxes by.

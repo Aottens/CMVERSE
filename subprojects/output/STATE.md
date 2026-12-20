@@ -58,6 +58,9 @@ What is true now, for the next build. History is in git.
   and every route (`feed.rs`, the test picture) cuts its part from it. `draw` shows only a layer's `view`, at the view's size; fitting
   and the safe area stay the whole canvas's. Measured in `cmverse-draw/tests/wide.rs`, `cmverse-output/tests/wide.rs` and the `lay_07_…`
   tests of `tests/live.rs`. A 5760 × 1080 room is three times the pixels to draw: ENG-03 again with it in VSA-05g.
+- The editor's picture (LAY-08, LAY-10): `draw_layout` from the daemon goes to a thread of its own with its own painter, which draws
+  the newest of those waiting at `paint::edit_size` (its proportion inside 1920 × 1080) as an RGB PNG (`preview`), sent as
+  `layout_picture`; no feed, follower or answer sees it. Measured in the `lay_08_…` and `lay_10_…` tests of `tests/live.rs`.
 - The answer tells every display (`displays`, OUT-02) and each output's state (`outputs`, OUT-09): `Loop::answer()`. *Gone* comes from the
   stage's `Seen` (`display.rs`), which the main thread fills where it follows the displays; the line of a gone display is in `failed` while
   it lasts (OUT-04). `tests/live.rs` compares answers without those two keys; the unit tests in `live.rs` hold them.

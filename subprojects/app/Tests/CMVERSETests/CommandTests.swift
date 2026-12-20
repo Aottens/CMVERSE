@@ -28,10 +28,10 @@ import XCTest
                     .move(item: "song1", after: nil), .remove(item: "welcome"),
                     .routes([EngineState.RouteOutput(name: "Wall", display: "0610-a050-00000001-1", width: 3840, height: 1080,
                                                       routes: [EngineState.Route(screen: "room", part: nil, place: nil)])]),
-                    .layout(full), .removeLayout("full"),
+                    .layout(full), .removeLayout("full"), .drawLayout(full, item: "song1", index: 2),
                     .lock(true), .test(output: "Wall", on: true), .identify("0610-a050-00000001-1"), .quit]
         XCTAssertEqual(rows.map(json), ours.map { json($0.text) })
-        XCTAssertEqual(rows.count, 15)
+        XCTAssertEqual(rows.count, 16)
     }
 
     /// What is typed while nobody listens is not kept: a Go that comes a minute late is a wrong slide.

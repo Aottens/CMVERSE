@@ -396,7 +396,7 @@ fn main() -> ExitCode {
                 let wrong = if is_output {
                     match text.and_then(|t| Ok((t, output::seen(t)?))) {
                         // A picture changes no state: it goes to the apps as it came.
-                        Ok((t, Some(screen))) => {
+                        Ok((t, output::Seen::Picture(screen))) => {
                             let heard = clients.iter_mut().find(|c| c.id == id);
                             if let Some(heard) = heard.and_then(|c| c.output.as_mut()) {
                                 heard.pictures.insert(screen, t.to_string());
@@ -406,7 +406,13 @@ fn main() -> ExitCode {
                             });
                             continue;
                         }
-                        Ok((t, None)) => match output::answer(t) {
+                        Ok((t, output::Seen::LayoutPicture)) => {
+                            tell(&mut clients, |c| {
+                                c.output.is_none().then(|| Message::text(t))
+                            });
+                            continue;
+                        }
+                        Ok((t, output::Seen::Other)) => match output::answer(t) {
                             Ok(answer) => {
                                 if !std::mem::replace(&mut decided, true) && show.live().black {
                                     show = found(&show, &routes, &answer, clock()).unwrap_or(show);
@@ -467,6 +473,19 @@ fn main() -> ExitCode {
                             });
                             refused = None;
                             None
+                        }
+                        // A layout being edited is only drawn: not refused while locked, nothing changes.
+                        Ok(Asked::DrawLayout(layout, slide)) => {
+                            match show.edited(&layout, slide.as_ref()) {
+                                Ok(scene) => {
+                                    let draw = output::draw_layout(&layout.id, scene);
+                                    tell(&mut clients, |c| {
+                                        c.output.is_some().then(|| Message::text(draw.clone()))
+                                    });
+                                }
+                                Err(e) => log(format!("A layout could not be drawn: {e}.")),
+                            }
+                            continue;
                         }
                         Ok(Asked::Layout(_) | Asked::RemoveLayout(_)) if locked => {
                             refused =

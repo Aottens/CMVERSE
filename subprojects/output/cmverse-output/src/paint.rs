@@ -54,6 +54,19 @@ pub fn size(width: f32, height: f32, limit: u32) -> (u16, u16) {
     (fit(w), fit(h))
 }
 
+/// The size the picture of a layout being edited is drawn at (LAY-10): its own shape, scaled to fit inside 1920 x 1080.
+/// A scene with no slide is 1920 x 1080.
+pub fn edit_size(scene: &Scene) -> (u16, u16) {
+    let (w, h) = scene.slide.as_ref().map_or((1920.0, 1080.0), |l| {
+        (f64::from(l.width), f64::from(l.height))
+    });
+    let ok = |v: f64| if v.is_finite() && v > 0.0 { v } else { 1.0 };
+    let (w, h) = (ok(w), ok(h));
+    let scale = (1920.0 / w).min(1080.0 / h);
+    let fit = |v: f64| (v * scale).round().clamp(1.0, 1920.0) as u16;
+    (fit(w), fit(h))
+}
+
 /// The size to draw a scene at, and the line for the operator when that is smaller than its canvas. A scene with no
 /// slide is black at 1920 x 1080.
 pub fn screen_size(scene: &Scene, limit: u32) -> ((u16, u16), Option<String>) {

@@ -28,6 +28,7 @@ What is true now, for the next build. History is in git.
 - The state's `layouts` (LAY-08) are `EngineState.Layout`: what the editor reads (size, `stage`, zones, each box's place, kind and zone)
   and `whole`, the object as it came (`JSON`), which `Command.layout` sends back so that what the app does not model survives.
   `Command.removeLayout`; `layoutsOff` is the lock's, as `routesOff`. No page yet: the *Layouts* page is VSA-05m.
+  `Command.drawLayout` asks the output for the picture of a layout being edited; its `layout_picture` is not read yet (VSA-05m).
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
 

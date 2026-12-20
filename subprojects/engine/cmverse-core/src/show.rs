@@ -14,6 +14,9 @@ use crate::{
     ScreenLook, Service, Slide, Song,
 };
 
+/// The text a layout is drawn with when the open service has no slide (LAY-08): neutral words, no song.
+const MADE_UP: &str = "The morning comes slowly\nover the quiet street\nand light fills the window\nbefore anyone wakes";
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
     Go,
@@ -551,6 +554,77 @@ impl Show {
     /// The slides of an item in the order Go takes them.
     pub fn slides<'a>(&'a self, item: &'a Item) -> Vec<Slide<'a>> {
         item.slides(self.song_of(item))
+    }
+
+    /// The slide of the open service with the most characters, chord marks of a song not counted; the first of
+    /// equals, none when no slide has any text (LAY-08).
+    pub fn fullest(&self) -> Option<LiveSlide> {
+        let mut best = (0, None);
+        for item in &self.service.items {
+            let song = matches!(item.content, Content::Song { .. });
+            for (index, slide) in self.slides(item).iter().enumerate() {
+                let n = if song {
+                    crate::without_chords(slide.text).chars().count()
+                } else {
+                    slide.text.chars().count()
+                };
+                if n > best.0 {
+                    best = (n, Some(LiveSlide::at(&item.id, index)));
+                }
+            }
+        }
+        best.1
+    }
+
+    /// The scene of a layout as it is edited (LAY-08), drawn with the chosen slide of the open service, else the
+    /// fullest, else a made-up text. Changes nothing: the layout is not saved and no screen is touched.
+    pub fn edited(&self, layout: &Layout, slide: Option<&LiveSlide>) -> Result<Scene, CoreError> {
+        let chosen = slide
+            .filter(|s| {
+                self.service
+                    .item(&s.item)
+                    .is_some_and(|i| self.slides(i).get(s.index).is_some())
+            })
+            .cloned()
+            .or_else(|| self.fullest());
+        // ponytail: the library is cloned per picture; pass a layout lookup into scene() if libraries get large.
+        let mut library = self.library.clone();
+        library.layouts.insert(layout.id.clone(), layout.clone());
+        let mut look = Look {
+            second_language: self
+                .library
+                .looks
+                .get(self.look_for(&self.service))
+                .map(|l| l.second_language.clone())
+                .unwrap_or_default(),
+            ..Look::default()
+        };
+        look.screens
+            .insert("edited".into(), ScreenLook::from(layout.id.as_str()));
+        let (service, slide) = match chosen {
+            Some(slide) => (self.service.clone(), slide),
+            None => (
+                Service {
+                    id: "made-up".into(),
+                    name: "Made-up text".into(),
+                    look: String::new(),
+                    items: vec![Item {
+                        id: "made-up".into(),
+                        content: Content::Slides {
+                            title: "Made-up text".into(),
+                            slides: vec![MADE_UP.into()],
+                        },
+                        note: String::new(),
+                    }],
+                },
+                LiveSlide::at("made-up", 0),
+            ),
+        };
+        let live = LiveState {
+            slide: Some(slide),
+            black: false,
+        };
+        scene(&library, &service, &look, &live, "edited")
     }
 
     /// The service the live slide is in: the open one, unless another was opened since.

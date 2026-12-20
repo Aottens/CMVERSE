@@ -97,6 +97,17 @@ app when it comes, and after the first `state` to an app that connects later, on
 - `png`: the picture, 960 × 540, as PNG in base64. It changes only when what the screen shows changes.
 - A screen without one has no picture yet. They go with the output's connection: while `output` is `null` none is right.
 
+## The picture of a layout being edited, from the daemon
+The output's `layout_picture` message (below), passed on unchanged to every app when it comes (LAY-08, LAY-10). It is not kept: an app
+that comes later has none until it asks again.
+
+```json
+{"v": 1, "type": "layout_picture", "layout": "full", "id": "5d1e…", "png": "iVBORw0KGgo…"}
+```
+
+- `layout`: the id of the layout being edited, as `draw_layout` gave it. `id`: the scene drawn, as in *Scenes*.
+- `png`: the layout at its real proportion, as large as fits in 1920 × 1080, as an RGB PNG in base64.
+
 ## Commands, from the app
 
 | Command | What it does |
@@ -112,6 +123,7 @@ app when it comes, and after the first `state` to an app that connects later, on
 | `{"v": 1, "cmd": "routes", "outputs": [{"name": "Wall", "display": "0610-a050-00000001-1", "width": 3840, "height": 1080, "routes": [{"screen": "room", "part": null, "place": null}]}]}` | All the routes of this computer, in place of those before (OUT-13), as `outputs` in *Scenes*. They go to the outputs at once and to `routes.json` within a second. `[]` is no route: the leading screen goes to the second display again (OUT-01). Two outputs with one name, or on one display, and an output without a name are refused as a fault of the app. Changes nothing that is live. |
 | `{"v": 1, "cmd": "layout", "layout": {"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}}` | Saves a whole layout from the editor (LAY-08), in place of the one of that id. A layout the core refuses (a size outside 16 to 16384, a zone outside the layout, boxes over each other on a stage layout) is a line in `messages` and nothing is saved; one that works takes the line away. Refused while *Lock screens* is on. A malformed layout is a fault of the app. Goes to `layouts.json` within a second. Changes nothing that is live: the screens draw it from the next live command (ENG-02). |
 | `{"v": 1, "cmd": "remove_layout", "layout": "full"}` | Removes the layout of that id (LAY-08), unless a look uses it: that is a line in `messages` naming the look. An id that is not there changes nothing. Refused while *Lock screens* is on. Goes to `layouts.json`. |
+| `{"v": 1, "cmd": "draw_layout", "layout": {"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}, "slide": {"item": "song1", "index": 2}}` | Has the output draw a layout being edited, for the editor's picture (LAY-08): with that slide of the open service, or, with `slide` `null` or left out or a slide the service does not have, the slide of the open service with the most characters (chord marks of a song not counted, the first of equal ones), or without any slide a made-up text. The layout is not checked, saved or put in the library, and nothing on a screen changes; also while *Lock screens* is on. Its picture comes as `layout_picture`. Not answered; without an output nothing happens. A malformed layout is a fault of the app. |
 | `{"v": 1, "cmd": "lock", "on": true}` | Closes (`true`) or opens (`false`) *Lock screens* (OUT-09). While it is on, `routes`, `layout`, `remove_layout`, `test` and `identify` are refused with a line in `messages`. |
 | `{"v": 1, "cmd": "test", "output": "Wall", "on": true}` | Puts the test picture on an output of `outputs` in place of its routes, or takes it away (OUT-08); `""` is the one output until a route is set. Go goes on underneath. An output that is not there changes nothing; one that goes from the routes loses its test picture. Not saved: after a start every test picture is off. Changes nothing that is live. |
 | `{"v": 1, "cmd": "identify", "display": "0610-a050-00000001-1"}` | Puts the number of a display of `displays`, with its name, size and rate, in the middle of it for 5 s (OUT-02): passed on to every output as `identify`. Changes no state, so it is not answered. |
@@ -226,6 +238,27 @@ screen, drawn by the same painter at 960 × 540, as an RGB PNG in base64; for a 
 for every screen after the first answer on a new connection. A picture of more than 768 KiB is not sent. Nothing on the thread
 that feeds a display waits for it. The daemon keeps the last one of each screen for as long as that output is connected. A `picture`
 without a `screen` or a `png` gets an `error`, as any message that is no message of this contract.
+
+## A layout being edited, from the daemon
+
+```json
+{"v": 1, "type": "draw_layout", "layout": "full", "id": "5d1e…", "scene": {"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": […]}}}
+```
+
+The editor's picture (LAY-08): a scene as in *Scenes*, of a layout that is on no screen. The output draws it to memory with the same
+painter as the screens (LAY-10), never on a display and never on a thread that feeds one, and answers with `layout_picture`. Of several
+that come while one is drawn only the newest is drawn; the pictures come in the order asked. Sent once, when asked, and not again on a
+new connection. It changes nothing the output says in its answer.
+
+## The picture of a layout, from the output
+
+```json
+{"v": 1, "type": "layout_picture", "layout": "full", "id": "5d1e…", "png": "iVBORw0KGgo…"}
+```
+
+`layout` and `id` as in `draw_layout`. `png`: the scene at its real proportion, as large as fits in 1920 × 1080 (a 3840 × 1080 layout is
+1920 × 540; each side at least 1 pixel, rounded), as an RGB PNG in base64. A picture of more than 768 KiB is not sent. A `layout_picture`
+without a `layout`, `id` or `png` gets an `error`.
 
 ## Identify, from the daemon
 

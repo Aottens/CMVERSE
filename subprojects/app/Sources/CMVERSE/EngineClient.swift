@@ -17,6 +17,8 @@ enum Command: Equatable {
     /// The test picture of one output on or off (OUT-08), and *Identify* on one display (OUT-02).
     case test(output: String, on: Bool), identify(String)
     case layout(EngineState.Layout), removeLayout(String)
+    /// A layout being edited, drawn by the output for the editor's picture with that slide, or the fullest when `item` is nil (LAY-08).
+    case drawLayout(EngineState.Layout, item: String?, index: Int)
 
     var text: String {
         var body: [String: Any] = ["v": 1]
@@ -42,6 +44,9 @@ enum Command: Equatable {
         case .identify(let display): body["cmd"] = "identify"; body["display"] = display
         case .layout(let layout): body["cmd"] = "layout"; body["layout"] = layout.whole.any
         case .removeLayout(let id): body["cmd"] = "remove_layout"; body["layout"] = id
+        case .drawLayout(let layout, let item, let index):
+            body["cmd"] = "draw_layout"; body["layout"] = layout.whole.any
+            body["slide"] = item.map { ["item": $0, "index": index] as [String: Any] } ?? NSNull()
         }
         return (try? JSONSerialization.data(withJSONObject: body)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
