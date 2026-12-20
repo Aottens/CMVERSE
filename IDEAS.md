@@ -13,7 +13,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | --- | --- | --- | --- | --- |
 | IDEA-01 | Music during a service: playlists, from Spotify or of our own | specced: `media.md` MED-09..12 (VSA-16 todo) | 1 (owner 2026-12-17) | MED, SVC |
 | IDEA-02 | A guest source plugged into the room's picture, as a band plugs into the house PA | triaged | 1 with NDI in (VSA-08), SDI in with phase 2 (proposed) | MED, LIV, OUT |
-| IDEA-03 | Colour calibration of projectors in the software, and blends that hold on light pictures | triaged | 3 with PRJ (owner 2026-12-20) | PRJ, OUT |
+| IDEA-04 | Colour calibration of projectors in the software, and blends that hold on light pictures | triaged | 3 with PRJ (owner 2026-12-20) | PRJ, OUT |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -68,7 +68,7 @@ builder chose. Not "no live command changes it": the house must keep control.
   clears. Enough, or does it need its own setting?
 **Phase:** proposed with NDI in (VSA-08, phase 1) for NDI, with SDI in (phase 2) for SDI; the owner confirms.
 
-### IDEA-03 — Colour calibration of projectors (2026-12-20)
+### IDEA-04 — Colour calibration of projectors (2026-12-20)
 **Owner's words:** "beamer kleur calibratie in de software, ik weet nog niet hoe, maar het moet erin".
 **And (2026-12-20):** "Wat altijd opvalt met de huidige edge blend is dat lichte afbeeldingen altijd slecht gaan! Dus dat moet in
 onze software beter".
