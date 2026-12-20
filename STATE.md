@@ -60,8 +60,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 
 ## Owner to decide
 - IDEA-03, editing looks in the app: its phase, and on which page (`IDEAS.md`).
+- Price of the family (`BACKLOG.md`); a contributor agreement before outside code, for paid builds (`DECISIONS.md`).
 - LAY-08 says *Add box* has every kind of LAY-01; image, clock, countdown and rights come with their builds (VSA-02d).
-- Licence and price for the whole family (`BACKLOG.md`, open questions); the licence before the first public release.
 - IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
 
 ## Good to know
