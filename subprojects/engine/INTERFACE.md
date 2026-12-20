@@ -35,6 +35,7 @@ draws that.
  "displays": [{"display": "0610-a050-00000001-1", "name": "Projector", "width": 1920, "height": 1080, "rate": 60, "main": false, "mirrors": null}],
  "outputs": [{"name": "", "display": "0610-a050-00000001-1", "screens": ["room"], "state": "on", "why": null, "test": false}],
  "routes": [],
+ "layouts": [{"id": "full", "name": "Full text", "width": 1920, "height": 1080, "safe": 0.05, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "content": "slide", …}]}],
  "screen_names": ["room", "stage", "stream"],
  "locked": true,
  "messages": [{"text": "The screen stage has no layout: “notes” does not exist any more."}]}
@@ -71,9 +72,10 @@ draws that.
   the test picture in place of its routes (OUT-08).
 - `routes`: the routes of this computer (OUT-13), as `routes.json` holds them and `outputs` in *Scenes* below has them: what the Screens
   page edits. Empty until a route is set.
+- `layouts`: every layout of the library, whole as a layout is written, by id (LAY-08).
 - `screen_names`: every screen that the looks of the library name, each once, by name: what a route can take (OUT-13), also before a look
   is live.
-- `locked`: *Lock screens* is on (OUT-09): `routes`, `test` and `identify` are refused, and later the layouts. It comes on by itself
+- `locked`: *Lock screens* is on (OUT-09): `routes`, `layout`, `remove_layout`, `test` and `identify` are refused. It comes on by itself
   when a slide comes on while none was on: the first live command of a service, the first after a start (black until then), or an output
   that still shows the saved slide after a start (ENG-06). Once opened it stays open until the command `lock` closes it or a slide comes on
   while none was on again. It is not saved: after a start nothing is on, so it is open until the service is live again.
@@ -108,7 +110,9 @@ app when it comes, and after the first `state` to an app that connects later, on
 | `{"v": 1, "cmd": "move", "item": "song1", "after": null}` | Moves an item right after `after`, or first (SVC-14). |
 | `{"v": 1, "cmd": "remove", "item": "welcome"}` | Removes an item (SVC-14). The live one is refused (SVC-03). |
 | `{"v": 1, "cmd": "routes", "outputs": [{"name": "Wall", "display": "0610-a050-00000001-1", "width": 3840, "height": 1080, "routes": [{"screen": "room", "part": null, "place": null}]}]}` | All the routes of this computer, in place of those before (OUT-13), as `outputs` in *Scenes*. They go to the outputs at once and to `routes.json` within a second. `[]` is no route: the leading screen goes to the second display again (OUT-01). Two outputs with one name, or on one display, and an output without a name are refused as a fault of the app. Changes nothing that is live. |
-| `{"v": 1, "cmd": "lock", "on": true}` | Closes (`true`) or opens (`false`) *Lock screens* (OUT-09). While it is on, `routes`, `test` and `identify` are refused with a line in `messages`. |
+| `{"v": 1, "cmd": "layout", "layout": {"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}}` | Saves a whole layout from the editor (LAY-08), in place of the one of that id. A layout the core refuses (a size outside 16 to 16384, a zone outside the layout, boxes over each other on a stage layout) is a line in `messages` and nothing is saved; one that works takes the line away. Refused while *Lock screens* is on. A malformed layout is a fault of the app. Goes to `layouts.json` within a second. Changes nothing that is live: the screens draw it from the next live command (ENG-02). |
+| `{"v": 1, "cmd": "remove_layout", "layout": "full"}` | Removes the layout of that id (LAY-08), unless a look uses it: that is a line in `messages` naming the look. An id that is not there changes nothing. Refused while *Lock screens* is on. Goes to `layouts.json`. |
+| `{"v": 1, "cmd": "lock", "on": true}` | Closes (`true`) or opens (`false`) *Lock screens* (OUT-09). While it is on, `routes`, `layout`, `remove_layout`, `test` and `identify` are refused with a line in `messages`. |
 | `{"v": 1, "cmd": "test", "output": "Wall", "on": true}` | Puts the test picture on an output of `outputs` in place of its routes, or takes it away (OUT-08); `""` is the one output until a route is set. Go goes on underneath. An output that is not there changes nothing; one that goes from the routes loses its test picture. Not saved: after a start every test picture is off. Changes nothing that is live. |
 | `{"v": 1, "cmd": "identify", "display": "0610-a050-00000001-1"}` | Puts the number of a display of `displays`, with its name, size and rate, in the middle of it for 5 s (OUT-02): passed on to every output as `identify`. Changes no state, so it is not answered. |
 | `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (UI-18). |
@@ -280,6 +284,14 @@ goes on where the last one was. A file that is damaged is kept as `live.json.dam
 the start; no file means no routes. A file that cannot be read or is damaged is one line in `messages` and the daemon runs without routes.
 The command `routes` writes it, as `live.json` is written: to `routes.json.tmp` first, then renamed, on a thread of its own, within a second
 (OUT-13). A write that fails leaves the file before it whole, and is one line in `messages` until a write works; it is tried again every second.
+
+## Layouts (LAY-08)
+`layouts.json` in the data folder, `{"layouts": {"<id>": <layout>, …}, "removed": ["<id>", …]}`, holds the layouts saved in the editor and the
+ids removed in it (a save takes its id out of `removed`; a remove adds it, each id once, sorted). It is read at the start: the file's library
+first, then `layouts.json` (its layouts put in, its removed ids taken out), then what CMVERSE begins with (LAY-09). No file means no change. A
+file that cannot be read or is damaged is one line in `messages` naming “layouts.json”, and the daemon runs on with the file's layouts. The
+commands `layout` and `remove_layout` write it as `routes.json` is written: to `layouts.json.tmp` first, then renamed, on a thread of its own,
+within a second; a write that fails is one line in `messages` until a write works.
 
 ## Until the library is there (VSA-04)
 `--file <path>` reads songs, layouts, looks and the service from one file: `{"library": …, "service": …}`, as in

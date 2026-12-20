@@ -22,7 +22,10 @@ use tungstenite::{Error, HandshakeError, Message};
 #[test]
 fn eng_05_an_app_gets_the_whole_state_at_once() {
     let daemon = Daemon::start(&fixture());
-    let state = daemon.app().state();
+    let mut state = daemon.app().state();
+    // Every layout, whole (LAY-08): checked in `layouts.rs`.
+    assert_eq!(state["layouts"].as_array().map(Vec::len), Some(7));
+    state.as_object_mut().unwrap().remove("layouts");
     let v1 = "The morning comes over the water\nand every window is gold";
     let c = "Sing, for the night is behind us";
     let v2 = "The harbour is waking in silence";

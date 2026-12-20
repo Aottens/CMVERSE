@@ -48,6 +48,8 @@ pub enum CoreError {
     ZoneOutside { layout: String, zone: String },
     #[error("Boxes {a} and {b} of the stage layout “{layout}” lie over each other.")]
     StageOverlap { layout: String, a: usize, b: usize },
+    #[error("The layout “{layout}” is used by the look “{look}”, so it cannot be removed.")]
+    LayoutInUse { layout: String, look: String },
     #[error("The service has no slides.")]
     NoSlides,
     #[error("This is the last slide of the service.")]

@@ -237,6 +237,39 @@ impl Show {
         }
     }
 
+    /// Every layout of the library, by id.
+    pub fn layouts(&self) -> impl Iterator<Item = &Layout> {
+        self.library.layouts.values()
+    }
+
+    /// Saves a layout from the editor (LAY-08) when it is whole; the air stays, so the screens change at the next
+    /// live command (ENG-02).
+    pub fn save_layout(&mut self, layout: Layout) -> Result<(), CoreError> {
+        layout.check()?;
+        self.library.layouts.insert(layout.id.clone(), layout);
+        Ok(())
+    }
+
+    /// Removes a layout from the editor (LAY-08) unless a look uses it; an id that is not there changes nothing.
+    pub fn delete_layout(&mut self, id: &str) -> Result<(), CoreError> {
+        let Some(layout) = self.library.layouts.get(id) else {
+            return Ok(());
+        };
+        let used = self
+            .library
+            .looks
+            .values()
+            .find(|look| look.screens.values().any(|s| s.layouts().any(|l| l == id)));
+        if let Some(look) = used {
+            return Err(CoreError::LayoutInUse {
+                layout: layout.name.clone(),
+                look: look.name.clone(),
+            });
+        }
+        self.library.layouts.remove(id);
+        Ok(())
+    }
+
     /// The looks of the library, by id.
     pub fn looks(&self) -> impl Iterator<Item = &Look> {
         self.library.looks.values()
@@ -273,6 +306,7 @@ impl Show {
                 self.library.songs.remove(&id);
                 return Ok(());
             }
+            // The library as it comes (a file, later a sync); the editor's *Save* goes through `save_layout`.
             Command::SetLayout(layout) => {
                 self.library.layouts.insert(layout.id.clone(), layout);
                 return Ok(());
