@@ -53,6 +53,25 @@ final class BoxesTests: XCTestCase {
         XCTAssertFalse(full.changed)
     }
 
+    /// FIX-42: on a stage a new box lands inside the safe area, found from its top left, not above it in the margin.
+    func test_lay_08_a_new_box_of_a_stage_layout_lands_inside_the_safe_area() throws {
+        let stage: [[String: Any]] = [
+            ["x": 96, "y": 216, "w": 1728, "h": 432, "content": "slide"], ["x": 96, "y": 648, "w": 1728, "h": 378, "content": "next_slide"],
+        ]
+        for (safe, edge) in [(0.05, (x: 96.0, y: 54.0)), (0.1, (x: 192.0, y: 108.0))] {
+            var d = LayoutDraft(try layout(["id": "s", "name": "S", "width": 1920, "height": 1080, "safe": safe, "stage": true, "boxes": stage]))
+            for kind in ["part", "arrangement"] {
+                XCTAssertTrue(d.add(kind), "\(kind) at safe \(safe): \(d.note ?? "")")
+                let r = try XCTUnwrap(d.rect(d.layout.boxes.count - 1))
+                XCTAssertTrue(r.x >= edge.x && r.y >= edge.y && r.x + r.w <= 1920 - edge.x && r.y + r.h <= 1080 - edge.y,
+                              "\(kind) inside the safe area of \(safe): \(r)")
+            }
+            for (i, a) in d.layout.boxes.enumerated() {
+                for (j, b) in d.layout.boxes.enumerated() where j > i { XCTAssertFalse(overlap(a.rect, b.rect), "\(i) and \(j) overlap") }
+            }
+        }
+    }
+
     func test_lay_08_the_chosen_box_is_removed_and_undo_brings_it_back() throws {
         var d = try draft(three)
         XCTAssertFalse(d.removeChosen(), "nothing chosen")

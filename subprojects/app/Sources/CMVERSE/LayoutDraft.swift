@@ -100,8 +100,10 @@ struct LayoutDraft: Equatable {
         return s >= 1 ? (l, s, best.t) : (lo, size, nil)
     }
 
+    /// The safe-area fraction of the layout.
+    private var safe: Double { ((layout.whole.any as? [String: Any])?["safe"] as? Double) ?? 0.05 }
+
     func snapped(_ box: Int, to r: Rect, edges: Edges, within: Double) -> Snap {
-        let safe = ((layout.whole.any as? [String: Any])?["safe"] as? Double) ?? 0.05
         let all = others(box) + layout.zones.map { Rect(x: $0.x, y: $0.y, w: $0.w, h: $0.h) }
         let xs = all.flatMap { [$0.x, $0.x + $0.w / 2, $0.x + $0.w] } + [layout.width / 2, layout.width * safe, layout.width * (1 - safe)]
         let ys = all.flatMap { [$0.y, $0.y + $0.h / 2, $0.y + $0.h] } + [layout.height / 2, layout.height * safe, layout.height * (1 - safe)]
@@ -169,22 +171,26 @@ struct LayoutDraft: Equatable {
     /// Every kind the core draws.
     static let kinds = ["slide", "title", "text", "shape", "next_slide", "next_title", "part", "arrangement", "note"]
 
-    /// A new box on top, chosen: half the width and a fifth of the height, in the middle; on a stage where that is taken, in a free place, or half as big.
+    /// A new box on top, chosen: half the safe area's width and a fifth of its height, in the middle; on a stage where that is taken, in a free place inside the safe area, or half as big.
     @discardableResult mutating func add(_ kind: String) -> Bool {
         guard Self.kinds.contains(kind) else { return false }
         let (cw, ch) = (layout.width, layout.height)
+        // The core does not bound `safe`: one that leaves no area of its own counts as none.
+        let m = (0...0.4).contains(safe) ? safe : 0
+        let (x0, y0) = ((cw * m).rounded(.up), (ch * m).rounded(.up))
+        let (x1, y1) = ((cw * (1 - m)).rounded(.down), (ch * (1 - m)).rounded(.down))
         let taken = layout.stage ? layout.boxes.indices.compactMap { rect($0) } : []
         func free(_ r: Rect) -> Bool { !taken.contains { Self.overlap($0, r) } }
         var spot: Rect?
         for scale in [1.0, 0.5] where spot == nil {
-            let (w, h) = ((cw / 2 * scale).rounded(), (ch / 5 * scale).rounded())
+            let (w, h) = (((x1 - x0) / 2 * scale).rounded(), ((y1 - y0) / 5 * scale).rounded())
             let middle = Rect(x: ((cw - w) / 2).rounded(), y: ((ch - h) / 2).rounded(), w: w, h: h)
             if free(middle) { spot = middle; break }
             let (dx, dy) = ((cw / 20).rounded(.up), (ch / 20).rounded(.up))
-            var y = 0.0
-            scan: while y + h <= ch {
-                var x = 0.0
-                while x + w <= cw {
+            var y = y0
+            scan: while y + h <= y1 {
+                var x = x0
+                while x + w <= x1 {
                     let r = Rect(x: x, y: y, w: w, h: h)
                     if free(r) { spot = r; break scan }
                     x += dx
