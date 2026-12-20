@@ -30,8 +30,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   to `layouts.json`, on the screens from the next live command; the engine refuses a wrong layout and all while locked.
 - *Lock screens* (status bar) is the engine's: on when a service goes live, it refuses routes and layouts until opened.
   *Identify* and the test picture, on the Screens page, are refused while locked too. Tried in memory so far.
-- The Screens page (⌘5) lists every display with its size and rate and what it carries, and each output says *On*,
-  *Waiting* or *Gone*, also under each screen's picture; a display pulled out is named until it is back.
+- The Screens page (⌘5) lists each display with its size, rate and what it carries; each output *On*, *Waiting*, *Gone*.
 - The app shows each screen as the output drew it, a click opens it large; *Quit* asks while an output is there.
 - CMVERSE is for every user, tried first at the owner's church after phase 3; others may use it from the end of
   phase 1, at their own risk (`specs/PRD.md`, 4).
@@ -62,6 +61,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Owner to decide
 - IDEA-03, editing looks in the app: its phase, and on which page (`IDEAS.md`).
 - Price of the family (`BACKLOG.md`); a contributor agreement before outside code, for paid builds (`DECISIONS.md`).
+- LAY-08 says *Add box* has every kind of LAY-01; image, clock, countdown and rights come with their builds (VSA-02d).
 - IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
 
 ## Good to know
