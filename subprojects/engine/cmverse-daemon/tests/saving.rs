@@ -20,14 +20,21 @@ fn saved(data: &Path) -> Option<Value> {
 }
 
 /// Waits until `slide` is the saved place: ENG-08 gives it a second.
-fn saved_at(data: &Path, slide: &Value) {
-    let start = Instant::now();
+fn saved_at(daemon: &Daemon, data: &Path, slide: &Value) {
+    saved_within_a_second(daemon, data, slide, Instant::now());
+}
+
+/// Waits until `slide` is the saved place, a second at most from `start`. Too late, it says what the daemon says.
+fn saved_within_a_second(daemon: &Daemon, data: &Path, slide: &Value, start: Instant) {
     while saved(data).is_none_or(|s| s["air"]["live"]["slide"] != *slide) {
-        assert!(
-            start.elapsed() < Duration::from_secs(1),
-            "not saved in time: {:?}",
-            saved(data)
-        );
+        if start.elapsed() >= Duration::from_secs(1) {
+            let state = daemon.app().state();
+            panic!(
+                "not saved in time: {:?}; the daemon says {:?}",
+                saved(data),
+                lines(&state)
+            );
+        }
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -38,7 +45,7 @@ fn cut_at(data: &Path, index: usize) -> Value {
     let mut app = daemon.app();
     app.state();
     let state = app.after(json!({"cmd": "slide", "item": "song1", "index": index}));
-    saved_at(data, &state["live"]);
+    saved_at(&daemon, data, &state["live"]);
     state
 }
 
@@ -81,15 +88,37 @@ fn eng_08_every_change_is_saved_within_a_second_and_only_whole() {
     for n in 0..30 {
         let state = song(&mut app, n % 4);
         if n == 0 {
-            saved_at(&data, &state["live"]);
+            saved_at(&daemon, &data, &state["live"]);
         }
         // What is there is a whole file at any moment, the one before or a newer one.
         assert!(saved(&data).is_some(), "half a file");
     }
     // A place that was not live before, so no older file can be taken for it.
     let state = app.after(json!({"cmd": "part", "part": "B"}));
-    saved_at(&data, &state["live"]);
+    saved_at(&daemon, &data, &state["live"]);
     assert!(!data.join("live.json.tmp").exists());
+}
+
+/// A write the disk refuses for a moment (another program holding the file, as on Windows) is tried again soon,
+/// so the change is saved within the second all the same (FIX-11).
+#[test]
+fn eng_08_a_write_refused_for_a_moment_is_saved_within_a_second_all_the_same() {
+    let data = folder();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    let state = song(&mut app, 1);
+    saved_at(&daemon, &data, &state["live"]);
+    // A folder where the new file is first written: the write fails until it is gone.
+    let blocker = data.join("live.json.tmp");
+    std::fs::create_dir_all(&blocker).unwrap();
+    let start = Instant::now();
+    app.send(json!({"cmd": "slide", "item": "song1", "index": 2}));
+    let state = app.until(Duration::from_secs(1), |s| {
+        lines(s).iter().any(|l| l.contains("cannot be saved"))
+    });
+    std::fs::remove_dir_all(&blocker).unwrap();
+    saved_within_a_second(&daemon, &data, &state["live"], start);
 }
 
 /// The file is what the daemon wrote before a layout had type (VSA-02a): an update may not lose the service.
@@ -163,7 +192,7 @@ fn eng_08_a_damaged_file_never_stops_the_daemon() {
         // It is kept for who wants to look, and saving goes on.
         assert_eq!(std::fs::read(data.join("live.json.damaged")).unwrap(), bad);
         let state = song(&mut app, 0);
-        saved_at(&data, &state["live"]);
+        saved_at(&daemon, &data, &state["live"]);
     }
 }
 
@@ -203,7 +232,7 @@ fn eng_08_a_failure_to_save_is_one_line_until_it_is_solved() {
     let state = app.until(wait, |s| lines(s).is_empty());
     assert_eq!(state["saved"], true);
     assert_eq!(state["live"], after["live"]);
-    saved_at(&data, &after["live"]);
+    saved_at(&daemon, &data, &after["live"]);
 }
 
 /// The new file is a pipe nobody reads, so whoever opens it waits for ever, as on a dead network disk.

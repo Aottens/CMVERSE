@@ -227,15 +227,18 @@ fn written_routes(data: &Path) -> Option<Value> {
     Some(file["outputs"].clone())
 }
 
-/// Waits until `routes.json` holds `outputs`: OUT-13 gives it a second.
-fn written_within_a_second(data: &Path, outputs: &Value) {
+/// Waits until `routes.json` holds `outputs`: OUT-13 gives it a second. Too late, it says what the daemon says.
+fn written_within_a_second(daemon: &Daemon, data: &Path, outputs: &Value) {
     let start = std::time::Instant::now();
     while written_routes(data).as_ref() != Some(outputs) {
-        assert!(
-            start.elapsed() < Duration::from_secs(1),
-            "not written in time: {:?}",
-            written_routes(data)
-        );
+        if start.elapsed() >= Duration::from_secs(1) {
+            let state = daemon.app().state();
+            panic!(
+                "not written in time: {:?}; the daemon says {:?}",
+                written_routes(data),
+                lines(&state)
+            );
+        }
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -273,7 +276,7 @@ fn out_13_routes_are_written_within_a_second_whole() {
     }
     let outputs = wall(None, Some("room"));
     app.after(json!({"cmd": "routes", "outputs": outputs}));
-    written_within_a_second(&data, &outputs);
+    written_within_a_second(&daemon, &data, &outputs);
     assert!(!data.join("routes.json.tmp").exists());
 }
 
@@ -303,7 +306,7 @@ fn out_13_a_failed_write_keeps_the_routes_before_and_says_so() {
     app.until(Duration::from_secs(3), |s| {
         !lines(s).iter().any(|l| l.contains("routes"))
     });
-    written_within_a_second(&data, &outputs);
+    written_within_a_second(&daemon, &data, &outputs);
 }
 
 #[test]
@@ -382,7 +385,7 @@ fn out_10_routes_set_in_the_app_are_back_after_a_restart() {
         let mut app = daemon.app();
         app.state();
         app.after(json!({"cmd": "routes", "outputs": outputs}));
-        written_within_a_second(&data, &outputs);
+        written_within_a_second(&daemon, &data, &outputs);
     }
     let daemon = Daemon::start_in(&data, Some(&fixture()));
     let (mut app, mut output) = (daemon.app(), daemon.output());
@@ -423,5 +426,5 @@ fn out_13_routes_set_in_the_app_take_away_the_line_of_a_damaged_file() {
     app.send(json!({"cmd": "routes", "outputs": outputs}));
     let state = app.until(Duration::from_secs(2), |s| s["routes"] == outputs);
     assert!(!damaged(&state), "{state}");
-    written_within_a_second(&data, &outputs);
+    written_within_a_second(&daemon, &data, &outputs);
 }
