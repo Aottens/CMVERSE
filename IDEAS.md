@@ -13,6 +13,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | --- | --- | --- | --- | --- |
 | IDEA-01 | Music during a service: playlists, from Spotify or of our own | specced: `media.md` MED-09..12 (VSA-16 todo) | 1 (owner 2026-12-17) | MED, SVC |
 | IDEA-02 | A guest source plugged into the room's picture, as a band plugs into the house PA | triaged | 1 with NDI in (VSA-08), SDI in with phase 2 (proposed) | MED, LIV, OUT |
+| IDEA-04 | Colour calibration of projectors in the software, and blends that hold on light pictures | triaged | 3 with PRJ (owner 2026-12-20) | PRJ, OUT |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -67,3 +68,27 @@ builder chose. Not "no live command changes it": the house must keep control.
   clears. Enough, or does it need its own setting?
 **Phase:** proposed with NDI in (VSA-08, phase 1) for NDI, with SDI in (phase 2) for SDI; the owner confirms.
 
+### IDEA-04 — Colour calibration of projectors (2026-12-20)
+**Owner's words:** "beamer kleur calibratie in de software, ik weet nog niet hoe, maar het moet erin".
+**And (2026-12-20):** "Wat altijd opvalt met de huidige edge blend is dat lichte afbeeldingen altijd slecht gaan! Dus dat moet in
+onze software beter".
+**Intent:** projectors that show the same colours: each other's in a blended wide picture, and, if wanted, the same as the
+other screens and the stream. Set up in the software, not in each projector's own menu.
+**What it touches now:** PRJ-05 (gamma overall and per colour) and PRJ-06 (brightness and gain per colour per projector, black
+level) already let an operator match projectors by eye, per route (PRJ-01), in phase 3. Nothing in phase 1 or 2 blocks it:
+the correction sits in the output, after the picture is drawn.
+**Light pictures in the overlap:** dark pictures show a projector's black (PRJ-06 lifts it); light ones show where the blend's
+curve does not match the projector's own, or where the two projectors differ in brightness or white: a band lighter, darker
+or tinted. The goal for phase 3: a full white and light greys across every overlap look even, judged on the wall, not only
+in the drawn picture that PRJ-04's test adds up. At the first venue the presentation program blends today (owner,
+2026-12-20), so the problem is that program's blend, not the splitter's or the projectors'.
+**Possibly new beyond PRJ-05/06,** to be researched when phase 3 is planned:
+- colour test pictures that lead the eye: white, greys, primaries side by side across the overlaps (with PRJ-11's steps);
+- a white point and a colour space per projector (a 3D LUT per route), not only gain per colour;
+- measuring instead of judging by eye: a colorimeter, or a phone or camera aimed at the wall, that sets the numbers;
+- what others do (?): projector makers' own multi-projector colour matching, media servers with camera-based calibration.
+**Open questions for the owner:**
+- What should be equal: the projectors among themselves, or also with the side screens and the stream's picture?
+- By eye with good test pictures, or measured with a device? Is buying a colorimeter acceptable?
+- Is a correction per projector enough, or also per zone of the wall (a coloured wall, light from the windows)?
+**Phase:** 3, with PRJ, as an extension of PRJ-04 to PRJ-06 (owner, 2026-12-20). The open questions are asked when phase 3 is planned.
