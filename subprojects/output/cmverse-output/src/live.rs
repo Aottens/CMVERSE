@@ -26,7 +26,7 @@ use crate::feed::Order;
 use crate::follow::{wanted, Do, Follow, Output};
 use crate::gpu::{Area, Gpu, Picture, Route};
 use crate::measure::Row;
-use crate::paint::{make, renewing, screen_size};
+use crate::paint::{edit_size, make, renewing, screen_size};
 use crate::pattern::test_scene;
 use crate::system;
 
@@ -87,6 +87,12 @@ enum Event {
     Drawn(String, Option<Picture>, Vec<String>),
     /// A small picture for the apps (UI-11): the scene's id and its PNG in base64, when it could be made.
     Small(String, Option<String>),
+    /// The picture of a layout being edited (LAY-08): its layout, the id it was asked with and its PNG when it could be made.
+    Edited {
+        layout: String,
+        id: String,
+        png: Option<String>,
+    },
     /// The test picture of this key, when it could be made.
     Tested(String, Option<Picture>),
     /// A row of the output of this name.
@@ -136,8 +142,27 @@ pub fn start(
     std::thread::spawn(move || {
         let mut draw = renewing();
         for (id, scene) in previews {
-            let png = catch_unwind(AssertUnwindSafe(|| preview(&mut draw, &scene))).unwrap_or(None);
+            let png = catch_unwind(AssertUnwindSafe(|| preview(&mut draw, &scene, 960, 540)))
+                .unwrap_or(None);
             if e.send(Event::Small(id, png)).is_err() {
+                return;
+            }
+        }
+    });
+    // A layout being edited is drawn on a thread of its own and never reaches a screen (LAY-08): only the newest is drawn.
+    let (edit, edits) = channel::<(String, String, Scene)>();
+    let e = events.clone();
+    std::thread::spawn(move || {
+        let mut draw = renewing();
+        while let Ok(mut asked) = edits.recv() {
+            while let Ok(newer) = edits.try_recv() {
+                asked = newer;
+            }
+            let (layout, id, scene) = asked;
+            let (w, h) = edit_size(&scene);
+            let png =
+                catch_unwind(AssertUnwindSafe(|| preview(&mut draw, &scene, w, h))).unwrap_or(None);
+            if e.send(Event::Edited { layout, id, png }).is_err() {
                 return;
             }
         }
@@ -145,13 +170,20 @@ pub fn start(
     let e = events.clone();
     std::thread::spawn(move || link(port, daemon, &e));
     std::thread::spawn(move || {
-        Loop::new(told, outlets, events, jobs, small, tests, written).run(from)
+        let mut looping = Loop::new(told, outlets, events, jobs, small, tests, written);
+        looping.edit = Some(edit);
+        looping.run(from)
     });
 }
 
-/// What the apps get of a scene (UI-11): its picture at 960 x 540 as an RGB PNG in base64.
-fn preview(draw: &mut impl FnMut(&Scene, u16, u16) -> Drawing, scene: &Scene) -> Option<String> {
-    let drawing = draw(scene, 960, 540);
+/// What the apps get of a scene (UI-11, LAY-10): its picture at `w` x `h` as an RGB PNG in base64.
+fn preview(
+    draw: &mut impl FnMut(&Scene, u16, u16) -> Drawing,
+    scene: &Scene,
+    w: u16,
+    h: u16,
+) -> Option<String> {
+    let drawing = draw(scene, w, h);
     // The colour over black: premultiplied RGBA without its alpha.
     let rgb: Vec<u8> = drawing
         .pixels
@@ -381,6 +413,8 @@ struct Loop {
     asked: f64,
     /// The rows that brought a picture, written as they come: `asked,handed,shown` (ENG-03).
     written: Option<File>,
+    /// Layouts being edited, to be drawn apart from everything else (LAY-08): layout, id and scene.
+    edit: Option<Sender<(String, String, Scene)>>,
 }
 
 impl Loop {
@@ -415,6 +449,7 @@ impl Loop {
             sent: None,
             asked: 0.0,
             written,
+            edit: None,
         }
     }
 
@@ -465,6 +500,15 @@ impl Loop {
             Event::Small(id, png) => {
                 self.pending.remove(&id);
                 self.previews.insert(id, png);
+                vec![]
+            }
+            Event::Edited { layout, id, png } => {
+                if let Some(png) = png {
+                    self.write(
+                        json!({"v": 1, "type": "layout_picture", "layout": layout, "id": id, "png": png})
+                            .to_string(),
+                    );
+                }
                 vec![]
             }
             Event::Tested(key, picture) => {
@@ -687,6 +731,21 @@ impl Loop {
                 }
                 Err(_) => self.follow.garbled(),
             },
+            // A layout being edited goes to its own painter and to no screen (LAY-08).
+            (Some(1), Some("draw_layout")) => {
+                let field = |k: &str| value.get(k).and_then(Value::as_str).map(str::to_owned);
+                let scene = value
+                    .get("scene")
+                    .and_then(|v| serde_json::from_value::<Scene>(v.clone()).ok());
+                match (field("layout"), field("id"), scene) {
+                    (Some(layout), Some(id), Some(scene)) => {
+                        if let Some(edit) = &self.edit {
+                            drop(edit.send((layout, id, scene)));
+                        }
+                    }
+                    _ => self.follow.garbled(),
+                }
+            }
             (Some(1), Some("identify")) => match value.get("display").and_then(Value::as_str) {
                 Some(display) => self.identify(display, at),
                 None => self.follow.garbled(),

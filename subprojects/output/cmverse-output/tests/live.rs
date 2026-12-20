@@ -1186,3 +1186,184 @@ fn lay_07_a_screen_that_shows_a_zone_is_drawn_at_the_zones_size_at_1_to_1() {
         (file, (102, 540), green),
     ]);
 }
+
+/// The largest picture of a layout being edited (LAY-08): its real proportion inside 1920 x 1080.
+const EDITED: (f64, f64) = (1920.0, 1080.0);
+
+/// The size of the picture of a layout of `w` x `h` units.
+fn edited_size(w: f64, h: f64) -> (u32, u32) {
+    let scale = (EDITED.0 / w).min(EDITED.1 / h);
+    (
+        (w * scale).round().max(1.0) as u32,
+        (h * scale).round().max(1.0) as u32,
+    )
+}
+
+/// The size and the RGB pixels of a `layout_picture` message.
+fn decoded(message: &Value) -> ((u32, u32), Vec<u8>) {
+    assert_eq!(message["type"], "layout_picture", "{message}");
+    let text = message["png"].as_str().unwrap();
+    let bytes = data_encoding::BASE64.decode(text.as_bytes()).unwrap();
+    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes))
+        .read_info()
+        .unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    assert_eq!(info.color_type, png::ColorType::Rgb);
+    pixels.truncate(info.buffer_size());
+    ((info.width, info.height), pixels)
+}
+
+/// The next `layout_picture`, within `time`; anything else that comes first is passed by.
+fn layout_picture(link: &mut Link, time: Duration) -> Value {
+    let end = Instant::now() + time;
+    loop {
+        let left = end.saturating_duration_since(Instant::now());
+        assert!(!left.is_zero(), "no picture of the layout within {time:?}");
+        link.0.get_ref().set_read_timeout(Some(left)).unwrap();
+        let message = link.message();
+        if message["type"] == "layout_picture" {
+            link.0.get_ref().set_read_timeout(Some(LONG)).unwrap();
+            return message;
+        }
+    }
+}
+
+/// A wide layout being edited: a green shape at `x` and a slide box.
+fn wide(x: f64) -> Value {
+    json!({"id": "wide", "name": "Wide", "width": 3840, "height": 1080,
+        "boxes": [{"x": x, "y": 270, "w": 960, "h": 540, "content": {"shape": [0, 200, 0, 255]}},
+                  {"x": 2880, "y": 140, "w": 800, "h": 800, "content": "slide"}]})
+}
+
+#[test]
+fn lay_08_the_picture_of_a_change_of_a_layout_is_there_within_half_a_second_and_on_no_screen() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let (_daemon, port) = daemon(0, &dir);
+    let output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.until(in_step);
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 0}));
+    let state = app.until(|s| s["live"]["item"] == "song1" && in_step(s));
+    output.shows(&state["screens"]["room"]);
+    let screen = output.seen();
+    for x in [0.0, 960.0, 1920.0] {
+        let asked = Instant::now();
+        app.send(json!({"v": 1, "cmd": "draw_layout", "layout": wide(x), "slide": null}));
+        let picture = layout_picture(&mut app, LONG);
+        let took = asked.elapsed();
+        assert!(took < Duration::from_millis(500), "{took:?}");
+        assert_eq!(picture["layout"], "wide");
+        assert!(
+            picture["id"].as_str().is_some_and(|id| !id.is_empty()),
+            "{picture}"
+        );
+        // At its real proportion: 3840 x 1080 is 1920 x 540, half a unit a pixel.
+        let ((w, h), pixels) = decoded(&picture);
+        assert_eq!((w, h), (1920, 540));
+        let at = |(px, py): (f64, f64)| {
+            let i = 3 * (py as usize * w as usize + px as usize);
+            [pixels[i], pixels[i + 1], pixels[i + 2]]
+        };
+        let (left, middle) = (x / 2.0, (x + 480.0) / 2.0);
+        assert!(
+            close(at((middle, 270.0)), [0, 200, 0]),
+            "{x}: {:?}",
+            at((middle, 270.0))
+        );
+        assert!(close(at((left + 4.0, 140.0)), [0, 200, 0]), "{x}");
+        assert!(
+            close(at((left + 4.0, 130.0)), [0, 0, 0]),
+            "{x}: above the shape"
+        );
+        assert!(close(at((left + 476.0, 400.0)), [0, 200, 0]), "{x}");
+        assert!(
+            close(at((left + 476.0, 410.0)), [0, 0, 0]),
+            "{x}: below the shape"
+        );
+        // The slide box has the fullest slide: some of its pixels are lit, none outside the two boxes but black.
+        let lit = |x0: f64, x1: f64| {
+            (x0 as u32..x1 as u32)
+                .any(|px| (70..470).any(|py| at((f64::from(px), f64::from(py))) != [0, 0, 0]))
+        };
+        assert!(lit(1440.0, 1840.0), "{x}: no text");
+        let free = if x < 1920.0 {
+            (1440.0 - 2.0, 1440.0)
+        } else {
+            (0.0, 2.0)
+        };
+        assert!(!lit(free.0, free.1), "{x}");
+    }
+    // The screen never showed it.
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(output.seen() == screen, "the screen changed");
+}
+
+#[test]
+fn lay_10_the_picture_of_a_layout_being_edited_is_drawn_by_the_same_painter_at_its_proportion() {
+    let dir = folder();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let output = output(listener.local_addr().unwrap().port(), &dir, &[]);
+    let mut daemon = Link::output(&listener);
+    daemon.next();
+    let on = scene("On the screen");
+    daemon.send(
+        json!({"v": 1, "type": "scenes", "leading": "room", "screens": {
+        "room": {"now": {"id": "a", "scene": on}, "next": null}}}),
+    );
+    output.shows(&on);
+    for (w, h) in [
+        (1920.0, 1080.0),
+        (16384.0, 1080.0),
+        (1080.0, 1920.0),
+        (16.0, 16.0),
+    ] {
+        let edited = json!({"slide": {"width": w, "height": h, "safe": 0.05, "boxes": [
+            {"x": w * 0.1, "y": h * 0.1, "w": w * 0.8, "h": h * 0.8, "text": "Being edited"}]}});
+        let id = format!("e{w}x{h}");
+        daemon
+            .send(json!({"v": 1, "type": "draw_layout", "layout": "l", "id": id, "scene": edited}));
+        let picture = layout_picture(&mut daemon, LONG);
+        assert_eq!(
+            (&picture["layout"], &picture["id"]),
+            (&json!("l"), &json!(id))
+        );
+        let (size, pixels) = decoded(&picture);
+        assert_eq!(size, edited_size(w, h), "{w} x {h}");
+        let scene: Scene = serde_json::from_value(edited).unwrap();
+        let drawing = Painter::new().draw(&scene, size.0 as u16, size.1 as u16);
+        let wanted: Vec<u8> = drawing
+            .pixels
+            .chunks(4)
+            .flat_map(|p| [p[0], p[1], p[2]])
+            .collect();
+        assert!(pixels == wanted, "{w} x {h}: not the painter's picture");
+    }
+    // The screen still shows its scene, and the answer names nothing of the layout.
+    assert!(output.seen() == drawn(&on), "the screen changed");
+}
+
+#[test]
+fn lay_08_of_layouts_asked_quickly_the_newest_is_drawn_last() {
+    let dir = folder();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let _output = output(listener.local_addr().unwrap().port(), &dir, &[]);
+    let mut daemon = Link::output(&listener);
+    daemon.next();
+    for n in 1..=8 {
+        let edited = scene(&format!("Change {n}"));
+        daemon.send(json!({"v": 1, "type": "draw_layout", "layout": "l", "id": format!("e{n}"), "scene": edited}));
+    }
+    let mut seen = Vec::new();
+    while seen.last() != Some(&json!("e8")) {
+        seen.push(layout_picture(&mut daemon, LONG)["id"].clone());
+    }
+    // In the order asked, the last one last; those in between may be passed by.
+    let numbers: Vec<u32> = seen
+        .iter()
+        .map(|id| id.as_str().unwrap()[1..].parse().unwrap())
+        .collect();
+    assert!(numbers.windows(2).all(|p| p[0] < p[1]), "{numbers:?}");
+    daemon.silent(Duration::from_millis(300));
+}
