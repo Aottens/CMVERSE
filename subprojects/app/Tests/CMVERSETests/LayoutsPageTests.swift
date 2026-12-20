@@ -60,8 +60,8 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertEqual([sent["x"], sent["y"], sent["w"], sent["h"]] as? [Double], [100, 60, 1700, 900])
         // Places are whole canvas units, so what the engine sends back is what was sent.
         XCTAssertTrue(d.place(0, at: Rect(x: 100.4, y: 60.6, w: 1700.2, h: 899.5)))
-        XCTAssertEqual(d.layout.boxes[0].rect, Rect(x: 100, y: 61, w: 1700, h: 900))
-        XCTAssertFalse(d.place(0, at: Rect(x: 100, y: 61, w: 1700, h: 900)), "nothing changes, no step")
+        XCTAssertEqual(d.layout.boxes[0].rect, Rect(x: 100, y: 61, w: 1701, h: 899), "the edges are rounded (FIX-28)")
+        XCTAssertFalse(d.place(0, at: Rect(x: 100, y: 61, w: 1701, h: 899)), "nothing changes, no step")
         XCTAssertFalse(d.place(5, at: Rect(x: 0, y: 0, w: 10, h: 10)), "no such box")
         XCTAssertFalse(d.place(0, at: Rect(x: 0, y: 0, w: 0, h: 10)), "a box has a size")
         XCTAssertFalse(d.place(0, at: Rect(x: .nan, y: 0, w: 10, h: 10)))

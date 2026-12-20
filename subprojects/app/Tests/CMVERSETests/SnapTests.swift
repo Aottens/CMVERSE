@@ -111,4 +111,20 @@ final class SnapTests: XCTestCase {
         var plain = try stage(false)
         XCTAssertTrue(plain.place(1, at: Rect(x: 400, y: 0, w: 300, h: 300)), "only a stage layout")
     }
+
+    /// FIX-28: the edges are rounded, not the place and the size apart, so the edge a handle does not move stays where it is.
+    func test_lay_08_a_half_unit_from_a_handle_does_not_move_the_other_edge() throws {
+        var d = LayoutDraft(try layout([
+            "id": "h", "name": "H", "width": 1920, "height": 1080, "stage": true,
+            "boxes": [["x": 500, "y": 0, "w": 301, "h": 301, "content": "slide"] as [String: Any],
+                      ["x": 801, "y": 0, "w": 300, "h": 300, "content": "note"] as [String: Any],
+                      ["x": 500, "y": 301, "w": 300, "h": 300, "content": "part"] as [String: Any]],
+        ]))
+        // The left handle snapped to a middle at 549.5: the right edge stays at 801, against the next box.
+        XCTAssertTrue(d.place(0, at: Rect(x: 549.5, y: 0, w: 251.5, h: 301)))
+        XCTAssertEqual(d.layout.boxes[0].rect, Rect(x: 550, y: 0, w: 251, h: 301))
+        // The top handle the same way: the bottom stays at 301, against the box below.
+        XCTAssertTrue(d.place(0, at: Rect(x: 550, y: 100.5, w: 251, h: 200.5)))
+        XCTAssertEqual(d.layout.boxes[0].rect, Rect(x: 550, y: 101, w: 251, h: 200))
+    }
 }
