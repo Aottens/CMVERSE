@@ -5,6 +5,28 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-20 — Chords on the stage: over the letter, the text pushed apart, only where a box asks (owner, LAY-06, SNG-13, VSA-05k)
+
+**Decision:** What stands between `[` and `]` on one line of a song's text is a chord (`[*…]` a remark). A slide or next slide box
+with a chord type draws the chords on a row above their line, each with its left at the left of the letter after it; a wide chord
+pushes the text apart so that two chords never touch and each stays over its letter; chords follow their letter when a line wraps,
+count in the fit and shrink with the text; with two languages they stand over the first only. Every other box shows the text
+without them, a doubled space made one and a line of chords only left out. Slide items, titles, free text and notes are shown as
+typed. The begun stage's slide and next slide ask for chords: bold, yellow, 60 % of the text. "Never to the audience" is kept by
+the layout: chords show only where a box asks, and no begun layout asks outside the stage.
+
+**Alternatives considered:** the next chord moved right instead of the text pushed apart (FreeShow: the chord leaves its
+syllable); a hyphen in a word pushed apart (ChordPro; more to draw, no one asked); a switch per screen for the audience (the core
+cannot know which screen the audience sees); chords in free text and notes too (they are not a song's text).
+
+**Why:** `docs/research/stage.md`, chords: everyone anchors the chord on the letter after it, on a row above; FreeShow's bugs
+show what goes wrong when chords do not follow their letter.
+
+**Reversal trigger:** a band on the owner's run that cannot read the chords at 60 %, or singers who find the gaps in the words
+confusing.
+
+---
+
 ## 2026-12-20 — The stage's boxes, and chords as a build of their own (owner, LAY-06, LAY-01, VSA-05d)
 
 **Decision:** A stage layout may show, besides the slide: the next slide (what Go brings, also the first slide of the next item;
