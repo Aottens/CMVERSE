@@ -4,11 +4,11 @@
       "morning": {
         "id": "morning", "title": "Morning Over Water", "key": "G",
         "parts": [
-          {"label": "V1", "text": "The morning comes over the water\nand every window is gold", "translations": {"Dutch": "De morgen komt over het water\nen ieder raam is van goud"}},
-          {"label": "C", "text": "Sing, for the night is behind us\nsing, for the day has begun", "translations": {"Dutch": "Zing, want de nacht ligt achter ons\nzing, want de dag is begonnen"}},
-          {"label": "V2", "text": "The harbour is waking in silence\nthe gulls are the first to know", "translations": {"Dutch": "De haven ontwaakt in de stilte\nde meeuwen weten het eerst"}},
-          {"label": "B", "text": "Hold on, hold on\nthe light is on its way"},
-          {"label": "T", "text": "The day has begun"}
+          {"label": "V1", "text": "[G]The morning comes [C]over the water\n[Em]and every [D]window is [G]gold", "translations": {"Dutch": "De morgen komt over het water\nen ieder raam is van goud"}},
+          {"label": "C", "text": "[C]Sing, for the [G]night is behind [D]us\n[Em]sing, for the [D]day has [G]begun", "translations": {"Dutch": "Zing, want de nacht ligt achter ons\nzing, want de dag is begonnen"}},
+          {"label": "V2", "text": "[G]The harbour is [Em]waking in [C]silence\n[G]the gulls are [D/F#]the first to [G]know", "translations": {"Dutch": "De haven ontwaakt in de stilte\nde meeuwen weten het eerst"}},
+          {"label": "B", "text": "[Am]Hold on, [D]hold on\n[G]the light is [C]on its [D]way"},
+          {"label": "T", "text": "[G]The day [D]has [G]begun"}
         ],
         "arrangements": {"Standard": "V1 C V2 C C"}
       },
@@ -45,19 +45,6 @@
         ],
         "arrangements": {"Standard": "V1 C V2 C V3 C V4 C V5 C V6 C V7 C V8 C V9 C V10 C V11 C V12 C C"}
       }
-    },
-    "layouts": {
-      "full": {
-        "id": "full", "name": "Full text", "width": 1920, "height": 1080,
-        "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "content": "slide"}]
-      },
-      "lower": {
-        "id": "lower", "name": "Lower third", "width": 1920, "height": 1080,
-        "boxes": [{"x": 200, "y": 820, "w": 1520, "h": 160, "content": "slide"}]
-      }
-    },
-    "looks": {
-      "service": {"id": "service", "name": "Service", "leading": "room", "screens": {"lobby": "full", "room": "full", "stream": "lower"}}
     }
   },
   "service": {

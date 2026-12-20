@@ -55,7 +55,7 @@ Start again with `scripts/try.sh 8`. Look at the **second** display while you do
 
 ## 6. The first song (ENG-03, ENG-04)
 - [ ] In Terminal: `~/Documents/Projects/CMVERSE/scripts/try.sh`. The app opens on your own display; the second display is black.
-- [ ] Press GO through the first song. The second display shows each slide at once, the same as *room* in the app.
+- [ ] Press GO through the first song. The second display shows each slide at once, the same as *Room* in the app.
 - [ ] Click a slide further on, and go back. The right slide is there.
 - [ ] `~/Documents/Projects/CMVERSE/scripts/latency.sh`, about two minutes. Copy its lines. Then `scripts/try.sh stop`.
 

@@ -22,14 +22,14 @@ Claude may start the runs and read the words with you, in a session of its own.
 Copy the identity of the HP from that list (four parts with dashes) into a file `~/routes.json`, in place of `IDENTITY`:
 
     {"outputs": [{"name": "HP", "display": "IDENTITY", "width": 3840, "height": 1080, "routes": [
-      {"screen": "room", "part": null, "place": {"x": 0, "y": 0, "w": 1920, "h": 1080}},
-      {"screen": "stream", "part": null, "place": {"x": 1920, "y": 0, "w": 1920, "h": 1080}}]}]}
+      {"screen": "Room", "part": null, "place": {"x": 0, "y": 0, "w": 1920, "h": 1080}},
+      {"screen": "Stream", "part": null, "place": {"x": 1920, "y": 0, "w": 1920, "h": 1080}}]}]}
 
     CMVERSE_ROUTES=~/routes.json scripts/try.sh
 
 - [ ] The HP shows the room in its left half and the stream in its right half, each keeping its shape, black above and below.
 - [ ] One GO changes both halves at once; watch a few.
-- [ ] The app says every screen is shown; the lobby, which has no route, is no trouble.
+- [ ] The app says every screen is shown; the stage, which has no route, is no trouble.
 
 ## 3. A display that is not there
 Change `IDENTITY` in `~/routes.json` into one that does not exist (change its last digit), and start again as in part 2.

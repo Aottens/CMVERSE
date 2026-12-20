@@ -43,6 +43,7 @@ with you, in a session of its own.
 - [ ] Change something and click *Service* (⌘1): the app asks first. *Stay* keeps the change; *Leave* drops it.
 - [ ] *New layout*, give it a name, *Save*: it is in the list. *Remove* asks first: *Cancel* keeps it; *Remove* in the
   question takes it away.
-- [ ] `scripts/try.sh stop`, then `scripts/try.sh`: the saved layout is still there.
+- [ ] `scripts/try.sh stop`, then `CMVERSE_KEEP=1 scripts/try.sh`: the saved layout is still there. Without
+  `CMVERSE_KEEP=1` the try empties its data folder at every start.
 
 ## Open points
