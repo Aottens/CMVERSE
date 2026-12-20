@@ -291,9 +291,11 @@ impl Show {
             }
             Command::SetService(service) => return self.set_service(service),
             Command::ChooseLook(id) => {
-                if !self.library.looks.contains_key(&id) {
-                    return Err(CoreError::NoLook(id));
-                }
+                self.library
+                    .looks
+                    .get(&id)
+                    .ok_or_else(|| CoreError::NoLook(id.clone()))?
+                    .check_zones()?;
                 let mut services = vec![self.service.id.clone()];
                 if self.air.live.slide.is_some() && self.air.service.id != self.service.id {
                     services.push(self.air.service.id.clone());

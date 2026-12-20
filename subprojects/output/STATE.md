@@ -53,7 +53,11 @@ What is true now, for the next build. History is in git.
   RGB PNG; the loop sends it after the answer, for the screen it shows once the display has it, for the others when drawn.
   VSA-07: a video or a countdown changes the picture between scenes; this draws a scene once, so it needs a picture several
   times a second from what the display shows. A picture over 768 KiB of base64 is not sent (`DECISIONS.md`).
-- VSA-05e: every screen is drawn at 1920 × 1080, also for a display or a canvas that is larger. No picture over 16384 wide: the GPU refuses one in words, `draw` does not.
+- Wide pictures (LAY-07): the painter draws each scene at `paint::screen_size`, its layer's size (or its `view`'s), one unit a pixel,
+  smaller in its shape over 7680 × 4320 pixels or the card's `Gpu::limit()`, with one line for the operator. `Picture.size` is that size,
+  and every route (`feed.rs`, the test picture) cuts its part from it. `draw` shows only a layer's `view`, at the view's size; fitting
+  and the safe area stay the whole canvas's. Measured in `cmverse-draw/tests/wide.rs`, `cmverse-output/tests/wide.rs` and the `lay_07_…`
+  tests of `tests/live.rs`. A 5760 × 1080 room is three times the pixels to draw: ENG-03 again with it in VSA-05g.
 - The answer tells every display (`displays`, OUT-02) and each output's state (`outputs`, OUT-09): `Loop::answer()`. *Gone* comes from the
   stage's `Seen` (`display.rs`), which the main thread fills where it follows the displays; the line of a gone display is in `failed` while
   it lasts (OUT-04). `tests/live.rs` compares answers without those two keys; the unit tests in `live.rs` hold them.

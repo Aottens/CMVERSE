@@ -105,6 +105,7 @@ pub fn test_scene(
             width: w,
             height: h,
             safe: 0.0,
+            view: None,
             boxes,
         }),
     }

@@ -7,17 +7,15 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 ## Now
 - The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
   words what is wrong. It saves where the service is, and after a power cut opens there with black screens.
-- The first song is on a screen: GO in the Mac app changes the picture of the output, one screen of text, full screen
-  on a second display. The next slide is drawn ahead; the picture stays when the engine stops.
-- Try all of it: `scripts/try.sh`, or `scripts/try.sh window` with the picture in a small window on the one display.
+- GO in the Mac app changes the picture full screen on a second display; the next slide is drawn ahead and the picture
+  stays when the engine stops. Try it: `scripts/try.sh`, or `scripts/try.sh window` in a small window.
 - From the command to the picture being seen took 60 ms or less in 95 of 100 times (`scripts/latency.sh`).
 - The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
 - Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
 - Engine and output start each other again, the engine within 2 s, the output within 3 s, and the picture stays.
-- Several screens: a screen goes to any number of outputs, and an output carries several routes side by side, for a
-  splitter; black where no route lies. Until a route is set the leading screen goes to the second display. Tried in
-  memory, on displays after the owner's run.
+- A screen goes to any number of outputs, an output carries several routes side by side for a splitter, black where
+  none lies; until a route is set the leading screen goes to the second display. On displays after the owner's run.
 - The routes are set on the Screens page: an output on a display, named, with routes of a screen, whole or a part, to
   a place. A change goes to the output at once and to `routes.json` within a second, whole; a restart brings them back.
 - A look gives each screen a layout per kind of item and the layers it shows. *Looks* in the status bar chooses another,
@@ -25,25 +23,26 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - A part may carry a translation per language; a box shows the first, the second, or both line by line or under each
   other, the second with its own type and shrinking with the first. CMVERSE begins with five layouts and the looks
   *Service* and *Two languages*; a service without a look starts with *Service*. Typing translations comes with VSA-04.
-- The stage shows the next slide (also of the next song) and its title, the live part, the arrangement and the note.
-- Chords typed `[G]` in a song stand over their letter on the stage; every other box shows the text without them.
+- The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
+  chords typed `[G]` over their letter; every other box shows the text without them.
+- Each screen is drawn at its layout's size, up to 8K's pixels, and routes cut that picture at 1:1; boxes stand in named
+  zones, and a screen can show another's zone. Tried in memory.
 - *Lock screens* in the status bar is the engine's: on when a service goes live, it refuses route changes until opened.
-- *Identify* puts a display's number on it for 5 s; the test picture takes the place of one output's routes, with a
-  moving line, until switched off. Both are on the Screens page and refused while locked. Tried in memory so far.
+- *Identify* puts a display's number on it for 5 s; the test picture replaces one output's routes until switched off.
+  Both are on the Screens page and refused while locked. Tried in memory so far.
 - The Screens page (⌘5) lists every display with its size and rate and what it carries, and each output says *On*,
   *Waiting* or *Gone*, also under each screen's picture; a display pulled out is named until it is back.
 - The app shows each screen as the output drew it, also one without a display; a click opens it large in a window.
 - *Quit* (⌘Q, the menu, closing the window) asks while an output is there, then stops all three for good.
-- The specs of all three phases are approved.
-- CMVERSE is designed for every user; the owner's church is where it is tried first, after phase 3 (`specs/PRD.md`, 4).
-- Others may use it from the end of phase 1, at their own risk (`specs/PRD.md`, 4).
+- CMVERSE is for every user, tried first at the owner's church after phase 3; others may use it from the end of
+  phase 1, at their own risk (`specs/PRD.md`, 4).
 - The Mac app is SwiftUI, built as CMDMX's; Windows gets its own app, chosen once for both programs (owner, ADR-004).
-- A green PR merges by itself; amber is fixed first, red is the owner's (`specs/modules/autoreview.md`).
+- All three phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
 
 ## Next
-1. VSA-05e: wide pictures and zones.
+1. VSA-05f: the layout editor.
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
-   `vsa-05i.md`), in SPK-01's sitting.
+   `vsa-05i.md`), in SPK-01's sitting; VSA-05e's at the venue (`tests/hardware/vsa-05e.md`).
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
 
 ## Waiting on the owner
@@ -52,6 +51,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - VSA-05b: the Screens page and a pulled cable on real displays, in the same sitting (`tests/hardware/vsa-05b.md`).
 - VSA-05h: routes set in the app, a restart and the lock on real displays, same sitting (`tests/hardware/vsa-05h.md`).
 - VSA-05i: *Identify* and the test picture on real displays, same sitting (`tests/hardware/vsa-05i.md`).
+- VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).

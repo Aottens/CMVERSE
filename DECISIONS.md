@@ -671,3 +671,15 @@ on GitHub, in the App Store and on the web; that is not a trademark search. cmve
 the specs can promise and take little of the owner's time.
 
 **Reversal trigger:** the owner wants to build sooner.
+
+## 2026-12-20 — A screen is drawn sharp up to 8K's pixels
+
+**Decision:** A screen is drawn at its layout's size, one canvas unit a pixel, up to 7680 × 4320 pixels in all and the card's largest
+side; a larger canvas is drawn smaller in its own shape, with one line for the operator (LAY-07, owner 2026-12-20).
+
+**Alternatives considered:** QLab's 16384 × 16384 drawn as it is; a fixed 1920 × 1080 for every screen, as before.
+
+**Why:** a 16384 × 16384 picture is 1 GiB, and the output holds several per screen (now and next); at 1920 × 1080 a wide room is
+blurred in each third. 8K covers a triple-wide room and the usual LED walls (`docs/research/wide-pictures.md`).
+
+**Reversal trigger:** a venue needs a sharp canvas over 8K's pixels, or the measured time per picture (VSA-05g) is too long.

@@ -166,6 +166,17 @@ const TARGET: wgpu::TextureFormat = wgpu::TextureFormat::Bgra8Unorm;
 pub struct Picture {
     group: wgpu::BindGroup,
     video: bool,
+    /// The pixels it was drawn at; (0, 0) for video, which has the size of the screen it lies under.
+    pub size: (u32, u32),
+}
+
+impl Picture {
+    /// The size of the screen this picture is of, or `fallback` when it has none of its own.
+    pub fn screen(this: Option<&Picture>, fallback: (u32, u32)) -> (u32, u32) {
+        this.map(|p| p.size)
+            .filter(|s| s.0 > 0 && s.1 > 0)
+            .unwrap_or(fallback)
+    }
 }
 
 pub struct Gpu {
@@ -286,6 +297,11 @@ impl Gpu {
         })
     }
 
+    /// The largest side of a texture the card holds.
+    pub fn limit(&self) -> u32 {
+        self.limit
+    }
+
     /// The first thing that went wrong inside the GPU, in a call of this thread, since it was last asked.
     pub fn fault(&self) -> Option<String> {
         FAULT.try_with(|f| f.try_borrow_mut().ok()?.take()).ok()?
@@ -366,6 +382,7 @@ impl Gpu {
         let picture = Picture {
             group: self.group(&[&texture.create_view(&Default::default())]),
             video: false,
+            size: (width, height),
         };
         // A slide the card refused is never shown.
         match self.fault() {
@@ -380,6 +397,7 @@ impl Gpu {
         Picture {
             group: self.group(&[y, uv]),
             video: true,
+            size: (0, 0),
         }
     }
 

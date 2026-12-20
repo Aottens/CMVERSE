@@ -15,6 +15,7 @@ fn layout(id: &str, name: &str, boxes: Vec<LayoutBox>) -> Layout {
         height: 1080.0,
         safe: 0.05,
         boxes,
+        zones: vec![],
     }
 }
 
@@ -35,6 +36,7 @@ fn text_box(
         languages: Languages::First,
         second: None,
         chords: None,
+        zone: None,
     }
 }
 

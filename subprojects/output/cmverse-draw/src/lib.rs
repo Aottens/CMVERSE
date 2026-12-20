@@ -121,16 +121,33 @@ impl Painter {
         let canvas = Rect::new(0.0, 0.0, cw.into(), ch.into());
         let (sx, sy) = (safe * f64::from(cw), safe * f64::from(ch));
         let safe_area = Rect::new(sx, sy, f64::from(cw) - sx, f64::from(ch) - sy);
-        let scale = (f64::from(width) / f64::from(cw)).min(f64::from(height) / f64::from(ch));
+        // What is shown: the view, when it is a real part of the canvas; else all of it. Boxes and the safe area
+        // stay the whole canvas's.
+        let shown = layer
+            .view
+            .as_ref()
+            .map(|v| {
+                Rect::new(
+                    f64::from(v.x),
+                    f64::from(v.y),
+                    f64::from(v.x) + f64::from(v.w),
+                    f64::from(v.y) + f64::from(v.h),
+                )
+                .intersect(canvas)
+            })
+            .filter(|r| r.width() >= 1.0 && r.height() >= 1.0)
+            .unwrap_or(canvas);
+        let scale = (f64::from(width) / shown.width()).min(f64::from(height) / shown.height());
         let base = Affine::translate((
-            (f64::from(width) - f64::from(cw) * scale) / 2.0,
-            (f64::from(height) - f64::from(ch) * scale) / 2.0,
-        )) * Affine::scale(scale);
+            (f64::from(width) - shown.width() * scale) / 2.0,
+            (f64::from(height) - shown.height() * scale) / 2.0,
+        )) * Affine::scale(scale)
+            * Affine::translate((-shown.x0, -shown.y0));
 
         let mut cx = RenderContext::new(width, height);
         // Nothing reaches the bars beside a canvas of another shape than the picture.
         cx.set_transform(base);
-        cx.push_clip_rect(&canvas);
+        cx.push_clip_rect(&shown);
         let mut named = Vec::new();
         for (place, b) in layer.boxes.iter().enumerate() {
             self.draw_box(

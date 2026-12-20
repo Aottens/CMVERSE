@@ -29,6 +29,53 @@ pub fn renewing() -> impl FnMut(&Scene, u16, u16) -> Drawing {
     }
 }
 
+/// The size a layer of `width` x `height` canvas units is drawn at, with `limit` the largest side the card holds: one
+/// unit a pixel, and in its own shape smaller when it has more pixels than 8K or a side the card cannot hold (LAY-07).
+pub fn size(width: f32, height: f32, limit: u32) -> (u16, u16) {
+    const EIGHT_K: f64 = 7680.0 * 4320.0;
+    let side = |v: f32| {
+        if v.is_nan() {
+            1.0
+        } else {
+            f64::from(v).clamp(1.0, 1e6)
+        }
+    };
+    let (w, h) = (side(width), side(height));
+    let largest = f64::from(limit.clamp(1, u32::from(u16::MAX)));
+    let scale = (EIGHT_K / (w * h)).sqrt().min(largest / w.max(h)).min(1.0);
+    let fit = |v: f64| {
+        let v = if scale < 1.0 {
+            (v * scale).floor()
+        } else {
+            v.round()
+        };
+        v.clamp(1.0, largest) as u16
+    };
+    (fit(w), fit(h))
+}
+
+/// The size to draw a scene at, and the line for the operator when that is smaller than its canvas. A scene with no
+/// slide is black at 1920 x 1080.
+pub fn screen_size(scene: &Scene, limit: u32) -> ((u16, u16), Option<String>) {
+    let Some(layer) = &scene.slide else {
+        return ((1920, 1080), None);
+    };
+    // A view is drawn at its own size.
+    let (vw, vh) = layer
+        .view
+        .as_ref()
+        .map_or((layer.width, layer.height), |v| (v.w, v.h));
+    let drawn = size(vw, vh, limit);
+    let (w, h) = (vw.round(), vh.round());
+    let said = (f32::from(drawn.0) != w || f32::from(drawn.1) != h).then(|| {
+        format!(
+            "The picture of {w} × {h} is larger than the output can draw sharp; it is drawn at {} × {} in the same shape.",
+            drawn.0, drawn.1
+        )
+    });
+    (drawn, said)
+}
+
 /// One scene drawn and made into a picture, and the lines for the operator that came with it. No picture: the one on
 /// the screens stays.
 pub fn make(

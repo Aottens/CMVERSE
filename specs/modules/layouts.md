@@ -1,8 +1,9 @@
 # Module spec: layouts and looks (LAY)
 
 Owner: `cmverse-core` (resolving), `subprojects/output` (drawing), `subprojects/app` (the editor).
-Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c); LAY-06 made precise 2026-12-20 (owner, VSA-05d); its chords made precise 2026-12-20 (owner, VSA-05k). Phase 1.
-Research: `docs/research/presentation-apps.md`, `docs/research/looks-and-languages.md`, `docs/research/stage.md`.
+Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c); LAY-06 made precise 2026-12-20 (owner, VSA-05d); its chords made precise 2026-12-20 (owner, VSA-05k); LAY-07 made precise 2026-12-20 (owner, VSA-05e). Phase 1.
+Research: `docs/research/presentation-apps.md`, `docs/research/looks-and-languages.md`, `docs/research/stage.md`,
+`docs/research/wide-pictures.md`.
 
 ## Purpose
 The same verse is large and centred in the room, two lines low in the picture on the stream, and readable with the next
@@ -72,9 +73,24 @@ line on the stage. Made once by the builder, right every week.
   command (ENG-02). The slide and next slide boxes of the stage layout CMVERSE begins with have a smallest size of 4 % of the
   height, and the editor gives a new one that too; its boxes do not overlap, and the editor does not let the boxes of a stage
   layout overlap (LAY-08). *Borrowed:* ProPresenter, OpenLP, FreeShow, Proclaim (`docs/research/stage.md`). Tests `lay_06_…`.
-- **LAY-07** **Wide pictures.** A canvas may have any size up to 16384 × 16384 and **zones** with a name (*Left*, *Centre*,
-  *Right*). Boxes and media are placed against a zone or the whole. Another screen may show one zone, as the stream
-  shows the centre of a triple-wide room. Tests `lay_07_…`.
+- **LAY-07** **Wide pictures and zones.**
+  - **Size:** a layout may be any size from 16 to 16384 canvas units on a side. A screen is drawn once, at its layout's size,
+    one canvas unit a pixel, and its routes (OUT-01) take their parts of that one picture: a room of 5760 × 1080 behind a
+    splitter gives each of three projectors 1920 × 1080 at 1:1 (OUT-05). A canvas with more pixels than 7680 × 4320, or wider
+    or higher than the graphics card holds, is drawn smaller in its own shape, and the output says so once; the picture never
+    goes dark for it.
+  - **Zones:** a layout may have zones, each a name (*Left*, *Centre*, *Right*) and a rectangle in canvas units inside the
+    layout, the names unique in it; zones may overlap or leave gaps, for a splitter's bezels. A box may be placed against a
+    zone: its place is then counted from the zone's top left corner, so a moved zone takes its boxes along; without a zone,
+    or against a zone the layout does not have, from the canvas's. The safe area is the canvas's, not each zone's. Media fill
+    a zone as MED-02 says.
+  - **A screen that shows a zone:** in a look a screen may show a zone of another screen in place of layouts of its own. It
+    then shows the pixels that screen draws in that zone, at the zone's size: the same slide, layout and layers, changed by the
+    same Go. Where that screen's layout of the moment has no zone by that name, it shows that screen whole. A look in which
+    such a screen names a screen the look lacks, or a screen that itself shows a zone, is refused with that reason when it is
+    chosen. For a stream with its own lower third the screen keeps a layout of its own (LAY-11).
+  *Borrowed:* QLab, Resolume, Millumin (one canvas cut into outputs, 16384), WATCHOUT (a virtual display); named zones are our
+  own (`docs/research/wide-pictures.md`). Tests `lay_07_…`.
 - **LAY-08** **The editor** shows the layout at its real proportion with the longest slide of the current service in it. Boxes
   are dragged and typed, with snapping to each other, the middle and the safe area. A change reaches no screen before
   *Save* (ENG-02). Undo works per step.

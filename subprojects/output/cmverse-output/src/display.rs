@@ -255,6 +255,7 @@ pub fn number_scene(n: usize, d: &Monitor) -> Scene {
             width: 1920.0,
             height: 1080.0,
             safe: 0.0,
+            view: None,
             boxes: vec![background, number, info],
         }),
     }

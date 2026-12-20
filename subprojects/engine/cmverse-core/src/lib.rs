@@ -15,7 +15,7 @@ pub use contract::{
 pub use model::{
     Align, BoxContent, Color, Content, Item, Kind, Languages, LayerKind, Layout, LayoutBox,
     Library, Look, Outline, Part, PartLabel, Plate, ScreenLook, Service, Shadow, Slide, Song,
-    TextStyle, VerticalAlign,
+    TextStyle, VerticalAlign, Zone, ZoneOf,
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
 pub use show::{Air, Command, Show};
@@ -34,6 +34,10 @@ pub enum CoreError {
     NoPart(PartLabel),
     #[error("The screen {screen} has no layout: “{layout}” does not exist any more.")]
     NoLayout { screen: String, layout: String },
+    #[error("The screen {screen} shows a zone of {of}, which this look does not have.")]
+    ZoneOfMissing { screen: String, of: String },
+    #[error("The screen {screen} shows a zone of {of}, which shows a zone itself.")]
+    ZoneOfZone { screen: String, of: String },
     #[error("The service has no slides.")]
     NoSlides,
     #[error("This is the last slide of the service.")]

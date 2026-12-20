@@ -298,9 +298,12 @@ impl<G: Glass> Feed<G> {
         if let Some((routes, declared)) = &self.routed {
             let actual = |t: &wgpu::Texture| (t.width(), t.height());
             let place = |t: &wgpu::Texture| -> Vec<(Route, Vec<&Picture>)> {
-                let of = |r: &cmverse_core::Route| Route::of(r, self.screen, *declared, actual(t));
+                let of = |r: &cmverse_core::Route, p: &Option<Picture>| {
+                    let screen = Picture::screen(p.as_ref(), self.screen);
+                    Route::of(r, screen, *declared, actual(t))
+                };
                 let each = routes.iter();
-                each.map(|(r, p)| (of(r), p.iter().collect())).collect()
+                each.map(|(r, p)| (of(r, p), p.iter().collect())).collect()
             };
             for t in self.also.iter().chain([&texture]) {
                 let placed = place(t);
