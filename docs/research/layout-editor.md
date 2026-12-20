@@ -67,3 +67,18 @@ handle; `(?)` marks what no source found says. Some pages refused the fetch; wha
 | One drag one undo step | convention | yes |
 | No overlap on the stage | nobody | yes, owner (LAY-06) |
 | Lock an object, grid, ruler | ProPresenter | no: not asked |
+
+## A new stage layout, and a new box on a full one (FIX-31)
+Read 2026-12-20 for FIX-31, by one research subagent (RSC-04); our own words (RSC-07).
+- **ProPresenter 7:** a new stage layout is made with the `+` by *Layouts*, blank or as a copy of another; a new item comes in the
+  middle of the layout and is then dragged and sized. Its size, and whether it may overlap, (?); the editor is free-form
+  ([stage](https://support.renewedvision.com/hc/en-us/articles/360041407794), [guide](https://tech.life.church/a/879930-stage-display-layouts)).
+- **FreeShow:** *New layout* in the Stage tab; items from a menu, sized on the canvas. What a new layout holds, where an item
+  lands (?) ([stage](https://freeshow.app/docs/stage)).
+- **EasyWorship:** no stage layout editor; the foldback shows a fixed set (now, next, clock, messages) *(snippet)*
+  ([foldback](https://support.easyworship.com/support/solutions/articles/24000020394-display-foldback-stage-display-)).
+- **Proclaim:** confidence templates formatted like a slide; what a new one holds (?) *(snippet)*
+  ([templates](https://support.proclaim.logos.com/hc/en-us/articles/19864203176845-Custom-Confidence-Templates)).
+- **OpenLP:** no editor: a stage view is a web page copied and edited by hand ([stage view](https://manual.openlp.org/stage_view.html)).
+- Nobody has a full stage, because nobody forbids overlap: a new item simply lands on top. CMVERSE forbids it (LAY-06), so a
+  new stage layout must leave room for what is added first, and a refusal must say what to do.

@@ -95,6 +95,23 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
     }
 
     /// Review of #44: *Revert* of a layout never saved goes back to it as it was made.
+    /// FIX-33: the line of a refused place goes with *Revert* and *Undo*, when nothing is refused any more.
+    func test_lay_08_revert_and_undo_take_the_line_of_a_refused_place_away() throws {
+        var d = LayoutDraft(try layout(StateTests.singers))
+        XCTAssertTrue(d.layout.stage)
+        let r = try XCTUnwrap(d.rect(0))
+        XCTAssertTrue(d.place(0, at: Rect(x: r.x, y: r.y, w: r.w - 1, h: r.h)))
+        let other = try XCTUnwrap(d.rect(1))
+        XCTAssertFalse(d.place(0, at: other), "on top of the other box")
+        XCTAssertEqual(d.note, Words.stageOverlap)
+        d.revert()
+        XCTAssertNil(d.note, "Revert")
+        XCTAssertTrue(d.place(0, at: Rect(x: r.x, y: r.y, w: r.w - 1, h: r.h)))
+        XCTAssertFalse(d.place(0, at: other))
+        d.undo()
+        XCTAssertNil(d.note, "Undo")
+    }
+
     func test_lay_08_revert_of_a_new_layout_goes_back_to_it_as_it_was_made() throws {
         var d = LayoutDraft.new(stage: false, in: try state())
         let made = d.layout
@@ -204,6 +221,18 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         for box in try boxes(stage.layout) {
             // LAY-06: the slide and next slide of a stage never shrink below 4 % of the height.
             XCTAssertEqual(try XCTUnwrap((box["style"] as? [String: Any])?["smallest"] as? Double), 1080 * 0.04, accuracy: 0.001)
+        }
+    }
+
+    /// FIX-31: the first thing a builder does on a new stage layout is add the part or the arrangement; there is room for them.
+    func test_lay_08_a_new_stage_layout_has_room_for_the_part_and_the_arrangement() throws {
+        var d = LayoutDraft.new(stage: true, in: try state())
+        for kind in ["part", "arrangement"] { XCTAssertTrue(d.add(kind), "\(kind): \(d.note ?? "")") }
+        XCTAssertNil(d.note)
+        XCTAssertEqual(d.layout.boxes.map(\.content), ["slide", "next_slide", "part", "arrangement"])
+        for (i, a) in d.layout.boxes.enumerated() {
+            XCTAssertTrue(a.rect.x >= 0 && a.rect.y >= 0 && a.rect.x + a.rect.w <= 1920 && a.rect.y + a.rect.h <= 1080, "\(i) inside the canvas")
+            for (j, b) in d.layout.boxes.enumerated() where j > i { XCTAssertFalse(overlap(a.rect, b.rect), "\(i) and \(j) overlap") }
         }
     }
 
@@ -385,6 +414,36 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertEqual(ui.draft?.chosen, 0, "the click chose the box")
         XCTAssertEqual(ui.draft?.changed, false)
         XCTAssertEqual(ui.draft?.canUndo, false)
+    }
+
+    /// FIX-30: the typed place under the canvas follows a drag, a key or a typed value at once, not one step later.
+    func test_lay_08_the_typed_place_shows_the_new_place_at_once() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["layouts": [Self.full], "output": ["on": true, "ready": true]]))
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        ui.draft?.chosen = 0
+        let desk = Desk(engine, ui)
+        defer { desk.close() }
+        func shown() -> [String] {
+            var all: [String] = [], views: [NSView] = [desk.window.contentView].compactMap { $0 }
+            while let v = views.popLast() {
+                if let f = v as? NSTextField, f.isEditable { all.append(f.stringValue) }
+                views += v.subviews
+            }
+            return all
+        }
+        XCTAssertTrue(shown().contains("96"), "\(shown())")
+        for (n, (dx, dy)) in [(1.0, 0.0), (0, 10), (-11, 0)].enumerated() {
+            ui.draft?.nudge(dx, dy)
+            desk.wait()
+            let r = try XCTUnwrap(ui.draft?.rect(0))
+            for v in [r.x, r.y] { XCTAssertTrue(shown().contains(String(Int(v))), "step \(n + 1): \(v) in \(shown())") }
+        }
+        ui.draft?.place(0, at: Rect(x: 100, y: 60, w: 1000, h: 500))
+        desk.wait()
+        for v in ["100", "60", "1000", "500"] { XCTAssertTrue(shown().contains(v), "a typed place: \(v) in \(shown())") }
     }
 
     /// The output's picture fills the canvas at the layout's proportion; the chosen box's outline is blue over it (UI-03).

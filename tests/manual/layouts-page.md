@@ -22,7 +22,8 @@ with you, in a session of its own.
 - [ ] Drag a box near another box's edge or middle, the canvas's middle or the safe area: it snaps, with an amber line.
 - [ ] The same drag with ⌘ held: no snapping, no line.
 - [ ] With a box chosen, the arrow keys move it 1, with Shift 10; the slide on the screens does not change (no Go).
-- [ ] Type x, y, w and h under the canvas and press Return: the box moves there.
+- [ ] Type x, y, w and h under the canvas and press Return: the box moves there. After a drag, a key or a typed value the
+  four fields show the new place at once.
 - [ ] *Undo* (⌘Z) takes back one drag, one key or one typed value at a time; *Revert* takes back all of them.
 
 ## 3. Boxes
@@ -30,8 +31,9 @@ with you, in a session of its own.
 
 ## 4. The stage
 - [ ] Open *Stage*. Drag a box onto another: it stops at the other's edge and slides along it.
-- [ ] Type a place that would overlap: refused, with an amber line saying why.
-- [ ] *New stage layout*: a slide box and a next slide box; *Add box* finds room, or says there is none.
+- [ ] Type a place that would overlap: refused, with an amber line saying why. *Revert* or *Undo* takes the line away.
+- [ ] *New stage layout*: a slide box and a next slide box under a free row at the top; *Add box* puts a part and an
+  arrangement box in that row. On a full stage it says to make a box smaller or remove one.
 
 ## 5. Saving
 - [ ] GO once (*Lock* comes on by itself) and open *Lock* again. Open *Full text* (the room's), change it and *Save*: the
