@@ -302,6 +302,19 @@ pub struct Layout {
     pub safe: f32,
     /// Drawn in this order, the last one on top.
     pub boxes: Vec<LayoutBox>,
+    /// Named rectangles in canvas units, the names unique; a box may be placed against one (LAY-07).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zones: Vec<Zone>,
+}
+
+/// A named rectangle of a layout, in canvas units.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Zone {
+    pub name: String,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
 }
 
 pub(crate) fn default_safe() -> f32 {
@@ -335,6 +348,9 @@ pub struct LayoutBox {
     /// The type of the chords of a song; none: the box shows no chords. Its `size` is the chords' part of the text's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chords: Option<TextStyle>,
+    /// The zone this box's place is counted from; none, or a zone the layout lacks: the canvas's corner.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
 }
 
 pub(crate) fn one() -> f32 {

@@ -291,6 +291,7 @@ A part has `translations`: language name to its text in that language (SNG-02).
 A layout box's `content` is `slide`, `title`, `{"text": "…"}`, `{"shape": [r, g, b, a]}`, or for a stage (LAY-06) `next_slide` (what Go
 brings, also the first slide of the next item; empty at the end of the service), `next_title` (the next slide's item's title, empty while
 that is the live item), `part` (the live part's label), `arrangement` (the live song's labels in Go order, the place marked) or `note`.
+A layout may have `zones` (`name`, `x`, `y`, `w`, `h` in canvas units, names unique; left out when none) and a layout box a `zone` (a zone's name; its `x`, `y` are then counted from that zone's top left corner, from the canvas's without one) (LAY-07).
 An item may have a `note` for the stage (SVC-04); left out when empty.
 Without `--file`, or with a file that cannot be used (`messages` then names it), the library has no songs.
 Either way it gets the five layouts (`full-text`, `lower-third`, `title`, `two-languages`, `stage`) and the two looks (`service`, `two-languages`) it begins with, each only where the file has no layout or look with that id: the file's own wins (LAY-09).

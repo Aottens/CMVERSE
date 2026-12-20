@@ -358,9 +358,15 @@ pub fn scene(
                     String::new()
                 }
             };
+            // Counted from the zone's corner when the layout has the zone (the first by that name).
+            let (zx, zy) = b
+                .zone
+                .as_ref()
+                .and_then(|n| layout.zones.iter().find(|z| &z.name == n))
+                .map_or((0.0, 0.0), |z| (z.x, z.y));
             TextBox {
-                x: b.x,
-                y: b.y,
+                x: b.x + zx,
+                y: b.y + zy,
                 w: b.w,
                 h: b.h,
                 text,

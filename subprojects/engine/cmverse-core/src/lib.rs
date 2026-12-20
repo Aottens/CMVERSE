@@ -15,7 +15,7 @@ pub use contract::{
 pub use model::{
     Align, BoxContent, Color, Content, Item, Kind, Languages, LayerKind, Layout, LayoutBox,
     Library, Look, Outline, Part, PartLabel, Plate, ScreenLook, Service, Shadow, Slide, Song,
-    TextStyle, VerticalAlign,
+    TextStyle, VerticalAlign, Zone,
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
 pub use show::{Air, Command, Show};
