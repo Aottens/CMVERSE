@@ -351,3 +351,25 @@ fn lay_06_a_chord_at_the_start_of_a_word_stays_with_its_word() {
     let whole = clean(&[chorded(area, "Light\n[G]Morning")]);
     assert_eq!(drawing.pixels, whole.pixels);
 }
+
+#[test]
+fn lay_06_a_line_of_chords_only_takes_no_translation_line_by_line() {
+    // FIX-23: the row of chords, then each line with its own translation under it.
+    let mut b = chorded(BOX, "[G] [D]\nHIHI\nHIHI");
+    b["second"] = json!({"text": "HOHO\nHOHO", "line_by_line": true,
+        "style": {"weight": 400, "size": SIZE, "color": [0, 255, 0, 255]}});
+    let drawing = clean(&[b]);
+    let rows = drawing.rows();
+    assert_eq!(rows.len(), 5, "chords, then two pairs: {rows:?}");
+    let colour = |(y0, y1): (f64, f64)| {
+        if bounds_in(&drawing, is_yellow, (y0, y1)).is_some() {
+            "chords"
+        } else if bounds_in(&drawing, is_green, (y0, y1)).is_some() {
+            "second"
+        } else {
+            "first"
+        }
+    };
+    let order: Vec<&str> = rows.into_iter().map(colour).collect();
+    assert_eq!(order, ["chords", "first", "second", "first", "second"]);
+}

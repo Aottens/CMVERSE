@@ -162,7 +162,13 @@ fn compose(
     if sec.line_by_line {
         let (mut a, mut b) = (first.split('\n'), t.split('\n'));
         loop {
-            let (x, y) = (a.next(), b.next());
+            let x = a.next();
+            // A line of chords only stands alone: it takes no line of the translation.
+            if let Some(x) = x.filter(|x| !x.is_empty() && x.chars().all(|c| c == BOX)) {
+                add(x, false, &mut text);
+                continue;
+            }
+            let y = b.next();
             if x.is_none() && y.is_none() {
                 break;
             }
