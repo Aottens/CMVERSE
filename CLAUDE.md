@@ -21,6 +21,13 @@ The harness is ported from CMDMX (`../ColourmotionDMX`). Where this file is sile
 3. **Code third, by a Sonnet subagent.** The main session writes spec and failing tests; a Sonnet subagent
    (`model: sonnet`) writes the smallest change that turns them green; the main session reviews the diff before it goes
    to the owner. Run the gates below.
+   **Then the hand check, driven by Claude.** What the tests cannot do (dragging with the mouse, menus, keys, a window
+   or sheet opening, how slow or clear it feels) is checked by hand in the same build, before the PR. Claude drives the
+   app itself with computer use, started with `scripts/try.sh window` (never full screen without asking the owner),
+   through a checklist in `tests/manual/`, and writes the run to `tests/manual/runs/<date>-<build>.md`: each step ticked
+   with what was seen, numbered *Stap n/total*. Its open points end in `→` a `FIX-nn` row or an IDEA, as in step 5. The
+   last build of a block also runs a hand check of the whole block. Only what needs a second display, projectors, SDI
+   or a venue is left to the owner (gate 3).
 4. **Review.** One branch and one PR per build. Claude reviews it on GitHub and the risk gate gives it a lane
    (`specs/modules/autoreview.md`): a green PR merges by itself once the required checks pass, when the repository
    variable `AUTOMERGE` is `on` (the owner's switch; off until ARV-16's five shadow PRs); otherwise the owner reviews

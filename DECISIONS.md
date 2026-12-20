@@ -774,3 +774,18 @@ need a contributor agreement before code from others is accepted. Which agreemen
 
 **Reversal trigger:** a lawyer finds the exception does not do what it says, or a published version is never relicensed: a licence cannot
 be taken back for a version already published, so any change counts for later versions only.
+
+## 2026-12-20 — Claude drives the hand checks, as in CMDMX
+
+**Decision:** every build checks by hand what its tests cannot (mouse, menus, keys, windows, how it feels) before its PR,
+with Claude driving the app through a checklist in `tests/manual/` and a run file in `tests/manual/runs/`. The last
+build of a block checks the whole block. Only a second display, projectors, SDI or a venue is left to the owner (gate 3).
+
+**Alternatives considered:** checklists for the owner to run (as the VSA-05 builds did until now); a test stop only at the
+end of each block.
+
+**Why:** the owner's question (2026-12-20): CMDMX's hand checks are driven by Claude ("Claude drives every step"), and
+CMVERSE's builds had left theirs to the owner, so they piled up unrun.
+
+**Reversal trigger:** a hand check that computer use cannot do reliably, or one that takes the screen from the owner too
+often.
