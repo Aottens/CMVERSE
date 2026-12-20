@@ -147,12 +147,81 @@ struct LayoutDraft: Equatable {
         return !name.isEmpty && apply(layout.editing { $0["name"] = name })
     }
 
-    mutating func undo() { if let last = undos.popLast() { layout = last } }
+    mutating func undo() { if let last = undos.popLast() { layout = last; keepChosen() } }
 
     /// Drops what was not saved; a new layout stays as it was made.
     mutating func revert() {
         if let base { layout = base }
         undos = []
+        keepChosen()
+    }
+
+    private mutating func keepChosen() { if let c = chosen, !layout.boxes.indices.contains(c) { chosen = nil } }
+
+    // MARK: Boxes (LAY-08)
+
+    /// Every kind the core draws.
+    static let kinds = ["slide", "title", "text", "shape", "next_slide", "next_title", "part", "arrangement", "note"]
+
+    /// A new box on top, chosen: half the width and a fifth of the height, in the middle; on a stage where that is taken, in a free place, or half as big.
+    @discardableResult mutating func add(_ kind: String) -> Bool {
+        guard Self.kinds.contains(kind) else { return false }
+        let (cw, ch) = (layout.width, layout.height)
+        let taken = layout.stage ? layout.boxes.indices.compactMap { rect($0) } : []
+        func free(_ r: Rect) -> Bool { !taken.contains { Self.overlap($0, r) } }
+        var spot: Rect?
+        for scale in [1.0, 0.5] where spot == nil {
+            let (w, h) = ((cw / 2 * scale).rounded(), (ch / 5 * scale).rounded())
+            let middle = Rect(x: ((cw - w) / 2).rounded(), y: ((ch - h) / 2).rounded(), w: w, h: h)
+            if free(middle) { spot = middle; break }
+            let (dx, dy) = ((cw / 20).rounded(.up), (ch / 20).rounded(.up))
+            var y = 0.0
+            scan: while y + h <= ch {
+                var x = 0.0
+                while x + w <= cw {
+                    let r = Rect(x: x, y: y, w: w, h: h)
+                    if free(r) { spot = r; break scan }
+                    x += dx
+                }
+                y += dy
+            }
+        }
+        guard let spot else { note = Words.noRoom; return false }
+        var box: [String: Any] = ["x": spot.x, "y": spot.y, "w": spot.w, "h": spot.h]
+        switch kind {
+        case "text": box["content"] = ["text": Words.newText]
+        case "shape": box["content"] = ["shape": [128, 128, 128, 255]]
+        default: box["content"] = kind
+        }
+        if layout.stage, kind == "slide" || kind == "next_slide" { box["style"] = ["smallest": ch * 0.04] }
+        guard apply(layout.editing { $0["boxes"] = (($0["boxes"] as? [[String: Any]]) ?? []) + [box] }) else { return false }
+        chosen = layout.boxes.count - 1
+        note = nil
+        return true
+    }
+
+    @discardableResult mutating func removeChosen() -> Bool {
+        guard let c = chosen, apply(layout.editing { object in
+            guard var boxes = object["boxes"] as? [[String: Any]], boxes.indices.contains(c) else { return }
+            boxes.remove(at: c)
+            object["boxes"] = boxes
+        }) else { return false }
+        chosen = nil
+        return true
+    }
+
+    @discardableResult mutating func toFront() -> Bool { move(toEnd: true) }
+    @discardableResult mutating func toBack() -> Bool { move(toEnd: false) }
+
+    private mutating func move(toEnd: Bool) -> Bool {
+        guard let c = chosen, apply(layout.editing { object in
+            guard var boxes = object["boxes"] as? [[String: Any]], boxes.indices.contains(c) else { return }
+            let box = boxes.remove(at: c)
+            if toEnd { boxes.append(box) } else { boxes.insert(box, at: 0) }
+            object["boxes"] = boxes
+        }) else { return false }
+        chosen = toEnd ? layout.boxes.count - 1 : 0
+        return true
     }
 
     mutating func save() -> Command { sent = layout; return .layout(layout) }

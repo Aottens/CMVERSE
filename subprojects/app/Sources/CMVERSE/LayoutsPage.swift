@@ -139,6 +139,21 @@ struct LayoutsPage: View {
                 }
                 .padding(.horizontal, 10).frame(height: 28)
                 HLine()
+                HStack(spacing: 10) {
+                    Menu(Words.addBox) {
+                        ForEach(LayoutDraft.kinds, id: \.self) { kind in Button(Words.boxKind(kind)) { ui.draft?.add(kind) } }
+                    }
+                    .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
+                    Button(Words.inFront) { ui.draft?.toFront() }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(draft.chosen == nil ? Words.noBoxChosen : nil)
+                    Button(Words.behind) { ui.draft?.toBack() }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(draft.chosen == nil ? Words.noBoxChosen : nil)
+                    Button(Words.removeBox) { ui.draft?.removeChosen() }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(draft.chosen == nil ? Words.noBoxChosen : nil)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10).frame(height: 28)
+                HLine()
                 Board(draft: draft).padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
                 HLine()
                 fields.padding(.horizontal, 10).frame(height: 32)
@@ -248,7 +263,7 @@ struct LayoutsPage: View {
                                 .offset(x: r.x * scale, y: r.y * scale)
                                 .gesture(drag(i, (0, 0), scale: scale))
                                 .accessibilityElement()
-                                .accessibilityLabel(Words.boxLabel(i + 1, l.boxes[i].content))
+                                .accessibilityLabel(Words.boxLabel(i + 1, Words.boxKind(l.boxes[i].content)))
                                 .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }

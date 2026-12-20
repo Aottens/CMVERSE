@@ -198,4 +198,25 @@ enum Words {
     static let stay = "Stay"
     static func boxLabel(_ n: Int, _ content: String) -> String { "Box \(n), \(content)" }
     static let handle = "Handle"
+    static func boxKind(_ kind: String) -> String {
+        switch kind {
+        case "slide": return "Slide"
+        case "title": return "Title"
+        case "text": return "Text"
+        case "shape": return "Shape"
+        case "next_slide": return "Next slide"
+        case "next_title": return "Next title"
+        case "part": return "Part"
+        case "arrangement": return "Arrangement"
+        case "note": return "Note"
+        default: return kind
+        }
+    }
+    static let newText = "Text"
+    static let noRoom = "No room for another box: make room first."
+    static let addBox = "Add box"
+    static let inFront = "In front"
+    static let behind = "Behind"
+    static let removeBox = "Remove box"
+    static let noBoxChosen = "No box is chosen."
 }
