@@ -145,6 +145,7 @@ follows after it (ADR-004).
 | FIX-20 | `subprojects/engine/cmverse-core/src/show.rs:199`: a chosen look the library no longer has (removed, or a start with a file that lacks it) made every live command fail with *no look*. Found in the review of VSA-05c (#32), merged before the fix. | LAY-05 (#32) | S | done (2026-12-19, #33) |
 | FIX-21 | `subprojects/engine/cmverse-core/src/show.rs:77`: a `live.json` written by #32 with a look chosen (`chosen.service`) could not be read after #33 renamed it to `services`, so the place was lost (ENG-08). Found in the review of #33, merged before the fix. | ENG-08, LAY-05 (#33) | S | done (2026-12-19, #34) |
 | FIX-22 | `subprojects/engine/cmverse-core/src/scene.rs:198`: with one size for an item in a box with both languages, a slide whose part has no translation gets no `second`, so it is sized on the first language alone and drawn larger than the translated slides: the text jumps. Found in the review of VSA-05j (#35). | LAY-03, LAY-04 (#35) | S | done (2026-12-19, #35) |
+| FIX-23 | `subprojects/output/cmverse-draw/src/text.rs:137`: line by line, a line of chords only took a translation line, so every later pair of the part was one line out. Found in the review of VSA-05k (#37), merged before the fix. | LAY-06, LAY-04 (#37) | S | done (2026-12-20, #38) |
 
 ## Open questions
 - Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
