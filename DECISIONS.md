@@ -738,3 +738,23 @@ over the safe area; a new stage layout a slide box and a next slide box, each wi
 saved layout is not seen as changed; Keynote's arrows move the chosen object (`docs/research/layout-editor.md`).
 
 **Reversal trigger:** the owner wants an image or clock box before its drawing exists, or misses Go on the arrows while on the page.
+
+## 2026-12-20 — GPL-3.0-or-later, with an additional permission for NDI and Blackmagic (owner)
+
+**Decision:** CMVERSE's software is licensed under GPL-3.0-or-later (`LICENSE`) with an additional permission under GPL-3.0 section 7
+(`LICENSE-EXCEPTION.md`): it may be linked or combined with the NDI SDK/runtime by Vizrt NDI AB (`libndi`) and the Blackmagic Desktop
+Video/DeckLink SDK by Blackmagic Design, and their future versions, and the result conveyed, as long as the GPL is followed for CMVERSE's
+own code. CMDMX gets the same licence with the same wording. The Inter font stays under the SIL OFL 1.1. This is not legal advice; the
+owner may have the wording checked before the first public release (VSA-14).
+
+**Alternatives considered:** MIT; GPL-3.0 without the exception; source-available.
+
+**Why:** it stays open source, and nobody can sell a closed fork. Colourmotion, as the copyright holder, may still sell paid builds (the
+family's paid model is still open: CMDMX's IDEA-21). NDI is closed, and whether a GPL program may load it is unclear without the
+permission; the same goes for the DeckLink SDK. The permission makes it clear for the user who installs those libraries.
+
+**What follows:** code from others can only go into a paid build if Colourmotion holds the right to license it, so outside contributions
+need a contributor agreement before code from others is accepted. Which agreement is an open owner question (`STATE.md`).
+
+**Reversal trigger:** a lawyer finds the exception does not do what it says, or a published version is never relicensed: a licence cannot
+be taken back for a version already published, so any change counts for later versions only.

@@ -41,7 +41,7 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | VSA-11 | Imports and export of songs. | SNG-10, 11 | L | todo |
 | VSA-12 | The rest of the service: adding by typing, per item settings, piles, from an earlier one, export, *Ready?*. | SVC-02, 04..08 | L | todo |
 | VSA-13 | Easy, both languages, VoiceOver, the CPU budget. | LIV-14, UI-15..17 | M | todo |
-| VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; it needs the licence decided. | new REL | M | todo |
+| VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; its licence is decided (GPL-3.0-or-later with the NDI and Blackmagic exception). | new REL | M | todo |
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |
 
 ### Screens, layouts and the stage (VSA-05, split 2026-12-19)
@@ -156,5 +156,4 @@ follows after it (ADR-004).
 | FIX-27 | `BACKLOG.md:65`: VSA-05m done against LAY-08's *Boxes* ("a box of every kind of LAY-01") while *Add box* offers only the kinds the core draws; image, clock, countdown and rights were tracked nowhere for the editor. Found in the review of #44; VSA-02d's row now names *Add box* for each. | LAY-08 (#44) | S | done (2026-12-20, #44) |
 
 ## Open questions
-- Licence (MIT, GPL-3.0 or source-available) and price, for the whole family: CMDMX's IDEA-21. Until then `LICENSE` keeps
-  all rights, so nobody else may use CMVERSE: the licence is needed before the first public release (VSA-14). The licences of NDI and Blackmagic count in that choice.
+- Price of the whole family: CMDMX's IDEA-21. The licence is decided (`DECISIONS.md`, 2026-12-20): GPL-3.0-or-later with an exception for NDI and Blackmagic.

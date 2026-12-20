@@ -43,7 +43,8 @@ VSA-05n is next (type in layouts); VSA-05a, b, h, i and SPK-01 wait for two disp
 How we work: `CLAUDE.md`. How it will be built: `ARCHITECTURE.md`.
 
 ## Licence
-To be decided. Until then all rights are reserved by Colourmotion.
+GPL-3.0-or-later with an exception for NDI and Blackmagic, see `LICENSE` and `LICENSE-EXCEPTION.md`. Copyright (C) 2026
+Colourmotion. The bundled font Inter stays under the SIL Open Font License 1.1 (`subprojects/output/cmverse-draw/fonts/OFL.txt`).
 
 NDI® is a registered trademark of Vizrt NDI AB. ProPresenter, Blackmagic Design, DeckLink, UltraStudio and ATEM are
 trademarks of their owners; this project is not connected to them.
