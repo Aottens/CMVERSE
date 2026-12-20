@@ -1,9 +1,9 @@
 # Module spec: layouts and looks (LAY)
 
 Owner: `cmverse-core` (resolving), `subprojects/output` (drawing), `subprojects/app` (the editor).
-Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c); LAY-06 made precise 2026-12-20 (owner, VSA-05d); its chords made precise 2026-12-20 (owner, VSA-05k); LAY-07 made precise 2026-12-20 (owner, VSA-05e). Phase 1.
+Status: **approved** 2026-12-16 (SPC-01, #1); LAY-04, 05 and 09 made precise 2026-12-19 (owner, VSA-05c); LAY-06 made precise 2026-12-20 (owner, VSA-05d); its chords made precise 2026-12-20 (owner, VSA-05k); LAY-07 made precise 2026-12-20 (owner, VSA-05e); LAY-08 made precise 2026-12-20 (owner, VSA-05f). Phase 1.
 Research: `docs/research/presentation-apps.md`, `docs/research/looks-and-languages.md`, `docs/research/stage.md`,
-`docs/research/wide-pictures.md`.
+`docs/research/wide-pictures.md`, `docs/research/layout-editor.md`.
 
 ## Purpose
 The same verse is large and centred in the room, two lines low in the picture on the stream, and readable with the next
@@ -91,9 +91,30 @@ line on the stage. Made once by the builder, right every week.
     chosen. For a stream with its own lower third the screen keeps a layout of its own (LAY-11).
   *Borrowed:* QLab, Resolume, Millumin (one canvas cut into outputs, 16384), WATCHOUT (a virtual display); named zones are our
   own (`docs/research/wide-pictures.md`). Tests `lay_07_…`.
-- **LAY-08** **The editor** shows the layout at its real proportion with the longest slide of the current service in it. Boxes
-  are dragged and typed, with snapping to each other, the middle and the safe area. A change reaches no screen before
-  *Save* (ENG-02). Undo works per step.
+- **LAY-08** **The editor.** The *Layouts* page (⌘4) lists the library's layouts; *New layout* and *New stage layout* make one,
+  *Remove* removes one that no look uses.
+  - **The picture:** the layout at its real proportion, also 16384 wide, drawn by the output (LAY-10) with the slide of the open
+    service that has the most characters, or a slide of the service the builder chooses; without a service, a made-up text. The
+    app draws the outlines and handles of the boxes and zones over it. The picture of a change is there within 0.5 s.
+  - **Boxes:** a box of every kind of LAY-01 is added, removed, and put in front or behind; dragged and sized by its handles,
+    moved by the arrow keys (1 unit, 10 with Shift), and its place and size typed in canvas units.
+  - **Snapping:** an edge or the middle of a box snaps to the edges and middles of other boxes and zones, to the middle of the
+    canvas and to the safe area, within 6 points on the screen, with a line where it snaps; dragging with ⌘ does not snap.
+  - **Type:** all of LAY-02 per box, the languages and the second's type (LAY-04), and the chord type (LAY-06).
+  - **Zones and size:** the size is typed, 16 to 16384 units a side; zones are added, named, dragged and removed, their names
+    unique and not empty, each inside the canvas. A box placed against a zone, or taken out of one, keeps its place on the canvas
+    (LAY-07).
+  - **The stage:** a layout is a stage layout or not (the one CMVERSE begins with is). In a stage layout a dragged box stops
+    against another, and a typed place or size that would overlap is refused; two boxes overlap when they share more than an
+    edge, counted on the canvas (with their zones). A new slide or next slide box gets a smallest size of 4 % of the height (LAY-06).
+  - **Undo** is per step: a drag, a typed value, a box added or removed; 100 steps, until the page is left.
+  - **Save:** a change reaches no screen before *Save*, and after it only at the next live command (ENG-02). *Save* and *Remove*
+    are refused with one line saying why while *Lock screens* is on (OUT-09); *Save* also for a layout the core refuses: a size
+    out of 16 to 16384, a zone name empty or twice, a zone not inside the canvas, boxes of a stage layout that overlap. *Revert*
+    drops what was not saved; leaving the page with changes asks first. Until the library is there (VSA-04) saved layouts are
+    `layouts.json` in the data folder, which wins over the file's layouts and those CMVERSE begins with.
+  *Borrowed:* ProPresenter, Keynote (snapping, ⌘, the arrow keys), OpenLP (typed places), Proclaim (a real slide); the fullest
+  slide, the zones and no overlap on the stage are our own (`docs/research/layout-editor.md`). Tests `lay_08_…`.
 - **LAY-09** **To begin with** CMVERSE has five layouts (full text, lower third, title, two languages, stage) and two looks,
   so a new user shows a song without making any. Both looks have the screens *Room* (leading), *Stream* and *Stage*. *Service*:
   the room full text, the stream the lower third, the stage the stage layout. *Two languages*: the room both languages under

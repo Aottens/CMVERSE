@@ -13,6 +13,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | --- | --- | --- | --- | --- |
 | IDEA-01 | Music during a service: playlists, from Spotify or of our own | specced: `media.md` MED-09..12 (VSA-16 todo) | 1 (owner 2026-12-17) | MED, SVC |
 | IDEA-02 | A guest source plugged into the room's picture, as a band plugs into the house PA | triaged | 1 with NDI in (VSA-08), SDI in with phase 2 (proposed) | MED, LIV, OUT |
+| IDEA-03 | Editing looks in the app: which layout each screen gets per kind of item, and its layers | new | 1 (proposed) | LAY, UI |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -67,3 +68,10 @@ builder chose. Not "no live command changes it": the house must keep control.
   clears. Enough, or does it need its own setting?
 **Phase:** proposed with NDI in (VSA-08, phase 1) for NDI, with SDI in (phase 2) for SDI; the owner confirms.
 
+### IDEA-03 — Editing looks in the app (2026-12-20)
+**Where from:** VSA-05f's gate 1: LAY-08 edits layouts, and no row edits looks; the owner agreed to record it here (2026-12-20).
+**Intent:** the builder makes and changes looks in the app: the screens of a look, the layout per kind of item (LAY-05), the layers,
+the second language, a screen that shows another's zone (LAY-07). Today looks come from the file or are those CMVERSE begins with.
+**What it touches now:** nothing in VSA-05f..05o. The check that a look's screens and zones exist (`Look::check_zones`) is there.
+**Open questions for the owner:** its phase; whether it lives on the *Layouts* page or the *Screens* page.
+**Phase:** proposed 1, after VSA-05o; the owner confirms.
