@@ -186,10 +186,18 @@ import XCTest
 
     func test_eng_12_a_daemon_that_stops_is_named_and_started_again_but_not_in_a_loop() async throws {
         let launcher = try launcher("echo x >> '\(folder.path)/starts'; exit 3")
+        // Time comes in as a parameter: however slow the machine, only this clock says when the wait is over.
+        var now = Date(timeIntervalSinceReferenceDate: 0)
+        launcher.now = { now }
         launcher.start()
         await eventually("named") { launcher.note?.contains("3") == true }
-        for _ in 0..<20 { launcher.start(); try await Task.sleep(nanoseconds: 20_000_000) }
+        for _ in 0..<20 { launcher.start() }
+        now += 1.9
+        launcher.start()
         XCTAssertEqual(text("starts"), "x\n", "it waits before the second start")
+        now += 0.1
+        launcher.start()
+        await eventually("started again after 2 s") { self.text("starts") == "x\nx\n" && launcher.pid == nil }
         XCTAssertEqual([1, 2, 3, 4, 5, 9].map(DaemonLauncher.wait), [2, 4, 8, 16, 30, 30])
         launcher.connected()
         XCTAssertNil(launcher.note, "an engine answers: solved")

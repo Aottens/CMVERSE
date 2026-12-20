@@ -66,8 +66,9 @@ fn write(data: &Path, name: &str, text: &str) -> io::Result<()> {
 }
 
 /// Starts the thread that writes the newest text it is sent to the file `name` (`live.json`, `routes.json`);
-/// `event` is what it tells the main loop when it starts or stops failing. After a failure it tries again every second,
-/// and tells the main loop only when it starts failing or works again.
+/// `event` is what it tells the main loop when it starts or stops failing. After a failure it tries again soon, 50 ms
+/// later the first 10 times in a row, so that a short refusal of the disk still saves within ENG-08's second, and then
+/// every second; it tells the main loop only when it starts failing or works again.
 // ponytail: a write that hangs for ever (a dead network disk) holds up no one, but is not said either; the
 // folder is on this computer. If that changes, let the main loop miss an answer after a second.
 pub fn start(
@@ -81,6 +82,7 @@ pub fn start(
         .name("saver".into())
         .spawn(move || {
             let mut failing = false;
+            let mut retries = 0u32;
             let Ok(mut text) = rx.recv() else { return };
             loop {
                 while let Ok(newer) = rx.try_recv() {
@@ -102,12 +104,19 @@ pub fn start(
                     }
                 }
                 if failing {
-                    match rx.recv_timeout(Duration::from_secs(1)) {
+                    let wait = if retries < 10 {
+                        Duration::from_millis(50)
+                    } else {
+                        Duration::from_secs(1)
+                    };
+                    retries = retries.saturating_add(1);
+                    match rx.recv_timeout(wait) {
                         Ok(newer) => text = newer,
                         Err(RecvTimeoutError::Timeout) => {}
                         Err(RecvTimeoutError::Disconnected) => return,
                     }
                 } else {
+                    retries = 0;
                     match rx.recv() {
                         Ok(newer) => text = newer,
                         Err(_) => return,

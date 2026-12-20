@@ -1060,15 +1060,12 @@ fn out_08_the_test_picture_takes_the_place_of_one_output_and_the_scene_is_back_a
     let state = app.until(|s| s["live"] == next && in_step(s));
     file_shows(&u, &state["screens"]["room"]);
     shows_colours(&[(t.clone(), (step(10.0), 181), [255, 255, 255])]);
-    // Taken away: the scene of now, at once.
+    // Taken away: the scene of now, without another Go. That it is at once is counted in steps, not on a clock that
+    // a slow machine overruns (FIX-25): the loop sends it away in the step that hears it
+    // (`live::tests::out_08_the_test_picture_goes_to_its_output_alone_at_its_size`), the feed shows the scene at the
+    // next refresh (`feed::out_08_the_test_picture_takes_the_place_of_the_slide_with_a_line_that_moves`).
     app.send(json!({"v": 1, "cmd": "test", "output": "T", "on": false}));
-    let off = Instant::now();
     file_shows(&t, &state["screens"]["room"]);
-    assert!(
-        off.elapsed() < Duration::from_secs(1),
-        "{:?}",
-        off.elapsed()
-    );
 }
 
 /// A route of a part of a screen, in fractions of it, to the whole of an output.
