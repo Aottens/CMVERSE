@@ -38,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
 
 ## Next
-1. The layout editor: VSA-05n (type), then 05o (zones and size).
+1. The layout editor: VSA-05n (type), then 05o (zones and size). Claude's hand check of the page found FIX-30..38.
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting; VSA-05e's at the venue (`tests/hardware/vsa-05e.md`).
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.
@@ -50,7 +50,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - VSA-05h: routes set in the app, a restart and the lock on real displays, same sitting (`tests/hardware/vsa-05h.md`).
 - VSA-05i: *Identify* and the test picture on real displays, same sitting (`tests/hardware/vsa-05i.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
-- Try the *Layouts* page by hand: dragging, snapping, the stage, *Save* (`tests/manual/layouts-page.md`).
+- The *Layouts* page: a drag with ⌘ and the help tags, which Claude's run could not do (`tests/manual/layouts-page.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
 - Ask CCLI what must be on the screen and what must be reported (SNG-08, SNG-09).
