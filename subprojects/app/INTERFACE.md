@@ -4,10 +4,11 @@
 - The daemon's `state` message (`subprojects/engine/INTERFACE.md`), whole, on connecting and after every change. The app keeps the last one
   and draws that. Keys, messages and item kinds it does not know are skipped. A `v` other than 1 is named and not drawn.
 - The daemon's `picture` messages: the last one of each screen on this connection, shown while the state has an `output` (UI-11).
+- The daemon's `layout_picture` messages: the last one of each layout on this connection, under the Layouts page's canvas (LAY-08).
 
 ## Publishes
 - The live commands of the same contract: `go`, `back`, `slide` and `part`, the edits `add`, `move` and `remove` (SVC-13, 14), and `quit`
-  after UI-14's question (UI-18). Only
+  after UI-14's question (UI-18), and the layout editor's `draw_layout`, `layout` and `remove_layout` (LAY-08). Only
   while a state of version 1 is there; a command that cannot go out is dropped, never kept for later.
 
 ## Owns

@@ -58,6 +58,12 @@ struct PartKeys {
         let flags = event.modifierFlags
         let character = event.characters?.uppercased().first
         let part = flags.intersection([.command, .option, .control]).isEmpty ? character.flatMap { PartKeys.digits.contains($0) || PartKeys.letters.contains($0) ? $0 : nil } : nil
+        // LAY-08: with a box chosen on the Layouts page the arrows are the box's, never Go or Back.
+        if ui.page == .layouts, ui.draft?.chosen != nil, flags.intersection([.command, .option, .control]).isEmpty, let step = Self.steps[event.keyCode] {
+            let size = flags.contains(.shift) ? 10.0 : 1.0
+            ui.draft?.nudge(step.0 * size, step.1 * size)
+            return true
+        }
         let command: Command?
         if flags.intersection([.command, .option, .control, .shift]).isEmpty, let go = Self.navigation[event.keyCode] {
             command = go
@@ -95,5 +101,6 @@ struct PartKeys {
         if let waiting = parts.take() { send(.part(waiting)) }
     }
 
+    private static let steps: [UInt16: (Double, Double)] = [123: (-1, 0), 124: (1, 0), 125: (0, 1), 126: (0, -1)]
     private static let navigation: [UInt16: Command] = [49: .go, 124: .go, 121: .go, 123: .back, 116: .back]
 }

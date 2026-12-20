@@ -61,6 +61,8 @@ enum Command: Equatable {
     @Published private(set) var link: Link = .connecting
     /// The output's last picture of each screen on this connection (UI-11); a picture is no state.
     @Published private(set) var pictures: [String: NSImage] = [:]
+    /// The output's last picture of each layout being edited (LAY-08), by layout id.
+    @Published private(set) var layoutPictures: [String: NSImage] = [:]
     /// The last state could not be read: a line for the operator, the last good state stays.
     @Published private var unreadable = false
 
@@ -128,10 +130,14 @@ enum Command: Equatable {
     /// The picture of a screen; none is right while there is no output (INTERFACE.md).
     func picture(of screen: String) -> NSImage? { state?.output == nil ? nil : pictures[screen] }
 
+    /// The picture of a layout being edited; none while there is no output.
+    func layoutPicture(of id: String) -> NSImage? { state?.output == nil ? nil : layoutPictures[id] }
+
     // MARK: Receiving
 
     private struct Head: Decodable { let type: String?; let v: Int? }
     private struct PictureMessage: Decodable { let screen, png: String }
+    private struct LayoutPictureMessage: Decodable { let layout, png: String }
 
     /// One message of the daemon. What is no state changes nothing (INTERFACE.md: skip what you do not know).
     func receive(_ text: String) {
@@ -141,6 +147,11 @@ enum Command: Equatable {
             // One that cannot be read changes nothing: the last good picture stays.
             if head.v == 1, let m = try? JSONDecoder().decode(PictureMessage.self, from: data),
                let png = Data(base64Encoded: m.png), let image = NSImage(data: png) { pictures[m.screen] = image }
+            return
+        }
+        if head.type == "layout_picture" {
+            if head.v == 1, let m = try? JSONDecoder().decode(LayoutPictureMessage.self, from: data),
+               let png = Data(base64Encoded: m.png), let image = NSImage(data: png) { layoutPictures[m.layout] = image }
             return
         }
         guard head.type == "state" else { return }
@@ -167,6 +178,7 @@ enum Command: Equatable {
 
     private func connection() async {
         guard let url = URL(string: "ws://127.0.0.1:\(port)") else { return }
+        layoutPictures = [:]
         pictures = [:]   // the daemon sends this connection's own
         let socket = session.webSocketTask(with: url)   // no Origin header (ENG-11)
         socket.maximumMessageSize = 16 << 20

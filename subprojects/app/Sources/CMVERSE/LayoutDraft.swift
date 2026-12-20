@@ -1,0 +1,256 @@
+import Foundation
+
+/// LAY-08: a layout as the builder edits it, before Save. Pure: no engine, no view. Undo lasts as long as the draft does.
+struct LayoutDraft: Equatable {
+    typealias Layout = EngineState.Layout
+    typealias Rect = EngineState.Rect
+
+    /// The engine's layout; nil for a new one that was never saved.
+    private(set) var base: Layout?
+    private(set) var layout: Layout
+    /// The layout as it was given, for Revert of a new one.
+    private let origin: Layout
+    /// What the last Save sent, until the engine answers.
+    private var sent: Layout?
+    private var undos: [Layout] = []
+    /// An index into `layout.boxes`.
+    var chosen: Int?
+    /// The slide the picture shows; nil is the fullest.
+    var slide: EngineState.Place?
+    /// A line for the builder: why the last typed place was refused.
+    var note: String?
+
+    init(_ layout: Layout) { base = layout; origin = layout; self.layout = layout }
+
+    var changed: Bool { layout != base }
+    var canUndo: Bool { !undos.isEmpty }
+    var drawing: Command { .drawLayout(layout, item: slide?.item, index: slide?.index ?? 0) }
+
+    /// The place of a box on the canvas: stored against its zone, when it has one the layout has.
+    private func offset(_ box: Int) -> (x: Double, y: Double) {
+        guard let name = layout.boxes[safe: box]?.zone, let zone = layout.zones.first(where: { $0.name == name }) else { return (0, 0) }
+        return (zone.x, zone.y)
+    }
+
+    func rect(_ box: Int) -> Rect? {
+        guard let b = layout.boxes[safe: box] else { return nil }
+        let o = offset(box)
+        return Rect(x: b.rect.x + o.x, y: b.rect.y + o.y, w: b.rect.w, h: b.rect.h)
+    }
+
+    private mutating func apply(_ next: Layout?) -> Bool {
+        guard let next, next != layout else { return false }
+        undos.append(layout)
+        if undos.count > 100 { undos.removeFirst() }
+        layout = next
+        return true
+    }
+
+    /// `rect` in canvas units, whole ones; false and nothing changed for a box that is not there, a value that is no number,
+    /// a size under 1, or no change.
+    @discardableResult mutating func place(_ box: Int, at rect: Rect) -> Bool {
+        let o = offset(box)
+        let r = Rect(x: rect.x.rounded() - o.x, y: rect.y.rounded() - o.y, w: rect.w.rounded(), h: rect.h.rounded())
+        guard layout.boxes.indices.contains(box), [rect.x, rect.y, rect.w, rect.h].allSatisfy(\.isFinite), r.w >= 1, r.h >= 1 else { return false }
+        if layout.stage, others(box).contains(where: { Self.overlap($0, Rect(x: r.x + o.x, y: r.y + o.y, w: r.w, h: r.h)) }) {
+            note = Words.stageOverlap
+            return false
+        }
+        let done = apply(layout.editing { object in
+            guard var boxes = object["boxes"] as? [[String: Any]], boxes.indices.contains(box) else { return }
+            boxes[box]["x"] = r.x; boxes[box]["y"] = r.y; boxes[box]["w"] = r.w; boxes[box]["h"] = r.h
+            object["boxes"] = boxes
+        })
+        if done { note = nil }
+        return done
+    }
+
+    // MARK: Snapping and the stage (LAY-08)
+
+    struct Edges: OptionSet {
+        let rawValue: Int
+        static let left = Edges(rawValue: 1), right = Edges(rawValue: 2), top = Edges(rawValue: 4), bottom = Edges(rawValue: 8)
+        static let all: Edges = [.left, .right, .top, .bottom]
+    }
+    /// A line across the whole canvas.
+    enum Guide: Equatable { case vertical(Double), horizontal(Double) }
+    struct Snap: Equatable { let rect: Rect; let lines: [Guide] }
+
+    /// 6 points on the screen, in canvas units.
+    static func snapDistance(scale: Double) -> Double { 6 / max(scale, 0.000_001) }
+
+    private static func overlap(_ a: Rect, _ b: Rect) -> Bool { a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h }
+
+    /// The other boxes, on the canvas.
+    private func others(_ box: Int) -> [Rect] { layout.boxes.indices.filter { $0 != box }.compactMap { rect($0) } }
+
+    /// One axis: the feature (low edge, middle when moving, high edge) closest to a target within reach goes onto it.
+    private static func snapAxis(_ lo: Double, _ size: Double, edges: (low: Bool, high: Bool), moving: Bool, targets: [Double], within: Double) -> (lo: Double, size: Double, line: Double?) {
+        var best: (d: Double, t: Double, f: Double, kind: Int)?
+        let features = [(0, lo, edges.low), (1, lo + size / 2, moving), (2, lo + size, edges.high)]
+        for (kind, f, on) in features where on {
+            for t in targets where abs(t - f) <= within && abs(t - f) < (best?.d ?? .infinity) { best = (abs(t - f), t, f, kind) }
+        }
+        guard let best else { return (lo, size, nil) }
+        if moving { return (lo + best.t - best.f, size, best.t) }
+        let (l, s) = best.kind == 0 ? (best.t, lo + size - best.t) : (lo, best.t - lo)
+        return s >= 1 ? (l, s, best.t) : (lo, size, nil)
+    }
+
+    func snapped(_ box: Int, to r: Rect, edges: Edges, within: Double) -> Snap {
+        let safe = ((layout.whole.any as? [String: Any])?["safe"] as? Double) ?? 0.05
+        let all = others(box) + layout.zones.map { Rect(x: $0.x, y: $0.y, w: $0.w, h: $0.h) }
+        let xs = all.flatMap { [$0.x, $0.x + $0.w / 2, $0.x + $0.w] } + [layout.width / 2, layout.width * safe, layout.width * (1 - safe)]
+        let ys = all.flatMap { [$0.y, $0.y + $0.h / 2, $0.y + $0.h] } + [layout.height / 2, layout.height * safe, layout.height * (1 - safe)]
+        let moving = edges == .all
+        let x = Self.snapAxis(r.x, r.w, edges: (edges.contains(.left), edges.contains(.right)), moving: moving, targets: xs, within: within)
+        let y = Self.snapAxis(r.y, r.h, edges: (edges.contains(.top), edges.contains(.bottom)), moving: moving, targets: ys, within: within)
+        return Snap(rect: Rect(x: x.lo, y: y.lo, w: x.size, h: y.size), lines: [x.line.map(Guide.vertical), y.line.map(Guide.horizontal)].compactMap { $0 })
+    }
+
+    /// One axis of `stopped`: `lo`/`size` is wanted, `from` the old range; `before` and `after` are the other boxes' ranges on this axis that lie in the way.
+    private static func clamp(_ lo: Double, _ size: Double, from old: (lo: Double, size: Double), others: [(lo: Double, size: Double)], keepsSize: Bool) -> (lo: Double, size: Double) {
+        var low = -Double.infinity, high = Double.infinity
+        for o in others {
+            if o.lo + o.size <= old.lo { low = max(low, o.lo + o.size) } else if o.lo >= old.lo + old.size { high = min(high, o.lo) }
+        }
+        if keepsSize { return (min(max(lo, low), high - size), size) }
+        let l = max(lo, low), h = min(lo + size, high)
+        return (l, max(1, h - l))
+    }
+
+    private static func transposed(_ r: Rect) -> Rect { Rect(x: r.y, y: r.x, w: r.h, h: r.w) }
+
+    /// Across, then down with the new x-range.
+    private static func acrossThenDown(_ old: Rect, _ wanted: Rect, _ rest: [Rect], _ keepsSize: Bool) -> Rect {
+        let x = clamp(wanted.x, wanted.w, from: (old.x, old.w), others: rest.filter { $0.y < old.y + old.h && old.y < $0.y + $0.h }.map { ($0.x, $0.w) }, keepsSize: keepsSize)
+        let y = clamp(wanted.y, wanted.h, from: (old.y, old.h), others: rest.filter { $0.x < x.lo + x.size && x.lo < $0.x + $0.w }.map { ($0.y, $0.h) }, keepsSize: keepsSize)
+        return Rect(x: x.lo, y: y.lo, w: x.size, h: y.size)
+    }
+
+    /// LAY-08: in a stage layout a box stops against the others instead of overlapping them; across first or down first, whichever ends nearer to `wanted`.
+    func stopped(_ box: Int, at wanted: Rect, keepsSize: Bool) -> Rect {
+        guard layout.stage, let old = rect(box) else { return wanted }
+        let rest = others(box)
+        let a = Self.acrossThenDown(old, wanted, rest, keepsSize)
+        let b = Self.transposed(Self.acrossThenDown(Self.transposed(old), Self.transposed(wanted), rest.map(Self.transposed), keepsSize))
+        func dist(_ r: Rect) -> Double { pow(r.x - wanted.x, 2) + pow(r.y - wanted.y, 2) + pow(r.w - wanted.w, 2) + pow(r.h - wanted.h, 2) }
+        return dist(b) < dist(a) ? b : a
+    }
+
+    /// The chosen box, moved; false when none is chosen.
+    @discardableResult mutating func nudge(_ dx: Double, _ dy: Double) -> Bool {
+        guard let chosen, let r = rect(chosen) else { return false }
+        return place(chosen, at: Rect(x: r.x + dx, y: r.y + dy, w: r.w, h: r.h))
+    }
+
+    @discardableResult mutating func rename(_ name: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !name.isEmpty && apply(layout.editing { $0["name"] = name })
+    }
+
+    mutating func undo() { if let last = undos.popLast() { layout = last; keepChosen() } }
+
+    /// Drops what was not saved: back to the engine's layout, or for a new one to how it was made.
+    mutating func revert() {
+        layout = base ?? origin
+        undos = []
+        keepChosen()
+    }
+
+    private mutating func keepChosen() { if let c = chosen, !layout.boxes.indices.contains(c) { chosen = nil } }
+
+    // MARK: Boxes (LAY-08)
+
+    /// Every kind the core draws.
+    static let kinds = ["slide", "title", "text", "shape", "next_slide", "next_title", "part", "arrangement", "note"]
+
+    /// A new box on top, chosen: half the width and a fifth of the height, in the middle; on a stage where that is taken, in a free place, or half as big.
+    @discardableResult mutating func add(_ kind: String) -> Bool {
+        guard Self.kinds.contains(kind) else { return false }
+        let (cw, ch) = (layout.width, layout.height)
+        let taken = layout.stage ? layout.boxes.indices.compactMap { rect($0) } : []
+        func free(_ r: Rect) -> Bool { !taken.contains { Self.overlap($0, r) } }
+        var spot: Rect?
+        for scale in [1.0, 0.5] where spot == nil {
+            let (w, h) = ((cw / 2 * scale).rounded(), (ch / 5 * scale).rounded())
+            let middle = Rect(x: ((cw - w) / 2).rounded(), y: ((ch - h) / 2).rounded(), w: w, h: h)
+            if free(middle) { spot = middle; break }
+            let (dx, dy) = ((cw / 20).rounded(.up), (ch / 20).rounded(.up))
+            var y = 0.0
+            scan: while y + h <= ch {
+                var x = 0.0
+                while x + w <= cw {
+                    let r = Rect(x: x, y: y, w: w, h: h)
+                    if free(r) { spot = r; break scan }
+                    x += dx
+                }
+                y += dy
+            }
+        }
+        guard let spot else { note = Words.noRoom; return false }
+        var box: [String: Any] = ["x": spot.x, "y": spot.y, "w": spot.w, "h": spot.h]
+        switch kind {
+        case "text": box["content"] = ["text": Words.newText]
+        case "shape": box["content"] = ["shape": [128, 128, 128, 255]]
+        default: box["content"] = kind
+        }
+        if layout.stage, kind == "slide" || kind == "next_slide" { box["style"] = ["smallest": ch * 0.04] }
+        guard apply(layout.editing { $0["boxes"] = (($0["boxes"] as? [[String: Any]]) ?? []) + [box] }) else { return false }
+        chosen = layout.boxes.count - 1
+        note = nil
+        return true
+    }
+
+    @discardableResult mutating func removeChosen() -> Bool {
+        guard let c = chosen, apply(layout.editing { object in
+            guard var boxes = object["boxes"] as? [[String: Any]], boxes.indices.contains(c) else { return }
+            boxes.remove(at: c)
+            object["boxes"] = boxes
+        }) else { return false }
+        chosen = nil
+        return true
+    }
+
+    @discardableResult mutating func toFront() -> Bool { move(toEnd: true) }
+    @discardableResult mutating func toBack() -> Bool { move(toEnd: false) }
+
+    private mutating func move(toEnd: Bool) -> Bool {
+        guard let c = chosen, apply(layout.editing { object in
+            guard var boxes = object["boxes"] as? [[String: Any]], boxes.indices.contains(c) else { return }
+            let box = boxes.remove(at: c)
+            if toEnd { boxes.append(box) } else { boxes.insert(box, at: 0) }
+            object["boxes"] = boxes
+        }) else { return false }
+        chosen = toEnd ? layout.boxes.count - 1 : 0
+        return true
+    }
+
+    mutating func save() -> Command { sent = layout; return .layout(layout) }
+
+    /// The state's layout of this id: what was saved or another app's save comes in where nothing of the builder's is in the way.
+    mutating func follow(_ engine: Layout?) {
+        guard let engine, engine != base else { return }
+        if layout == base || layout == sent { layout = engine }
+        base = engine
+    }
+
+    /// LAY-08: a plain layout is one slide box over the safe area; a stage one a slide and the next slide, each at least 4 % of the height.
+    static func new(stage: Bool, in state: EngineState) -> LayoutDraft {
+        var id: String
+        repeat { id = "layout-" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8).lowercased() }
+        while state.layouts.contains { $0.id == id }
+        let title = stage ? Words.newStageLayout : Words.newLayout
+        var name = title, n = 1
+        while state.layouts.contains(where: { $0.name == name }) { n += 1; name = Words.numbered(title, n) }
+        func box(_ y: Double, _ h: Double, _ content: String) -> [String: Any] {
+            ["x": 96.0, "y": y, "w": 1728.0, "h": h, "content": content, "style": ["smallest": 1080 * 0.04]]
+        }
+        let boxes = stage ? [box(54, 594, "slide"), box(648, 378, "next_slide")] : [["x": 96.0, "y": 54.0, "w": 1728.0, "h": 972.0, "content": "slide"] as [String: Any]]
+        var object: [String: Any] = ["id": id, "name": name, "width": 1920.0, "height": 1080.0, "safe": 0.05, "boxes": boxes]
+        if stage { object["stage"] = true }
+        var draft = LayoutDraft(Layout.read(object) ?? Layout(blank: id, name: name))
+        draft.base = nil
+        return draft
+    }
+}

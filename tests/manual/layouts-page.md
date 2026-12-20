@@ -1,0 +1,44 @@
+# Checklist: the *Layouts* page by hand (LAY-08, UI-06)
+
+The tests change layouts in memory and draw the page in pictures, but they cannot drag with a mouse, open a menu or hold ⌘.
+This run does, on this Mac alone: no second display is needed. About 15 minutes. Claude may start the run and read the words
+with you, in a session of its own.
+
+**You need:** this Mac and Terminal.
+
+**To stop** at any time: `scripts/try.sh stop`.
+
+## 1. The page
+    scripts/try.sh
+
+- [ ] Click *Layouts* in the rail (or ⌘4). The middle shows the list of layouts and the first one open; the service, the
+  screens on the right and the GO block stay as they were.
+- [ ] Within half a second the canvas shows the layout with the service's fullest slide, the outlines of its boxes over it.
+- [ ] The menu at the top right chooses another slide of the service: the picture follows. *Fullest slide* goes back.
+- [ ] Click a box: its outline is blue with eight handles; click beside the boxes: none is chosen.
+
+## 2. Moving and sizing
+- [ ] Drag a box: it follows the pointer and lands where you let go. A handle sizes it; the other side stays.
+- [ ] Drag a box near another box's edge or middle, the canvas's middle or the safe area: it snaps, with an amber line.
+- [ ] The same drag with ⌘ held: no snapping, no line.
+- [ ] With a box chosen, the arrow keys move it 1, with Shift 10; the slide on the screens does not change (no Go).
+- [ ] Type x, y, w and h under the canvas and press Return: the box moves there.
+- [ ] *Undo* (⌘Z) takes back one drag, one key or one typed value at a time; *Revert* takes back all of them.
+
+## 3. Boxes
+- [ ] *Add box* adds each kind in the menu, chosen, in the middle; *In front*, *Behind* and *Remove box* do what they say.
+
+## 4. The stage
+- [ ] Open *Stage*. Drag a box onto another: it stops at the other's edge and slides along it.
+- [ ] Type a place that would overlap: refused, with an amber line saying why.
+- [ ] *New stage layout*: a slide box and a next slide box; *Add box* finds room, or says there is none.
+
+## 5. Saving
+- [ ] GO once (*Lock* comes on by itself) and open *Lock* again. Open *Full text* (the room's), change it and *Save*: the
+  screens do not change. GO again: the room shows the change.
+- [ ] *Lock* on in the status bar: *Save* and *Remove* are off, with the reason in their help tag. The canvas still works.
+- [ ] Change something and click *Service* (⌘1): the app asks first. *Stay* keeps the change; *Leave* drops it.
+- [ ] *New layout*, give it a name, *Save*: it is in the list. *Remove* takes it away again.
+- [ ] `scripts/try.sh stop`, then `scripts/try.sh`: the saved layout is still there.
+
+## Open points

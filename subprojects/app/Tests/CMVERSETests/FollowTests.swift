@@ -31,8 +31,8 @@ import XCTest
         let desk = Desk(engine())
         defer { desk.close() }
         let before = try desk.picture()
-        XCTAssertGreaterThan(before.count(0x222427, in: CGRect(x: 4, y: zones.status + 5, width: 70, height: 40)), 1_500, "Service is the one that is open")  // Screens (⌘5) opens its page: ScreensPageTests
-        for n in [1, 2, 3, 5] { try desk.click(40, zones.status + 5 + 20 + CGFloat(n) * 41) }
+        XCTAssertGreaterThan(before.count(0x222427, in: CGRect(x: 4, y: zones.status + 5, width: 70, height: 40)), 1_500, "Service is the one that is open")  // Layouts (⌘4) and Screens (⌘5) open their pages: LayoutsPageTests, ScreensPageTests
+        for n in [1, 2, 5] { try desk.click(40, zones.status + 5 + 20 + CGFloat(n) * 41) }
         let after = try desk.picture()
         for x in stride(from: CGFloat(2), to: 1280, by: 13) {
             for y in stride(from: zones.status + 2, to: 800, by: 7) { XCTAssertTrue(near(before[x, y], after[x, y]), "\(x), \(y)") }

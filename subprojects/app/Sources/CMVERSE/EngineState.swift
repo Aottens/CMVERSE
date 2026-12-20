@@ -72,6 +72,22 @@ struct EngineState: Decodable, Equatable {
             boxes = try c.decode([LayoutBox].self, forKey: .boxes)
             whole = try JSON(from: decoder)
         }
+        /// A layout that exists only for this: no boxes, as small as a layout can be.
+        init(blank id: String, name: String) {
+            self.id = id; self.name = name; width = 16; height = 16; stage = false; zones = []; boxes = []
+            whole = .object(["id": .string(id), "name": .string(name), "width": .number(16), "height": .number(16), "boxes": .array([])])
+        }
+        /// Layout from a dictionary as the engine writes one; nil when it does not read.
+        static func read(_ dict: [String: Any]) -> Layout? {
+            guard JSONSerialization.isValidJSONObject(dict), let data = try? JSONSerialization.data(withJSONObject: dict) else { return nil }
+            return try? JSONDecoder().decode(Layout.self, from: data)
+        }
+        /// LAY-08: an edit goes into the whole object, so what the app does not model survives; nil when the result does not read.
+        func editing(_ edit: (inout [String: Any]) -> Void) -> Layout? {
+            guard var object = whole.any as? [String: Any] else { return nil }
+            edit(&object)
+            return Layout.read(object)
+        }
     }
     struct RouteOutput: Decodable, Equatable {
         let name: String; let display: String?; let width, height: Int; let routes: [Route]
@@ -285,7 +301,7 @@ extension EngineState {
 
     /// OUT-09: *Lock screens* refuses the routes.
     var routesOff: String? { isLocked ? CMVERSE.Words.locked : nil }
-    var layoutsOff: String? { routesOff }
+    var layoutsOff: String? { isLocked ? CMVERSE.Words.lockedLayouts : nil }
 
     /// OUT-08: the other way of an output's test picture; `testOff`: the lock refuses both ways.
     func testSwitch(_ output: String) -> Command { .test(output: output, on: outputs?.first { $0.name == output }?.test != true) }
