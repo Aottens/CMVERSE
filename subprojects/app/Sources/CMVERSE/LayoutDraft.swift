@@ -46,11 +46,12 @@ struct LayoutDraft: Equatable {
         return true
     }
 
-    /// `rect` in canvas units, whole ones; false and nothing changed for a box that is not there, a value that is no number,
-    /// a size under 1, or no change.
+    /// `rect` in canvas units, whole ones: the edges are rounded, not the size, so an edge that did not move stays (FIX-28).
+    /// False and nothing changed for a box that is not there, a value that is no number, a size under 1, or no change.
     @discardableResult mutating func place(_ box: Int, at rect: Rect) -> Bool {
         let o = offset(box)
-        let r = Rect(x: rect.x.rounded() - o.x, y: rect.y.rounded() - o.y, w: rect.w.rounded(), h: rect.h.rounded())
+        let (left, top) = (rect.x.rounded(), rect.y.rounded())
+        let r = Rect(x: left - o.x, y: top - o.y, w: (rect.x + rect.w).rounded() - left, h: (rect.y + rect.h).rounded() - top)
         guard layout.boxes.indices.contains(box), [rect.x, rect.y, rect.w, rect.h].allSatisfy(\.isFinite), r.w >= 1, r.h >= 1 else { return false }
         if layout.stage, others(box).contains(where: { Self.overlap($0, Rect(x: r.x + o.x, y: r.y + o.y, w: r.w, h: r.h)) }) {
             note = Words.stageOverlap
