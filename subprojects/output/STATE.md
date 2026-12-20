@@ -17,6 +17,8 @@ What is true now, for the next build. History is in git.
   Outline, shadow, plate and alignment are the first's. Measured in `tests/languages.rs`; the layouts to begin with in `tests/begin.rs`.
 - The arrangement's mark (LAY-06) is drawn as a second language: `text.rs` `marked` makes one body with the marked piece in the
   mark's type; a mark off the text is left out, a second wins over it. Measured in `tests/stage.rs` and the begun stage in `tests/begin.rs`.
+- Chords (LAY-06) are drawn by `text.rs` from `TextBox.chords` and `cmverse_core::chords`: over the letter after each, on a row above
+  its line, the text pushed apart where two would touch. Measured in `tests/chords.rs`.
 - LAY-11 is measured in `cmverse-draw/tests/screens.rs`: the core's scenes of one Go, drawn for a room and a lower third.
 - CI draws and measures on the Mac and on Windows; `lay_03_a_line_breaks_at_the_same_word_on_every_system` holds the numbers.
 - Try it: `cargo run --release --example draw -- scene.json out.png`. A scene as the daemon sends it.
