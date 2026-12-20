@@ -440,6 +440,21 @@ impl Show {
                 library.songs.insert(id.clone(), song.clone());
             }
         }
+        // The song of the next slide too: the stage shows it, and it outlives a deletion.
+        let after = service
+            .items
+            .iter()
+            .skip_while(|i| i.id != slide.item)
+            .skip(1)
+            .find(|i| !self.slides(i).is_empty());
+        if let Some((item, id)) = after.and_then(|i| match &i.content {
+            Content::Song { song, .. } => Some((i, song)),
+            _ => None,
+        }) {
+            if let Some(song) = self.song_of(item) {
+                library.songs.insert(id.clone(), song.clone());
+            }
+        }
         let look = look.clone();
         Ok(Air {
             library,

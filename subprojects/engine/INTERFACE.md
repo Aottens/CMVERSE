@@ -184,6 +184,8 @@ Also in the app's `screens`. Units are those of the canvas, `width` by `height`;
 - `same_size_as`: the texts of all slides of the item, which share one size (LAY-03). Left out when there is nothing to share.
 - `second`: `{"text", "style", "line_by_line", "same_size_as"}`, the second language in the same box (LAY-04). `line_by_line`: line for line with
   the first; false: a block under it. Its `same_size_as` holds the translations at the places of the box's own. Left out when the box shows one language; with one size for an item it is there also when the slide has no translation, with an empty `text`.
+- `mark`: `{"start", "end", "style"}`, a piece of `text` in bytes drawn in its own type: the live place in an arrangement (LAY-06).
+  Left out in every other box; a mark that does not fit the text is not drawn.
 
 ## What is on, from the output
 
@@ -286,6 +288,10 @@ a layout per kind of item (`song`, `slides`, `media`, `countdown`, `blank`), `la
 A look may name `second_language`, the language it shows as the second (empty: the first a part has). A slide box in a layout has
 `languages` (`first`, `second`, `line_by_line`, `under_each_other`; `first` when left out) and `second`, the type of the second language (the box's `style` when left out) (LAY-04).
 A part has `translations`: language name to its text in that language (SNG-02).
+A layout box's `content` is `slide`, `title`, `{"text": "…"}`, `{"shape": [r, g, b, a]}`, or for a stage (LAY-06) `next_slide` (what Go
+brings, also the first slide of the next item; empty at the end of the service), `next_title` (the next slide's item's title, empty while
+that is the live item), `part` (the live part's label), `arrangement` (the live song's labels in Go order, the place marked) or `note`.
+An item may have a `note` for the stage (SVC-04); left out when empty.
 Without `--file`, or with a file that cannot be used (`messages` then names it), the library has no songs.
 Either way it gets the five layouts (`full-text`, `lower-third`, `title`, `two-languages`, `stage`) and the two looks (`service`, `two-languages`) it begins with, each only where the file has no layout or look with that id: the file's own wins (LAY-09).
 What was saved goes before the service in the file; a file with another service, by its `id`, opens that one at its start. A

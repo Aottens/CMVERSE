@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::model::{
-    default_safe, one, BoxContent, Color, Content, Languages, LayerKind, Library, Look, Part,
-    PartLabel, Service, TextStyle,
+    default_safe, one, BoxContent, Color, Content, Item, Languages, LayerKind, LayoutBox, Library,
+    Look, Part, PartLabel, Service, Song, TextStyle,
 };
 use crate::CoreError;
 
@@ -74,7 +74,21 @@ pub struct TextBox {
     /// The second language in the same box; left out when the box shows one language (LAY-04).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub second: Option<Second>,
+    /// A piece of the text drawn in its own type; only in an arrangement box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<Mark>,
 }
+
+/// A piece of the text, in bytes, drawn in its own type: the live place in an arrangement (LAY-06).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Mark {
+    pub start: usize,
+    pub end: usize,
+    pub style: TextStyle,
+}
+
+/// The mark's colour when the box has no second type.
+const MARK_COLOR: Color = [255, 214, 0, 255];
 
 /// The second language of a box: its text and type, and how it sits with the first.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -97,6 +111,126 @@ fn translation<'a>(part: Option<&'a Part>, look: &Look) -> Option<&'a str> {
         t.get(&look.second_language)
     };
     found.map(String::as_str).filter(|s| !s.trim().is_empty())
+}
+
+/// A slide a box can show, with what its translations and its one size are drawn from.
+struct Target<'a> {
+    song: Option<&'a Song>,
+    slides: Vec<crate::model::Slide<'a>>,
+    text: &'a str,
+    part: Option<&'a Part>,
+}
+
+fn part_of(song: Option<&Song>, label: Option<PartLabel>) -> Option<&Part> {
+    let label = label?;
+    song?.parts.iter().find(|p| p.label == label)
+}
+
+impl Target<'_> {
+    /// What a slide box shows of this slide: text, second language, and the texts that share one size (LAY-03, LAY-04).
+    fn show(&self, b: &LayoutBox, look: &Look) -> (String, Option<Second>, Vec<String>) {
+        let languages = b.languages;
+        let second_of = translation(self.part, look);
+        let text = match languages {
+            Languages::Second => second_of.unwrap_or(self.text),
+            _ => self.text,
+        };
+        let both = matches!(languages, Languages::LineByLine | Languages::UnderEachOther);
+        let same = b.style.same_size;
+        // The pairs of the item (first, translation), each once, in order.
+        let pairs = || {
+            let mut all: Vec<(String, String)> = Vec::new();
+            for slide in &self.slides {
+                let t = translation(part_of(self.song, slide.label), look).unwrap_or_default();
+                if !all.iter().any(|(f, s)| f == slide.text && s == t) {
+                    all.push((slide.text.to_string(), t.to_string()));
+                }
+            }
+            all
+        };
+        let pairs = if same && both { pairs() } else { Vec::new() };
+        let second = second_of
+            .or(same.then_some(""))
+            .filter(|_| both)
+            .map(|t| Second {
+                text: t.to_string(),
+                style: b.second.clone().unwrap_or_else(|| b.style.clone()),
+                line_by_line: languages == Languages::LineByLine,
+                same_size_as: pairs.iter().map(|(_, s)| s.clone()).collect(),
+            });
+        // Each text once, in order: the slides of the item, not a part from aside that its arrangement leaves out.
+        let each_once = |text_of: &dyn Fn(&crate::model::Slide) -> String| {
+            let mut all: Vec<String> = Vec::new();
+            for slide in &self.slides {
+                let t = text_of(slide);
+                if !all.contains(&t) {
+                    all.push(t);
+                }
+            }
+            all
+        };
+        let same_size_as = if !same {
+            Vec::new()
+        } else if both {
+            pairs.into_iter().map(|(f, _)| f).collect()
+        } else if languages == Languages::Second {
+            each_once(&|sl| {
+                translation(part_of(self.song, sl.label), look)
+                    .unwrap_or(sl.text)
+                    .to_string()
+            })
+        } else {
+            each_once(&|sl| sl.text.to_string())
+        };
+        (text.to_string(), second, same_size_as)
+    }
+}
+
+/// The slide Go brings after `index` of the live item `pos`: the next of the item, else the first of the next item
+/// with slides (LIV-01, on the air).
+fn next_target<'a>(
+    library: &'a Library,
+    service: &'a Service,
+    pos: usize,
+    index: usize,
+) -> Option<(&'a Item, Target<'a>)> {
+    let pick = |item: &'a Item, at: usize| {
+        let song = item.song(library);
+        let slides = item.slides(song);
+        let slide = slides.get(at)?;
+        let (text, part) = (slide.text, part_of(song, slide.label));
+        Some((
+            item,
+            Target {
+                song,
+                slides,
+                text,
+                part,
+            },
+        ))
+    };
+    let here = service.items.get(pos)?;
+    pick(here, index.saturating_add(1)).or_else(|| {
+        let mut rest = service.items.iter().skip(pos.saturating_add(1));
+        rest.find_map(|i| pick(i, 0))
+    })
+}
+
+/// The labels of an arrangement in Go order, and where the one at `index` sits in them, in bytes.
+fn arrangement(slides: &[crate::model::Slide], index: usize) -> (String, Option<(usize, usize)>) {
+    let mut text = String::new();
+    let mut mark = None;
+    for (i, label) in slides.iter().filter_map(|s| s.label).enumerate() {
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        let start = text.len();
+        text.push_str(&label.to_string());
+        if i == index {
+            mark = Some((start, text.len()));
+        }
+    }
+    (text, mark)
 }
 
 /// What `screen` shows now. Order of checks: nothing live, item and slide, then look and layout.
@@ -122,16 +256,22 @@ pub fn scene(
     let slides = item.slides(song);
     let slide = slides.get(live.index).ok_or(CoreError::NoSlide)?;
     let mut text = slide.text;
-    let part_of = |label: Option<PartLabel>| {
-        let label = label?;
-        song.and_then(|s| s.parts.iter().find(|p| p.label == label))
-    };
-    let mut live_part = part_of(slide.label);
+    let mut live_part = part_of(song, slide.label);
+    let mut part_label = slide.label;
     if let Some(label) = live.aside {
-        live_part = part_of(Some(label));
+        live_part = part_of(song, Some(label));
         text = &live_part.ok_or(CoreError::NoPart(label))?.text;
+        part_label = Some(label);
     }
-    let live_second = translation(live_part, look);
+    let (arranged, place) = arrangement(&slides, live.index);
+    let current = Target {
+        song,
+        slides,
+        text,
+        part: live_part,
+    };
+    let pos = service.items.iter().position(|i| i.id == item.id);
+    let next = pos.and_then(|pos| next_target(library, service, pos, live.index));
 
     let Some(screen_look) = look.screens.get(screen) else {
         return Ok(Scene::default());
@@ -148,75 +288,52 @@ pub fn scene(
             screen: screen.to_string(),
             layout: layout_id.to_string(),
         })?;
-    // Each text once, in order: the slides of the item, not a part from aside that its arrangement leaves out.
-    let every_text = || {
-        let mut all: Vec<String> = Vec::new();
-        for slide in &slides {
-            if !all.iter().any(|t| t == slide.text) {
-                all.push(slide.text.to_string());
-            }
-        }
-        all
-    };
-    // The pairs of the item (first, translation), each once, in order.
-    let every_pair = || {
-        let mut all: Vec<(String, String)> = Vec::new();
-        for slide in &slides {
-            let t = translation(part_of(slide.label), look).unwrap_or_default();
-            if !all.iter().any(|(f, s)| f == slide.text && s == t) {
-                all.push((slide.text.to_string(), t.to_string()));
-            }
-        }
-        all
-    };
     let boxes = layout
         .boxes
         .iter()
         .map(|b| {
-            let slide_box = b.content == BoxContent::Slide;
-            let languages = if slide_box {
-                b.languages
-            } else {
-                Languages::First
-            };
-            let (text, fill) = match &b.content {
-                BoxContent::Slide if languages == Languages::Second => {
-                    (live_second.unwrap_or(text).to_string(), None)
+            let mut second = None;
+            let mut same_size_as = Vec::new();
+            let mut mark = None;
+            let mut fill = None;
+            let text = match &b.content {
+                BoxContent::Slide => {
+                    let shown = current.show(b, look);
+                    (second, same_size_as) = (shown.1, shown.2);
+                    shown.0
                 }
-                BoxContent::Slide => (text.to_string(), None),
-                BoxContent::Title => (title.to_string(), None),
-                BoxContent::Text(t) => (t.clone(), None),
-                BoxContent::Shape(c) => (String::new(), Some(*c)),
-            };
-            let both = matches!(languages, Languages::LineByLine | Languages::UnderEachOther);
-            let same = b.style.same_size && slide_box;
-            let pairs = if same && both {
-                every_pair()
-            } else {
-                Vec::new()
-            };
-            let second_text = live_second.or(same.then_some(""));
-            let second = second_text.filter(|_| both).map(|t| Second {
-                text: t.to_string(),
-                style: b.second.clone().unwrap_or_else(|| b.style.clone()),
-                line_by_line: languages == Languages::LineByLine,
-                same_size_as: pairs.iter().map(|(_, s)| s.clone()).collect(),
-            });
-            let same_size_as = if !same {
-                Vec::new()
-            } else if both {
-                pairs.into_iter().map(|(f, _)| f).collect()
-            } else if languages == Languages::Second {
-                let mut all: Vec<String> = Vec::new();
-                for sl in &slides {
-                    let t = translation(part_of(sl.label), look).unwrap_or(sl.text);
-                    if !all.iter().any(|a| a == t) {
-                        all.push(t.to_string());
+                BoxContent::NextSlide => match &next {
+                    Some((_, target)) => {
+                        let shown = target.show(b, look);
+                        (second, same_size_as) = (shown.1, shown.2);
+                        shown.0
                     }
+                    None => String::new(),
+                },
+                BoxContent::NextTitle => match &next {
+                    Some((next_item, _)) if next_item.id != item.id => {
+                        next_item.title(next_item.song(library)).to_string()
+                    }
+                    _ => String::new(),
+                },
+                BoxContent::Part => part_label.map(|l| l.to_string()).unwrap_or_default(),
+                BoxContent::Arrangement => {
+                    mark = place.map(|(start, end)| {
+                        let mut style = b.second.clone().unwrap_or_else(|| b.style.clone());
+                        if b.second.is_none() {
+                            style.color = MARK_COLOR;
+                        }
+                        Mark { start, end, style }
+                    });
+                    arranged.clone()
                 }
-                all
-            } else {
-                every_text()
+                BoxContent::Note => item.note.clone(),
+                BoxContent::Title => title.to_string(),
+                BoxContent::Text(t) => t.clone(),
+                BoxContent::Shape(c) => {
+                    fill = Some(*c);
+                    String::new()
+                }
             };
             TextBox {
                 x: b.x,
@@ -230,6 +347,7 @@ pub fn scene(
                 fill,
                 same_size_as,
                 second,
+                mark,
             }
         })
         .collect();

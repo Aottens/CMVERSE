@@ -15,6 +15,8 @@ What is true now, for the next build. History is in git.
   layout, the second's pieces with their own type at `size × second.size / first.size`, so one bisection shrinks both. The brush of a
   run (0, 1) picks its colour. With two types the default style is a strut of size 1, or a line of the second gets the first's height.
   Outline, shadow, plate and alignment are the first's. Measured in `tests/languages.rs`; the layouts to begin with in `tests/begin.rs`.
+- The arrangement's mark (LAY-06) is drawn as a second language: `text.rs` `marked` makes one body with the marked piece in the
+  mark's type; a mark off the text is left out, a second wins over it. Measured in `tests/stage.rs` and the begun stage in `tests/begin.rs`.
 - LAY-11 is measured in `cmverse-draw/tests/screens.rs`: the core's scenes of one Go, drawn for a room and a lower third.
 - CI draws and measures on the Mac and on Windows; `lay_03_a_line_breaks_at_the_same_word_on_every_system` holds the numbers.
 - Try it: `cargo run --release --example draw -- scene.json out.png`. A scene as the daemon sends it.

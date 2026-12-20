@@ -40,6 +40,9 @@ fn text_box(
 /// The whole safe area: 5 % of the width and the height at every edge.
 const SAFE: (f32, f32, f32, f32) = (96.0, 54.0, 1728.0, 972.0);
 
+/// The stage's slide and next slide never shrink below 4 % of the height (LAY-06).
+const STAGE_SMALLEST: f32 = 1080.0 * 0.04;
+
 fn full_text(languages: Languages, size: f32, second: Option<TextStyle>) -> Vec<LayoutBox> {
     let style = TextStyle {
         size,
@@ -138,7 +141,7 @@ impl Library {
                 "Stage",
                 vec![
                     text_box(
-                        (96.0, 54.0, 1728.0, 90.0),
+                        (96.0, 54.0, 1200.0, 70.0),
                         BoxContent::Title,
                         TextStyle {
                             size: 40.0,
@@ -148,12 +151,64 @@ impl Library {
                         },
                     ),
                     text_box(
-                        (96.0, 160.0, 1728.0, 866.0),
+                        (1320.0, 54.0, 504.0, 70.0),
+                        BoxContent::Part,
+                        TextStyle {
+                            size: 48.0,
+                            align: Align::Right,
+                            ..TextStyle::default()
+                        },
+                    ),
+                    text_box(
+                        (96.0, 140.0, 1728.0, 480.0),
                         BoxContent::Slide,
                         TextStyle {
                             size: 90.0,
+                            smallest: STAGE_SMALLEST,
                             align: Align::Left,
                             vertical: VerticalAlign::Top,
+                            ..TextStyle::default()
+                        },
+                    ),
+                    text_box(
+                        (96.0, 636.0, 1728.0, 50.0),
+                        BoxContent::NextTitle,
+                        TextStyle {
+                            size: 32.0,
+                            color: grey,
+                            align: Align::Left,
+                            ..TextStyle::default()
+                        },
+                    ),
+                    text_box(
+                        (96.0, 696.0, 1728.0, 240.0),
+                        BoxContent::NextSlide,
+                        TextStyle {
+                            size: 60.0,
+                            smallest: STAGE_SMALLEST,
+                            color: grey,
+                            align: Align::Left,
+                            vertical: VerticalAlign::Top,
+                            ..TextStyle::default()
+                        },
+                    ),
+                    text_box(
+                        (96.0, 950.0, 1100.0, 76.0),
+                        BoxContent::Arrangement,
+                        TextStyle {
+                            size: 40.0,
+                            color: grey,
+                            align: Align::Left,
+                            ..TextStyle::default()
+                        },
+                    ),
+                    text_box(
+                        (1220.0, 950.0, 604.0, 76.0),
+                        BoxContent::Note,
+                        TextStyle {
+                            size: 32.0,
+                            color: [255, 190, 90, 255],
+                            align: Align::Right,
                             ..TextStyle::default()
                         },
                     ),

@@ -28,6 +28,7 @@ fn boxed(x: f32, y: f32, w: f32, h: f32) -> TextBox {
         fill: None,
         same_size_as: vec![],
         second: None,
+        mark: None,
     }
 }
 

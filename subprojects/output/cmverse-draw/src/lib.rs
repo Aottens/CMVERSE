@@ -183,8 +183,11 @@ impl Painter {
                 named.push(name.to_string());
                 problems.push(Problem::MissingFont(name.to_string()));
             }
-            let sec = b.second.as_ref().map(|s| {
-                let st = tidy(&s.style);
+            // A second language wins over a mark: the mark is only drawn in a box without one.
+            let sec = b.second.as_ref().map(|s| (&s.style, s.line_by_line));
+            let sec = sec.or(b.mark.as_ref().map(|m| (&m.style, false)));
+            let sec = sec.map(|(style, line_by_line)| {
+                let st = tidy(style);
                 let (font, known) = self.fonts.resolve(&st.font);
                 let name = st.font.trim();
                 if !known && !named.iter().any(|n| n == name) {
@@ -194,7 +197,7 @@ impl Painter {
                 text::Sec {
                     font,
                     st,
-                    line_by_line: s.line_by_line,
+                    line_by_line,
                 }
             });
             let laid = self.fonts.fit(b, &font, &style, sec.as_ref(), room);

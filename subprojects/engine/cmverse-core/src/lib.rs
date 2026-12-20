@@ -15,7 +15,7 @@ pub use model::{
     Library, Look, Outline, Part, PartLabel, Plate, ScreenLook, Service, Shadow, Slide, Song,
     TextStyle, VerticalAlign,
 };
-pub use scene::{scene, Layer, LiveSlide, LiveState, Scene, Second, TextBox};
+pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
 pub use show::{Air, Command, Show};
 
 use thiserror::Error;

@@ -112,6 +112,9 @@ pub struct Item {
     pub id: String,
     #[serde(flatten)]
     pub content: Content,
+    /// The operator's note for whoever reads the stage (SVC-04, LAY-06).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -343,6 +346,16 @@ pub enum BoxContent {
     /// Text typed into the layout.
     Text(String),
     Shape(Color),
+    /// The slide after the live one, as Go would bring it (LAY-06).
+    NextSlide,
+    /// The title of the next slide's item, when it is another item (LAY-06).
+    NextTitle,
+    /// The label of the live part (LAY-06).
+    Part,
+    /// The labels of the live item's slides in Go order, the live place marked (LAY-06).
+    Arrangement,
+    /// The note of the live item (LAY-06).
+    Note,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

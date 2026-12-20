@@ -46,8 +46,8 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 
 ### Screens, layouts and the stage (VSA-05, split 2026-12-19)
 
-VSA-05 was too large for one build; the owner approved this split on 2026-12-19. Clock, countdown and video time on the stage come with VSA-06 and VSA-07.
-Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05j; VSA-05d; VSA-05e; VSA-05f; VSA-05g. Each a build of its own, in this order: VSA-05f last of the building, so that everything it edits exists; VSA-05g after SPK-01's run. VSA-05b was too large for one build and became three (2026-12-19): what the displays are and how each output is, then routes and the lock, then identify and the test picture, which need a display more than the others. VSA-05c was two M and became two builds (2026-12-19): looks first, then languages with the layouts and looks to begin with, which need both.
+VSA-05 was too large for one build; the owner approved this split on 2026-12-19. Clock, countdown, video time and the stage's message come with VSA-06 and VSA-07.
+Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05j; VSA-05d; VSA-05k; VSA-05e; VSA-05f; VSA-05g. Each a build of its own, in this order: VSA-05f last of the building, so that everything it edits exists; VSA-05g after SPK-01's run. VSA-05b was too large for one build and became three (2026-12-19): what the displays are and how each output is, then routes and the lock, then identify and the test picture, which need a display more than the others. VSA-05c was two M and became two builds (2026-12-19): looks first, then languages with the layouts and looks to begin with, which need both. The stage was two M and became two builds (2026-12-19): its boxes first, then chords, which need drawing of their own.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
@@ -57,9 +57,10 @@ Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05j; VSA-05d; VSA-05e; 
 | VSA-05i | *Identify* and the test picture, each on one display by a command. Tasks: the commands in the daemon (S), the picture in the output (M), the buttons in the app (S). | OUT-02 (identify), OUT-08 | M | gate3: `tests/hardware/vsa-05i.md` |
 | VSA-05c | Looks. Tasks: a layout per kind and the layers per screen, and the command that chooses a look, in the core and the daemon (M); the live look in the status bar (S); one Go for a room and a stream each in its own layout, drawn (S). | LAY-05, LAY-11 | M | done (2026-12-19, #32) |
 | VSA-05j | Languages and what CMVERSE begins with. Tasks: a part's translation in the core and in the scene (S); two languages drawn in one box, each with its own type (M); the five layouts and two looks (S). The editing of translations is VSA-04's (SNG-02). | LAY-04, LAY-09, SNG-02 | M | done (2026-12-19, #35) |
-| VSA-05d | The stage, with the next slide and operator's note boxes of VSA-02d. | LAY-06, LAY-01 | M | todo |
+| VSA-05d | The stage, with the next slide and operator's note boxes of VSA-02d. Tasks: the boxes next slide, next title, part, arrangement and note in the core and the scene, with an item's note (M); the arrangement drawn with its place in its own type (S); the stage layout to begin with, drawn and measured (S). | LAY-06, LAY-01 | M | done (2026-12-20, #36) |
+| VSA-05k | Chords on the stage: `[G]` in the text drawn over its syllable in a slide box that asks for them, and taken out of every other box. Moving them to the item's key is VSA-04's (SNG-13). | LAY-06 (chords), SNG-13 (shown) | M | todo |
 | VSA-05e | Wide pictures and zones. | LAY-07 | M | todo |
-| VSA-05f | The layout editor. | LAY-08 | L | todo |
+| VSA-05f | The layout editor, with boxes of a stage layout that cannot overlap. | LAY-08, LAY-06 (overlap) | L | todo |
 | VSA-05g | Measuring with three screens: `scripts/latency.sh` again with three screens, and LAY-10 for every screen. After SPK-01's run (gate 3, `tests/hardware/spk-01.md`). | OUT-11, ENG-03, LAY-10 | S | todo |
 
 ### The engine (VSA-01, split 2026-12-16)
@@ -91,7 +92,7 @@ Builds: VSA-02a; VSA-02b; VSA-02c; VSA-02d. Apart: the first three are an M each
 | VSA-02a | The output's crates with their lints and CI job; a scene in, a picture in memory out: boxes and type as the layout says, and text that always fits. The type joins the layout in the core. | LAY-01, 02, 03 | M | done (2026-12-17, #14) |
 | VSA-02b | The picture on a real display, full screen, with nothing of the Mac on it and the Mac awake. The owner's run also plays the trial's video for ten minutes at 60 fps without a lost frame (MED-06). | OUT-01 (one route), 02, 03, 05, ENG-13 | M | done (2026-12-18, #24) |
 | VSA-02c | On the daemon's contract: Go changes the display, the next slide is ready ahead. `scripts/latency.sh` prints when a picture was handed over and when it was shown. First thing on a wall. Measured with one screen of text; VSA-05, VSA-07 and VSA-08 measure again with theirs. | ENG-03, 04 | M | done (2026-12-17, #20) |
-| VSA-02d | The boxes of LAY-01 that wait for what they show, each in the build that brings it: rights (VSA-04), next slide and operator's note (VSA-05d), clock and countdown (VSA-06), image (VSA-07). Slide text, title, free text and shapes are there since VSA-02a. | LAY-01 | S | todo |
+| VSA-02d | The boxes of LAY-01 that wait for what they show, each in the build that brings it: rights (VSA-04), clock and countdown (VSA-06), image (VSA-07). Slide text, title, free text and shapes are there since VSA-02a; next slide and operator's note since VSA-05d (#36). | LAY-01 | S | todo |
 
 ### The app (VSA-03, split 2026-12-17)
 
