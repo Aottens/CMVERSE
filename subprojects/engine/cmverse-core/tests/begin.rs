@@ -208,3 +208,57 @@ fn lay_09_a_service_that_names_a_look_the_library_has_keeps_it() {
         assert_ne!(b["text"], "Licht op de heuvel");
     }
 }
+
+#[test]
+fn lay_06_the_begun_stage_has_every_box_inside_the_safe_area_without_overlap() {
+    let library = begun();
+    let stage = &library.layouts["stage"];
+    let kinds: Vec<Value> = stage
+        .boxes
+        .iter()
+        .map(|b| to_value(&b.content).unwrap())
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            "title",
+            "part",
+            "slide",
+            "next_title",
+            "next_slide",
+            "arrangement",
+            "note"
+        ]
+        .map(|k| json!(k))
+    );
+    let rect = |b: &cmverse_core::LayoutBox| (b.x, b.y, b.x + b.w, b.y + b.h);
+    for b in &stage.boxes {
+        let (x0, y0, x1, y1) = rect(b);
+        assert!(
+            x0 >= 96.0 && y0 >= 54.0 && x1 <= 1824.0 && y1 <= 1026.0,
+            "{:?} inside the safe area",
+            b.content
+        );
+    }
+    for (i, a) in stage.boxes.iter().enumerate() {
+        for b in stage.boxes.iter().skip(i + 1) {
+            let (a, b2) = (rect(a), rect(b));
+            let apart = a.2 <= b2.0 || b2.2 <= a.0 || a.3 <= b2.1 || b2.3 <= a.1;
+            assert!(apart, "{a:?} and {b2:?} overlap");
+        }
+    }
+}
+
+#[test]
+fn lay_06_the_begun_stages_slide_and_next_slide_shrink_no_smaller_than_4_percent() {
+    let library = begun();
+    let stage = &library.layouts["stage"];
+    for content in ["slide", "next_slide"] {
+        let b = stage
+            .boxes
+            .iter()
+            .find(|b| to_value(&b.content).unwrap() == content)
+            .unwrap();
+        assert_eq!(b.style.smallest, 1080.0 * 0.04, "{content}");
+    }
+}

@@ -72,3 +72,59 @@ fn lay_09_the_room_of_two_languages_shows_the_translation_below_the_verse() {
     );
     assert_eq!(first.rows().len(), 4, "four lines");
 }
+
+/// Made-up words for the song after.
+const NEXT: &str = "Evening falls on the river\nthe lanterns are lit one by one\nwe gather the nets in the twilight\nand sing till the day is done";
+
+#[test]
+fn lay_06_the_begun_stage_draws_every_box_inside_itself_without_a_problem() {
+    let mut library = Library::default();
+    library.begin();
+    library.songs.insert(
+        "m".to_string(),
+        from_value(json!({"id": "m", "title": "Morning", "parts": [
+            {"label": "V1", "text": VERSE}, {"label": "C", "text": "Sing for the morning"}],
+            "arrangements": {"Standard": "V1 C V1 C"}}))
+        .unwrap(),
+    );
+    library.songs.insert(
+        "e".to_string(),
+        from_value(json!({"id": "e", "title": "Evening", "parts": [
+            {"label": "V1", "text": NEXT}], "arrangements": {}}))
+        .unwrap(),
+    );
+    let service: Service = from_value(json!({"id": "s", "name": "S", "look": "service", "items": [
+        {"id": "m", "kind": "song", "song": "m", "note": "Slower after the second chorus"},
+        {"id": "e", "kind": "song", "song": "e"}]}))
+    .unwrap();
+    let mut show = Show::new(library, service).unwrap();
+    show.apply(
+        0,
+        Command::ToSlide {
+            item: "m".into(),
+            index: 3,
+        },
+    )
+    .unwrap();
+    let scene = show.scene("Stage").unwrap();
+    let mut painter = Painter::new();
+    let whole = painter.draw(&scene, 1920, 1080);
+    assert_eq!(whole.problems, []);
+    let layer = scene.slide.clone().unwrap();
+    for b in &layer.boxes {
+        assert!(!b.text.is_empty(), "every box has something: {b:?}");
+        let mut one = scene.clone();
+        one.slide.as_mut().unwrap().boxes = vec![b.clone()];
+        let drawing = painter.draw(&one, 1920, 1080);
+        let area = [b.x, b.y, b.w, b.h].map(f64::from);
+        inside(&drawing, area, &b.text);
+    }
+    let arrangement = layer.boxes.iter().find(|b| b.mark.is_some()).unwrap();
+    let mut one = scene.clone();
+    one.slide.as_mut().unwrap().boxes = vec![arrangement.clone()];
+    let drawing = painter.draw(&one, 1920, 1080);
+    assert!(
+        drawing.bounds_of(|p| p[3] >= 128 && p[2] < 128).is_some(),
+        "the place in yellow"
+    );
+}
