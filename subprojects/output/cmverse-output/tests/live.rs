@@ -245,6 +245,22 @@ impl Link {
         }
     }
 
+    /// When the first picture of `screen` that shows `scene` came (UI-11): the clock is read as each message is read,
+    /// before the test draws `scene` itself to compare, so its own drawing is not counted.
+    fn arrival(&mut self, screen: &str, scene: &Value) -> (Value, Instant) {
+        let mut wanted = None;
+        loop {
+            let message = self.message();
+            let at = Instant::now();
+            if message["type"] == "picture" && message["screen"] == screen {
+                let wanted = wanted.get_or_insert_with(|| small(scene));
+                if unpacked(&message) == *wanted {
+                    return (message, at);
+                }
+            }
+        }
+    }
+
     fn until(&mut self, wanted: impl Fn(&Value) -> bool) -> Value {
         loop {
             let message = self.next();
@@ -816,13 +832,10 @@ fn lay_10_each_slide_reaches_the_app_as_the_picture_the_output_drew_within_200_m
         let state = app
             .until(|s| s["live"]["index"] == index && s["live"]["item"] == "song1" && in_step(s));
         let on = Instant::now();
-        let picture = app.picture("room", &state["screens"]["room"], LONG);
+        let (picture, at) = app.arrival("room", &state["screens"]["room"]);
         // UI-11: the changed picture is in the app within 0.2 s of the screen showing it.
-        assert!(
-            on.elapsed() < Duration::from_millis(200),
-            "{:?}",
-            on.elapsed()
-        );
+        let took = at.duration_since(on);
+        assert!(took < Duration::from_millis(200), "{took:?}");
         assert!(
             picture["id"].as_str().is_some_and(|id| !id.is_empty()),
             "{}",
