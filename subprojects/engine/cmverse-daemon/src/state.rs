@@ -1,6 +1,6 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
-use cmverse_core::{Command, Content, Item, Layout, Monitor, Output, PartLabel, Show};
+use cmverse_core::{Command, Content, Item, Layout, LiveSlide, Monitor, Output, PartLabel, Show};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -111,7 +111,15 @@ enum Cmd {
     Lock { on: bool },
     Test { output: String, on: bool },
     Identify { display: String },
+    DrawLayout(Drawn),
     Quit,
+}
+
+/// A layout being edited and the slide to draw it with (LAY-08).
+#[derive(Deserialize)]
+struct Drawn {
+    layout: Layout,
+    slide: Option<LiveSlide>,
 }
 
 /// What an app asks for.
@@ -133,6 +141,8 @@ pub enum Asked {
     },
     /// Show the number on a display (OUT-02).
     Identify(String),
+    /// A layout being edited, for the output to draw (LAY-08): nothing live or saved changes.
+    DrawLayout(Layout, Option<LiveSlide>),
     /// Stop the outputs and the daemon (ENG-05).
     Quit,
 }
@@ -181,6 +191,7 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Lock { on } => return Ok(Asked::Lock(on)),
         Cmd::Test { output, on } => return Ok(Asked::Test { output, on }),
         Cmd::Identify { display } => return Ok(Asked::Identify(display)),
+        Cmd::DrawLayout(d) => return Ok(Asked::DrawLayout(d.layout, d.slide)),
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },
