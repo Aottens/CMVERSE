@@ -738,3 +738,18 @@ over the safe area; a new stage layout a slide box and a next slide box, each wi
 saved layout is not seen as changed; Keynote's arrows move the chosen object (`docs/research/layout-editor.md`).
 
 **Reversal trigger:** the owner wants an image or clock box before its drawing exists, or misses Go on the arrows while on the page.
+
+## 2026-12-20 — Claude drives the hand checks, as in CMDMX
+
+**Decision:** every build checks by hand what its tests cannot (mouse, menus, keys, windows, how it feels) before its PR,
+with Claude driving the app through a checklist in `tests/manual/` and a run file in `tests/manual/runs/`. The last
+build of a block checks the whole block. Only a second display, projectors, SDI or a venue is left to the owner (gate 3).
+
+**Alternatives considered:** checklists for the owner to run (as the VSA-05 builds did until now); a test stop only at the
+end of each block.
+
+**Why:** the owner's question (2026-12-20): CMDMX's hand checks are driven by Claude ("Claude drives every step"), and
+CMVERSE's builds had left theirs to the owner, so they piled up unrun.
+
+**Reversal trigger:** a hand check that computer use cannot do reliably, or one that takes the screen from the owner too
+often.
