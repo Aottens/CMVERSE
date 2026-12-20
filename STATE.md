@@ -45,8 +45,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 
 ## Waiting on the owner
 - SPK-01: the run on two displays when the HP is back next week (`tests/hardware/spk-01.md`); the trial is ready.
-- VSA-05a: routes on real displays, in the same sitting (`tests/hardware/vsa-05a.md`).
-- VSA-05b: the Screens page and a pulled cable on real displays, in the same sitting (`tests/hardware/vsa-05b.md`).
+- VSA-05a, VSA-05b: routes, the Screens page, a pulled cable on displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`).
 - VSA-05h: routes set in the app, a restart and the lock on real displays, same sitting (`tests/hardware/vsa-05h.md`).
 - VSA-05i: *Identify* and the test picture on real displays, same sitting (`tests/hardware/vsa-05i.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
@@ -62,6 +61,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - IDEA-03, editing looks in the app: its phase, and on which page (`IDEAS.md`).
 - Price of the family (`BACKLOG.md`); a contributor agreement before outside code, for paid builds (`DECISIONS.md`).
 - LAY-08 says *Add box* has every kind of LAY-01; image, clock, countdown and rights come with their builds (VSA-02d).
+- ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
 - IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
 
 ## Good to know
