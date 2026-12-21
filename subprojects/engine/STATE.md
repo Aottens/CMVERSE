@@ -23,6 +23,9 @@ What is true now, for the next build. History is in git.
 - Chords (SNG-13): `chords.rs` is the one parser (`chords`, `without_chords`, `Chord`). `LayoutBox.chords` is a box's chord type;
   `Target::asks` gives it to a slide or next slide box of a song, whose `TextBox.text` and `same_size_as` then keep `[G]`; every other
   box of a song gets them taken out, a translation always. Slide items, titles, free text and notes are as typed.
+  `Show::shown` gives the state's slide and part texts as the operator sees them: a song's without chords (FIX-44).
+- Before the first live command the state's `screens` and `leading` are those of `show.ahead()`, each screen `null`, as
+  `output.rs` gives the output (FIX-37); the screen errors in `messages` stay those of the air.
 - Wide pictures (LAY-07): `Layout.zones` (`Zone`, named rectangles) and `LayoutBox.zone`; `scene()` counts a zone box from its zone's
   corner. A `ScreenLook` may have `zone` (`ZoneOf`: another screen and a zone name) in place of layouts: `scene()` gives it that
   screen's scene with `Layer.view`, the zone of its layout of the moment, or none. `Look::check_zones` refuses a zone of a missing

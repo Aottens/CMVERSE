@@ -42,7 +42,8 @@ draws that.
 ```
 
 - `service`: the open one, its items in order. `kind` is `song`, `slides`, `heading`, `media`, `countdown` or `blank` (SVC-01).
-  `slides` are in the order Go takes them. A `blank` has one empty slide, which shows the background alone. `media` and `countdown`
+  `slides` are in the order Go takes them, each `text` as the room sees it: a song's without its chord marks (SNG-13), a
+  slides item's as typed. A `blank` has one empty slide, which shows the background alone. `media` and `countdown`
   have none until their builds (VSA-07, VSA-06), so Go passes them by.
   A song that the library does not have has an empty `title` and no slides; Go passes it by. `key` is the song's, as it was typed;
   `null` when it has none; that of the item goes before the song's (SVC-01). `aside`: the parts of the song that its arrangement leaves out, each with its text; `part` brings them (LIV-02).
@@ -56,10 +57,10 @@ draws that.
 - `next`: what Go will bring. `null` when it brings nothing; `why` then says why, in words for the operator.
 - `look`: the id of the look on the screens while a slide is live; else the one the next live command brings: the chosen one, else the service's own, else `service` when the service names none or the library lacks it (LAY-05, LAY-09).
 - `looks`: every look of the library as `{"id", "name"}`, by id: what the command `look` can take.
-- `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. `slide` is `null` when empty. The keys
-  of a layer and its boxes are under *A layer*.
+- `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. Before the first live command: the
+  screens of the look it brings (`look`), each `null`. `slide` is `null` when empty. The keys of a layer and its boxes are under *A layer*.
 - A look's screen may be `{"zone": {"screen": "room", "zone": "Centre"}}` in place of layouts: it shows that screen's scene through the zone, or the whole of it where its layout of the moment has no such zone (LAY-07). A look whose zone screen names a screen the look lacks, or one that shows a zone itself, is refused when chosen.
-- `leading`: the screen of the live look that leads, normally the room (SNG-06); `null` when there are no screens.
+- `leading`: the screen of the live look that leads, normally the room (SNG-06), before the first live command that of the look it brings; `null` when there are no screens.
 - `output`: what the output says back; `null` when there is none. `on`: every screen that counts shows what `screens` says. `ready`: what Go will bring is
   prepared on every screen that counts, or there is nothing to prepare. The screens that count are those with a route, or the leading one
   until a route is set (OUT-12); a screen without a route is not waited for. A screen that counts and is missing from the output's `on` is not on.

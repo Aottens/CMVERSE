@@ -556,6 +556,15 @@ impl Show {
         item.slides(self.song_of(item))
     }
 
+    /// The text of a slide of the item as the operator sees it: a song's without its chord marks, a slides item's
+    /// as typed (SNG-13).
+    pub fn shown(&self, item: &Item, text: &str) -> String {
+        match item.content {
+            Content::Song { .. } => crate::without_chords(text),
+            _ => text.to_string(),
+        }
+    }
+
     /// The slide of the open service with the most characters, chord marks of a song not counted; the first of
     /// equals, none when no slide has any text (LAY-08).
     pub fn fullest(&self) -> Option<LiveSlide> {

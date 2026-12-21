@@ -56,8 +56,8 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
             "black": false,
             "next": {"item": "welcome", "index": 0, "aside": null},
             "why": null,
-            "screens": {},
-            "leading": null,
+            "screens": {"room": null, "stream": null},
+            "leading": "room",
             "output": null,
             "messages": [],
             "displays": [],
@@ -78,8 +78,51 @@ fn ui_05_the_state_says_which_screen_leads() {
     });
     let daemon = Daemon::start(&file);
     let mut app = daemon.app();
-    assert_eq!(app.state()["leading"], Value::Null);
+    assert_eq!(app.state()["leading"], "stream", "also before the first Go");
     assert_eq!(app.after(json!({"cmd": "go"}))["leading"], "stream");
+}
+
+/// UI-05, UI-11: before the first live command the screens zone lists the screens of the look Go brings, each with
+/// nothing drawn yet, and no line for the operator; once live, their scenes.
+#[test]
+fn ui_05_before_the_first_live_command_the_state_lists_the_screens_of_the_look_go_brings() {
+    let file = changed("coming.json", |f| {
+        f["library"]["looks"]["other"] =
+            json!({"id": "other", "name": "Other", "screens": {"wall": "full"}});
+    });
+    let daemon = Daemon::start(&file);
+    let mut app = daemon.app();
+    let state = app.state();
+    assert_eq!(state["look"], "service");
+    assert_eq!(state["screens"], json!({"room": null, "stream": null}));
+    assert_eq!(state["leading"], "room");
+    assert_eq!(state["messages"], json!([]));
+    let state = app.after(json!({"cmd": "look", "look": "other"}));
+    assert_eq!(state["screens"], json!({"wall": null}), "the chosen look");
+    assert_eq!(state["leading"], "wall");
+    let state = app.after(json!({"cmd": "go"}));
+    assert!(state["screens"]["wall"].is_object(), "{state}");
+}
+
+/// SNG-13, UI-08, UI-10: the app shows a song's slides as the room does, without its chord marks; a slides item as typed.
+#[test]
+fn sng_13_the_state_gives_a_songs_slides_and_parts_aside_without_chords() {
+    let file = changed("chords.json", |f| {
+        let parts = &mut f["library"]["songs"]["morning"]["parts"];
+        parts[0]["text"] =
+            json!("[G]The morning [C]comes over the water\n[D] [G]\nand every window is gold");
+        parts[3]["text"] = json!("[Em]Hold on, [*Coda]hold on");
+        f["service"]["items"][1]["slides"][0] = json!("Good [morning]");
+    });
+    let daemon = Daemon::start(&file);
+    let state = daemon.app().state();
+    let items = &state["service"]["items"];
+    assert_eq!(
+        items[2]["slides"][0]["text"],
+        "The morning comes over the water\nand every window is gold"
+    );
+    assert_eq!(items[2]["aside"][0]["text"], "Hold on, hold on");
+    assert_eq!(items[1]["slides"][0]["text"], "Good [morning]");
 }
 
 #[test]
