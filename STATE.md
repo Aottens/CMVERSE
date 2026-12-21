@@ -38,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. VSA-04e, breaks and keys before the editor (`BACKLOG.md`); FIX-61 and FIX-65 wait for a fix block.
+1. VSA-17, the app icon (`brand.md`, once approved); then VSA-04e, breaks and keys. FIX-61, FIX-65: a fix block.
 2. In SPK-01's sitting on two displays: a fix block of FIX-16 and FIX-18, the runs of VSA-05a, 05b, 05h and 05i
    (`tests/hardware/`); VSA-05e's at the venue. Then SPK-01's numbers: whether PRJ-08 or OUT-11 changes.
 

@@ -42,6 +42,7 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | VSA-13 | Easy, both languages, VoiceOver, the CPU budget. | LIV-14, UI-15..17 | M | todo |
 | VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; its licence is decided (GPL-3.0-or-later with the NDI and Blackmagic exception). | new REL | M | todo |
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |
+| VSA-17 | The app icon and the README lockup: copies of the brand repo's masters (`Aottens/colourmotion`), the icon in the bundle, `scripts/check-brand.sh` in CI. After CMDMX's VS8-02 (#604). Next, before VSA-04e. | BRD-01..03 | S | todo |
 
 ### The library (VSA-04, split 2026-12-21)
 
