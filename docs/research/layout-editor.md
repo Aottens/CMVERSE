@@ -82,3 +82,19 @@ Read 2026-12-20 for FIX-31, by one research subagent (RSC-04); our own words (RS
 - **OpenLP:** no editor: a stage view is a web page copied and edited by hand ([stage view](https://manual.openlp.org/stage_view.html)).
 - Nobody has a full stage, because nobody forbids overlap: a new item simply lands on top. CMVERSE forbids it (LAY-06), so a
   new stage layout must leave room for what is added first, and a refusal must say what to do.
+
+## The type panel (VSA-05n)
+Read 2026-12-21 for VSA-05n, by one research subagent (RSC-04); our own words (RSC-07). LAY-02 already names every value; this is
+about how the editors lay them out.
+- **ProPresenter 7:** font and bold first; an *advanced* button holds capitals, letter spacing and line spacing; then colour with the
+  scaling (shrink, grow), alignment, then *Stroke* and *Shadow* as sections of their own, and *Lines only*, a line behind each row.
+  Units and whether stroke and shadow are toggles (?) ([editor](https://www.renewedvision.com/blog/using-the-presentation-editor-in-propresenter-7)).
+  A missing font gives a warning, how it is replaced (?) *(snippet)*. Chords on the stage get a colour in the stage editor *(snippet)*;
+  their size and font (?).
+- **Keynote:** font, typeface, size and colour together; alignment and spacing below; *Outline* and *Shadow* are checkboxes that show
+  their fields when ticked (colour, width; blur, offset, angle, opacity). A text background is the box's fill, not the text's
+  ([text](https://support.apple.com/guide/keynote/tanf5b867e04/mac)). A missing font is a notice at the top of the window with a
+  button to choose another ([fonts](https://support.apple.com/guide/keynote/tane1c9a464f/mac), *(snippet)*).
+- **Taken:** one panel per box, font, weight, size and colour first; alignment and spacing next; outline, shadow and the plate each
+  a checkbox that shows its fields (Keynote); a missing font named in one line (Keynote's notice, LAY-02). Shadow as x and y, not
+  Keynote's angle: that is what the core stores. Nobody documents a plate per line or a chord size as a part of the text's: ours.

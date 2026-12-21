@@ -161,6 +161,17 @@ struct LayoutsPage: View {
                 Board(draft: draft).padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
                 HLine()
                 fields.padding(.horizontal, 10).frame(height: 32)
+                // Its height is kept with no type to show: choosing a box must not move the canvas under the mouse.
+                VStack(spacing: 0) {
+                    if let i = draft.chosen, let style = draft.type(i) {
+                        HLine()
+                        TypePanel(style: style)
+                        if let font = draft.missingFont(i, among: TypePanel.fonts) {
+                            Text(Words.fontMissing(font)).font(Typo.legend()).foregroundStyle(t.amber).padding(.horizontal, 10).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+                .frame(height: 175, alignment: .top)
                 if let note = draft.note { Text(note).font(Typo.legend()).foregroundStyle(t.amber).padding(.horizontal, 10).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading) }
             }
             .onAppear { name = draft.layout.name }
