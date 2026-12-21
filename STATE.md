@@ -38,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
 
 ## Next
-1. Fix block FIX-41, 43, both on the *Layouts* page; then VSA-05n (type), 05o.
+1. VSA-05n, the type of a box in the editor; then VSA-05o, zones and the size, both on the *Layouts* page.
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting; VSA-05e's at the venue (`tests/hardware/vsa-05e.md`).
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.

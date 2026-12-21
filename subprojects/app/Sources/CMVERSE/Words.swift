@@ -188,8 +188,15 @@ enum Words {
     static let nothingToSave = "Nothing has changed."
     static let fullestSlide = "Fullest slide"
     static let pictureSlide = "Slide of the picture"
-    static func slideChoice(_ title: String, _ n: Int) -> String { "\(title) · \(n)" }
+    static func slideChoice(_ title: String, _ name: String) -> String { "\(title) · \(name)" }
     static func slideNumber(_ n: Int) -> String { "Slide \(n)" }
+    /// A slide named by its label and its first words, so the builder can tell slides apart.
+    static func slideName(_ slide: EngineState.Slide, _ n: Int) -> String {
+        let words = slide.text.split(whereSeparator: \.isWhitespace)
+        let head = words.prefix(5).joined(separator: " ") + (words.count > 5 ? " …" : "")
+        guard let label = slide.label else { return words.isEmpty ? slideNumber(n) : head }
+        return words.isEmpty ? label : "\(label) · \(head)"
+    }
     static let noLayoutPicture = "No output: no picture"
     static let layoutName = "Layout name"
     static let layoutList = "Layouts of this computer"

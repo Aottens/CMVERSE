@@ -33,7 +33,9 @@ What is true now, for the next build. History is in git.
   `follow` (the state's layout of that id comes in where nothing of the builder's is in the way). `UIState.go` asks (`asking`) before a
   page or another layout drops changes. Every change of `draft.drawing` sends `draw_layout`; `EngineClient.layoutPictures` keeps the
   `layout_picture` of each layout, shown under the canvas while there is an output. With a box chosen there, `LiveKeys` gives the
-  arrows to the box, never Go or Back. What *Save* refuses is the engine's: its line comes in `messages`.
+  arrows to the box, never Go or Back; a click on the canvas, a box or a handle first takes the keys from a typed field
+  (`Board.takeKeys`, FIX-41). The slide menu names each slide by its label and first five words (`Words.slideName`, FIX-43),
+  from the state's text, which is clean of chords. What *Save* refuses is the engine's: its line comes in `messages`.
 - The page's dragging, snapping lines, menus and the question on leaving were not tried by hand yet (`tests/manual/layouts-page.md`):
   `Desk` cannot drag, open a menu or an alert. VSA-05n adds the type of the chosen box; VSA-05o zones and the size. Typed places are
   on the canvas, also for a box in a zone; 05o decides whether that stays.

@@ -455,6 +455,47 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertEqual(ui.draft?.canUndo, false)
     }
 
+    /// FIX-41: a click on the canvas takes the keys from a typed field, so the arrows move the box and not the caret.
+    func test_lay_08_a_click_on_the_canvas_takes_the_keys_from_a_typed_field() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["layouts": [Self.full], "output": ["on": true, "ready": true]]))
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        ui.draft?.chosen = 0
+        let desk = Desk(engine, ui)
+        defer { desk.close() }
+        var fields: [NSTextField] = [], views: [NSView] = [desk.window.contentView].compactMap { $0 }
+        while let v = views.popLast() {
+            if let f = v as? NSTextField, f.isEditable { fields.append(f) }
+            views += v.subviews
+        }
+        let x = try XCTUnwrap(fields.first { $0.stringValue == "96" }, "the x field")
+        XCTAssertTrue(desk.window.makeFirstResponder(x))
+        XCTAssertTrue(desk.window.firstResponder is NSText, "typing in x")
+        let zones = Zones(width: 1280), editor = zones.rail + zones.service + 2 + 151
+        try desk.click((editor + 1280 - zones.screens - 1) / 2, 354)
+        XCTAssertEqual(ui.draft?.chosen, 0, "the click chose the box")
+        XCTAssertFalse(desk.window.firstResponder is NSText, "the field has the keys no more")
+        let keys = LiveKeys(ui: ui) { _ in }
+        let event = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function], timestamp: 0, windowNumber: desk.window.windowNumber,
+            context: nil, characters: "\u{F703}", charactersIgnoringModifiers: "\u{F703}", isARepeat: false, keyCode: 124))
+        XCTAssertTrue(keys.handle(event, in: desk.window, state: engine.state))
+        XCTAssertEqual(ui.draft?.rect(0)?.x, 97, "the arrow moved the box")
+    }
+
+    /// FIX-43: the slide menu names each slide by its part and first words, from the text the engine sends.
+    func test_lay_08_the_slide_menu_names_each_slide_by_its_first_words() {
+        typealias Slide = EngineState.Slide
+        XCTAssertEqual(Words.slideName(Slide(label: "V1", text: "The morning comes over the water\nand the light"), 1),
+                       "V1 · The morning comes over the …")
+        XCTAssertEqual(Words.slideName(Slide(label: nil, text: "Good morning"), 2), "Good morning")
+        XCTAssertEqual(Words.slideName(Slide(label: "C", text: "  Hold on,\n hold on  "), 3), "C · Hold on, hold on")
+        XCTAssertEqual(Words.slideName(Slide(label: nil, text: ""), 4), "Slide 4", "a slide without text keeps its number")
+        XCTAssertEqual(Words.slideName(Slide(label: "B", text: ""), 5), "B")
+    }
+
     /// FIX-30: the typed place under the canvas follows a drag, a key or a typed value at once, not one step later.
     func test_lay_08_the_typed_place_shows_the_new_place_at_once() throws {
         let engine = EngineClient(port: 0)
