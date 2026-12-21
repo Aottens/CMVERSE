@@ -223,9 +223,13 @@ struct LayoutsPage: View {
             return r
         }
 
+        /// FIX-41: a click on the canvas takes the keys from a typed field, so the arrows move the box.
+        private func takeKeys() { for w in NSApp.windows where w.firstResponder is NSText { w.makeFirstResponder(nil) } }
+
         private func drag(_ box: Int, _ h: (Int, Int), scale: Double) -> some Gesture {
             DragGesture(minimumDistance: 0)
                 .onChanged { v in
+                    takeKeys()
                     guard let start = draft.rect(box) else { return }
                     if ui.draft?.chosen != box { ui.draft?.chosen = box }
                     if v.translation == .zero { live = (box, start, []); return }
@@ -252,7 +256,7 @@ struct LayoutsPage: View {
                         Rectangle().fill(t.panel).frame(width: w, height: h)
                             .overlay(Text(Words.noLayoutPicture).font(Typo.legend()).foregroundStyle(t.fg2))
                     }
-                    Color.clear.frame(width: w, height: h).contentShape(Rectangle()).onTapGesture { ui.draft?.chosen = nil }
+                    Color.clear.frame(width: w, height: h).contentShape(Rectangle()).onTapGesture { takeKeys(); ui.draft?.chosen = nil }
                     ForEach(l.zones, id: \.name) { z in
                         Rectangle().strokeBorder(t.fg3, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                             .frame(width: z.w * scale, height: z.h * scale)
