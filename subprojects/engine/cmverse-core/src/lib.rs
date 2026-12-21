@@ -6,6 +6,7 @@ mod chords;
 mod contract;
 mod model;
 mod scene;
+mod search;
 mod show;
 
 pub use chords::{chords, without_chords, Chord};

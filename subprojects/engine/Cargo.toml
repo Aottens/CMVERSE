@@ -28,3 +28,7 @@ unimplemented = "deny"
 [profile.release]
 panic = "unwind"   # we catch panics at thread boundaries; abort would kill output
 lto = "thin"
+
+# SNG-04: the core is built optimized in tests too, as it ships, so that its 50 ms of search are measured on the real thing.
+[profile.dev.package.cmverse-core]
+opt-level = 2
