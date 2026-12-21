@@ -485,6 +485,17 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertEqual(ui.draft?.rect(0)?.x, 97, "the arrow moved the box")
     }
 
+    /// FIX-43: the slide menu names each slide by its part and first words, from the text the engine sends.
+    func test_lay_08_the_slide_menu_names_each_slide_by_its_first_words() {
+        typealias Slide = EngineState.Slide
+        XCTAssertEqual(Words.slideName(Slide(label: "V1", text: "The morning comes over the water\nand the light"), 1),
+                       "V1 · The morning comes over the …")
+        XCTAssertEqual(Words.slideName(Slide(label: nil, text: "Good morning"), 2), "Good morning")
+        XCTAssertEqual(Words.slideName(Slide(label: "C", text: "  Hold on,\n hold on  "), 3), "C · Hold on, hold on")
+        XCTAssertEqual(Words.slideName(Slide(label: nil, text: ""), 4), "Slide 4", "a slide without text keeps its number")
+        XCTAssertEqual(Words.slideName(Slide(label: "B", text: ""), 5), "B")
+    }
+
     /// FIX-30: the typed place under the canvas follows a drag, a key or a typed value at once, not one step later.
     func test_lay_08_the_typed_place_shows_the_new_place_at_once() throws {
         let engine = EngineClient(port: 0)
