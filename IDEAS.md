@@ -17,6 +17,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-04 | Colour calibration of projectors in the software, and blends that hold on light pictures | triaged | 3 with PRJ (owner 2026-12-20) | PRJ, OUT |
 | IDEA-05 | The editor also sets *Fill the box* and one size per item (LAY-03), and a box's opacity and corner radius (LAY-01) | new | 1 (proposed) | LAY, UI |
 | IDEA-06 | CMVERSE and CMDMX on one network work together without setup: CMDMX's cues and looks fetched by name, tied to a slide, part or item, and looks opened in CMDMX for what is on screen | triaged | 2 with LNK-07 (owner 2026-12-21) | LNK, SVC |
+| IDEA-07 | Import an EasyWorship library, as SNG-10 does for ProPresenter | new | 1 with VSA-11 (proposed) | SNG |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -145,3 +146,23 @@ other (LNK-05). CMDMX's side (looks unlocked, a list of CMVERSE's items) is a sp
 **Open questions for later:** how *take control* is switched (on which side, and whether it shows on both); what CMVERSE shows
 when CMDMX has overruled its light.
 **Phase:** 2, with LNK-07, as its extension (owner, 2026-12-21).
+
+### IDEA-07 — Import an EasyWorship library (2026-12-21)
+**Owner's words:** "Ik wil ook easyworship libraries kunnen importeren trouwens! Dan hebben we de 2e grootste te pakken."
+**Intent:** a church that leaves EasyWorship brings its whole song library in one go, as SNG-10 already promises for
+ProPresenter 7. With both, CMVERSE reads the libraries of the two programs most churches use.
+**What it touches now:** SNG-10 lists the formats the import reads; EasyWorship is not among them. It would be one more format
+in the same import, with the same sheet: new, the same, or changed against yours, unknown content named, a broken file stopping
+only itself. It lives in `cmverse-import` (pure), built in VSA-11. Nothing in VSA-04 changes for it.
+**To research when VSA-11 is planned** (`specs/modules/research.md`):
+- Which EasyWorship versions and files: the library folder of recent versions (as far as known a set of databases, with the
+  words stored as formatted text), older versions' tables, and the song or schedule files it exports. Which ones churches still
+  have.
+- What other programs read, and how well: OpenLP and FreeShow both import EasyWorship.
+- What comes across: titles, authors, copyright and CCLI numbers, parts and their order; what EasyWorship keeps that CMVERSE
+  has no place for, so the import names it.
+- Fixtures written for this repo: made-up songs, no copyrighted text.
+**Open questions for the owner:**
+- Which EasyWorship version is in use where you know it, and can you get a made-up test library from it?
+- Songs only, as with ProPresenter, or also media and schedules?
+**Phase:** proposed 1, with VSA-11 and SNG-10 extended by one format; the owner confirms.
