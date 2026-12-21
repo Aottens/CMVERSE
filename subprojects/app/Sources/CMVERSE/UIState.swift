@@ -9,7 +9,9 @@ import Foundation
     @Published private(set) var looking: String?
 
     /// The middle shows the service's slides or the Screens page (UI-06); the rest of the window stays.
-    enum Page { case service, layouts, screens }
+    enum Page { case service, layouts, screens, songs }
+    /// SNG-04: the song chosen on the Songs page; this window's only.
+    @Published var song: String?
     @Published var page: Page = .service
 
     /// LAY-08: the layout open on the Layouts page; undo lasts until the page is left.
@@ -98,6 +100,7 @@ import Foundation
         }
         if let looking, new.live?.item == looking || !new.service.items.contains(where: { $0.id == looking })
             || old.map({ $0.service.id != new.service.id }) == true { self.looking = nil }
+        if let song, new.songs?.contains(where: { $0.id == song }) != true { self.song = nil }
         guard let chosen else { return }
         let live = new.live == chosen && !new.isBlack
         // Another item edited, moved or added does not take the choice away; its own change or the service's does.

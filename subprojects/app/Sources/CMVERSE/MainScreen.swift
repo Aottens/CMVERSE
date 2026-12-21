@@ -39,6 +39,7 @@ struct MainScreen: View {
                         switch ui.page {
                         case .screens: ScreensPage()
                         case .layouts: LayoutsPage()
+                        case .songs: SongsPage()
                         case .service: SlidesZone(columns: zones.columns)
                         }
                     }
@@ -132,8 +133,8 @@ private struct Rail: View {
     var body: some View {
         VStack(spacing: 1) {
             ForEach(Array(Words.railItems.enumerated()), id: \.offset) { index, title in
-                // Service, Layouts and Screens are there; the rest come with their windows.
-                let page: UIState.Page? = index == 0 ? .service : index == 3 ? .layouts : index == 4 ? .screens : nil
+                // Service, Songs, Layouts and Screens are there; the rest come with their windows.
+                let page: UIState.Page? = index == 0 ? .service : index == 1 ? .songs : index == 3 ? .layouts : index == 4 ? .screens : nil
                 RailItem(title: title, key: Words.railKey(index + 1), shortcut: KeyEquivalent(Character(String(index + 1))),
                          on: page != nil && page == ui.page, off: page == nil ? Words.notBuilt : nil) { if let page { ui.go(.page(page)) } }
             }

@@ -134,6 +134,12 @@ enum Words {
     static let noOutputs = "No outputs: the output lists them when it runs."
     static func displayLabel(_ n: Int, _ name: String, _ size: String) -> String { "Display \(n), \(name), \(size)" }
     static let screensPage = "Screens page"
+    // The Songs page (SNG-04)
+    static let findSong = "Find a song"
+    static func noSong(_ text: String) -> String { "No song has “\(text)”." }
+    static let noSongs = "The library has no songs."
+    static let songsPage = "Songs page"
+    static let songList = "Songs of the library"
     static let black = "Black"
     static let noPicture = "No picture"
     static let openLarge = "Open large"

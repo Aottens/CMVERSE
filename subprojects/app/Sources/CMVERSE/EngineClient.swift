@@ -19,6 +19,8 @@ enum Command: Equatable {
     case layout(EngineState.Layout), removeLayout(String)
     /// A layout being edited, drawn by the output for the editor's picture with that slide, or the fullest when `item` is nil (LAY-08).
     case drawLayout(EngineState.Layout, item: String?, index: Int)
+    /// SNG-04: what is typed in the Songs page's field, as typed.
+    case search(String)
 
     var text: String {
         var body: [String: Any] = ["v": 1]
@@ -44,6 +46,7 @@ enum Command: Equatable {
         case .identify(let display): body["cmd"] = "identify"; body["display"] = display
         case .layout(let layout): body["cmd"] = "layout"; body["layout"] = layout.whole.any
         case .removeLayout(let id): body["cmd"] = "remove_layout"; body["layout"] = id
+        case .search(let text): body["cmd"] = "search"; body["text"] = text
         case .drawLayout(let layout, let item, let index):
             body["cmd"] = "draw_layout"; body["layout"] = layout.whole.any
             body["slide"] = item.map { ["item": $0, "index": index] as [String: Any] } ?? NSNull()
