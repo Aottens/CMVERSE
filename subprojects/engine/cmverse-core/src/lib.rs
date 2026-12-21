@@ -8,6 +8,7 @@ mod model;
 mod scene;
 mod search;
 mod show;
+mod text;
 
 pub use chords::{chords, without_chords, Chord};
 pub use contract::{
