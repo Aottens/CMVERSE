@@ -156,8 +156,8 @@ voor ProPresenter".
 **The template manager:** between the old program and CMVERSE, a step that turns the other program's templates (EasyWorship's
 themes, ProPresenter's themes and their slide designs) into CMVERSE layouts and looks: each one shown before (as the old program
 drew it, from its own file) beside after (as CMVERSE draws it, LAY-08's picture), so the user sees what came across, adjusts it
-on the *Layouts* page, and chooses what to keep. Today SNG-10 brings songs only, and ProPresenter's themes are left out
-(`docs/research/`), so this is new for both programs. Fonts that are not on the computer, backgrounds, and effects CMVERSE does
+on the *Layouts* page, and chooses what to keep. Today SNG-10 imports songs only, with no themes or templates from any
+program, so this is new for both programs. Fonts that are not on the computer, backgrounds, and effects CMVERSE does
 not draw are named, never dropped in silence.
 **What it touches now:** SNG-10 lists the formats the import reads; EasyWorship is not among them. It would be one more format
 in the same import, with the same sheet: new, the same, or changed against yours, unknown content named, a broken file stopping
