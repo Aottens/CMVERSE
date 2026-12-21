@@ -38,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The Mac app is SwiftUI as CMDMX's, Windows gets its own (ADR-004). Green PRs merge themselves, red ones wait.
 
 ## Next
-1. VSA-04d, a song as text in the core (`BACKLOG.md`); FIX-61, the copies' names in UTC, waits for a fix block.
+1. VSA-04d, a song as text in the core (`BACKLOG.md`); FIX-61 and FIX-65 wait for a fix block.
 2. In SPK-01's sitting on two displays: a fix block of FIX-16 and FIX-18, the runs of VSA-05a, 05b, 05h and 05i
    (`tests/hardware/`); VSA-05e's at the venue. Then SPK-01's numbers: whether PRJ-08 or OUT-11 changes.
 
