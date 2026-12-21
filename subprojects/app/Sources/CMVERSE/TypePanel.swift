@@ -16,7 +16,7 @@ struct TypePanel: View {
 
     private func edit(picking: Bool = false, _ change: @escaping (inout TypeStyle) -> Void) { ui.draft?.editType(which, picking: picking, change) }
 
-    private func label(_ text: String) -> some View { Text(text).font(Typo.legend()).foregroundStyle(t.fg2) }
+    private func label(_ text: String) -> some View { Text(text).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1) }
 
     private func colour(_ word: String, _ rgba: [Int], _ set: @escaping (inout TypeStyle, [Int]) -> Void) -> some View {
         ColorPicker(word, selection: Binding(
@@ -59,7 +59,7 @@ struct TypePanel: View {
                         Button(Words.ownFont) { edit { $0.font = "" } }
                         ForEach(Self.fonts, id: \.self) { family in Button(family) { edit { $0.font = family } } }
                     }
-                    .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize().accessibilityLabel(Words.typeFont)
+                    .menuStyle(.borderlessButton).menuIndicator(.visible).frame(maxWidth: 220, alignment: .leading).fixedSize().accessibilityLabel(Words.typeFont)
                     label(Words.typeWeight)
                     Menu(Words.weightName(s.weight)) {
                         ForEach(Array(stride(from: 100, through: 900, by: 100)), id: \.self) { w in Button(Words.weightName(w)) { edit { $0.weight = w } } }
