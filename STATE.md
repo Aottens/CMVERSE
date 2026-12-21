@@ -25,8 +25,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
   chords typed `[G]` over their letter (the try's *Morning Over Water*); other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
-- The library is SQLite in the data folder, copied daily; a damaged one gives way to the last good copy. Each edit is
-  also a file, sent to `Library/Edits` by a thread of its own and taken in at a start; without the folder all works.
+- The library is SQLite, copied daily, each edit also a file in `Library/Edits`; a damaged one gives way to a copy.
+  The *Songs* page (⌘2) searches it as one types: 10 000 songs within 10 ms, and no screen changes.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* goes to the library, to screens at the next Go. VSA-05 is built but 05g.
@@ -38,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The Mac app is SwiftUI as CMDMX's, Windows gets its own (ADR-004). Green PRs merge themselves, red ones wait.
 
 ## Next
-1. VSA-04c, search and the *Songs* page (`BACKLOG.md`); FIX-61, the copies' names in UTC, waits for a fix block.
+1. VSA-04d, a song as text in the core (`BACKLOG.md`); FIX-61, the copies' names in UTC, waits for a fix block.
 2. In SPK-01's sitting on two displays: a fix block of FIX-16 and FIX-18, the runs of VSA-05a, 05b, 05h and 05i
    (`tests/hardware/`); VSA-05e's at the venue. Then SPK-01's numbers: whether PRJ-08 or OUT-11 changes.
 

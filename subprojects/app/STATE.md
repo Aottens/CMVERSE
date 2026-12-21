@@ -50,6 +50,10 @@ What is true now, for the next build. History is in git.
   it, its handles size it (`inside(keepsSize: false)` clips at the edge); zones do not snap. Typed places stay on the canvas, also
   for a box in a zone. Tried by hand in `tests/manual/runs/2026-12-21-VSA-05o.md`; FIX-47 to FIX-50 are what it left, fixed in #56 and #57. The type panel's labels keep
   one line and the font menu is at most 220 points wide (FIX-50); where scroll bars stay, *Down* is cut (FIX-52).
+- The rail's *Songs* (⌘2) puts `SongsPage` in the middle (SNG-04): a field that sends `search` at every change (`Command.search`),
+  ↓ ↑ in it move `UIState.song` through `EngineState.picking`, Esc empties it; the state's `songs` in the engine's order, the
+  chosen one with a blue edge; `songsNote` says why a list is empty. The engine searches; the page holds no search logic.
+  Tried by hand in `tests/manual/runs/2026-12-21-VSA-04c.md`. Return does nothing yet: the editor is VSA-04f's.
 - `Desk` cannot drag, open a menu, an alert or the colour panel: what needs those is in `tests/manual/layouts-page.md`.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
@@ -70,7 +74,8 @@ What is true now, for the next build. History is in git.
 - VSA-04: an edit of a song or slides changes the live item's slides; then `live.index` no longer counts in what the app sees
   (`subprojects/engine/STATE.md`), and the marks, what is past and how far it is need the place from the core. The Delete key for
   *Remove* comes with undo (ENG-10, `DECISIONS.md`).
-- VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it.
+- VSA-12: the `+`'s Song menu lists the state's `songs`, which since VSA-04c are what the last search found (one search for all
+  apps); adding by typing replaces it.
 - Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of
   the service is a tap, not a `Button`: on the Mac a button keeps a drag from starting, which only that try showed.
 - *Identify* on every display row and *Test picture* on every output row (OUT-02, OUT-08), off with `identifyOff` and `testOff`;
