@@ -14,14 +14,16 @@ with you, in a session of its own.
 - [ ] Click *Layouts* in the rail (or ⌘4). The middle shows the list of layouts and the first one open; the service, the
   screens on the right and the GO block stay as they were.
 - [ ] Within half a second the canvas shows the layout with the service's fullest slide, the outlines of its boxes over it.
-- [ ] The menu at the top right chooses another slide of the service: the picture follows. *Fullest slide* goes back.
+- [ ] The menu at the top right chooses another slide of the service, each named by its part and first words: the picture
+  follows. *Fullest slide* goes back.
 - [ ] Click a box: its outline is blue with eight handles; click beside the boxes: none is chosen.
 
 ## 2. Moving and sizing
 - [ ] Drag a box: it follows the pointer and lands where you let go. A handle sizes it; the other side stays.
 - [ ] Drag a box near another box's edge or middle, the canvas's middle or the safe area: it snaps, with an amber line.
 - [ ] The same drag with ⌘ held: no snapping, no line.
-- [ ] With a box chosen, the arrow keys move it 1, with Shift 10; the slide on the screens does not change (no Go).
+- [ ] With a box chosen, the arrow keys move it 1, with Shift 10; the slide on the screens does not change (no Go). Also
+  after typing in x and a click on the box.
 - [ ] Type x, y, w and h under the canvas and press Return: the box moves there. After a drag, a key or a typed value the
   four fields show the new place at once.
 - [ ] *Undo* (⌘Z) takes back one drag, one key or one typed value at a time; *Revert* takes back all of them.
