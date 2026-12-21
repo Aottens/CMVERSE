@@ -26,6 +26,18 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
     return try XCTUnwrap(rep.representation(using: .png, properties: [:])).base64EncodedString()
 }
 
+/// Where the canvas lies in the window: the bounds of the pixels of its one-colour picture, inside the page's middle.
+func canvas(_ seen: Picture, _ hex: UInt32) -> CGRect? {
+    let zones = Zones(width: 1280)
+    var found: CGRect?
+    for y in stride(from: zones.status + 1, to: 800 - zones.bottom - 1, by: 1) {
+        for x in stride(from: zones.rail + zones.service + 2 + 151, to: 1280 - zones.screens - 1, by: 1) where near(seen[x, y], hex) {
+            found = found?.union(CGRect(x: x, y: y, width: 1, height: 1)) ?? CGRect(x: x, y: y, width: 1, height: 1)
+        }
+    }
+    return found
+}
+
 /// LAY-08 and UI-06: the *Layouts* page (⌘4): the list, new and remove, the canvas with the picture, typed places, the arrow keys,
 /// undo, *Save* and *Revert*.
 @MainActor final class LayoutsPageTests: XCTestCase {
@@ -110,6 +122,49 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertFalse(d.place(0, at: other))
         d.undo()
         XCTAssertNil(d.note, "Undo")
+    }
+
+    /// FIX-49: *Save* takes the line of a refusal away, as *Revert* and *Undo* do (FIX-33): what is saved is not refused.
+    func test_lay_08_save_takes_the_line_of_a_refusal_away() throws {
+        var d = try draft()
+        XCTAssertTrue(d.place(0, at: Rect(x: 100, y: 54, w: 1728, h: 972)))
+        XCTAssertFalse(d.resize(width: 15, height: 1080))
+        XCTAssertEqual(d.note, Words.sizeRange)
+        _ = d.save()
+        XCTAssertNil(d.note, "a refused size")
+        var stage = LayoutDraft(try layout(StateTests.singers))
+        let r = try XCTUnwrap(stage.rect(0)), other = try XCTUnwrap(stage.rect(1))
+        XCTAssertTrue(stage.place(0, at: Rect(x: r.x, y: r.y, w: r.w - 1, h: r.h)))
+        XCTAssertFalse(stage.place(0, at: other))
+        XCTAssertEqual(stage.note, Words.stageOverlap)
+        _ = stage.save()
+        XCTAssertNil(stage.note, "a refused place")
+    }
+
+    /// FIX-48: the line of a refusal has its room under the canvas always, so the canvas stays where it is when it comes and goes.
+    func test_lay_08_the_line_of_a_refusal_does_not_move_the_canvas() throws {
+        let colour: UInt32 = 0x204060
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["layouts": [Self.full], "output": ["on": true, "ready": true]]))
+        engine.receive(#"{"v":1,"type":"layout_picture","layout":"full","id":"s1","png":"\#(try png(colour))"}"#)
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(try draft()))
+        let desk = Desk(engine, ui)
+        defer { desk.close() }
+        let before = try XCTUnwrap(canvas(try desk.picture(), colour), "the canvas without a line")
+        XCTAssertEqual(ui.draft?.resize(width: 15, height: 1080), false)
+        XCTAssertEqual(ui.draft?.note, Words.sizeRange)
+        desk.wait()
+        let seen = try desk.picture()
+        XCTAssertEqual(canvas(seen, colour), before, "the line came: the canvas stays")
+        let zones = Zones(width: 1280)
+        let under = CGRect(x: zones.rail + zones.service + 2 + 151, y: before.maxY, width: 1280 - zones.screens - 1 - (zones.rail + zones.service + 2 + 151),
+                           height: 800 - zones.bottom - 1 - before.maxY)
+        XCTAssertGreaterThan(seen.count(0xF5A524, in: under), 5, "the line is drawn under the canvas, in amber")
+        ui.draft?.revert()
+        desk.wait()
+        XCTAssertEqual(canvas(try desk.picture(), colour), before, "the line went: the canvas stays")
     }
 
     func test_lay_08_revert_of_a_new_layout_goes_back_to_it_as_it_was_made() throws {

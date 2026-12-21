@@ -166,4 +166,30 @@ import XCTest
         XCTAssertEqual(fields(desk)[Words.x], "3800", "the field follows at once")
     }
 
+    /// FIX-47: the name tags of zones that share a corner lie under each other, each on a row of its own, so each can be read and grabbed.
+    func test_lay_08_the_tags_of_zones_that_share_a_corner_lie_apart() throws {
+        let colour: UInt32 = 0x204060
+        let corner: [String: Any] = [
+            "id": "corner", "name": "Corner", "width": 1920, "height": 1080, "safe": 0.05,
+            "zones": [["name": "Whole", "x": 0, "y": 0, "w": 1920, "h": 1080], ["name": "Quarter", "x": 0, "y": 0, "w": 960, "h": 540]],
+            "boxes": [["x": 1100, "y": 700, "w": 700, "h": 300, "content": "slide"] as [String: Any]],
+        ]
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["layouts": [corner], "output": ["on": true, "ready": true]]))
+        engine.receive(#"{"v":1,"type":"layout_picture","layout":"corner","id":"s1","png":"\#(try png(colour))"}"#)
+        let ui = UIState()
+        ui.go(.page(.layouts))
+        ui.go(.draft(LayoutDraft(try layout(corner))))
+        let desk = Desk(engine, ui)
+        defer { desk.close() }
+        let seen = try desk.picture()
+        let c = try XCTUnwrap(canvas(seen, colour))
+        // The rows right of the shared corner, clear of the dashed edges, where something other than the picture is drawn: the tags.
+        let rows = stride(from: c.minY + 2, to: c.minY + 60, by: 1).filter { y in
+            stride(from: c.minX + 10, to: c.minX + 80, by: 1).contains { x in !near(seen[x, y], colour) }
+        }
+        let bands = rows.indices.filter { $0 == 0 || rows[$0] - rows[$0 - 1] > 1 }.count
+        XCTAssertGreaterThanOrEqual(bands, 2, "two tags, each on a row of its own: \(rows)")
+    }
+
 }

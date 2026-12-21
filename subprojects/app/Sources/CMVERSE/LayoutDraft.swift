@@ -23,7 +23,7 @@ struct LayoutDraft: Equatable {
     var chosenZone: Int? { didSet { if chosenZone != nil { chosen = nil } } }
     /// The slide the picture shows; nil is the fullest.
     var slide: EngineState.Place?
-    /// A line for the builder: why the last typed place was refused.
+    /// A line for the builder: why the last change was refused. Every change taken, *Save*, *Undo* and *Revert* take it away (FIX-49).
     var note: String?
 
     init(_ layout: Layout) { base = layout; origin = layout; self.layout = layout }
@@ -49,6 +49,7 @@ struct LayoutDraft: Equatable {
     private mutating func apply(_ next: Layout?) -> Bool {
         guard let next, next != layout else { return false }
         picked = nil
+        note = nil
         undos.append(layout)
         if undos.count > 100 { undos.removeFirst() }
         layout = next
@@ -66,13 +67,11 @@ struct LayoutDraft: Equatable {
             note = Words.stageOverlap
             return false
         }
-        let done = apply(layout.editing { object in
+        return apply(layout.editing { object in
             guard var boxes = object["boxes"] as? [[String: Any]], boxes.indices.contains(box) else { return }
             boxes[box]["x"] = r.x; boxes[box]["y"] = r.y; boxes[box]["w"] = r.w; boxes[box]["h"] = r.h
             object["boxes"] = boxes
         })
-        if done { note = nil }
-        return done
     }
 
     /// LAY-08: the size in whole units, 16 to 16384 a side, every zone kept inside. False and nothing changed when refused (with a note) or when nothing changes.
@@ -81,9 +80,7 @@ struct LayoutDraft: Equatable {
         let (w, h) = (width.rounded(), height.rounded())
         guard (16...16384).contains(w), (16...16384).contains(h) else { note = Words.sizeRange; return false }
         if let z = layout.zones.first(where: { $0.x + $0.w > w || $0.y + $0.h > h }) { note = Words.zoneOutside(z.name); return false }
-        let done = apply(layout.editing { $0["width"] = w; $0["height"] = h })
-        if done { note = nil }
-        return done
+        return apply(layout.editing { $0["width"] = w; $0["height"] = h })
     }
 
     // MARK: Snapping and the stage (LAY-08)
@@ -195,15 +192,13 @@ struct LayoutDraft: Equatable {
 
     /// The zones of the layout, edited as the core's JSON holds them; the boxes may be edited with them.
     private mutating func editZones(_ edit: @escaping (inout [[String: Any]], inout [[String: Any]]) -> Void) -> Bool {
-        let done = apply(layout.editing { object in
+        apply(layout.editing { object in
             var zones = object["zones"] as? [[String: Any]] ?? []
             var boxes = object["boxes"] as? [[String: Any]] ?? []
             edit(&zones, &boxes)
             object["zones"] = zones
             object["boxes"] = boxes
         })
-        if done { note = nil }
-        return done
     }
 
     /// A third of the width, the whole height, at the first of 0, w, 2w where no zone starts; chosen.
@@ -341,7 +336,6 @@ struct LayoutDraft: Equatable {
         if layout.stage, kind == "slide" || kind == "next_slide" { box["style"] = ["smallest": ch * 0.04] }
         guard apply(layout.editing { $0["boxes"] = (($0["boxes"] as? [[String: Any]]) ?? []) + [box] }) else { return false }
         chosen = layout.boxes.count - 1
-        note = nil
         return true
     }
 
@@ -369,7 +363,7 @@ struct LayoutDraft: Equatable {
         return true
     }
 
-    mutating func save() -> Command { sent = layout; return .layout(layout) }
+    mutating func save() -> Command { note = nil; sent = layout; return .layout(layout) }
 
     /// The state's layout of this id: what was saved or another app's save comes in where nothing of the builder's is in the way.
     mutating func follow(_ engine: Layout?) {
