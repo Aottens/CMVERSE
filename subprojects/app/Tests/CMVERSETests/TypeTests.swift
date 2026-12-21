@@ -118,6 +118,18 @@ import XCTest
         XCTAssertEqual(d.type(0)?.size, 90)
     }
 
+    /// LAY-08, undo per step: a pick in another colour well (the outline's after the text's) is a step of its own.
+    func test_lay_08_a_pick_in_another_colour_well_is_its_own_undo_step() throws {
+        var d = try draft()
+        XCTAssertTrue(d.editType { $0.outline = .init(width: 0.04, color: [0, 0, 0, 255]) })
+        XCTAssertTrue(d.editType(picking: true) { $0.color = [255, 10, 0, 255] })
+        XCTAssertTrue(d.editType(picking: true) { $0.outline?.color = [0, 0, 200, 255] })
+        XCTAssertTrue(d.editType(picking: true) { $0.outline?.color = [0, 0, 250, 255] })
+        d.undo()
+        XCTAssertEqual(d.type(0)?.outline?.color, [0, 0, 0, 255], "the outline's picks undone")
+        XCTAssertEqual(d.type(0)?.color, [255, 10, 0, 255], "the text's pick stays")
+    }
+
     /// LAY-02: fonts come from the Mac; one the Mac lacks is named, and the output draws the app's own in its place.
     func test_lay_02_a_font_the_mac_lacks_is_named() throws {
         var d = try draft()

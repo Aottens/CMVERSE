@@ -14,9 +14,9 @@ struct LayoutDraft: Equatable {
     /// What the last Save sent, until the engine answers.
     private var sent: Layout?
     private var undos: [Layout] = []
-    /// The box whose colour is being picked: the picks since the last other change are one undo step.
+    /// The colour well being picked: the picks in it since the last other change are one undo step.
     private var picked: Pick?
-    private struct Pick: Equatable { var box: Int; var which: Which }
+    private struct Pick: Equatable { var box: Int; var which: Which; var well: Int }
     /// An index into `layout.boxes`.
     var chosen: Int?
     /// The slide the picture shows; nil is the fullest.
@@ -382,8 +382,11 @@ extension LayoutDraft {
             }
             object["boxes"] = boxes
         }), next != layout else { return false }
-        if picking, picked?.box == box, picked?.which == which { layout = next } else if !apply(next) { return false }
-        picked = picking ? Pick(box: box, which: which) : nil
+        // The well is the colour that changed: text, outline, shadow or plate.
+        let wells = [s.color != before.color, s.outline?.color != before.outline?.color, s.shadow?.color != before.shadow?.color, s.plate?.color != before.plate?.color]
+        let pick = Pick(box: box, which: which, well: wells.firstIndex(of: true) ?? 0)
+        if picking, picked == pick { layout = next } else if !apply(next) { return false }
+        picked = picking ? pick : nil
         note = nil
         return true
     }
