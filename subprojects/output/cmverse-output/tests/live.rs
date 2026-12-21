@@ -791,20 +791,25 @@ fn eng_05_quit_ends_the_output_by_itself_and_nothing_starts_again() {
 #[test]
 fn eng_05_quit_ends_the_output_also_while_it_cannot_start_the_daemon() {
     let dir = folder();
-    let port = {
-        let free = TcpListener::bind("127.0.0.1:0").unwrap();
-        free.local_addr().unwrap().port()
-    };
+    // The port is held from the start, so no test beside this one can take it (FIX-26).
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
     let missing = dir.join("no-daemon-here");
     let mut output = output(
         port,
         &dir,
         &["--daemon", missing.to_str().unwrap(), "--daemon-arg", "--x"],
     );
-    // No daemon answers for a while, and the one it should start is not there: it keeps going.
-    std::thread::sleep(Duration::from_millis(1500));
+    // No daemon answers for a while: each connection is closed at once. The one it should start is not there: it
+    // keeps going.
+    listener.set_nonblocking(true).unwrap();
+    let end = Instant::now() + Duration::from_millis(1500);
+    while Instant::now() < end {
+        drop(listener.accept());
+        std::thread::sleep(Duration::from_millis(10));
+    }
     assert!(output.program.0.try_wait().unwrap().is_none());
-    let listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
+    listener.set_nonblocking(false).unwrap();
     let mut daemon = Link::output(&listener);
     assert_eq!(daemon.next(), said(json!({}), json!([])));
     daemon.send(json!({"v": 1, "type": "quit"}));
