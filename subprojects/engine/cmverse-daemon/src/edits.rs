@@ -45,6 +45,11 @@ pub fn folder(data: &Path) -> PathBuf {
     data.join("Library").join("Edits")
 }
 
+/// Where edits wait to go to the folder: `Outbox` in the data folder, on this computer.
+pub fn outbox(data: &Path) -> PathBuf {
+    data.join("Outbox")
+}
+
 /// Now, in milliseconds since the epoch.
 pub fn now_ms() -> u64 {
     SystemTime::now()
@@ -106,9 +111,19 @@ pub fn write(dir: &Path, edit: &Edit) -> io::Result<()> {
         return Ok(());
     }
     fs::create_dir_all(dir)?;
-    let tmp = dir.join(format!("{}.json.tmp", edit.name));
+    write_bytes(
+        dir,
+        &edit.name,
+        &serde_json::to_vec(edit).map_err(io::Error::other)?,
+    )
+}
+
+/// Writes the file of an edit in `dir`, which must be there: a temporary file, synced, renamed.
+pub fn write_bytes(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
+    let path = dir.join(format!("{name}.json"));
+    let tmp = dir.join(format!("{name}.json.tmp"));
     let mut file = File::create(&tmp)?;
-    file.write_all(&serde_json::to_vec(edit).map_err(io::Error::other)?)?;
+    file.write_all(bytes)?;
     file.sync_all()?;
     drop(file);
     fs::rename(&tmp, &path)?;

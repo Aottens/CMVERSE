@@ -493,6 +493,10 @@ struct Round {
     tried: Option<(Stored, Vec<Edit>)>,
     /// Names of edits made for a snapshot that never got committed; their files go once a transaction succeeds.
     stale: Vec<String>,
+    /// Where the names of committed edits go, to be delivered to the folder.
+    folder: Option<Sender<Vec<String>>>,
+    /// The names of the edits of the last commit, in the order they were made.
+    sent: Vec<String>,
 }
 
 /// Writes `next` over `written`: the edits' files first, then ONE transaction. What the file holds after it.
@@ -521,6 +525,11 @@ fn attempt(
         );
     }
     write(conn, written, &done)?;
+    let names = round.tried.iter().flat_map(|(_, made)| made);
+    round.sent = names.map(|e| e.name.clone()).collect();
+    if let Some(folder) = &round.folder {
+        let _ = folder.send(round.sent.clone());
+    }
     round.tried = None;
     for name in round.stale.drain(..) {
         edits::remove(&round.dir, &name);
@@ -549,10 +558,9 @@ fn put<T: serde::de::DeserializeOwned>(map: &mut BTreeMap<String, T>, edit: &Edi
     }
 }
 
-/// Takes the edits in `dir` that the own copy lacks into `stored` and the library file, in ONE transaction; on a
+/// Takes the `lacking` edits, oldest first, into `stored` and the library file, in ONE transaction; on a
 /// failure `stored` stays as it was read. Called before the start's own edits are made, so that these make none.
-pub fn take_in_edits(conn: &mut Connection, stored: &mut Stored, dir: &Path) {
-    let lacking = edits::lacking(dir, &stored.known);
+pub fn take_in_edits(conn: &mut Connection, stored: &mut Stored, lacking: Vec<Edit>) {
     if lacking.is_empty() {
         return;
     }
@@ -603,6 +611,27 @@ impl Started {
     pub fn failed(&self) -> bool {
         self.pending.is_some()
     }
+
+    /// The names of the outbox files the library knows: they are to be delivered to the folder.
+    pub fn waiting(&self) -> Vec<String> {
+        let Ok(entries) = std::fs::read_dir(&self.round.dir) else {
+            return Vec::new();
+        };
+        let mut names: Vec<String> = entries
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .filter_map(|f| f.strip_suffix(".json").map(String::from))
+            .filter(|name| self.written.known.contains(name))
+            .collect();
+        // Older ones first, then those of the start's commit as they were made.
+        names.sort_by_key(|n| {
+            self.round
+                .sent
+                .iter()
+                .position(|s| s == n)
+                .map_or(0, |p| p + 1)
+        });
+        names
+    }
 }
 
 /// Writes the start's result: the edits' files, then one transaction: what was `read` became `now`. Whether it was
@@ -619,6 +648,8 @@ pub fn commit(
         dir,
         tried: None,
         stale: Vec::new(),
+        folder: None,
+        sent: Vec::new(),
     };
     let started = match attempt(&mut conn, &read, &now, &mut round) {
         Ok(written) => Started {
@@ -682,7 +713,11 @@ pub fn take_in(data: &Path, library: &mut Library) -> Result<Option<PathBuf>, St
 /// Starts the thread that writes what it is sent to the library file, the difference to what it wrote before, in one
 /// transaction. After a failure it tries again soon, 50 ms later for the first second, then
 /// every second; it tells the main loop only when it starts failing or works again. Only a commit counts as written.
-pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sender<Snapshot>> {
+pub fn start(
+    started: Started,
+    folder: Option<Sender<Vec<String>>>,
+    events: SyncSender<Event>,
+) -> std::io::Result<Sender<Snapshot>> {
     let (tx, rx) = channel::<Snapshot>();
     std::thread::Builder::new()
         .name("library".into())
@@ -693,6 +728,7 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                 pending,
                 mut round,
             } = started;
+            round.folder = folder;
             let mut failing = pending.is_some();
             let mut since: Option<Instant> = None;
             let mut next = match pending {
@@ -793,7 +829,7 @@ mod tests {
         );
         assert!(ok);
         let (events, _heard) = sync_channel(16);
-        let writer = start(started, events).unwrap();
+        let writer = start(started, None, events).unwrap();
         let mut library = Library::default();
         let song: Song = serde_json::from_str(r#"{"id": "dawn", "title": "Dawn"}"#).unwrap();
         library.songs.insert(song.id.clone(), song);

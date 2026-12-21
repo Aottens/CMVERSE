@@ -326,11 +326,18 @@ fn lib_04_editing_and_a_service_work_with_the_folder_gone() {
     let away = data.join("Library away");
     std::fs::rename(data.join("Library"), &away).unwrap();
 
+    // The line may come between two answers: each is waited for by what it shows, not counted.
     let start = Instant::now();
-    app.after(json!({"cmd": "layout", "layout": full(100.0)}));
+    app.send(json!({"cmd": "layout", "layout": full(100.0)}));
     let blank = json!({"id": "pause", "kind": "blank", "title": "Pause"});
-    app.after(json!({"cmd": "add", "item": blank, "after": "song1"}));
-    let state = app.after(json!({"cmd": "go"}));
+    app.send(json!({"cmd": "add", "item": blank, "after": "song1"}));
+    app.send(json!({"cmd": "go"}));
+    let state = app.until(Duration::from_secs(1), |s| {
+        s["live"]["item"].is_string()
+            && s["service"]["items"]
+                .as_array()
+                .is_some_and(|i| i.iter().any(|i| i["id"] == "pause"))
+    });
     assert!(
         start.elapsed() < Duration::from_millis(500),
         "a command waited"

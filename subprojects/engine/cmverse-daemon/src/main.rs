@@ -1,6 +1,7 @@
 //! The CMVERSE daemon: holds the show and talks to the apps (`INTERFACE.md`).
 
 mod edits;
+mod folder;
 mod library;
 mod output;
 mod save;
@@ -56,6 +57,36 @@ fn read_file(path: &str) -> Result<(Library, Service), String> {
     Ok((file.library, file.service))
 }
 
+/// The edits the own copy lacks: those in the outbox, and those in the folder, which is read on a thread of its own
+/// and waited for only a moment. Oldest first, each name once.
+fn lacking(data: &Path, known: &BTreeSet<String>) -> Vec<edits::Edit> {
+    let dir = edits::folder(data);
+    // The library folder is made at the start, only in its default place.
+    if let Some(parent) = dir.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    let known_there = known.clone();
+    let reader = std::thread::Builder::new()
+        .name("folder-read".into())
+        .spawn(move || {
+            let _ = tx.send(edits::lacking(&dir, &known_there));
+        });
+    let mut all = edits::lacking(&edits::outbox(data), known);
+    if reader.is_ok() {
+        match rx.recv_timeout(std::time::Duration::from_millis(500)) {
+            Ok(more) => all.extend(more),
+            // ponytail: taking in while running is LIB-11/LIB-14, phase 2.
+            Err(_) => {
+                log("the library folder answers late: its edits are taken in at the next start")
+            }
+        }
+    }
+    all.sort_by(|a, b| (a.time, &a.name).cmp(&(b.time, &b.name)));
+    all.dedup_by(|a, b| a.name == b.name);
+    all
+}
+
 /// The show, the operator's lines about what could not be used, and the library's writer once it is started:
 /// the daemon runs on. The library is the first place; `--file` only fills an empty one; `layouts.json` is taken in
 /// once (ENG-09). What was saved of what is on (ENG-08) comes back on top.
@@ -68,7 +99,8 @@ fn load(
     let (conn, mut stored) = match library::open(data, backups) {
         Ok((mut conn, mut stored, line)) => {
             lines.extend(line);
-            library::take_in_edits(&mut conn, &mut stored, &edits::folder(data));
+            let lacking = lacking(data, &stored.known);
+            library::take_in_edits(&mut conn, &mut stored, lacking);
             (Some(conn), stored)
         }
         Err(line) => {
@@ -117,7 +149,7 @@ fn load(
     };
     let started = conn.map(|conn| {
         let now = (show.library().clone(), show.service().clone());
-        let (started, ok) = library::commit(conn, read, now, edits::who(), edits::folder(data));
+        let (started, ok) = library::commit(conn, read, now, edits::who(), edits::outbox(data));
         // Set aside only once the library holds it: if the commit failed it is taken in next time.
         if let Some(file) = taken.filter(|_| ok) {
             let _ = std::fs::rename(&file, data.join("layouts.json.taken"));
@@ -336,14 +368,23 @@ fn main() -> ExitCode {
         }
     };
     let mut copy_failing = false;
+    let mut folder_failing = false;
+    let folder_line = folder::failing_line(&edits::folder(&data));
     let mut library_failing = started.as_ref().is_some_and(Started::failed);
     if started.is_some() {
         if let Err(e) = library::copies(&data, backups.clone(), events.clone()) {
             log(format_args!("cannot start the copies of the library: {e}"));
         }
     }
+    let folder_saver = started.as_ref().and_then(|started| {
+        let tx = folder::start(edits::outbox(&data), edits::folder(&data), events.clone())
+            .map_err(|e| log(format_args!("cannot start the folder thread: {e}")))
+            .ok()?;
+        let _ = tx.send(started.waiting());
+        Some(tx)
+    });
     let library_saver = started.and_then(|started| {
-        library::start(started, events.clone())
+        library::start(started, folder_saver, events.clone())
             .map_err(|e| log(format_args!("cannot start the library writer: {e}")))
             .ok()
     });
@@ -407,6 +448,7 @@ fn main() -> ExitCode {
             Event::SavingRoutes(now) => routes_failing = now,
             Event::SavingLibrary(now) => library_failing = now,
             Event::Copying(now) => copy_failing = now,
+            Event::Folder(now) => folder_failing = now,
             Event::Watch(Notice::Restarted) => restarted = true,
             Event::Watch(Notice::Keeps(now)) => keeps = now,
             Event::Watch(Notice::Cannot(line)) => cannot = line,
@@ -617,6 +659,7 @@ fn main() -> ExitCode {
         all.extend(failing.then(|| saving.clone()));
         all.extend(library_failing.then(|| library_saving.clone()));
         all.extend(copy_failing.then(|| copying.clone()));
+        all.extend(folder_failing.then(|| folder_line.clone()));
         all.extend(routes_failing.then(|| routes_saving.clone()));
         all.extend(restarted.then(|| "The output stopped and was started again.".to_string()));
         all.extend(keeps.then(|| {
