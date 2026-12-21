@@ -581,6 +581,40 @@ func canvas(_ seen: Picture, _ hex: UInt32) -> CGRect? {
         for v in ["100", "60", "1000", "500"] { XCTAssertTrue(shown().contains(v), "a typed place: \(v) in \(shown())") }
     }
 
+    /// FIX-50: at a 1280 window a long font name changes the font's own row of the type panel and nothing under it: *Weight*
+    /// and *Colour* stay on one line, so the rows below do not move, and the colour stays in the panel.
+    func test_lay_02_a_long_font_name_keeps_the_type_panel_s_rows_where_they_are() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["layouts": [Self.full], "output": ["on": true, "ready": true]]))
+        func seen(_ font: String) throws -> Picture {
+            var d = try draft()
+            d.chosen = 0
+            d.editType { $0.font = font }
+            let ui = UIState()
+            ui.go(.page(.layouts))
+            ui.go(.draft(d))
+            let desk = Desk(engine, ui)
+            defer { desk.close() }
+            return try desk.picture()
+        }
+        // Neither is on the Mac, so both have the line of a missing font under the panel; only the length differs.
+        let (short, wide) = (try seen("Abc"), try seen("Abcdefghij Klmnopqrst Uvwxyz Display Condensed Extra Bold"))
+        // Under the status bar, whose clock may change between the two pictures.
+        let rows = (Int(Zones(width: 1280).status) + 1..<800).filter { y in
+            (0..<1280).contains { x in short[CGFloat(x), CGFloat(y)] != wide[CGFloat(x), CGFloat(y)] }
+        }
+        let font = try XCTUnwrap(rows.min(), "the font's name is shown")
+        // The panel is 120 points high from the font's row; the line of the missing font lies under it. The next row starts
+        // about 29 points lower: rows that moved would change down to the panel's foot. The font's row is 21 points here, 26
+        // on the macOS runner (FIX-50).
+        let panel = rows.filter { $0 < font + 110 }
+        XCTAssertLessThan((panel.max() ?? font) - font, 32, "rows \(font) to \(panel.max() ?? font) change: more than the font's own row")
+        let band = CGRect(x: 0, y: CGFloat(font) - 4, width: 960, height: 26)
+        let well = short.count(0xFFFFFF, in: band)
+        XCTAssertGreaterThan(well, 300, "the white colour well in the font's row")
+        XCTAssertGreaterThanOrEqual(wide.count(0xFFFFFF, in: band), well * 9 / 10, "the colour well stays in the panel")
+    }
+
     /// The output's picture fills the canvas at the layout's proportion; the chosen box's outline is blue over it (UI-03).
     func test_lay_08_the_canvas_shows_the_picture_with_the_outlines_over_it() throws {
         let colour: UInt32 = 0x204060
