@@ -231,6 +231,15 @@ enum Words {
     static let behind = "Behind"
     static let removeBox = "Remove box"
     static let noBoxChosen = "No box is chosen."
+    static let newZone = "Zone"
+    static let addZone = "Add zone"
+    static let removeZone = "Remove zone"
+    static let zoneName = "Zone name"
+    static let zoneMenu = "Zone"
+    static let onCanvas = "Canvas"
+    static let zoneNameEmpty = "A zone needs a name."
+    static func zoneNameTaken(_ name: String) -> String { "There is already a zone “\(name)”." }
+    static func zoneLabel(_ name: String) -> String { "Zone \(name)" }
     // The type of a box (LAY-02)
     static let typeFont = "Font"
     static let ownFont = "The app's own (Inter)"

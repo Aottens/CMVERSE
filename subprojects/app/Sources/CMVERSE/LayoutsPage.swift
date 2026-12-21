@@ -148,12 +148,14 @@ struct LayoutsPage: View {
                         ForEach(LayoutDraft.kinds, id: \.self) { kind in Button(Words.boxKind(kind)) { ui.draft?.add(kind) } }
                     }
                     .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
+                    Button(Words.addZone) { ui.draft?.addZone() }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg)
                     Button(Words.inFront) { ui.draft?.toFront() }
                         .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(draft.chosen == nil ? Words.noBoxChosen : nil)
                     Button(Words.behind) { ui.draft?.toBack() }
                         .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(draft.chosen == nil ? Words.noBoxChosen : nil)
-                    Button(Words.removeBox) { ui.draft?.removeChosen() }
-                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(draft.chosen == nil ? Words.noBoxChosen : nil)
+                    Button(draft.chosenZone == nil ? Words.removeBox : Words.removeZone) { removeChosen() }
+                        .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(draft.chosen == nil && draft.chosenZone == nil ? Words.noBoxChosen : nil)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 10).frame(height: 28)
@@ -183,8 +185,16 @@ struct LayoutsPage: View {
                 if let note = draft.note { Text(note).font(Typo.legend()).foregroundStyle(t.amber).padding(.horizontal, 10).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading) }
             }
             .onChange(of: draft.chosen) { _, _ in tab = .first }
-            .onAppear { name = draft.layout.name }
+            .onAppear { name = draft.layout.name; zoneText = chosenZoneName }
             .onChange(of: draft.layout.name) { _, new in name = new }
+            .onChange(of: chosenZoneName) { _, new in zoneText = new }
+        }
+
+        @State private var zoneText = ""
+        private var chosenZoneName: String { draft.chosenZone.flatMap { draft.layout.zones[safe: $0]?.name } ?? "" }
+
+        private func removeChosen() {
+            if let z = draft.chosenZone { ui.draft?.removeZone(z) } else { ui.draft?.removeChosen() }
         }
 
         @State private var tab = LayoutDraft.Which.first
@@ -227,16 +237,10 @@ struct LayoutsPage: View {
 
         private var fields: some View {
             HStack(spacing: 6) {
-                if let i = draft.chosen, let r = draft.rect(i) {
-                    Spacer(minLength: 0)
-                    Text(Words.x).foregroundStyle(t.fg2)
-                    NumberField(label: Words.x, value: r.x) { ui.draft?.place(i, at: EngineState.Rect(x: $0, y: r.y, w: r.w, h: r.h)) }
-                    Text(Words.y).foregroundStyle(t.fg2)
-                    NumberField(label: Words.y, value: r.y) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: $0, w: r.w, h: r.h)) }
-                    Text(Words.w).foregroundStyle(t.fg2)
-                    NumberField(label: Words.w, value: r.w) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: r.y, w: $0, h: r.h)) }
-                    Text(Words.h).foregroundStyle(t.fg2)
-                    NumberField(label: Words.h, value: r.h) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: r.y, w: r.w, h: $0)) }
+                if let z = draft.chosenZone, let zone = draft.layout.zones[safe: z] {
+                    zoneFields(z, zone)
+                } else if let i = draft.chosen, let r = draft.rect(i) {
+                    boxFields(i, r)
                 } else {
                     TextField(Words.layoutName, text: $name)
                         .textFieldStyle(.roundedBorder).frame(width: 110)
@@ -250,6 +254,45 @@ struct LayoutsPage: View {
                 }
             }
         }
+
+        /// LAY-08: the box's zone, then its place on the canvas.
+        @ViewBuilder private func boxFields(_ i: Int, _ r: EngineState.Rect) -> some View {
+            if !draft.layout.zones.isEmpty { zoneMenu(i) }
+            Spacer(minLength: 0)
+            Text(Words.x).foregroundStyle(t.fg2)
+            NumberField(label: Words.x, value: r.x) { ui.draft?.place(i, at: EngineState.Rect(x: $0, y: r.y, w: r.w, h: r.h)) }
+            Text(Words.y).foregroundStyle(t.fg2)
+            NumberField(label: Words.y, value: r.y) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: $0, w: r.w, h: r.h)) }
+            Text(Words.w).foregroundStyle(t.fg2)
+            NumberField(label: Words.w, value: r.w) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: r.y, w: $0, h: r.h)) }
+            Text(Words.h).foregroundStyle(t.fg2)
+            NumberField(label: Words.h, value: r.h) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: r.y, w: r.w, h: $0)) }
+        }
+
+        private func zoneMenu(_ box: Int) -> some View {
+            Menu(draft.layout.boxes[safe: box]?.zone ?? Words.onCanvas) {
+                Button(Words.onCanvas) { ui.draft?.setZone(box, nil) }
+                ForEach(draft.layout.zones, id: \.name) { z in Button(z.name) { ui.draft?.setZone(box, z.name) } }
+            }
+            .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize().accessibilityLabel(Words.zoneMenu)
+        }
+
+        /// LAY-08: the zone's name and its place.
+        @ViewBuilder private func zoneFields(_ z: Int, _ zone: EngineState.Zone) -> some View {
+            TextField(Words.zoneName, text: $zoneText)
+                .textFieldStyle(.roundedBorder).frame(width: 110)
+                .onSubmit { if ui.draft?.renameZone(z, zoneText) != true { zoneText = zone.name } }
+                .accessibilityLabel(Words.zoneName)
+            Spacer(minLength: 0)
+            Text(Words.x).foregroundStyle(t.fg2)
+            NumberField(label: Words.x, value: zone.x) { ui.draft?.placeZone(z, at: EngineState.Rect(x: $0, y: zone.y, w: zone.w, h: zone.h)) }
+            Text(Words.y).foregroundStyle(t.fg2)
+            NumberField(label: Words.y, value: zone.y) { ui.draft?.placeZone(z, at: EngineState.Rect(x: zone.x, y: $0, w: zone.w, h: zone.h)) }
+            Text(Words.w).foregroundStyle(t.fg2)
+            NumberField(label: Words.w, value: zone.w) { ui.draft?.placeZone(z, at: EngineState.Rect(x: zone.x, y: zone.y, w: $0, h: zone.h)) }
+            Text(Words.h).foregroundStyle(t.fg2)
+            NumberField(label: Words.h, value: zone.h) { ui.draft?.placeZone(z, at: EngineState.Rect(x: zone.x, y: zone.y, w: zone.w, h: $0)) }
+        }
     }
 
     /// The layout at its real proportion: the output's picture under, the outlines and handles over.
@@ -260,6 +303,8 @@ struct LayoutsPage: View {
         let draft: LayoutDraft
         /// The box being dragged and where it is now; only the drop is one `place`, one undo step.
         @State private var live: (box: Int, rect: EngineState.Rect, lines: [LayoutDraft.Guide])?
+        /// The zone being dragged or sized and where it is now; only the drop is one `placeZone`.
+        @State private var liveZone: (zone: Int, rect: EngineState.Rect)?
 
         /// The one place where the wanted rect becomes the rect that is shown and dropped (LAY-08): snapped, unless ⌘ is held, then stopped on a stage.
         private func settled(_ wanted: EngineState.Rect, box: Int, _ h: (Int, Int), scale: Double) -> (rect: EngineState.Rect, lines: [LayoutDraft.Guide]) {
@@ -306,7 +351,73 @@ struct LayoutsPage: View {
                 }
         }
 
-        private func shown(_ box: Int) -> EngineState.Rect? { live?.box == box ? live?.rect : draft.rect(box) }
+        private func zoneRect(_ z: EngineState.Zone) -> EngineState.Rect { EngineState.Rect(x: z.x, y: z.y, w: z.w, h: z.h) }
+
+        private func shownZone(_ z: Int) -> EngineState.Rect? {
+            if let l = liveZone, l.zone == z { return l.rect }
+            return draft.layout.zones[safe: z].map(zoneRect)
+        }
+
+        /// A box against the zone that is dragged goes along.
+        private func shown(_ box: Int) -> EngineState.Rect? {
+            if live?.box == box { return live?.rect }
+            guard let r = draft.rect(box) else { return nil }
+            guard let l = liveZone, let zone = draft.layout.zones[safe: l.zone], draft.layout.boxes[safe: box]?.zone == zone.name else { return r }
+            return EngineState.Rect(x: r.x + l.rect.x - zone.x, y: r.y + l.rect.y - zone.y, w: r.w, h: r.h)
+        }
+
+        private func dragZone(_ z: Int, _ h: (Int, Int), scale: Double) -> some Gesture {
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in
+                    takeKeys()
+                    guard let zone = draft.layout.zones[safe: z] else { return }
+                    if ui.draft?.chosenZone != z { ui.draft?.chosenZone = z }
+                    let start = zoneRect(zone)
+                    liveZone = (z, v.translation == .zero ? start : draft.inside(dragged(start, h, by: v.translation, scale: scale), keepsSize: h == (0, 0)))
+                }
+                .onEnded { v in
+                    if v.translation != .zero, let zone = draft.layout.zones[safe: z] {
+                        ui.draft?.placeZone(z, at: draft.inside(dragged(zoneRect(zone), h, by: v.translation, scale: scale), keepsSize: h == (0, 0)))
+                    }
+                    liveZone = nil
+                }
+        }
+
+        /// The dashed outlines, under the boxes.
+        private func outlines(_ scale: Double) -> some View {
+            ForEach(draft.layout.zones.indices, id: \.self) { z in
+                if let r = shownZone(z) {
+                    Rectangle().strokeBorder(draft.chosenZone == z ? t.blue : t.fg3, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .frame(width: r.w * scale, height: r.h * scale)
+                        .offset(x: r.x * scale, y: r.y * scale).allowsHitTesting(false)
+                }
+            }
+        }
+
+        /// The name tags, over the boxes: a tap chooses a zone, a drag moves it.
+        private func tags(_ scale: Double) -> some View {
+            ForEach(draft.layout.zones.indices, id: \.self) { z in
+                if let r = shownZone(z), let zone = draft.layout.zones[safe: z] {
+                    let on = draft.chosenZone == z
+                    Text(zone.name).font(Typo.legend(Typo.small)).foregroundStyle(on ? t.blue : t.fg3).padding(2)
+                        .contentShape(Rectangle())
+                        .offset(x: r.x * scale, y: r.y * scale)
+                        .gesture(dragZone(z, (0, 0), scale: scale))
+                        .accessibilityLabel(Words.zoneLabel(zone.name))
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
+
+        private func handleViews<G: Gesture>(_ r: EngineState.Rect, scale: Double, _ gesture: @escaping (Int, Int) -> G) -> some View {
+            ForEach(Self.handles, id: \.id) { hd in
+                Rectangle().fill(t.blue).frame(width: 8, height: 8)
+                    .frame(width: 16, height: 16).contentShape(Rectangle())
+                    .offset(x: (r.x + r.w * Double(hd.x + 1) / 2) * scale - 8, y: (r.y + r.h * Double(hd.y + 1) / 2) * scale - 8)
+                    .gesture(gesture(hd.x, hd.y))
+                    .accessibilityLabel(Words.handle)
+            }
+        }
 
         var body: some View {
             GeometryReader { room in
@@ -320,13 +431,8 @@ struct LayoutsPage: View {
                         Rectangle().fill(t.panel).frame(width: w, height: h)
                             .overlay(Text(Words.noLayoutPicture).font(Typo.legend()).foregroundStyle(t.fg2))
                     }
-                    Color.clear.frame(width: w, height: h).contentShape(Rectangle()).onTapGesture { takeKeys(); ui.draft?.chosen = nil }
-                    ForEach(l.zones, id: \.name) { z in
-                        Rectangle().strokeBorder(t.fg3, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                            .frame(width: z.w * scale, height: z.h * scale)
-                            .overlay(alignment: .topLeading) { Text(z.name).font(Typo.legend(Typo.small)).foregroundStyle(t.fg3).padding(2) }
-                            .offset(x: z.x * scale, y: z.y * scale).allowsHitTesting(false)
-                    }
+                    Color.clear.frame(width: w, height: h).contentShape(Rectangle()).onTapGesture { takeKeys(); ui.draft?.chosen = nil; ui.draft?.chosenZone = nil }
+                    outlines(scale)
                     ForEach(l.boxes.indices, id: \.self) { i in
                         if let r = shown(i) {
                             let on = draft.chosen == i
@@ -340,6 +446,7 @@ struct LayoutsPage: View {
                                 .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
+                    tags(scale)
                     ForEach(Array((live?.lines ?? []).enumerated()), id: \.offset) { _, g in
                         Path { p in
                             switch g {
@@ -350,13 +457,10 @@ struct LayoutsPage: View {
                         .stroke(t.amber, lineWidth: 1).allowsHitTesting(false)
                     }
                     if let i = draft.chosen, let r = shown(i) {
-                        ForEach(Self.handles, id: \.id) { hd in
-                            Rectangle().fill(t.blue).frame(width: 8, height: 8)
-                                .frame(width: 16, height: 16).contentShape(Rectangle())
-                                .offset(x: (r.x + r.w * Double(hd.x + 1) / 2) * scale - 8, y: (r.y + r.h * Double(hd.y + 1) / 2) * scale - 8)
-                                .gesture(drag(i, (hd.x, hd.y), scale: scale))
-                                .accessibilityLabel(Words.handle)
-                        }
+                        handleViews(r, scale: scale) { drag(i, ($0, $1), scale: scale) }
+                    }
+                    if let z = draft.chosenZone, let r = shownZone(z) {
+                        handleViews(r, scale: scale) { dragZone(z, ($0, $1), scale: scale) }
                     }
                 }
                 .frame(width: w, height: h, alignment: .topLeading)

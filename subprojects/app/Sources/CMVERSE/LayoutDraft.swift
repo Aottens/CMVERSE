@@ -18,7 +18,9 @@ struct LayoutDraft: Equatable {
     private var picked: Pick?
     private struct Pick: Equatable { var box: Int; var which: Which; var well: Int }
     /// An index into `layout.boxes`.
-    var chosen: Int?
+    var chosen: Int? { didSet { if chosen != nil { chosenZone = nil } } }
+    /// An index into `layout.zones`; a box or a zone is chosen, not both.
+    var chosenZone: Int? { didSet { if chosenZone != nil { chosen = nil } } }
     /// The slide the picture shows; nil is the fullest.
     var slide: EngineState.Place?
     /// A line for the builder: why the last typed place was refused.
@@ -159,8 +161,11 @@ struct LayoutDraft: Equatable {
         return dist(b) < dist(a) ? b : a
     }
 
-    /// The chosen box, moved; false when none is chosen.
+    /// The chosen box or zone, moved; false when none is chosen.
     @discardableResult mutating func nudge(_ dx: Double, _ dy: Double) -> Bool {
+        if let z = chosenZone, let zone = layout.zones[safe: z] {
+            return placeZone(z, at: Rect(x: zone.x + dx, y: zone.y + dy, w: zone.w, h: zone.h))
+        }
         guard let chosen, let r = rect(chosen) else { return false }
         return place(chosen, at: Rect(x: r.x + dx, y: r.y + dy, w: r.w, h: r.h))
     }
@@ -181,7 +186,117 @@ struct LayoutDraft: Equatable {
         keepChosen()
     }
 
-    private mutating func keepChosen() { if let c = chosen, !layout.boxes.indices.contains(c) { chosen = nil } }
+    private mutating func keepChosen() {
+        if let c = chosen, !layout.boxes.indices.contains(c) { chosen = nil }
+        if let c = chosenZone, !layout.zones.indices.contains(c) { chosenZone = nil }
+    }
+
+    // MARK: Zones (LAY-07, LAY-08)
+
+    /// The zones of the layout, edited as the core's JSON holds them; the boxes may be edited with them.
+    private mutating func editZones(_ edit: @escaping (inout [[String: Any]], inout [[String: Any]]) -> Void) -> Bool {
+        let done = apply(layout.editing { object in
+            var zones = object["zones"] as? [[String: Any]] ?? []
+            var boxes = object["boxes"] as? [[String: Any]] ?? []
+            edit(&zones, &boxes)
+            object["zones"] = zones
+            object["boxes"] = boxes
+        })
+        if done { note = nil }
+        return done
+    }
+
+    /// A third of the width, the whole height, at the first of 0, w, 2w where no zone starts; chosen.
+    @discardableResult mutating func addZone() -> Bool {
+        let w = (layout.width / 3).rounded(.down)
+        let x = [0, w, 2 * w].first { x in !layout.zones.contains { $0.x == x } } ?? 0
+        var n = 1
+        while layout.zones.contains(where: { $0.name == Words.numbered(Words.newZone, n) }) { n += 1 }
+        let zone: [String: Any] = ["name": Words.numbered(Words.newZone, n), "x": x, "y": 0.0, "w": w, "h": layout.height]
+        guard editZones({ zones, _ in zones.append(zone) }) else { return false }
+        chosenZone = layout.zones.count - 1
+        return true
+    }
+
+    /// A rect kept inside the canvas: no larger than it, then moved in.
+    /// With `keepsSize` false (sizing) the rect is clipped to the canvas instead, each edge on its own.
+    func inside(_ r: Rect, keepsSize: Bool = true) -> Rect {
+        if !keepsSize {
+            let (l, t) = (min(max(r.x, 0), layout.width - 1), min(max(r.y, 0), layout.height - 1))
+            let (right, bottom) = (min(max(r.x + r.w, l + 1), layout.width), min(max(r.y + r.h, t + 1), layout.height))
+            return Rect(x: l, y: t, w: right - l, h: bottom - t)
+        }
+        let (w, h) = (min(r.w, layout.width), min(r.h, layout.height))
+        return Rect(x: min(max(r.x, 0), layout.width - w), y: min(max(r.y, 0), layout.height - h), w: w, h: h)
+    }
+
+    /// The zone in whole units, inside the canvas; its boxes go along. False and nothing changed (with a note) when it lies outside or a stage box would overlap.
+    @discardableResult mutating func placeZone(_ index: Int, at wanted: Rect) -> Bool {
+        guard let zone = layout.zones[safe: index], [wanted.x, wanted.y, wanted.w, wanted.h].allSatisfy(\.isFinite) else { return false }
+        let (left, top) = (wanted.x.rounded(), wanted.y.rounded())
+        let r = Rect(x: left, y: top, w: (wanted.x + wanted.w).rounded() - left, h: (wanted.y + wanted.h).rounded() - top)
+        guard r.x >= 0, r.y >= 0, r.w >= 1, r.h >= 1, r.x + r.w <= layout.width, r.y + r.h <= layout.height else {
+            note = Words.zoneOutside(zone.name)
+            return false
+        }
+        if layout.stage {
+            let all = layout.boxes.indices.compactMap { i -> Rect? in
+                guard var c = rect(i) else { return nil }
+                if layout.boxes[i].zone == zone.name { c = Rect(x: c.x - zone.x + r.x, y: c.y - zone.y + r.y, w: c.w, h: c.h) }
+                return c
+            }
+            let clash = all.indices.contains { i in all.indices.contains { $0 > i && Self.overlap(all[i], all[$0]) } }
+            if clash { note = Words.stageOverlap; return false }
+        }
+        return editZones { zones, _ in
+            guard zones.indices.contains(index) else { return }
+            zones[index]["x"] = r.x; zones[index]["y"] = r.y; zones[index]["w"] = r.w; zones[index]["h"] = r.h
+        }
+    }
+
+    /// Trimmed, not empty, not another zone's name; its boxes follow the name.
+    @discardableResult mutating func renameZone(_ index: Int, _ name: String) -> Bool {
+        guard let zone = layout.zones[safe: index] else { return false }
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty { note = Words.zoneNameEmpty; return false }
+        if layout.zones.enumerated().contains(where: { $0.offset != index && $0.element.name == name }) { note = Words.zoneNameTaken(name); return false }
+        let old = zone.name
+        return editZones { zones, boxes in
+            guard zones.indices.contains(index) else { return }
+            zones[index]["name"] = name
+            for i in boxes.indices where boxes[i]["zone"] as? String == old { boxes[i]["zone"] = name }
+        }
+    }
+
+    /// Its boxes keep their place on the canvas.
+    @discardableResult mutating func removeZone(_ index: Int) -> Bool {
+        guard let zone = layout.zones[safe: index] else { return false }
+        guard editZones({ zones, boxes in
+            for i in boxes.indices where boxes[i]["zone"] as? String == zone.name {
+                boxes[i]["x"] = (boxes[i]["x"] as? Double ?? 0) + zone.x
+                boxes[i]["y"] = (boxes[i]["y"] as? Double ?? 0) + zone.y
+                boxes[i]["zone"] = nil
+            }
+            zones.remove(at: index)
+        }) else { return false }
+        if let c = chosenZone { chosenZone = c == index ? nil : c > index ? c - 1 : c }
+        return true
+    }
+
+    /// A box against a zone of the layout, or nil for the canvas; its place on the canvas stays.
+    @discardableResult mutating func setZone(_ box: Int, _ name: String?) -> Bool {
+        guard let b = layout.boxes[safe: box], let r = rect(box), b.zone != name else { return false }
+        var origin = (x: 0.0, y: 0.0)
+        if let name {
+            guard let z = layout.zones.first(where: { $0.name == name }) else { return false }
+            origin = (z.x, z.y)
+        }
+        return editZones { _, boxes in
+            guard boxes.indices.contains(box) else { return }
+            boxes[box]["x"] = r.x - origin.x; boxes[box]["y"] = r.y - origin.y
+            if let name { boxes[box]["zone"] = name } else { boxes[box]["zone"] = nil }
+        }
+    }
 
     // MARK: Boxes (LAY-08)
 
