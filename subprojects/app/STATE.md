@@ -43,8 +43,13 @@ What is true now, for the next build. History is in git.
   is canvas units in the core, a part of the text's on the panel; a new text size keeps the part), `missingFont`. The panel's 175 pt
   stay when no box is chosen, so the canvas never moves under the mouse; every row fits the 494 pt of a 1280 window.
   `JSON.any` gives numbers as `NSNumber`, as JSONSerialization does. Tried by hand in `tests/manual/runs/2026-12-21-VSA-05n.md`.
-- `Desk` cannot drag, open a menu, an alert or the colour panel: what needs those is in `tests/manual/layouts-page.md`. VSA-05o adds
-  zones and the size. Typed places are on the canvas, also for a box in a zone; 05o decides whether that stays.
+- Zones and the size (VSA-05o): with nothing chosen the row under the canvas types the layout's name and size (`resize`: 16 to
+  16384, refused when a zone would lie outside). `chosen` (a box) and `chosenZone` clear each other. `addZone`, `placeZone` (whole
+  units, inside the canvas; its boxes go along; on a stage refused when boxes would overlap), `renameZone` (boxes follow the name),
+  `removeZone` and `setZone` keep every box's place on the canvas. A zone is drawn dashed over the boxes, its tag chooses and drags
+  it, its handles size it (`inside(keepsSize: false)` clips at the edge); zones do not snap. Typed places stay on the canvas, also
+  for a box in a zone. Tried by hand in `tests/manual/runs/2026-12-21-VSA-05o.md`; FIX-47 to FIX-50 are what it left.
+- `Desk` cannot drag, open a menu, an alert or the colour panel: what needs those is in `tests/manual/layouts-page.md`.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
 

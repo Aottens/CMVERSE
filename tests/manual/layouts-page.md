@@ -53,7 +53,23 @@ with you, in a session of its own.
   size: the chords keep their part. The arrangement box's *Second* starts yellow.
 - [ ] *Undo* takes back each of these one at a time.
 
-## 6. Saving
+## 6. Zones and the size (LAY-07, LAY-08)
+- [ ] Open *Full text* with nothing chosen: the row under the canvas holds the layout's name and its size, 1920 × 1080.
+  Type 5760 as the width, Return: the canvas is three times as wide, the box stays where it was. 15 or 16385: refused, with
+  an amber line saying why.
+- [ ] *Add zone* three times: *Zone 1*, *Zone 2* and *Zone 3*, each a third of the width, side by side, dashed, the newest blue
+  with handles. The row under the canvas holds the chosen zone's name and place.
+- [ ] Name the zones *Left*, *Centre* and *Right*: the tag on the canvas follows. An empty name or *Left* twice: refused, with
+  an amber line.
+- [ ] Click the slide box: *Zone* in the row under the canvas, set to *Centre*: the box stays where it is on the canvas.
+  Drag *Centre* by its tag: the box goes along while dragging and after; the zone stops at the canvas's edge. A handle
+  sizes it; typed x, y, w and h move it; the arrows move it 1, with Shift 10.
+- [ ] Choose *Canvas* in the box's *Zone* menu: the box stays. Put it in *Centre* again, choose the zone, *Remove zone*: the
+  box stays where it was, and *Undo* brings the zone back with its box in it.
+- [ ] Type a width that leaves *Right* outside the canvas: refused, with an amber line naming it.
+- [ ] *Undo* takes back each of these one at a time. *Save*, GO: the room's preview on the right is the wide picture.
+
+## 7. Saving
 - [ ] GO once (*Lock* comes on by itself) and open *Lock* again. Open *Full text* (the room's), change it and *Save*: the
   screens do not change. GO again: the room shows the change.
 - [ ] *Lock* on in the status bar: *Save* and *Remove* are off, with the reason in their help tag. The canvas still works.

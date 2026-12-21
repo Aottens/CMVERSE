@@ -5,6 +5,26 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-21 — Zones in the editor: grabbed by their tag, boxes keep their place, no snapping (LAY-07, LAY-08, VSA-05o)
+
+**Decision:** A zone is drawn dashed over the boxes, with its name in a tag at its top-left; the tag chooses and drags it, the
+handles size it, the arrows move it. A box or a zone is chosen, never both. *Add zone* puts a zone a third of the width wide and
+the whole height high on the first third where none starts, named *Zone n*. A box keeps its place on the canvas when it is put into
+a zone, taken out, when its zone is renamed (the boxes follow the name) and when its zone is removed. A zone drags its boxes along.
+A new size is refused when it leaves a zone outside the canvas, and a zone moved on a stage when its boxes would overlap. Zones do
+not snap; boxes do. Typed places stay on the canvas, also for a box in a zone.
+
+**Alternatives considered:** a zone list beside the canvas (Resolume's slices; no room at 1280); a box that keeps its place in the
+zone when moved in (it would jump); removing a zone's boxes with it; clipping zones when the canvas shrinks; snapping zones.
+
+**Why:** `docs/research/layout-editor.md`, *Zones and the size in the editor*: Figma's frames are grabbed by their name, Resolume's
+slices typed and moved by the arrows; nobody documents what a region's contents do, so LAY-08's own rule holds: nothing on the
+canvas moves unless the operator moved it. LAY-08 asks snapping for boxes only.
+
+**Reversal trigger:** the owner wants zones to snap, a box to land at the zone's corner, or zones listed beside the canvas.
+
+---
+
 ## 2026-12-21 — The type panel: under the canvas, the chords' size as a part, a colour pick one step (LAY-02, LAY-04, LAY-06, LAY-08, VSA-05n)
 
 **Decision:** The chosen box's type is edited in a panel under the canvas, 175 points high also when no box is chosen, with tabs for
