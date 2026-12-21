@@ -11,12 +11,12 @@ complete without it.
 ## Status
 GO in the Mac app changes the picture full screen on a second display, on a made-up service; `scripts/try.sh` opens it.
 Items of the service are added, moved and removed in the app, also while live, and the screens stay as they are.
-The engine opens where it was after a power cut; engine and picture program start each other again when one stops.
-The app shows the real picture of every screen; Quit asks first and then stops all three.
+The engine opens where it was after a power cut; the app shows each screen's real picture, Quit asks first.
 Several screens go to several outputs; the Screens page sets the routes, identifies displays and shows a test picture.
 Looks are chosen live; a song shows in two languages in one box; the stage shows the next slide, the note and chords.
 A wide room is drawn sharp and cut for a splitter; the Layouts page makes layouts, their type, size and zones.
-VSA-05a, b, h, i, SPK-01, FIX-16 and 18 wait for two displays, VSA-05e for the splitter; next is the library, VSA-04a.
+Songs, services and layouts are kept in CMVERSE's own library, copied every day; next is VSA-04b, edits as files.
+VSA-05a, b, h, i, SPK-01, FIX-16 and 18 wait for two displays, VSA-05e for the splitter.
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.

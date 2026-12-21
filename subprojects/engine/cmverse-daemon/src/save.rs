@@ -142,11 +142,3 @@ pub fn routes_failing_line(data: &Path) -> String {
         data.display()
     )
 }
-
-/// The operator's line when the layouts cannot be saved.
-pub fn layouts_failing_line(data: &Path) -> String {
-    format!(
-        "The layouts cannot be saved in “{}”: after a restart the changes would be lost.",
-        data.display()
-    )
-}

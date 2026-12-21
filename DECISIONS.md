@@ -5,6 +5,29 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-21 — The own copy: SQLite through `rusqlite` with SQLite built in; `--file` fills an empty library only (ENG-09, SNG-01, VSA-04a)
+
+**Decision:** The daemon keeps the library in `library.sqlite` in the data folder through the crate `rusqlite` with its `bundled`
+feature, so the same SQLite is built into the program on Mac and Windows. A table per kind (songs, services, layouts, looks) holds each
+thing whole as the core's JSON under its id, `gone` the ids removed, never used again (SNG-01), and `meta` the open service. The start
+reads it all; then a thread of its own writes each edit's difference in one transaction, trying again as `live.json` is. `--file` only
+fills an empty library; `layouts.json` is taken in once and kept as `layouts.json.taken`. A copy a day goes to `Backups` with SQLite's
+`VACUUM INTO`, 30 kept, named by the date in UTC; with `--data` the copies go to `<data>/Backups`, so a try or a test never touches
+the real ones. `live.json` stays the place after a power cut (ENG-08).
+
+**Alternatives considered:** JSON files written whole, as CMDMX keeps its shows (no SQLite in CMDMX; ADR-002 and ENG-09 name SQLite,
+approved by the owner); columns per field (every new field a migration, and LIB-15 wants a newer file kept whole); the system's own
+SQLite (Windows has none to link against); a copy made by copying the file (not whole while it is written); dates in local time
+(needs a piece per system, for an hour or two around midnight).
+
+**Why:** SQLite is ADR-002's and ENG-09's; built in, it is one library in Rust on both systems, a library and no platform (ADR-004).
+One row per thing makes an edit a small transaction and leaves search (VSA-04c) free to add its own index.
+
+**Reversal trigger:** 10 000 songs make an edit or a start slower than SNG-04 or LIB-14 allow, or the owner wants the copies in local
+time.
+
+---
+
 ## 2026-12-21 — The library in eleven builds; storage does not wait for SPK-04 (owner)
 
 **Decision:** VSA-04 becomes VSA-04a..04k (`BACKLOG.md`), one M each: the own copy and edits as files first, then search, the text of a

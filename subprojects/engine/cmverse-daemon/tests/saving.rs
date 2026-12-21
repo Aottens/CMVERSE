@@ -12,7 +12,7 @@ mod common;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::{changed, fixture, folder, lines, on, App, Daemon};
+use common::{fixture, folder, lines, on, App, Daemon};
 use serde_json::{json, Value};
 
 fn saved(data: &Path) -> Option<Value> {
@@ -172,26 +172,15 @@ fn eng_08_a_file_from_before_the_type_still_opens() {
 
 #[test]
 fn eng_08_what_was_saved_needs_no_file() {
-    // The library comes from the file until VSA-04, so the song is gone; the service and the place are not.
+    // The library is kept (ENG-09), the service and the place too.
     let data = folder();
     cut_at(&data, 1);
     let daemon = Daemon::start_in(&data, None);
     let state = daemon.app().state();
     assert_eq!(state["service"]["name"], "Sunday");
+    assert_eq!(state["songs"][0]["title"], "Morning Over Water");
     assert_eq!(state["live"]["item"], "song1");
     assert_eq!(state["black"], true);
-}
-
-#[test]
-fn eng_08_a_file_with_another_service_opens_that_one() {
-    let data = folder();
-    cut_at(&data, 1);
-    let other = changed("other.json", |f| f["service"]["id"] = json!("evening"));
-    let daemon = Daemon::start_in(&data, Some(&other));
-    let state = daemon.app().state();
-    assert_eq!(state["service"]["id"], "evening");
-    assert_eq!(state["live"], Value::Null);
-    assert_eq!(state["black"], false);
 }
 
 #[test]

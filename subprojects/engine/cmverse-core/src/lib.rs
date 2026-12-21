@@ -64,6 +64,10 @@ pub enum CoreError {
     LiveItem,
     #[error("Two items in the service have the same id: {0}.")]
     DoubleItem(String),
+    #[error("A song needs a title.")]
+    NoTitle,
+    #[error("The id “{0}” was used before: a new song gets a new one.")]
+    IdUsed(String),
     #[error("The time between two presses of Go is at most 2 seconds.")]
     GoGuard,
 }
