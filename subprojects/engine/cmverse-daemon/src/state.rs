@@ -44,11 +44,16 @@ pub fn state(
         })
         .collect();
     let service = show.service();
-    // The songs are what the search finds, in its order (SNG-04).
+    // The songs are every song by title; `found` is what the search finds, in its order (SNG-04).
     let songs: Vec<Value> = show
-        .search(search)
+        .search("")
         .into_iter()
         .map(|s| json!({"id": s.id, "title": s.title, "key": s.key}))
+        .collect();
+    let found: Vec<Value> = show
+        .search(search)
+        .into_iter()
+        .map(|s| json!(s.id))
         .collect();
     // Before the first live command only the look that Go would bring has screens, each empty, and a leading one.
     let ahead = show.ahead().ok();
@@ -91,6 +96,7 @@ pub fn state(
         "looks": show.looks().map(|l| json!({"id": l.id, "name": l.name})).collect::<Vec<_>>(),
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
         "songs": songs,
+        "found": found,
         "search": search,
         "layouts": show.layouts().collect::<Vec<_>>(),
         "saved": saved,

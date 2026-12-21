@@ -26,7 +26,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   chords typed `[G]` over their letter (the try's *Morning Over Water*); other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The library is SQLite, copied daily, each edit also a file in `Library/Edits`; a damaged one gives way to a copy.
-  The *Songs* page (⌘2) searches it as one types: 10 000 songs within 10 ms, and no screen changes.
+  The *Songs* page (⌘2) searches it as one types: 10 000 songs within 12 ms, and no screen changes.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* goes to the library, to screens at the next Go. VSA-05 is built but 05g.

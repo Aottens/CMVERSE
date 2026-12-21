@@ -55,7 +55,8 @@ What is true now, for the next build. History is in git.
   `Show::new` and changed by `SetSong` and `RemoveSong`. `Show::search` ranks title starts, title holds, first line, the rest,
   then folded title and id; no words give every song. The core is built with `opt-level = 2` in tests too (`Cargo.toml`), as
   it ships: 10 000 songs, the slowest search 5 ms. The daemon keeps one search text for all apps, not saved (`search` in the
-  main loop); the state's `songs` are what it finds and `search` its text. Release, 10 000 songs: `search` to state 9.4 ms.
+  main loop); the state's `found` are the ids it finds, `search` its text, and `songs` stays every song for the `+` (SVC-13,
+  FIX-64). Release, 10 000 songs: `search` to state 11.4 ms at most.
 - SNG-01: `Song` has every field, only `id` and `title` needed, empty ones left out. `Library.gone` holds removed ids: `add_song`
   refuses one, `delete_layout` adds one, `save_layout` takes it out, `begin()` skips it.
 - `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id and it is not gone; the daemon's
@@ -107,8 +108,8 @@ What is true now, for the next build. History is in git.
   slide does it, or Go for the next one. *Black* and *Logo* (LIV-08) are per screen, so `black` becomes that.
 - VSA-04: the edits of VSA-03c change only the order, so `live.index` still counts in the slides the app sees. An edit of a song
   or of a slides item changes that: the state then has to give the place from `Show::here()`, and say when the live slide is gone.
-- Every state carries `songs`: with 10 000 songs and nothing searched that is 570 KiB, after every Go too. If the app or a
-  Go feels it, send the songs only when they change (a message of their own), or at most a few hundred with a count.
+- Every state carries every song (`songs`) and the ids found: with 10 000 songs up to 658 KiB, after every Go too. If the app
+  or a Go feels it, send the songs only when they change (a message of their own); VSA-12's adding by typing may need `songs` no more.
 - A song edit (VSA-04f) goes through `SetSong`, so the index follows; any other way of changing `library.songs` must too.
 - VSA-06, VSA-07: the slides of countdown and media items (`Item::slides`) and their layers; until then Go passes them by.
 - VSA-06: the fade of a look (a time per look, LIV-11); until then `ChooseLook` cuts. VSA-12: an item's own look (SVC-04).

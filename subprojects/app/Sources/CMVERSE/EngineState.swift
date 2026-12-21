@@ -118,16 +118,26 @@ struct EngineState: Decodable, Equatable {
     let songs: [Song]?
     /// SNG-04: the text the engine searches the library with; an older engine has none.
     let search: String?
+    /// SNG-04: the ids the search found, in order; an older engine has none.
+    private let foundIDs: [String]?
+
+    /// What the search found; with no `found` from an older engine, every song.
+    var found: [Song] {
+        let all = songs ?? []
+        guard let ids = foundIDs else { return all }
+        let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ids.compactMap { byID[$0] }
+    }
 
     /// The id after moving `step` in the list; nil or a song no longer found gives the first, the ends hold.
     func picking(_ chosen: String?, _ step: Int) -> String? {
-        let list = songs ?? []
+        let list = found
         guard let at = chosen.flatMap({ id in list.firstIndex { $0.id == id } }) else { return list.first?.id }
         return list[safe: min(max(at + step, 0), list.count - 1)]?.id
     }
     /// Why the list is empty, when it is.
     var songsNote: String? {
-        guard songs?.isEmpty == true else { return nil }
+        guard songs != nil, found.isEmpty else { return nil }
         let text = search ?? ""
         return text.trimmingCharacters(in: .whitespaces).isEmpty ? CMVERSE.Words.noSongs : CMVERSE.Words.noSong(text)
     }
@@ -159,7 +169,7 @@ struct EngineState: Decodable, Equatable {
     var layouts: [Layout] { layoutList ?? [] }
 
     private enum CodingKeys: String, CodingKey {
-        case service, live, next, black, why, saved, leading, songs, search, screens, messages, output, displays, outputs, routes, locked, look, looks
+        case service, live, next, black, why, saved, leading, songs, search, foundIDs = "found", screens, messages, output, displays, outputs, routes, locked, look, looks
         case names = "screen_names", layoutList = "layouts"
     }
     var lockSwitch: Command { .lock(!isLocked) }

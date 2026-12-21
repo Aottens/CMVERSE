@@ -11,7 +11,8 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 changed with a song; `Show::search` reads it, so a key costs no folding of 10 000 songs. Folding: capitals, accents (a table of
 the Latin letters, no new crate) and punctuation do not count; a word with an apostrophe is found as one word and as its pieces
 (`dont`, `don t`). The daemon keeps one search text, not saved, for all apps: the state is one text for every app, and a
-second operator who searches at the same time is not a case of phase 1. The *Songs* page has a field of its own on top of its
+second operator who searches at the same time is not a case of phase 1. The matches are `found`, ids beside `songs`, which
+stays every song for the service's `+` (SVC-13, FIX-64). The *Songs* page has a field of its own on top of its
 list, as ProPresenter's library has; the bottom bar's *Find a song or media* stays off for VSA-12's adding by typing. An empty
 field lists every song; ↑ and ↓ in the field choose in the list, Esc empties it.
 

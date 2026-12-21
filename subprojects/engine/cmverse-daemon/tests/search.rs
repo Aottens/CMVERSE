@@ -1,5 +1,5 @@
-//! SNG-04 on the real program: the command `search`, the state's `songs` as what matches, and nothing on the screens
-//! that changes for it. Every song here is made up.
+//! SNG-04 on the real program: the command `search`, the state's `found` as what matches while `songs` stays the whole
+//! library for adding (SVC-13), and nothing on the screens that changes for it. Every song here is made up.
 
 #![allow(
     clippy::panic,
@@ -37,17 +37,25 @@ fn three() -> std::path::PathBuf {
     })
 }
 
+/// The ids of what the search found, in its order.
 fn ids(state: &Value) -> Vec<&str> {
-    state["songs"]
+    state["found"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|s| s["id"].as_str().unwrap())
+        .map(|id| id.as_str().unwrap())
         .collect()
 }
 
+/// Every song of the library, by title, whole: what the service's `+` adds from (SVC-13).
+fn all() -> Value {
+    json!([{"id": "dawn", "title": "Dawn Chorus", "key": null},
+           {"id": "harbour", "title": "Harbour Light", "key": "D"},
+           {"id": "morning", "title": "Morning Over Water", "key": "G"}])
+}
+
 #[test]
-fn sng_04_the_state_songs_are_what_the_search_finds() {
+fn sng_04_the_state_found_is_what_the_search_finds() {
     let daemon = Daemon::start(&three());
     let mut app = daemon.app();
     let first = app.state();
@@ -61,10 +69,12 @@ fn sng_04_the_state_songs_are_what_the_search_finds() {
     let state = app.after(json!({"cmd": "search", "text": "harb"}));
     assert_eq!(state["search"], "harb");
     // Harbour Light's title starts with it; Morning Over Water has "The harbour is waking" in its text.
+    assert_eq!(ids(&state), ["harbour", "morning"]);
+    assert_eq!(first["songs"], all());
     assert_eq!(
         state["songs"],
-        json!([{"id": "harbour", "title": "Harbour Light", "key": "D"},
-               {"id": "morning", "title": "Morning Over Water", "key": "G"}])
+        all(),
+        "SVC-13: every song stays there for adding"
     );
     // In SNG-04's order: the title starts with it, then the first line.
     assert_eq!(
@@ -77,6 +87,7 @@ fn sng_04_the_state_songs_are_what_the_search_finds() {
     );
     let none = app.after(json!({"cmd": "search", "text": "zzz"}));
     assert_eq!((&none["search"], ids(&none).len()), (&json!("zzz"), 0));
+    assert_eq!(none["songs"], all(), "SVC-13: also when nothing is found");
     assert_eq!(
         ids(&app.after(json!({"cmd": "search", "text": ""}))),
         ["dawn", "harbour", "morning"]

@@ -26,7 +26,7 @@ struct SongsPage: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
-                        ForEach(state?.songs ?? [], id: \.id) { song in
+                        ForEach(state?.found ?? [], id: \.id) { song in
                             let on = ui.song == song.id
                             HStack(spacing: 10) {
                                 Text(song.title).font(Typo.legend(Typo.body, on ? .semibold : .regular))

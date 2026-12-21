@@ -9,11 +9,29 @@ import XCTest
         ["id": "dawn", "title": "Dawn Chorus", "key": NSNull()],
         ["id": "harbour", "title": "Harbour Light", "key": "D"]]
 
+    /// The page lists `found`, the ids of what the engine found, in its order; `songs` stays every song, for the service's
+    /// `+` (SVC-13), whatever was searched.
     func test_sng_04_the_state_has_the_search_and_the_songs_it_finds() throws {
-        let state = try decoded(changed(["search": "harb", "songs": [three[2]]]))
+        let state = try decoded(changed(["search": "harb", "songs": three, "found": ["harbour", "morning", "gone"]]))
         XCTAssertEqual(state.search, "harb")
-        XCTAssertEqual(state.songs, [EngineState.Song(id: "harbour", title: "Harbour Light", key: "D")])
-        XCTAssertNil(try decoded(running).search, "an older engine sends none")
+        XCTAssertEqual(state.found.map(\.id), ["harbour", "morning"], "in the engine's order; an id the library lacks is passed by")
+        XCTAssertEqual(state.songs?.map(\.id), ["morning", "dawn", "harbour"], "SVC-13: every song for adding")
+        let none = try decoded(changed(["search": "zzz", "songs": three, "found": []]))
+        XCTAssertEqual(none.found, [])
+        XCTAssertEqual(none.songs?.count, 3, "SVC-13: also when nothing is found")
+        let old = try decoded(changed(["songs": three]))
+        XCTAssertNil(old.search, "an older engine sends none")
+        XCTAssertEqual(old.found.map(\.id), ["morning", "dawn", "harbour"], "an older engine: every song")
+    }
+
+    /// 10 000 songs, every one found: the list is made in one pass, well within SNG-04's 50 ms.
+    func test_sng_04_ten_thousand_found_songs_are_listed_at_once() throws {
+        let songs: [[String: Any]] = (0..<10_000).map { ["id": "s\($0)", "title": "Song \($0)", "key": NSNull()] }
+        let state = try decoded(changed(["songs": songs, "found": songs.reversed().compactMap { $0["id"] }]))
+        let start = Date()
+        XCTAssertEqual(state.found.count, 10_000)
+        XCTAssertEqual(state.found.first?.id, "s9999")
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.05)
     }
 
     func test_sng_04_a_search_is_one_command_with_the_text_as_typed() throws {
@@ -33,6 +51,10 @@ import XCTest
         XCTAssertEqual(state.picking("morning", -1), "morning", "the first stays")
         XCTAssertEqual(state.picking("gone", 1), "morning", "a song no longer found")
         XCTAssertNil(try decoded(changed(["songs": []])).picking(nil, 1), "nothing to choose")
+        let found = try decoded(changed(["songs": three, "found": ["harbour", "dawn"]]))
+        XCTAssertEqual(found.picking(nil, 1), "harbour", "through what was found, in its order")
+        XCTAssertEqual(found.picking("harbour", 1), "dawn")
+        XCTAssertEqual(found.picking("dawn", 1), "dawn")
     }
 
     /// The choice stays while its song is found, and goes when a search no longer finds it.
@@ -40,17 +62,17 @@ import XCTest
         let all = try decoded(changed(["songs": three]))
         let ui = UIState()
         ui.song = "harbour"
-        ui.follow(from: all, to: try decoded(changed(["search": "harb", "songs": [three[2]]])))
+        ui.follow(from: all, to: try decoded(changed(["search": "harb", "songs": three, "found": ["harbour"]])))
         XCTAssertEqual(ui.song, "harbour")
-        ui.follow(from: all, to: try decoded(changed(["search": "dawn", "songs": [three[1]]])))
+        ui.follow(from: all, to: try decoded(changed(["search": "dawn", "songs": three, "found": ["dawn"]])))
         XCTAssertNil(ui.song)
     }
 
     /// An empty list says why: nothing found for what was typed, or a library without songs.
     func test_sng_04_an_empty_list_says_why() throws {
-        XCTAssertEqual(try decoded(changed(["search": "zzz", "songs": []])).songsNote, Words.noSong("zzz"))
-        XCTAssertEqual(try decoded(changed(["search": "", "songs": []])).songsNote, Words.noSongs)
-        XCTAssertNil(try decoded(changed(["search": "harb", "songs": [three[2]]])).songsNote)
+        XCTAssertEqual(try decoded(changed(["search": "zzz", "songs": three, "found": []])).songsNote, Words.noSong("zzz"))
+        XCTAssertEqual(try decoded(changed(["search": "", "songs": [], "found": []])).songsNote, Words.noSongs)
+        XCTAssertNil(try decoded(changed(["search": "harb", "songs": three, "found": ["harbour"]])).songsNote)
         XCTAssertNotEqual(Words.noSong("zzz"), Words.noSongs)
         XCTAssertTrue(Words.noSong("zzz").contains("zzz"))
     }
@@ -73,7 +95,7 @@ import XCTest
         for (day, bg) in [(false, 0x121314), (true, 0xE9EAEB)] as [(Bool, UInt32)] {
             let ui = UIState()
             ui.go(.page(.songs))
-            engine.receive(try changed(["songs": [], "search": "zzz"]))
+            engine.receive(try changed(["songs": three, "found": [], "search": "zzz"]))
             XCTAssertGreaterThan(drawn(try picture(of: engine, ui, day: day), bg), 50, "No song has “zzz”, day \(day)")
             engine.receive(try changed(["songs": three, "search": ""]))
             XCTAssertEqual(drawn(try picture(of: engine, ui, day: day), bg), 0, "nothing in the middle of a short list, day \(day)")

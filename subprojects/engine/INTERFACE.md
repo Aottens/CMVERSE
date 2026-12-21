@@ -25,6 +25,7 @@ draws that.
     "aside": [{"label": "B", "text": "Hold on, hold on"}]}]},
  "songs": [{"id": "morning", "title": "Morning Over Water", "key": "G"}],
  "search": "morn",
+ "found": ["morning"],
  "saved": true,
  "live": {"item": "song1", "index": 0, "aside": null},
  "black": false,
@@ -48,10 +49,11 @@ draws that.
   have none until their builds (VSA-07, VSA-06), so Go passes them by.
   A song that the library does not have has an empty `title` and no slides; Go passes it by. `key` is the song's, as it was typed;
   `null` when it has none; that of the item goes before the song's (SVC-01). `aside`: the parts of the song that its arrangement leaves out, each with its text; `part` brings them (LIV-02).
-- `songs`: the songs of the library that `search` finds, in SNG-04's order; with nothing searched every song, by title. What the
-  *Songs* page lists and the `+` of the service adds from (SVC-13).
+- `songs`: every song of the library, by title, whatever was searched: what the `+` of the service adds from (SVC-13).
 - `search`: the text of the last `search`, as typed; `""` until one comes. Not saved: after a start it is `""` again. One for all
-  apps: a search from one app changes the `songs` of every app.
+  apps: a search from one app changes the `found` of every app.
+- `found`: the ids of the songs that `search` finds, in SNG-04's order; with nothing searched every song, by title. What the
+  *Songs* page lists.
 - `saved`: `false` while the service and what is on cannot be saved; a line in `messages` then says where. `true`: they are on the
   disk, or will be within a second (ENG-08).
 - `live`: the slide that is on, `null` before the first Go. `index` counts in the `slides` of its item. `aside` names a part that
@@ -132,7 +134,7 @@ that comes later has none until it asks again.
 | `{"v": 1, "cmd": "lock", "on": true}` | Closes (`true`) or opens (`false`) *Lock screens* (OUT-09). While it is on, `routes`, `layout`, `remove_layout`, `test` and `identify` are refused with a line in `messages`. |
 | `{"v": 1, "cmd": "test", "output": "Wall", "on": true}` | Puts the test picture on an output of `outputs` in place of its routes, or takes it away (OUT-08); `""` is the one output until a route is set. Go goes on underneath. An output that is not there changes nothing; one that goes from the routes loses its test picture. Not saved: after a start every test picture is off. Changes nothing that is live. |
 | `{"v": 1, "cmd": "identify", "display": "0610-a050-00000001-1"}` | Puts the number of a display of `displays`, with its name, size and rate, in the middle of it for 5 s (OUT-02): passed on to every output as `identify`. Changes no state, so it is not answered. |
-| `{"v": 1, "cmd": "search", "text": "morn"}` | Finds songs (SNG-04): the state's `songs` become what matches `text`, its `search` that text. Title, other titles, authors, CCLI number and the text of the parts (without chord marks) and their translations; capitals, accents and punctuation do not count, nor the order of the words; the last word may be unfinished, the others are whole. Order: a title (or other title) that starts with it, one that holds it, the first line of the first part, then the rest; the same place goes by title, then id. Text without words is every song. Changes nothing on the screens and nothing that is saved. Answered by the state when `songs` or `search` changes. |
+| `{"v": 1, "cmd": "search", "text": "morn"}` | Finds songs (SNG-04): the state's `found` becomes the ids of what matches `text`, its `search` that text; `songs` stays every song. Title, other titles, authors, CCLI number and the text of the parts (without chord marks) and their translations; capitals, accents and punctuation do not count, nor the order of the words; the last word may be unfinished, the others are whole. Order: a title (or other title) that starts with it, one that holds it, the first line of the first part, then the rest; the same place goes by title, then id. Text without words is every song. Changes nothing on the screens and nothing that is saved. Answered by the state when `found` or `search` changes. |
 | `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (UI-18). |
 
 A command that changes something is answered by the new state, to every app; one that changes nothing is not answered. One that is
