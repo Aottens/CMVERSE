@@ -1,6 +1,6 @@
 //! A song as one text and back (SNG-05): a line `[Verse 1]` or `V1:` starts a part. Chords such as `[G]` stay text.
 
-use crate::{Part, PartLabel, Song};
+use crate::{CoreError, Part, PartLabel, Song};
 
 /// Heading names, English first: the kind letter and the words that mean it (lower case).
 const NAMES: [(char, &str, &[&str]); 8] = [
@@ -40,69 +40,118 @@ fn heading(line: &str) -> Option<PartLabel> {
     line.strip_suffix(':')?.parse().ok()
 }
 
+/// What a text holds: each heading's label with its text, blank lines at the ends trimmed.
+fn read(text: &str) -> Vec<(PartLabel, String)> {
+    let mut found: Vec<(PartLabel, Vec<&str>)> = Vec::new();
+    for line in text.lines() {
+        if let Some(label) = heading(line) {
+            found.push((label, Vec::new()));
+        } else if let Some((_, lines)) = found.last_mut() {
+            lines.push(line);
+        } else if !line.trim().is_empty() {
+            if let Ok(label) = "V1".parse() {
+                found.push((label, vec![line]));
+            }
+        }
+    }
+    found
+        .into_iter()
+        .map(|(label, lines)| {
+            let blank = |l: &&str| l.trim().is_empty();
+            let start = lines.iter().position(|l| !blank(l)).unwrap_or(lines.len());
+            let end = lines
+                .iter()
+                .rposition(|l| !blank(l))
+                .map_or(start, |i| i + 1);
+            (label, lines.get(start..end).unwrap_or_default().join("\n"))
+        })
+        .collect()
+}
+
+/// Parts as one text: a heading line, then the part's text; a blank line between parts.
+fn write<'a>(parts: impl Iterator<Item = (&'a PartLabel, &'a str)>) -> String {
+    let parts: Vec<String> = parts
+        .map(|(label, text)| {
+            let name = NAMES
+                .iter()
+                .find(|n| n.0 == label.kind())
+                .map_or("Other", |n| n.1);
+            let number = label.number();
+            let head = if number == 1 && label.kind() != 'V' {
+                format!("[{name}]")
+            } else {
+                format!("[{name} {number}]")
+            };
+            if text.is_empty() {
+                head
+            } else {
+                format!("{head}\n{text}")
+            }
+        })
+        .collect();
+    parts.join("\n\n")
+}
+
 impl Song {
     /// The parts as one text: a heading line, then the part's text; a blank line between parts.
     pub fn text(&self) -> String {
-        let parts: Vec<String> = self
-            .parts
-            .iter()
-            .map(|p| {
-                let name = NAMES
-                    .iter()
-                    .find(|n| n.0 == p.label.kind())
-                    .map_or("Other", |n| n.1);
-                let number = p.label.number();
-                let head = if number == 1 && p.label.kind() != 'V' {
-                    format!("[{name}]")
-                } else {
-                    format!("[{name} {number}]")
-                };
-                if p.text.is_empty() {
-                    head
-                } else {
-                    format!("{head}\n{}", p.text)
-                }
-            })
-            .collect();
-        parts.join("\n\n")
+        write(self.parts.iter().map(|p| (&p.label, p.text.as_str())))
     }
 
-    /// Replaces the parts by what the text holds. A part keeps the translations of the old part with its label.
+    /// The same text for one language: each part's translation there, empty when it has none.
+    pub fn translation_text(&self, language: &str) -> String {
+        write(self.parts.iter().map(|p| {
+            (
+                &p.label,
+                p.translations.get(language).map_or("", String::as_str),
+            )
+        }))
+    }
+
+    /// Replaces the parts by what the text holds. A part keeps the translations of the old part with its label (the n-th with it takes the n-th's).
     pub fn set_text(&mut self, text: &str) {
-        let mut found: Vec<(PartLabel, Vec<&str>)> = Vec::new();
-        for line in text.lines() {
-            if let Some(label) = heading(line) {
-                found.push((label, Vec::new()));
-            } else if let Some((_, lines)) = found.last_mut() {
-                lines.push(line);
-            } else if !line.trim().is_empty() {
-                if let Ok(label) = "V1".parse() {
-                    found.push((label, vec![line]));
+        let old = std::mem::take(&mut self.parts);
+        for (label, text) in read(text) {
+            let n = self.parts.iter().filter(|p| p.label == label).count();
+            let translations = old
+                .iter()
+                .filter(|p| p.label == label)
+                .nth(n)
+                .map(|p| p.translations.clone())
+                .unwrap_or_default();
+            self.parts.push(Part {
+                label,
+                text,
+                translations,
+            });
+        }
+    }
+
+    /// Sets one language from a text: the text under a label is the translation of the n-th part with it.
+    /// A label the song lacks is returned, once, and its text is dropped.
+    pub fn set_translation_text(&mut self, language: &str, text: &str) -> Vec<CoreError> {
+        for part in &mut self.parts {
+            part.translations.remove(language);
+        }
+        let mut missing: Vec<CoreError> = Vec::new();
+        let mut seen: Vec<PartLabel> = Vec::new();
+        for (label, text) in read(text) {
+            let n = seen.iter().filter(|l| **l == label).count();
+            seen.push(label);
+            match self.parts.iter_mut().filter(|p| p.label == label).nth(n) {
+                Some(part) => {
+                    if !text.is_empty() {
+                        part.translations.insert(language.to_string(), text);
+                    }
+                }
+                None => {
+                    let error = CoreError::NoPart(label);
+                    if !missing.contains(&error) {
+                        missing.push(error);
+                    }
                 }
             }
         }
-        let old = std::mem::take(&mut self.parts);
-        self.parts = found
-            .into_iter()
-            .map(|(label, lines)| {
-                let blank = |l: &&str| l.trim().is_empty();
-                let start = lines.iter().position(|l| !blank(l)).unwrap_or(lines.len());
-                let end = lines
-                    .iter()
-                    .rposition(|l| !blank(l))
-                    .map_or(start, |i| i + 1);
-                let text = lines.get(start..end).unwrap_or_default().join("\n");
-                let translations = old
-                    .iter()
-                    .find(|p| p.label == label)
-                    .map(|p| p.translations.clone())
-                    .unwrap_or_default();
-                Part {
-                    label,
-                    text,
-                    translations,
-                }
-            })
-            .collect();
+        missing
     }
 }
