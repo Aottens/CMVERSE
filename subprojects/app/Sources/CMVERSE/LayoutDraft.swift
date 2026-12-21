@@ -292,11 +292,12 @@ extension LayoutDraft {
         /// What the core can use.
         var valid: Bool {
             func rgba(_ c: [Int]) -> Bool { c.count == 4 && c.allSatisfy { (0...255).contains($0) } }
-            let all = [size, smallest, lineSpacing, letterSpacing, outline?.width ?? 0, shadow?.x ?? 0, shadow?.y ?? 0, shadow?.blur ?? 0, plate?.margin ?? 0]
-            return (1...1000).contains(weight) && all.allSatisfy(\.isFinite) && size > 0 && smallest >= 0 && lineSpacing > 0
-                && rgba(color) && ["left", "center", "right"].contains(align) && ["top", "middle", "bottom"].contains(vertical)
-                && (outline.map { $0.width >= 0 && rgba($0.color) } ?? true) && (shadow.map { $0.blur >= 0 && rgba($0.color) } ?? true)
-                && (plate.map { $0.margin >= 0 && rgba($0.color) } ?? true)
+            var all: [Double] = [size, smallest, lineSpacing, letterSpacing]
+            if let o = outline { guard o.width >= 0, rgba(o.color) else { return false }; all.append(o.width) }
+            if let s = shadow { guard s.blur >= 0, rgba(s.color) else { return false }; all += [s.x, s.y, s.blur] }
+            if let p = plate { guard p.margin >= 0, rgba(p.color) else { return false }; all.append(p.margin) }
+            guard (1...1000).contains(weight), all.allSatisfy({ $0.isFinite }), size > 0, smallest >= 0, lineSpacing > 0 else { return false }
+            return rgba(color) && ["left", "center", "right"].contains(align) && ["top", "middle", "bottom"].contains(vertical)
         }
     }
 
