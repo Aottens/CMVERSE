@@ -41,7 +41,7 @@ struct TypePanel: View {
             Picker(word, selection: Binding(get: { value }, set: { new in edit { set(&$0, new) } })) {
                 ForEach(options, id: \.self) { Text(Words.alignName($0)).tag($0) }
             }
-            .pickerStyle(.segmented).labelsHidden().fixedSize().accessibilityLabel(word)
+            .pickerStyle(.segmented).labelsHidden().controlSize(.small).fixedSize().accessibilityLabel(word)
         }
     }
 

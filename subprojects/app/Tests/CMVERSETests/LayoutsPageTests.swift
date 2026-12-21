@@ -615,6 +615,37 @@ func canvas(_ seen: Picture, _ hex: UInt32) -> CGRect? {
         XCTAssertGreaterThanOrEqual(wide.count(0xFFFFFF, in: band), well * 9 / 10, "the colour well stays in the panel")
     }
 
+    /// FIX-52: at a 1280 window where scroll bars are always shown, the words of the type panel are whole, *Down* too, not
+    /// cut to *Do…*. At 1440 everything fits: its words must give as much light at 1280 as there.
+    func test_lay_02_the_type_panel_s_labels_are_whole_at_a_1280_window() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["layouts": [Self.full], "output": ["on": true, "ready": true]]))
+        func labels(_ width: CGFloat) throws -> Int {
+            var d = try draft()
+            d.chosen = 0
+            let ui = UIState()
+            ui.go(.page(.layouts))
+            ui.go(.draft(d))
+            let desk = Desk(engine, ui, width: width)
+            defer { desk.close() }
+            let zones = Zones(width: width), seen = try desk.picture()
+            // The middle, from under the canvas's typed place to the bottom bar: the type panel and the list's foot.
+            let left = zones.rail + zones.service + 2, foot = 800 - zones.bottom
+            var ink = 0
+            for y in Int(foot) - 160..<Int(foot) - 2 {
+                for x in Int(left)..<Int(width - zones.screens) - 1 {
+                    let c = seen[CGFloat(x), CGFloat(y)]
+                    if (c >> 16 & 0xFF) + (c >> 8 & 0xFF) + (c & 0xFF) > 3 * 0x60 { ink += 1 }
+                }
+            }
+            return ink
+        }
+        // A scroll bar that stays takes 15 points of the panel: as a window of 1265 without one.
+        let (narrow, wide) = (try labels(1280 - 15), try labels(1440))
+        XCTAssertGreaterThan(wide, 1000, "the panel's words")
+        XCTAssertGreaterThanOrEqual(narrow, wide, "words are cut at 1280: \(narrow) of \(wide) light pixels")
+    }
+
     /// The output's picture fills the canvas at the layout's proportion; the chosen box's outline is blue over it (UI-03).
     func test_lay_08_the_canvas_shows_the_picture_with_the_outlines_over_it() throws {
         let colour: UInt32 = 0x204060
