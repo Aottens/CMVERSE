@@ -8,7 +8,7 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 ## 2026-12-21 — The library in eleven builds; storage does not wait for SPK-04 (owner)
 
 **Decision:** VSA-04 becomes VSA-04a..04k (`BACKLOG.md`), one M each: the own copy and edits as files first, then search, the text of a
-song, the editor, breaks and keys, pictures of slides that are not on, undo, a song's history, rights and use, and last two edits of
+song, breaks and keys, the editor, pictures of slides that are not on, undo, a song's history, rights and use, and last two edits of
 one song with the block's hand check. SNG-02 (a tab per language in the editor), SNG-05 (the slides follow within 100 ms, their
 pictures when drawn), SNG-09 (once per service), SNG-13 (moved chords spelled by the new key) and ENG-10 (one history, as CMDMX's) are
 made precise. SPK-04 comes before the library is shared (phase 2), not before VSA-04.

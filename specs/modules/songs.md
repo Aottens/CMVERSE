@@ -2,7 +2,7 @@
 
 Owner: `cmverse-core` (songs, arrangements, slide breaks), `cmverse-import`, `cmverse-daemon` (the library).
 Status: **approved** 2026-12-16 (SPC-01, #1); SNG-13 made precise 2026-12-20 (owner, VSA-05k). Phase 1.
-SNG-02, 05, 09 and 13 made precise 2026-12-21 (owner, the split of VSA-04). Research: `docs/research/library-and-editor.md`. Sharing it with other
+SNG-02, 05, 09 and 13 made precise 2026-12-21 (owner, the split of VSA-04; SNG-05 and 13 after its review, FIX-54, FIX-58). Research: `docs/research/library-and-editor.md`. Sharing it with other
 computers is `library.md`.
 
 ## Purpose
@@ -30,8 +30,8 @@ One database for all songs: every song once, found at once, right everywhere aft
   with it, title holds it, first line, text. With 10 000 songs the results change within 50 ms of a key. Tests
   `sng_04_…` on a generated library.
 - **SNG-05** **Editing is typing.** The whole song is one text field: a line `[Verse 1]` or `V1:` starts a part, also with
-  Dutch names (`[Couplet 1]`, `[Refrein]`). Beside it the slides as they will look, following within 100 ms: the slides as the leading
-  screen breaks them (SNG-06) follow within 100 ms; their pictures, as the output draws them (LAY-10), follow when drawn. Tests
+  Dutch names (`[Couplet 1]`, `[Refrein]`). Beside it the slides as the leading screen breaks them (SNG-06),
+  following within 100 ms; their pictures, as the output draws them (LAY-10), follow when drawn. Tests
   `sng_05_…` for the parser, both ways.
 - **SNG-06** **Slide breaks.** A part is broken at the user's own marks (a blank line, or `/` for a break that is only used
   when needed) and otherwise so that each slide fits the layout: at most its number of lines, never one line left alone
@@ -57,8 +57,9 @@ One database for all songs: every song once, found at once, right everywhere aft
 - **SNG-13** **Chords** in ChordPro notation inside the text of a song's parts are kept: what stands between `[` and `]` on one
   line is a chord (`[G]`, `[F#m7/C#]`), and `[*Coda]` a remark, drawn as a chord without its `*`; a `[` without `]` on its line is
   text. Chords are shown only in a box that asks for them (LAY-06), none of the layouts CMVERSE begins with asks outside the stage,
-  and they are moved to the key of the service item, spelled with the sharps or flats of that key (a minor
-  key with those of its relative major), F# rather than Gb, the bass of a slash chord moved too; what does not read as a chord (a
+  and they are moved to the key of the service item, the twelve notes named with sharps in a key with sharps and
+  flats in a key with flats (a minor key as its relative major), in C and A minor Db, Eb, F#, Ab and Bb, a key that may be F# or Gb
+  as F#; the bass of a slash chord moved too; what does not read as a chord (a
   remark, N.C.) stays as typed. *Borrowed:* OnSong, ChordPro. Everywhere else they are taken out: `A[G]mazing` shows `Amazing`, a space
   doubled by a chord taken out becomes one, and a line of chords only is left out. A translation's chords are taken out too.
   Slide items, titles, free text and notes are not a song's text: they are shown as typed. Tests `sng_13_…`.
