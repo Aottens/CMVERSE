@@ -1,5 +1,6 @@
 //! The CMVERSE daemon: holds the show and talks to the apps (`INTERFACE.md`).
 
+mod edits;
 mod library;
 mod output;
 mod save;
@@ -65,8 +66,9 @@ fn load(
 ) -> Result<(Show, Vec<String>, Option<Started>), String> {
     let mut lines = Vec::new();
     let (conn, mut stored) = match library::open(data, backups) {
-        Ok((conn, stored, line)) => {
+        Ok((mut conn, mut stored, line)) => {
             lines.extend(line);
+            library::take_in_edits(&mut conn, &mut stored, &edits::folder(data));
             (Some(conn), stored)
         }
         Err(line) => {
@@ -115,7 +117,7 @@ fn load(
     };
     let started = conn.map(|conn| {
         let now = (show.library().clone(), show.service().clone());
-        let (started, ok) = library::commit(conn, read, now);
+        let (started, ok) = library::commit(conn, read, now, edits::who(), edits::folder(data));
         // Set aside only once the library holds it: if the commit failed it is taken in next time.
         if let Some(file) = taken.filter(|_| ok) {
             let _ = std::fs::rename(&file, data.join("layouts.json.taken"));

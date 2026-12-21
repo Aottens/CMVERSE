@@ -7,11 +7,12 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender, SyncSender};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use cmverse_core::{Layout, Library, Service};
+use cmverse_core::{Layout, Library, Look, Service, Song};
 use rusqlite::{params, Connection, ErrorCode, Transaction, TransactionBehavior};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::edits::{self, Edit, Who};
 use crate::log;
 use crate::server::Event;
 
@@ -23,6 +24,9 @@ const SCHEMA: &str = "
     CREATE TABLE IF NOT EXISTS looks (id TEXT PRIMARY KEY, body TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS gone (id TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS edits (name TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS heads (kind TEXT NOT NULL, id TEXT NOT NULL, edit TEXT NOT NULL, time INTEGER NOT NULL,
+        PRIMARY KEY (kind, id));
     PRAGMA user_version = 1;";
 
 /// A snapshot of what the library holds: the library and the open service.
@@ -35,6 +39,10 @@ pub struct Stored {
     pub services: BTreeMap<String, Service>,
     /// The id of the open service.
     pub open: Option<String>,
+    /// The edit each thing (kind, id) is at now: its name and time.
+    pub heads: BTreeMap<(String, String), (String, u64)>,
+    /// The names of every edit the own copy has.
+    pub known: BTreeSet<String>,
 }
 
 impl Stored {
@@ -327,6 +335,21 @@ fn read(conn: &Connection) -> Result<Stored, Bad> {
             r.get(0)
         })
         .ok();
+    let known = conn.prepare("SELECT name FROM edits").and_then(|mut q| {
+        q.query_map([], |r| r.get(0))?
+            .collect::<Result<BTreeSet<String>, _>>()
+    })?;
+    let heads = conn
+        .prepare("SELECT kind, id, edit, time FROM heads")
+        .and_then(|mut q| {
+            q.query_map([], |r| {
+                Ok((
+                    (r.get(0)?, r.get(1)?),
+                    (r.get(2)?, r.get::<_, i64>(3)?.unsigned_abs()),
+                ))
+            })?
+            .collect::<Result<BTreeMap<_, _>, _>>()
+        })?;
     Ok(Stored {
         library: Library {
             songs: read_table(conn, "songs")?,
@@ -336,6 +359,8 @@ fn read(conn: &Connection) -> Result<Stored, Bad> {
         },
         services: read_table(conn, "services")?,
         open,
+        heads,
+        known,
     })
 }
 
@@ -382,7 +407,186 @@ fn write(conn: &mut Connection, old: &Stored, new: &Stored) -> Result<(), String
         )
         .map_err(e)?;
     }
+    for name in new.known.difference(&old.known) {
+        tx.execute(
+            "INSERT OR IGNORE INTO edits (name) VALUES (?1)",
+            params![name],
+        )
+        .map_err(e)?;
+    }
+    for ((kind, id), (edit, time)) in new
+        .heads
+        .iter()
+        .filter(|(k, h)| old.heads.get(*k) != Some(h))
+    {
+        tx.execute(
+            "INSERT OR REPLACE INTO heads (kind, id, edit, time) VALUES (?1, ?2, ?3, ?4)",
+            params![kind, id, edit, i64::try_from(*time).unwrap_or(i64::MAX)],
+        )
+        .map_err(e)?;
+    }
     tx.commit().map_err(e)
+}
+
+/// The edits that turn `old` into `new`: every thing new or changed, every thing removed, and every thing that has no
+/// head yet (a library from before edits).
+fn make(old: &Stored, new: &Stored, who: &Who) -> Vec<Edit> {
+    let time = edits::now_ms();
+    let mut out = Vec::new();
+    diff(
+        &mut out,
+        "song",
+        &old.library.songs,
+        &new.library.songs,
+        (old, who, time),
+    );
+    diff(
+        &mut out,
+        "service",
+        &old.services,
+        &new.services,
+        (old, who, time),
+    );
+    diff(
+        &mut out,
+        "layout",
+        &old.library.layouts,
+        &new.library.layouts,
+        (old, who, time),
+    );
+    diff(
+        &mut out,
+        "look",
+        &old.library.looks,
+        &new.library.looks,
+        (old, who, time),
+    );
+    out
+}
+
+fn diff<T: Serialize + PartialEq>(
+    out: &mut Vec<Edit>,
+    kind: &str,
+    old: &BTreeMap<String, T>,
+    new: &BTreeMap<String, T>,
+    (heads, who, time): (&Stored, &Who, u64),
+) {
+    let head = |id: &String| heads.heads.get(&(kind.to_string(), id.clone()));
+    for (id, value) in new {
+        if head(id).is_none() || old.get(id) != Some(value) {
+            if let Ok(body) = serde_json::to_value(value) {
+                let after = head(id).map(|h| h.0.clone());
+                out.push(Edit::new(kind, id, after, time, Some(body), who));
+            }
+        }
+    }
+    for id in old.keys().filter(|id| !new.contains_key(*id)) {
+        let after = head(id).map(|h| h.0.clone());
+        out.push(Edit::new(kind, id, after, time, None, who));
+    }
+}
+
+/// The edits tried for one snapshot, kept while its transaction keeps failing: the files are not written again.
+struct Round {
+    who: Who,
+    dir: PathBuf,
+    tried: Option<(Stored, Vec<Edit>)>,
+    /// Names of edits made for a snapshot that never got committed; their files go once a transaction succeeds.
+    stale: Vec<String>,
+}
+
+/// Writes `next` over `written`: the edits' files first, then ONE transaction. What the file holds after it.
+fn attempt(
+    conn: &mut Connection,
+    written: &Stored,
+    next: &Snapshot,
+    round: &mut Round,
+) -> Result<Stored, String> {
+    let target = written.with(next);
+    if round.tried.as_ref().is_none_or(|(t, _)| *t != target) {
+        if let Some((_, old)) = round.tried.take() {
+            round.stale.extend(old.into_iter().map(|e| e.name));
+        }
+        let made = make(written, &target, &round.who);
+        round.tried = Some((target.clone(), made));
+    }
+    let made = round.tried.iter().flat_map(|(_, made)| made);
+    let mut done = target;
+    for edit in made {
+        edits::write(&round.dir, edit).map_err(|e| format!("{}: {e}", round.dir.display()))?;
+        done.known.insert(edit.name.clone());
+        done.heads.insert(
+            (edit.kind.clone(), edit.id.clone()),
+            (edit.name.clone(), edit.time),
+        );
+    }
+    write(conn, written, &done)?;
+    round.tried = None;
+    for name in round.stale.drain(..) {
+        edits::remove(&round.dir, &name);
+    }
+    Ok(done)
+}
+
+/// Puts the body of `edit` in `map`, or removes the thing; whether the edit could be used.
+fn put<T: serde::de::DeserializeOwned>(map: &mut BTreeMap<String, T>, edit: &Edit) -> bool {
+    if edit.gone {
+        map.remove(&edit.id);
+        return true;
+    }
+    let Some(body) = edit.body.clone() else {
+        return false;
+    };
+    match serde_json::from_value(body) {
+        Ok(thing) => {
+            map.insert(edit.id.clone(), thing);
+            true
+        }
+        Err(e) => {
+            log(format_args!("edit {}: {e}", edit.name));
+            false
+        }
+    }
+}
+
+/// Takes the edits in `dir` that the own copy lacks into `stored` and the library file, in ONE transaction; on a
+/// failure `stored` stays as it was read. Called before the start's own edits are made, so that these make none.
+pub fn take_in_edits(conn: &mut Connection, stored: &mut Stored, dir: &Path) {
+    let lacking = edits::lacking(dir, &stored.known);
+    if lacking.is_empty() {
+        return;
+    }
+    let mut next = stored.clone();
+    for edit in lacking {
+        let key = (edit.kind.clone(), edit.id.clone());
+        // ponytail: the newest edit wins; two edits of one thing from two computers are joined in VSA-04k.
+        let used = next
+            .heads
+            .get(&key)
+            .is_none_or(|(head, time)| edit.after.as_ref() == Some(head) || edit.time >= *time);
+        let ok = !used
+            || match edit.kind.as_str() {
+                "song" => put::<Song>(&mut next.library.songs, &edit),
+                "service" => put::<Service>(&mut next.services, &edit),
+                "layout" => put::<Layout>(&mut next.library.layouts, &edit),
+                "look" => put::<Look>(&mut next.library.looks, &edit),
+                _ => false,
+            };
+        if !ok {
+            continue;
+        }
+        if used {
+            if edit.gone && edit.kind != "service" {
+                next.library.gone.insert(edit.id.clone());
+            }
+            next.heads.insert(key, (edit.name.clone(), edit.time));
+        }
+        next.known.insert(edit.name);
+    }
+    match write(conn, stored, &next) {
+        Ok(()) => *stored = next,
+        Err(e) => log(format_args!("cannot take in the edits: {e}")),
+    }
 }
 
 /// The library file after the start: the connection, what the file holds now, and what the writer still has to
@@ -391,6 +595,7 @@ pub struct Started {
     conn: Connection,
     written: Stored,
     pending: Option<Snapshot>,
+    round: Round,
 }
 
 impl Started {
@@ -400,24 +605,37 @@ impl Started {
     }
 }
 
-/// Writes the start's result, in one transaction: what was `read` became `now`. Whether it was committed.
-pub fn commit(mut conn: Connection, read: Stored, now: Snapshot) -> (Started, bool) {
-    let new = read.with(&now);
-    let done = write(&mut conn, &read, &new);
-    if let Err(e) = &done {
-        log(format_args!("cannot save the library at the start: {e}"));
-    }
-    let started = match done {
-        Ok(()) => Started {
+/// Writes the start's result: the edits' files, then one transaction: what was `read` became `now`. Whether it was
+/// committed.
+pub fn commit(
+    mut conn: Connection,
+    read: Stored,
+    now: Snapshot,
+    who: Who,
+    dir: PathBuf,
+) -> (Started, bool) {
+    let mut round = Round {
+        who,
+        dir,
+        tried: None,
+        stale: Vec::new(),
+    };
+    let started = match attempt(&mut conn, &read, &now, &mut round) {
+        Ok(written) => Started {
             conn,
-            written: new,
+            written,
             pending: None,
+            round,
         },
-        Err(_) => Started {
-            conn,
-            written: read,
-            pending: Some(now),
-        },
+        Err(e) => {
+            log(format_args!("cannot save the library at the start: {e}"));
+            Started {
+                conn,
+                written: read,
+                pending: Some(now),
+                round,
+            }
+        }
     };
     let ok = started.pending.is_none();
     (started, ok)
@@ -473,6 +691,7 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                 mut conn,
                 mut written,
                 pending,
+                mut round,
             } = started;
             let mut failing = pending.is_some();
             let mut since: Option<Instant> = None;
@@ -487,16 +706,19 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                 while let Ok(newer) = rx.try_recv() {
                     next = newer;
                 }
-                let new = written.with(&next);
-                let result = write(&mut conn, &written, &new);
-                if let Err(e) = &result {
-                    if !failing {
-                        log(format_args!("cannot save the library: {e}"));
+                let failed = match attempt(&mut conn, &written, &next, &mut round) {
+                    Ok(done) => {
+                        written = done;
+                        false
                     }
-                } else {
-                    written = new;
-                }
-                if result.is_err() != failing {
+                    Err(e) => {
+                        if !failing {
+                            log(format_args!("cannot save the library: {e}"));
+                        }
+                        true
+                    }
+                };
+                if failed != failing {
                     failing = !failing;
                     if events.send(Event::SavingLibrary(failing)).is_err() {
                         return;
@@ -558,7 +780,17 @@ mod tests {
         let _ = std::fs::remove_dir_all(&data);
         let backups = data.join("Backups");
         let (conn, read, _) = open(&data, &backups).unwrap();
-        let (started, ok) = commit(conn, read, (Library::default(), Service::default()));
+        let who = Who {
+            by: "me".into(),
+            computer: "here".into(),
+        };
+        let (started, ok) = commit(
+            conn,
+            read,
+            (Library::default(), Service::default()),
+            who,
+            data.join("Edits"),
+        );
         assert!(ok);
         let (events, _heard) = sync_channel(16);
         let writer = start(started, events).unwrap();
