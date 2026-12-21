@@ -16,7 +16,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-03 | Editing looks in the app: which layout each screen gets per kind of item, and its layers | new | 1 (proposed) | LAY, UI |
 | IDEA-04 | Colour calibration of projectors in the software, and blends that hold on light pictures | triaged | 3 with PRJ (owner 2026-12-20) | PRJ, OUT |
 | IDEA-05 | The editor also sets *Fill the box* and one size per item (LAY-03), and a box's opacity and corner radius (LAY-01) | new | 1 (proposed) | LAY, UI |
-| IDEA-06 | CMVERSE and CMDMX on one network work together without setup: CMDMX's cues and looks fetched by name, tied to a slide, part or item, and looks opened in CMDMX for what is on screen | new | 2 with LNK-07 (proposed) | LNK, SVC |
+| IDEA-06 | CMVERSE and CMDMX on one network work together without setup: CMDMX's cues and looks fetched by name, tied to a slide, part or item, and looks opened in CMDMX for what is on screen | triaged | 2 with LNK-07 (proposed) | LNK, SVC |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -136,9 +136,12 @@ learn, the light follows what is on screen, and each side shows the other's thin
   (its own DMX lights, MIDI and timecode), desks that follow a presentation program, and media servers linked to a desk.
 **What it touches now:** nothing in phase 1. CMVERSE stays complete without CMDMX (`PROJECT.md`), and neither may wait for the
 other (LNK-05). CMDMX's side (looks unlocked, a list of CMVERSE's items) is a spec in CMDMX's repository, written with it.
-**Open questions for the owner:**
-- *Unlocked*: does CMDMX fire the look itself when the slide comes, or offer it to its operator, who presses it?
-- Is a light per part enough, or must it really be per slide?
-- Who has the last word when both are run by different people: may CMDMX's operator override what CMVERSE asks for?
-- One operator at both programs, or two?
+**The owner's answers (2026-12-21):**
+- *Unlocked*: both must be possible. CMDMX offers the look to its operator, or fires it itself when there is one operator: a
+  kind of *take control* that the single operator switches on.
+- A light per slide must be possible, not only per part or item.
+- CMDMX may overrule CMVERSE, certainly with two operators.
+- One operator or two depends on the situation, so both ways of working must be easy.
+**Open questions for later:** how *take control* is switched (on which side, and whether it shows on both); what CMVERSE shows
+when CMDMX has overruled its light.
 **Phase:** proposed 2, with LNK-07, as its extension; the owner confirms.
