@@ -4,11 +4,13 @@
 //! command, with the look chosen live (LAY-05), and `scene` reads only those. Only live commands write `air`, so
 //! an edit, a refused command or an ignored Go cannot change a screen.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::mem::discriminant;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use crate::search::{Entry, Query};
 use crate::{
     scene, Content, CoreError, Item, Layout, Library, LiveSlide, LiveState, Look, PartLabel, Scene,
     ScreenLook, Service, Slide, Song,
@@ -134,6 +136,8 @@ pub struct Show {
     go_guard: u64,
     last_go: Option<u64>,
     air: Air,
+    /// The folded songs, by id, for `search` (SNG-04); shared, so a copy of the show stays cheap.
+    index: Arc<BTreeMap<String, Entry>>,
 }
 
 /// The live slide found again in the live service as it is now.
@@ -161,12 +165,18 @@ fn no_doubles(service: &Service) -> Result<(), CoreError> {
 impl Show {
     pub fn new(library: Library, service: Service) -> Result<Show, CoreError> {
         no_doubles(&service)?;
+        let index = library
+            .songs
+            .iter()
+            .map(|(id, song)| (id.clone(), Entry::new(song)))
+            .collect();
         Ok(Show {
             library,
             service,
             go_guard: 150,
             last_go: None,
             air: Air::default(),
+            index: Arc::new(index),
         })
     }
 
@@ -309,10 +319,12 @@ impl Show {
         let is_go = matches!(command, Command::Go);
         let (service, slide) = match command {
             Command::SetSong(song) => {
+                Arc::make_mut(&mut self.index).insert(song.id.clone(), Entry::new(&song));
                 self.library.songs.insert(song.id.clone(), song);
                 return Ok(());
             }
             Command::RemoveSong(id) => {
+                Arc::make_mut(&mut self.index).remove(&id);
                 self.library.songs.remove(&id);
                 return Ok(());
             }
@@ -531,6 +543,21 @@ impl Show {
     /// The songs of the library by id, for picking one.
     pub fn songs(&self) -> impl Iterator<Item = &Song> {
         self.library.songs.values()
+    }
+
+    /// SNG-04: the songs that match `text`, best first; no words give every song by title.
+    pub fn search(&self, text: &str) -> Vec<&Song> {
+        let query = Query::new(text);
+        let mut found: Vec<(u8, &str, &str)> = self
+            .index
+            .iter()
+            .filter_map(|(id, e)| Some((e.rank(&query)?, e.sort(), id.as_str())))
+            .collect();
+        found.sort_unstable();
+        found
+            .into_iter()
+            .filter_map(|(_, _, id)| self.library.songs.get(id))
+            .collect()
     }
 
     /// The parts of the song that its slides leave out, in the song's order, the first of each label.

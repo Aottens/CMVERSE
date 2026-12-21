@@ -410,6 +410,7 @@ fn main() -> ExitCode {
     let mut refused: Option<String> = None;
     // *Lock screens* (OUT-09): the engine's, not saved.
     let (mut locked, mut was_on) = (false, false);
+    let mut search = String::new();
     // The outputs that show the test picture (OUT-08): not saved.
     let mut test: BTreeSet<String> = BTreeSet::new();
     // What the watch said about the output, and whether its first answer has decided about ENG-06.
@@ -505,6 +506,11 @@ fn main() -> ExitCode {
                             if refused.is_none() {
                                 library_failing |= !hand(&library_saver, &show);
                             }
+                            None
+                        }
+                        Ok(Asked::Search(text)) => {
+                            // Only the state's songs change: no screen, no line of a refused command (SNG-04).
+                            search = text;
                             None
                         }
                         Ok(Asked::Lock(on)) => {
@@ -673,7 +679,7 @@ fn main() -> ExitCode {
             &failed,
             in_step,
             refused.as_deref(),
-            (!failing, locked),
+            (!failing, locked, &search),
             (
                 answers
                     .iter()

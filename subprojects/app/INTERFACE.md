@@ -8,11 +8,13 @@
 
 ## Publishes
 - The live commands of the same contract: `go`, `back`, `slide` and `part`, the edits `add`, `move` and `remove` (SVC-13, 14), and `quit`
-  after UI-14's question (UI-18), and the layout editor's `draw_layout`, `layout` and `remove_layout` (LAY-08). Only
+  after UI-14's question (UI-18), the layout editor's `draw_layout`, `layout` and `remove_layout` (LAY-08), and the *Songs* page's `search`
+  at every change of its field (SNG-04). Only
   while a state of version 1 is there; a command that cannot go out is dropped, never kept for later.
 
 ## Owns
-- What the operator looks at and has chosen with *Prepare* (`UIState`). The engine never hears of it.
+- What the operator looks at and has chosen with *Prepare*, and the song chosen on the *Songs* page (`UIState`). The engine never
+  hears of it.
 - The id of an item it adds, and where an added, moved or dropped item lands, as "after this item" (SVC-13, 14).
 - Which key was typed, and when a part's letter and number are complete (LIV-02). Which slide that is, is the engine's.
 - The window, the theme (kept on this Mac) and the words on screen: one file, `Words.swift`, so that Dutch can be added (UI-16).

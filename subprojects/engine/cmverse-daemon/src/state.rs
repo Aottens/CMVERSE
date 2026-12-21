@@ -17,7 +17,7 @@ pub fn state(
     failed: &[String],
     output: Option<(bool, bool)>,
     refused: Option<&str>,
-    (saved, locked): (bool, bool),
+    (saved, locked, search): (bool, bool, &str),
     (displays, outputs, routes): (&[Monitor], Vec<Value>, &[Output]),
 ) -> String {
     let items: Vec<Value> = show
@@ -44,11 +44,16 @@ pub fn state(
         })
         .collect();
     let service = show.service();
-    let mut songs: Vec<_> = show.songs().collect();
-    songs.sort_by(|a, b| a.title.cmp(&b.title));
-    let songs: Vec<Value> = songs
+    // The songs are every song by title; `found` is what the search finds, in its order (SNG-04).
+    let songs: Vec<Value> = show
+        .search("")
         .into_iter()
         .map(|s| json!({"id": s.id, "title": s.title, "key": s.key}))
+        .collect();
+    let found: Vec<Value> = show
+        .search(search)
+        .into_iter()
+        .map(|s| json!(s.id))
         .collect();
     // Before the first live command only the look that Go would bring has screens, each empty, and a leading one.
     let ahead = show.ahead().ok();
@@ -91,6 +96,8 @@ pub fn state(
         "looks": show.looks().map(|l| json!({"id": l.id, "name": l.name})).collect::<Vec<_>>(),
         "service": {"id": service.id, "name": service.name, "look": service.look, "items": items},
         "songs": songs,
+        "found": found,
+        "search": search,
         "layouts": show.layouts().collect::<Vec<_>>(),
         "saved": saved,
         "locked": locked,
@@ -129,6 +136,7 @@ enum Cmd {
     Layout { layout: Layout },
     RemoveLayout { layout: String },
     Lock { on: bool },
+    Search { text: String },
     Test { output: String, on: bool },
     Identify { display: String },
     DrawLayout(Drawn),
@@ -154,6 +162,8 @@ pub enum Asked {
     RemoveLayout(String),
     /// *Lock screens* on or off (OUT-09).
     Lock(bool),
+    /// What the library is searched for (SNG-04): only the list of songs in the state changes.
+    Search(String),
     /// The test picture on or off for an output (OUT-08).
     Test {
         output: String,
@@ -209,6 +219,7 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Layout { layout } => return Ok(Asked::Layout(layout)),
         Cmd::RemoveLayout { layout } => return Ok(Asked::RemoveLayout(layout)),
         Cmd::Lock { on } => return Ok(Asked::Lock(on)),
+        Cmd::Search { text } => return Ok(Asked::Search(text)),
         Cmd::Test { output, on } => return Ok(Asked::Test { output, on }),
         Cmd::Identify { display } => return Ok(Asked::Identify(display)),
         Cmd::DrawLayout(d) => return Ok(Asked::DrawLayout(d.layout, d.slide)),
@@ -247,7 +258,7 @@ mod tests {
                 &[],
                 None,
                 None,
-                (true, false),
+                (true, false, ""),
                 (&[], Vec::new(), &[]),
             ))
             .unwrap();

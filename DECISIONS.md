@@ -5,6 +5,24 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-21 — Search: an index in the core, one search for all apps, the *Songs* page's own field (SNG-04, VSA-04c)
+
+**Decision:** The core keeps a search index in `Show` (each song's words folded once, behind an `Arc`), built at the start and
+changed with a song; `Show::search` reads it, so a key costs no folding of 10 000 songs. Folding: capitals, accents (a table of
+the Latin letters, no new crate) and punctuation do not count; a word with an apostrophe is found as one word and as its pieces
+(`dont`, `don t`). The daemon keeps one search text, not saved, for all apps: the state is one text for every app, and a
+second operator who searches at the same time is not a case of phase 1. The matches are `found`, ids beside `songs`, which
+stays every song for the service's `+` (SVC-13, FIX-64). The *Songs* page has a field of its own on top of its
+list, as ProPresenter's library has; the bottom bar's *Find a song or media* stays off for VSA-12's adding by typing. An empty
+field lists every song; ↑ and ↓ in the field choose in the list, Esc empties it.
+
+**Alternatives considered:** folding every song at every key (too slow at 10 000 in a debug build); a search per app (a state
+per app); the bottom bar's field for this page (it is for songs and media, and for adding).
+
+**Why:** SNG-04's 50 ms at 10 000 songs, measured on the core in the build CI runs; the contract keeps one whole state.
+
+**Reversal trigger:** two apps that search at once in a service; a script of a language outside the Latin letters.
+
 ## 2026-12-21 — Edits as files: an outbox beside the library, a thread for the folder, the newest used (LIB-03, LIB-04, VSA-04b)
 
 **Decision:** Each saved edit of a song, service, layout or look is a JSON file `<time>-<random>.json`: `v`, `kind`, `id`, `after`

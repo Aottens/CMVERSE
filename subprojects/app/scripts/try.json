@@ -2,7 +2,7 @@
   "library": {
     "songs": {
       "morning": {
-        "id": "morning", "title": "Morning Over Water", "key": "G",
+        "id": "morning", "title": "Morning Over Water", "authors": ["A. Maker"], "ccli": "7000001", "key": "G",
         "parts": [
           {"label": "V1", "text": "[G]The morning comes [C]over the water\n[Em]and every [D]window is [G]gold", "translations": {"Dutch": "De morgen komt over het water\nen ieder raam is van goud"}},
           {"label": "C", "text": "[C]Sing, for the [G]night is behind [D]us\n[Em]sing, for the [D]day has [G]begun", "translations": {"Dutch": "Zing, want de nacht ligt achter ons\nzing, want de dag is begonnen"}},
@@ -13,7 +13,7 @@
         "arrangements": {"Standard": "V1 C V2 C C"}
       },
       "lanterns": {
-        "id": "lanterns", "title": "Lanterns on the Hill", "key": "E♭",
+        "id": "lanterns", "title": "Lanterns on the Hill", "authors": ["B. Writer", "Zoë Ångström"], "ccli": "7000002", "key": "E♭",
         "parts": [
           {"label": "I", "text": "(guitar)"},
           {"label": "V1", "text": "We carried our lanterns up the hill\nand waited for the snow"},
@@ -27,7 +27,7 @@
         "arrangements": {"Standard": "I V1 P C V2 P C2 B B2 C C2"}
       },
       "river": {
-        "id": "river", "title": "The River Knows the Way", "key": "D",
+        "id": "river", "title": "The River Knows the Way", "ccli": "7000003", "key": "D",
         "parts": [
           {"label": "V1", "text": "From the first small spring in the stones"},
           {"label": "V2", "text": "Past the mill where the wheel stands still"},
