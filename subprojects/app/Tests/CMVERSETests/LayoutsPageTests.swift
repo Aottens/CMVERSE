@@ -112,6 +112,24 @@ func png(_ hex: UInt32, width: Int = 160, height: Int = 90) throws -> String {
         XCTAssertNil(d.note, "Undo")
     }
 
+    /// FIX-49: *Save* takes the line of a refusal away, as *Revert* and *Undo* do (FIX-33): what is saved is not refused.
+    func test_lay_08_save_takes_the_line_of_a_refusal_away() throws {
+        var d = try draft()
+        XCTAssertTrue(d.place(0, at: Rect(x: 100, y: 54, w: 1728, h: 972)))
+        XCTAssertFalse(d.resize(width: 15, height: 1080))
+        XCTAssertEqual(d.note, Words.sizeRange)
+        _ = d.save()
+        XCTAssertNil(d.note, "a refused size")
+        var stage = LayoutDraft(try layout(StateTests.singers))
+        let r = try XCTUnwrap(stage.rect(0)), other = try XCTUnwrap(stage.rect(1))
+        XCTAssertTrue(stage.place(0, at: Rect(x: r.x, y: r.y, w: r.w - 1, h: r.h)))
+        XCTAssertFalse(stage.place(0, at: other))
+        XCTAssertEqual(stage.note, Words.stageOverlap)
+        _ = stage.save()
+        XCTAssertNil(stage.note, "a refused place")
+    }
+
+
     func test_lay_08_revert_of_a_new_layout_goes_back_to_it_as_it_was_made() throws {
         var d = LayoutDraft.new(stage: false, in: try state())
         let made = d.layout
