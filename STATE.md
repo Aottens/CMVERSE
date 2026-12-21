@@ -38,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
 
 ## Next
-1. Fix block 7: FIX-50 (a long font name wraps the type panel at 1280) and FIX-51 (`lay_10` flakes on CI).
+1. A fix block of the open rows: FIX-12, FIX-16 and FIX-18 first; FIX-52 (*Down* cut where scroll bars stay) with them.
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting; VSA-05e's at the venue (`tests/hardware/vsa-05e.md`).
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.

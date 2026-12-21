@@ -5,6 +5,22 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-21 — The output's live tests keep what they pass by and own their ports (FIX-51, FIX-26)
+
+**Decision:** A test of `tests/live.rs` that waits for one message keeps the pictures that come before it, and a test that needs a
+port free for a while holds its listener for that whole time (closing connections it is not ready for). Where an order of
+messages depends on how fast a runner draws, the test forces the slow order (`lay_10_…`: a long slide that is never shown).
+
+**Alternatives considered:** a longer wait (the message never comes, so no wait helps); a margin on LAY-10's 200 ms (the limit was
+not the problem); a port outside the ephemeral range (still shared with other programs).
+
+**Why:** FIX-51 lost a picture that came between two states, as on the macOS runner in #55; FIX-26 freed a port that a test beside
+it could take. Both were shown forced before they were fixed, and pass 30 and 20 times in a row after.
+
+**Reversal trigger:** a contract change that sends the state and the picture as one message.
+
+---
+
 ## 2026-12-21 — Zones in the editor: grabbed by their tag, boxes keep their place, no snapping (LAY-07, LAY-08, VSA-05o)
 
 **Decision:** A zone is drawn dashed over the boxes, with its name in a tag at its top-left; the tag chooses and drags it, the

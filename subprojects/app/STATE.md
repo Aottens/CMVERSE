@@ -48,7 +48,8 @@ What is true now, for the next build. History is in git.
   units, inside the canvas; its boxes go along; on a stage refused when boxes would overlap), `renameZone` (boxes follow the name),
   `removeZone` and `setZone` keep every box's place on the canvas. A zone is drawn dashed over the boxes, its tag chooses and drags
   it, its handles size it (`inside(keepsSize: false)` clips at the edge); zones do not snap. Typed places stay on the canvas, also
-  for a box in a zone. Tried by hand in `tests/manual/runs/2026-12-21-VSA-05o.md`; FIX-47 to FIX-50 are what it left.
+  for a box in a zone. Tried by hand in `tests/manual/runs/2026-12-21-VSA-05o.md`; FIX-47 to FIX-50 are what it left, fixed in #56 and #57. The type panel's labels keep
+  one line and the font menu is at most 220 points wide (FIX-50); where scroll bars stay, *Down* is cut (FIX-52).
 - `Desk` cannot drag, open a menu, an alert or the colour panel: what needs those is in `tests/manual/layouts-page.md`.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.

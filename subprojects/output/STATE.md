@@ -64,6 +64,9 @@ What is true now, for the next build. History is in git.
 - The answer tells every display (`displays`, OUT-02) and each output's state (`outputs`, OUT-09): `Loop::answer()`. *Gone* comes from the
   stage's `Seen` (`display.rs`), which the main thread fills where it follows the displays; the line of a gone display is in `failed` while
   it lasts (OUT-04). `tests/live.rs` compares answers without those two keys; the unit tests in `live.rs` hold them.
+- `tests/live.rs` (FIX-26, FIX-51): a test that needs a port free for a while holds it (`eng_05_…daemon`: its listener closes each
+  connection until a daemon is to answer). An app may get a picture before the state that has the output on and ready, when the
+  next slide is made ready after the live one is on: `lay_10_…200_ms` keeps what came first, and forces that order with a long slide.
 - FIX-16: a display that turns into a mirror makes its output *Gone*, with the words of a display that went.
 - *Identify* (OUT-02): the message `identify` opens a window with `Cover::Middle` on that display (`Requests::identify`, the main one
   allowed, a mirror refused) with `number_scene`, its own feed, and `Loop::expire` closes it after 5 s. Not seen on a display yet.
