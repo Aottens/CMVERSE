@@ -66,7 +66,9 @@ with you, in a session of its own.
   sizes it; typed x, y, w and h move it; the arrows move it 1, with Shift 10.
 - [ ] Choose *Canvas* in the box's *Zone* menu: the box stays. Put it in *Centre* again, choose the zone, *Remove zone*: the
   box stays where it was, and *Undo* brings the zone back with its box in it.
-- [ ] Type a width that leaves *Right* outside the canvas: refused, with an amber line naming it.
+- [ ] Type a width that leaves *Right* outside the canvas: refused, with an amber line naming it. The canvas does not move
+  when the line comes or goes; *Save*, *Undo* and *Revert* take it away.
+- [ ] *Add zone* until a zone lies on *Zone 1*'s corner: their tags lie under each other, each read and grabbed on its own.
 - [ ] *Undo* takes back each of these one at a time. *Save*, GO: the room's preview on the right is the wide picture.
 
 ## 7. Saving
