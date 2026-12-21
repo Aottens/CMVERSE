@@ -36,9 +36,15 @@ What is true now, for the next build. History is in git.
   arrows to the box, never Go or Back; a click on the canvas, a box or a handle first takes the keys from a typed field
   (`Board.takeKeys`, FIX-41). The slide menu names each slide by its label and first five words (`Words.slideName`, FIX-43),
   from the state's text, which is clean of chords. What *Save* refuses is the engine's: its line comes in `messages`.
-- The page's dragging, snapping lines, menus and the question on leaving were not tried by hand yet (`tests/manual/layouts-page.md`):
-  `Desk` cannot drag, open a menu or an alert. VSA-05n adds the type of the chosen box; VSA-05o zones and the size. Typed places are
-  on the canvas, also for a box in a zone; 05o decides whether that stays.
+- Under the fields the chosen box's type (VSA-05n): tabs *Text*, *Second* (*Live place* on an arrangement), *Chords*, the languages menu
+  (slide and next slide), and `TypePanel` on the open one. `LayoutDraft` reads a type with the core's defaults (`TypeStyle`, `type`),
+  edits it into the box's JSON as one undo step (`editType`; colour picks in a row are one step), `setLanguages`, `ownType` (the
+  second starts as the text's copy, yellow on an arrangement; chords bold yellow 60 %), `chordPart`/`setChordPart` (the chords' size
+  is canvas units in the core, a part of the text's on the panel; a new text size keeps the part), `missingFont`. The panel's 175 pt
+  stay when no box is chosen, so the canvas never moves under the mouse; every row fits the 494 pt of a 1280 window.
+  `JSON.any` gives numbers as `NSNumber`, as JSONSerialization does. Tried by hand in `tests/manual/runs/2026-12-21-VSA-05n.md`.
+- `Desk` cannot drag, open a menu, an alert or the colour panel: what needs those is in `tests/manual/layouts-page.md`. VSA-05o adds
+  zones and the size. Typed places are on the canvas, also for a box in a zone; 05o decides whether that stays.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
 

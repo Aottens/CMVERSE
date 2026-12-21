@@ -15,6 +15,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-02 | A guest source plugged into the room's picture, as a band plugs into the house PA | triaged | 1 with NDI in (VSA-08), SDI in with phase 2 (proposed) | MED, LIV, OUT |
 | IDEA-03 | Editing looks in the app: which layout each screen gets per kind of item, and its layers | new | 1 (proposed) | LAY, UI |
 | IDEA-04 | Colour calibration of projectors in the software, and blends that hold on light pictures | triaged | 3 with PRJ (owner 2026-12-20) | PRJ, OUT |
+| IDEA-05 | The editor also sets *Fill the box* and one size per item (LAY-03), and a box's opacity and corner radius (LAY-01) | new | 1 (proposed) | LAY, UI |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -101,3 +102,13 @@ in the drawn picture that PRJ-04's test adds up. At the first venue the presenta
 - By eye with good test pictures, or measured with a device? Is buying a colorimeter acceptable?
 - Is a correction per projector enough, or also per zone of the wall (a coloured wall, light from the windows)?
 **Phase:** 3, with PRJ, as an extension of PRJ-04 to PRJ-06 (owner, 2026-12-20). The open questions are asked when phase 3 is planned.
+
+### IDEA-05 — The rest of a box's look in the editor (2026-12-21)
+**Where from:** the hand check of VSA-05n (`tests/manual/runs/2026-12-21-VSA-05n.md`): LAY-08 asks the editor for "all of LAY-02 per
+box", so its type panel has no *Fill the box* or one size per item (LAY-03), and nothing sets a box's opacity or corner radius
+(LAY-01), though the core keeps and draws all four (`fill_box`, `same_size`, `opacity`, `radius`).
+**Intent:** the builder sets them on the *Layouts* page too; today only a layout from the file or one CMVERSE begins with has them.
+**What it touches now:** LAY-08 (a criterion to extend), the type panel (`TypePanel.swift`) and `LayoutDraft`; the engine and the
+output need nothing.
+**Open questions for the owner:** whether LAY-08 should name them; with VSA-05o or a build of its own.
+**Phase:** proposed 1, with or after VSA-05o; the owner confirms.

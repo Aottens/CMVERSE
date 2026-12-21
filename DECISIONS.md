@@ -5,6 +5,26 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-21 — The type panel: under the canvas, the chords' size as a part, a colour pick one step (LAY-02, LAY-04, LAY-06, LAY-08, VSA-05n)
+
+**Decision:** The chosen box's type is edited in a panel under the canvas, 175 points high also when no box is chosen, with tabs for
+the text, the second language (the live place on an arrangement) and the chords. Missing keys show the core's defaults; an edit
+writes the whole type into the box's JSON, keeping what the app does not model. The chords' size is a part of the text's on the
+panel, canvas units in the core, and keeps its part when the text's size changes. A type of its own for the second starts as a copy
+of the text's (yellow on an arrangement), so the picture does not change. Colour picks in a row are one undo step. Outline, shadow
+and plate are checkboxes that show their fields (Keynote). A font the Mac lacks is named in one line.
+
+**Alternatives considered:** a column right of the canvas (the canvas would be 270 points wide at 1280); a popover per box (`Desk`
+cannot test it, and it hides the picture); the chords' size in canvas units (LAY-06 says a part of the text's); each colour move a
+step (a drag in the colour panel would fill the 100 steps).
+
+**Why:** `docs/research/layout-editor.md`, *The type panel*: Keynote's checkboxes that show their fields; the canvas keeps its width;
+a panel that only appeared with a box moved the canvas under the mouse, so a click became a drag (seen in the tests).
+
+**Reversal trigger:** the owner finds the canvas too low at 1280 with the panel, or misses the panel's room when no box is chosen.
+
+---
+
 ## 2026-12-20 — Before anything is live the engine lists the screens of the look Go brings; the app's slide text has no chords (FIX-37, FIX-44, UI-05, UI-11, SNG-13)
 
 **Decision:** Before the first live command the state's `screens` holds the screens of the look the next live command brings

@@ -38,7 +38,22 @@ with you, in a session of its own.
 - [ ] *New stage layout*: a slide box and a next slide box under a free row at the top; *Add box* puts a part and an
   arrangement box in that row, inside the safe area, not in the margin above it. On a full stage it says to make a box smaller or remove one.
 
-## 5. Saving
+## 5. Type (LAY-02, LAY-04, LAY-06)
+- [ ] Open *Full text* and click its slide box: the type panel under the canvas shows its font, weight, size, smallest size,
+  line and letter spacing, colour, capitals and the alignment across and down. Click a shape (*Add box*): no panel.
+- [ ] Choose another font and weight from their menus, type a size and press Return: the picture follows within half a second.
+- [ ] *Capitals*, then *Left* and *Top*: the text is in capitals, at the top left of its box.
+- [ ] Click the colour well and pick a colour in the panel: the text follows while you pick; one *Undo* takes the whole pick back.
+- [ ] Tick *Outline*, *Shadow* and *Plate* in turn: each shows its fields and the picture its outline, shadow or plate; *Per line*
+  puts a plate behind each line. Untick: gone.
+- [ ] Open a layout with a font this Mac lacks (`layouts.json` by hand, or the try's): one amber line names it, Inter is drawn.
+- [ ] Open *Two languages*, click its slide box: *Languages* chooses first, second, line by line or under each other; *Second*
+  gets a type of its own, which starts as the first's. With the try's translated song in the picture, both follow.
+- [ ] Open *Stage*, click the slide box: *Chords* on starts bold and yellow at 60 % of the text; change the part and the text's
+  size: the chords keep their part. The arrangement box's *Second* starts yellow.
+- [ ] *Undo* takes back each of these one at a time.
+
+## 6. Saving
 - [ ] GO once (*Lock* comes on by itself) and open *Lock* again. Open *Full text* (the room's), change it and *Save*: the
   screens do not change. GO again: the room shows the change.
 - [ ] *Lock* on in the status bar: *Save* and *Remove* are off, with the reason in their help tag. The canvas still works.
