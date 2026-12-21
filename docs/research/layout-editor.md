@@ -98,3 +98,25 @@ about how the editors lay them out.
 - **Taken:** one panel per box, font, weight, size and colour first; alignment and spacing next; outline, shadow and the plate each
   a checkbox that shows its fields (Keynote); a missing font named in one line (Keynote's notice, LAY-02). Shadow as x and y, not
   Keynote's angle: that is what the core stores. Nobody documents a plate per line or a chord size as a part of the text's: ours.
+
+## Zones and the size in the editor (VSA-05o)
+Read 2026-12-21 for VSA-05o, by one research subagent (RSC-04); our own words (RSC-07). LAY-07 and LAY-08 already say what a zone
+is and that a box keeps its place on the canvas; this is about how editors handle regions of one wide canvas.
+- **Resolume Arena:** slices of the composition are dragged on its stage and typed as numbers; the arrows move 1 pixel, 10 with
+  Shift; they snap to the stage's edges, its middle and other slices, a key turns that off. A slice is a window on the composition:
+  what is drawn belongs to the composition, not to the slice. A new slice's name and size, what a removed slice leaves (?)
+  ([advanced output](https://resolume.com/article/50)).
+- **ProPresenter 7:** a screen's resolution comes from its output, or is typed for a placeholder; one picture over several outputs
+  is *Grouped* or *Edge Blend*. No regions dragged inside a layout (?)
+  ([screens](https://support.renewedvision.com/hc/en-us/articles/360041879173-Screen-Configuration-in-ProPresenter-7)).
+- **Millumin:** the canvas is outputs across by outputs down, each with its resolution, not a typed size; a canvas is renamed by a
+  double click. How slices are dragged (?); users ask for exact numbers *(snippet)* ([canvas](https://help.millumin.com/docs/display/canvas)).
+- **Figma:** a frame is sized by handles and typed width and height, and grabbed by its name above it *(snippet)*; what it holds
+  stays put when it is sized, by default ([frames](https://help.figma.com/hc/en-us/articles/360041539473)).
+- Nobody documents what happens to what is placed in a region when it is renamed or removed, or when the canvas changes size.
+
+**Taken:** a zone is dragged by its name on the canvas (Figma's frame), sized by its handles and typed in canvas units (Resolume);
+the arrows move it as they move a box. A new zone is a third of the width and the whole height, beside the last, so three make a
+room behind a splitter of three; its name is *Zone n*. Our own, as LAY-08 says: a box keeps its place on the canvas when it is put
+against a zone, taken out, when its zone is renamed (it follows the name) or removed. A new size keeps boxes and zones where they
+are; a size that leaves a zone outside is refused. Zones do not snap: LAY-08 asks it for boxes only.

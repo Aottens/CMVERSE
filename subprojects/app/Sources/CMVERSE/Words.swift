@@ -38,6 +38,9 @@ enum Words {
     static let removeRoute = "×"
     static let removeRouteLabel = "Remove route"
     static let x = "x", y = "y", w = "w", h = "h"
+    static let width = "Width", height = "Height", size = "Size", times = "×"
+    static let sizeRange = "A layout is 16 to 16384 units on a side."
+    static func zoneOutside(_ name: String) -> String { "The zone “\(name)” must lie inside the canvas." }
     static let commandsOff = "No engine to give this to."
     static let goNothing = "Go brings nothing now."
     static let statusBar = "Status bar"
@@ -228,10 +231,19 @@ enum Words {
     static let behind = "Behind"
     static let removeBox = "Remove box"
     static let noBoxChosen = "No box is chosen."
+    static let newZone = "Zone"
+    static let addZone = "Add zone"
+    static let removeZone = "Remove zone"
+    static let zoneName = "Zone name"
+    static let zoneMenu = "Zone"
+    static let onCanvas = "Canvas"
+    static let zoneNameEmpty = "A zone needs a name."
+    static func zoneNameTaken(_ name: String) -> String { "There is already a zone “\(name)”." }
+    static func zoneLabel(_ name: String) -> String { "Zone \(name)" }
     // The type of a box (LAY-02)
     static let typeFont = "Font"
     static let ownFont = "The app's own (Inter)"
-    static func fontMissing(_ name: String) -> String { "The font “\(name)” is not on this Mac. The screens show CMVERSE's own, Inter, in its place." }
+    static func fontMissing(_ name: String) -> String { "The screens show Inter: this Mac lacks “\(name)”." }
     static let typeWeight = "Weight"
     static func weightName(_ weight: Int) -> String {
         switch weight {

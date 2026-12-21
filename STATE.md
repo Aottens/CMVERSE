@@ -26,8 +26,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   chords typed `[G]` over their letter (the try's *Morning Over Water*); other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
-  snapping, typed, in front or behind, their type, languages and chords; undo, *Save*, *Revert*; a stage box stops
-  against another. The output draws it, on no screen. *Save* goes to `layouts.json`, to screens at the next Go.
+  snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
+  The output draws it, on no screen; *Save* goes to `layouts.json`, to screens at the next Go. VSA-05 is built but 05g.
 - *Lock screens* (status bar) is the engine's: on when a service goes live, it refuses routes and layouts until opened.
   *Identify* and the test picture, on the Screens page, are refused while locked too. Tried in memory so far.
 - The Screens page (⌘5) lists each display with its size, rate and what it carries; each output *On*, *Waiting*, *Gone*.
@@ -38,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
 
 ## Next
-1. VSA-05o, zones and the size on the *Layouts* page; FIX-45, the missing font's line cut off at 1280.
+1. Fix block 6 of the *Layouts* page: FIX-47, 48 and 49 (zone tags, the note's line, a line after *Save*); then FIX-50.
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting; VSA-05e's at the venue (`tests/hardware/vsa-05e.md`).
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.

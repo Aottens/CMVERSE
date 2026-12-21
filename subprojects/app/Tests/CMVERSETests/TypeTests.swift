@@ -139,7 +139,7 @@ import XCTest
         XCTAssertNil(d.missingFont(0, among: families))
         XCTAssertTrue(d.editType { $0.font = "Some Church Font" })
         XCTAssertEqual(d.missingFont(0, among: families), "Some Church Font")
-        XCTAssertEqual(Words.fontMissing("Some Church Font"), "The font “Some Church Font” is not on this Mac. The screens show CMVERSE's own, Inter, in its place.")
+        XCTAssertEqual(Words.fontMissing("Some Church Font"), "The screens show Inter: this Mac lacks “Some Church Font”.")
         XCTAssertFalse(LayoutDraft.fonts().isEmpty, "the Mac's font families")
     }
 
@@ -177,5 +177,18 @@ import XCTest
         ui.draft?.chosen = 1
         desk.wait()
         XCTAssertFalse(labels().contains(Words.typeSize), "a shape has no type")
+    }
+}
+
+/// FIX-45: the line of a missing font fits the editor of a 1280 window, the font's name and what is drawn in its place both seen.
+final class MissingFontLineTests: XCTestCase {
+    func test_lay_02_the_line_of_a_missing_font_fits_the_editor_at_1280() {
+        let line = Words.fontMissing("Some Church Font")
+        XCTAssertTrue(line.contains("Some Church Font"))
+        XCTAssertTrue(line.contains("Inter"))
+        let font = NSFont.systemFont(ofSize: Typo.body, weight: .medium)
+        let width = (line as NSString).size(withAttributes: [.font: font]).width
+        // The editor is 494 points wide at 1280; the line has 10 on each side.
+        XCTAssertLessThanOrEqual(width, 474, "“\(line)” is \(Int(width)) points wide")
     }
 }

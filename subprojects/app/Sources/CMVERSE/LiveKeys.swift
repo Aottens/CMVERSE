@@ -59,7 +59,7 @@ struct PartKeys {
         let character = event.characters?.uppercased().first
         let part = flags.intersection([.command, .option, .control]).isEmpty ? character.flatMap { PartKeys.digits.contains($0) || PartKeys.letters.contains($0) ? $0 : nil } : nil
         // LAY-08: with a box chosen on the Layouts page the arrows are the box's, never Go or Back.
-        if ui.page == .layouts, ui.draft?.chosen != nil, flags.intersection([.command, .option, .control]).isEmpty, let step = Self.steps[event.keyCode] {
+        if ui.page == .layouts, (ui.draft?.chosen != nil || ui.draft?.chosenZone != nil), flags.intersection([.command, .option, .control]).isEmpty, let step = Self.steps[event.keyCode] {
             let size = flags.contains(.shift) ? 10.0 : 1.0
             ui.draft?.nudge(step.0 * size, step.1 * size)
             return true
