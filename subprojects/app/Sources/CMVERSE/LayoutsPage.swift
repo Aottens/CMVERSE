@@ -396,14 +396,32 @@ struct LayoutsPage: View {
             }
         }
 
+        /// Where each name tag sits (FIX-47): right of the zone's top-left handle, and a tag row lower
+        /// for every earlier tag it would lie on, so tags of zones that share a corner stay readable.
+        private func tagSpots(_ scale: Double) -> [Int: CGPoint] {
+            var spots: [Int: CGPoint] = [:]
+            var placed: [CGRect] = []
+            for z in draft.layout.zones.indices {
+                guard let r = shownZone(z), let zone = draft.layout.zones[safe: z] else { continue }
+                let text = NSAttributedString(string: zone.name, attributes: [.font: NSFont.systemFont(ofSize: Typo.small, weight: .medium, width: .condensed)]).size()
+                let size = CGSize(width: text.width + 4, height: text.height + 4)
+                var spot = CGPoint(x: r.x * scale + 10, y: r.y * scale)
+                while placed.contains(where: { $0.intersects(CGRect(origin: spot, size: size)) }) { spot.y += size.height }
+                placed.append(CGRect(origin: spot, size: size))
+                spots[z] = spot
+            }
+            return spots
+        }
+
         /// The name tags, over the boxes: a tap chooses a zone, a drag moves it.
         private func tags(_ scale: Double) -> some View {
-            ForEach(draft.layout.zones.indices, id: \.self) { z in
-                if let r = shownZone(z), let zone = draft.layout.zones[safe: z] {
+            let spots = tagSpots(scale)
+            return ForEach(draft.layout.zones.indices, id: \.self) { z in
+                if let spot = spots[z], let zone = draft.layout.zones[safe: z] {
                     let on = draft.chosenZone == z
                     Text(zone.name).font(Typo.legend(Typo.small)).foregroundStyle(on ? t.blue : t.fg3).padding(2)
                         .contentShape(Rectangle())
-                        .offset(x: r.x * scale + 10, y: r.y * scale)
+                        .offset(x: spot.x, y: spot.y)
                         .gesture(dragZone(z, (0, 0), scale: scale))
                         .accessibilityLabel(Words.zoneLabel(zone.name))
                         .accessibilityAddTraits(on ? .isSelected : [])
