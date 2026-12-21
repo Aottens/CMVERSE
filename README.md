@@ -15,7 +15,7 @@ The engine opens where it was after a power cut; the app shows each screen's rea
 Several screens go to several outputs; the Screens page sets the routes, identifies displays and shows a test picture.
 Looks are chosen live; a song shows in two languages in one box; the stage shows the next slide, the note and chords.
 A wide room is drawn sharp and cut for a splitter; the Layouts page makes layouts, their type, size and zones.
-Songs, services and layouts are kept in CMVERSE's own library, copied every day; next is VSA-04b, edits as files.
+The library is kept on this Mac and copied daily; each edit is also a file for sharing later. Next: VSA-04c, search.
 VSA-05a, b, h, i, SPK-01, FIX-16 and 18 wait for two displays, VSA-05e for the splitter.
 
 ## What it will do

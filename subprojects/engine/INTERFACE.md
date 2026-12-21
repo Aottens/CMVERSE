@@ -331,12 +331,28 @@ is one line, and the daemon runs from `--file` without keeping changes.
   it is not gone (LAY-09).
 - **`layouts.json`**, from before the library, is taken in once: its layouts over the library's, its removed ids gone; then it
   is kept as `layouts.json.taken`. One that cannot be used is kept as `layouts.json.damaged`, with a line naming “layouts.json”.
-- **A copy a day** goes to `Backups`, `library YYYY-MM-DD.sqlite` (UTC), made whole with `VACUUM INTO`, at the start and when the
-  date changes; 30 are kept, other files there are left alone. `Backups` is `~/Documents/CMVERSE/Backups` (on Windows in the
+- **A copy a day** goes to `Backups`, `library YYYY-MM-DD.sqlite` (UTC), made whole with `VACUUM INTO` on a thread and connection of
+  their own (FIX-62), at the start and when the date changes; 30 are kept, other files there are left alone. `Backups` is `~/Documents/CMVERSE/Backups` (on Windows in the
   user's *Documents*), or `<data>/Backups` with `--data`. A copy that cannot be made is one line until one can.
 - **A damaged library** (SQLite says it is damaged or no database, or its check fails) is kept as
   `library damaged YYYY-MM-DD HHMM.sqlite` in the data folder; the newest good copy is opened, a damaged copy passed for an
   older one, and one line names both. Without a good copy the library starts again, filled by `--file`.
+
+## Edits as files (LIB-03, LIB-04)
+Each saved edit of a song, service, layout or look (also the start's, and a first one for every thing that has none yet) is a new
+file that is never written again: `<time>-<random>.json`, `{"v": 1, "kind": "song"|"service"|"layout"|"look", "id": …, "after":
+<the name of the edit it builds on, or null>, "time": <ms since 1970>, "by": <the system's user>, "computer": <its name>, "body":
+<the thing whole, as in the library>}`; an edit that removes a thing has `"gone": true` and no `body`. The library keeps the names
+of its edits (`edits`) and the edit each thing is at (`heads`).
+- **The folder** is `Library/Edits` in the data folder until one is chosen (LIB-01). The start makes `Library` when it is missing;
+  nothing else does.
+- **Written before its transaction:** the file goes into `Outbox` in the data folder, synced, and only then is the edit committed.
+  While a transaction keeps failing no new file is written for the same edit; one never committed is removed once a later one is.
+- **To the folder** on a thread of its own: committed edits are copied whole into the folder (a temporary file, renamed) and
+  removed from `Outbox`. While that fails they wait; after a second one line in `messages` names the folder, until it works again.
+- **At the start** the edits the library lacks are taken in, from `Outbox` and from the folder (read on a thread, waited for at
+  most 500 ms; a late folder is read again at the next start). One is used when the thing has none, builds on the one there, or is
+  newer; two edits of one thing are joined in VSA-04k. A file that is no edit, or half one, is passed by.
 
 ## The test file
 `--file <path>` fills an empty library with songs, layouts, looks and a service from one file: `{"library": …, "service": …}`, as in

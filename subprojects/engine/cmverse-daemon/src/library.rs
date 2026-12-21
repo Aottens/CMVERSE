@@ -4,14 +4,15 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, SyncSender};
+use std::sync::mpsc::{channel, RecvTimeoutError, Sender, SyncSender};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use cmverse_core::{Layout, Library, Service};
+use cmverse_core::{Layout, Library, Look, Service, Song};
 use rusqlite::{params, Connection, ErrorCode, Transaction, TransactionBehavior};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::edits::{self, Edit, Who};
 use crate::log;
 use crate::server::Event;
 
@@ -23,6 +24,9 @@ const SCHEMA: &str = "
     CREATE TABLE IF NOT EXISTS looks (id TEXT PRIMARY KEY, body TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS gone (id TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS edits (name TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS heads (kind TEXT NOT NULL, id TEXT NOT NULL, edit TEXT NOT NULL, time INTEGER NOT NULL,
+        PRIMARY KEY (kind, id));
     PRAGMA user_version = 1;";
 
 /// A snapshot of what the library holds: the library and the open service.
@@ -35,6 +39,10 @@ pub struct Stored {
     pub services: BTreeMap<String, Service>,
     /// The id of the open service.
     pub open: Option<String>,
+    /// The edit each thing (kind, id) is at now: its name and time.
+    pub heads: BTreeMap<(String, String), (String, u64)>,
+    /// The names of every edit the own copy has.
+    pub known: BTreeSet<String>,
 }
 
 impl Stored {
@@ -74,8 +82,9 @@ impl From<rusqlite::Error> for Bad {
 /// The library file at `path`, checked, and what it held.
 fn try_open(path: &Path) -> Result<(Connection, Stored), Bad> {
     let conn = Connection::open(path)?;
-    // The default waits 5 s; the writer tries again by itself.
-    conn.busy_timeout(Duration::from_millis(50))?;
+    // The default waits 5 s. The writer may meet a copy being made on another connection (FIX-62); it still tries
+    // again by itself after this.
+    conn.busy_timeout(Duration::from_secs(1))?;
     let check: String = conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
     if check != "ok" {
         return Err(Bad::Damaged(format!("quick_check: {check}")));
@@ -168,7 +177,7 @@ fn replace(
 ) -> Result<(Connection, Stored, Option<String>), String> {
     let (path, tmp) = (data.join(FILE), data.join(format!("{FILE}.tmp")));
     let kept = format!("The library was damaged: it is kept as “{aside}” and");
-    for name in copies(backups).iter().rev() {
+    for name in copy_names(backups).iter().rev() {
         // A copy that is no good is passed, and left where it is.
         // The checked copy is closed before it is renamed: Windows renames no open file.
         let checked = std::fs::copy(backups.join(name), &tmp).is_ok() && {
@@ -218,7 +227,7 @@ fn is_copy(name: &str) -> bool {
 }
 
 /// The names of the copies in `backups`, the oldest first.
-fn copies(backups: &Path) -> Vec<String> {
+fn copy_names(backups: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(backups)
         .map(|dir| {
             dir.filter_map(|e| e.ok()?.file_name().into_string().ok())
@@ -245,7 +254,7 @@ fn copy_today(conn: &Connection, backups: &Path) -> Result<(), String> {
         conn.execute("VACUUM INTO ?1", [text]).map_err(|x| e(&x))?;
         std::fs::rename(&tmp, backups.join(&name)).map_err(|x| e(&x))?;
     }
-    let all = copies(backups);
+    let all = copy_names(backups);
     for old in all.iter().take(all.len().saturating_sub(KEPT)) {
         let _ = std::fs::remove_file(backups.join(old));
     }
@@ -253,14 +262,17 @@ fn copy_today(conn: &Connection, backups: &Path) -> Result<(), String> {
 }
 
 /// Takes today's copy if it is due; tells the main loop when copying starts failing or works again. False when the
-/// main loop is gone.
+/// main loop is gone. No connection counts as a failed copy.
 fn daily(
-    conn: &Connection,
+    conn: Option<&Connection>,
     backups: &Path,
     failing: &mut bool,
     events: &SyncSender<Event>,
 ) -> bool {
-    let result = copy_today(conn, backups);
+    let result = match conn {
+        Some(conn) => copy_today(conn, backups),
+        None => Err("the library cannot be opened".to_string()),
+    };
     if let (Err(e), false) = (&result, *failing) {
         log(format_args!("cannot copy the library: {e}"));
     }
@@ -271,16 +283,27 @@ fn daily(
     true
 }
 
-/// Waits for what to write next; every hour `tick` is called, for a daemon that runs past midnight. None when the
-/// main loop or `tick` says to stop.
-fn idle(rx: &Receiver<Snapshot>, mut tick: impl FnMut() -> bool) -> Option<Snapshot> {
-    loop {
-        match rx.recv_timeout(Duration::from_secs(3600)) {
-            Ok(next) => return Some(next),
-            Err(RecvTimeoutError::Timeout) if tick() => {}
-            Err(_) => return None,
-        }
-    }
+/// Starts the thread of the copies: its own connection, a copy a day (and one at the start), checked every hour for a
+/// daemon that runs past midnight. The writer never makes a copy: a copy can wait for the system, an edit cannot
+/// (FIX-62). The thread ends when the main loop is gone.
+pub fn copies(data: &Path, backups: PathBuf, events: SyncSender<Event>) -> std::io::Result<()> {
+    let path = data.join(FILE);
+    std::thread::Builder::new()
+        .name("copies".into())
+        .spawn(move || {
+            let mut conn = None;
+            let mut copying = false;
+            loop {
+                if conn.is_none() {
+                    conn = Connection::open(&path).ok();
+                }
+                if !daily(conn.as_ref(), &backups, &mut copying, &events) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_secs(3600));
+            }
+        })?;
+    Ok(())
 }
 
 fn read_table<T: DeserializeOwned>(
@@ -312,6 +335,21 @@ fn read(conn: &Connection) -> Result<Stored, Bad> {
             r.get(0)
         })
         .ok();
+    let known = conn.prepare("SELECT name FROM edits").and_then(|mut q| {
+        q.query_map([], |r| r.get(0))?
+            .collect::<Result<BTreeSet<String>, _>>()
+    })?;
+    let heads = conn
+        .prepare("SELECT kind, id, edit, time FROM heads")
+        .and_then(|mut q| {
+            q.query_map([], |r| {
+                Ok((
+                    (r.get(0)?, r.get(1)?),
+                    (r.get(2)?, r.get::<_, i64>(3)?.unsigned_abs()),
+                ))
+            })?
+            .collect::<Result<BTreeMap<_, _>, _>>()
+        })?;
     Ok(Stored {
         library: Library {
             songs: read_table(conn, "songs")?,
@@ -321,6 +359,8 @@ fn read(conn: &Connection) -> Result<Stored, Bad> {
         },
         services: read_table(conn, "services")?,
         open,
+        heads,
+        known,
     })
 }
 
@@ -367,7 +407,194 @@ fn write(conn: &mut Connection, old: &Stored, new: &Stored) -> Result<(), String
         )
         .map_err(e)?;
     }
+    for name in new.known.difference(&old.known) {
+        tx.execute(
+            "INSERT OR IGNORE INTO edits (name) VALUES (?1)",
+            params![name],
+        )
+        .map_err(e)?;
+    }
+    for ((kind, id), (edit, time)) in new
+        .heads
+        .iter()
+        .filter(|(k, h)| old.heads.get(*k) != Some(h))
+    {
+        tx.execute(
+            "INSERT OR REPLACE INTO heads (kind, id, edit, time) VALUES (?1, ?2, ?3, ?4)",
+            params![kind, id, edit, i64::try_from(*time).unwrap_or(i64::MAX)],
+        )
+        .map_err(e)?;
+    }
     tx.commit().map_err(e)
+}
+
+/// The edits that turn `old` into `new`: every thing new or changed, every thing removed, and every thing that has no
+/// head yet (a library from before edits).
+fn make(old: &Stored, new: &Stored, who: &Who) -> Vec<Edit> {
+    let time = edits::now_ms();
+    let mut out = Vec::new();
+    diff(
+        &mut out,
+        "song",
+        &old.library.songs,
+        &new.library.songs,
+        (old, who, time),
+    );
+    diff(
+        &mut out,
+        "service",
+        &old.services,
+        &new.services,
+        (old, who, time),
+    );
+    diff(
+        &mut out,
+        "layout",
+        &old.library.layouts,
+        &new.library.layouts,
+        (old, who, time),
+    );
+    diff(
+        &mut out,
+        "look",
+        &old.library.looks,
+        &new.library.looks,
+        (old, who, time),
+    );
+    out
+}
+
+fn diff<T: Serialize + PartialEq>(
+    out: &mut Vec<Edit>,
+    kind: &str,
+    old: &BTreeMap<String, T>,
+    new: &BTreeMap<String, T>,
+    (heads, who, time): (&Stored, &Who, u64),
+) {
+    let head = |id: &String| heads.heads.get(&(kind.to_string(), id.clone()));
+    for (id, value) in new {
+        if head(id).is_none() || old.get(id) != Some(value) {
+            if let Ok(body) = serde_json::to_value(value) {
+                let after = head(id).map(|h| h.0.clone());
+                out.push(Edit::new(kind, id, after, time, Some(body), who));
+            }
+        }
+    }
+    for id in old.keys().filter(|id| !new.contains_key(*id)) {
+        let after = head(id).map(|h| h.0.clone());
+        out.push(Edit::new(kind, id, after, time, None, who));
+    }
+}
+
+/// The edits tried for one snapshot, kept while its transaction keeps failing: the files are not written again.
+struct Round {
+    who: Who,
+    dir: PathBuf,
+    tried: Option<(Stored, Vec<Edit>)>,
+    /// Names of edits made for a snapshot that never got committed; their files go once a transaction succeeds.
+    stale: Vec<String>,
+    /// Where the names of committed edits go, to be delivered to the folder.
+    folder: Option<Sender<Vec<String>>>,
+    /// The names of the edits of the last commit, in the order they were made.
+    sent: Vec<String>,
+}
+
+/// Writes `next` over `written`: the edits' files first, then ONE transaction. What the file holds after it.
+fn attempt(
+    conn: &mut Connection,
+    written: &Stored,
+    next: &Snapshot,
+    round: &mut Round,
+) -> Result<Stored, String> {
+    let target = written.with(next);
+    if round.tried.as_ref().is_none_or(|(t, _)| *t != target) {
+        if let Some((_, old)) = round.tried.take() {
+            round.stale.extend(old.into_iter().map(|e| e.name));
+        }
+        let made = make(written, &target, &round.who);
+        round.tried = Some((target.clone(), made));
+    }
+    let made = round.tried.iter().flat_map(|(_, made)| made);
+    let mut done = target;
+    for edit in made {
+        edits::write(&round.dir, edit).map_err(|e| format!("{}: {e}", round.dir.display()))?;
+        done.known.insert(edit.name.clone());
+        done.heads.insert(
+            (edit.kind.clone(), edit.id.clone()),
+            (edit.name.clone(), edit.time),
+        );
+    }
+    write(conn, written, &done)?;
+    let names = round.tried.iter().flat_map(|(_, made)| made);
+    round.sent = names.map(|e| e.name.clone()).collect();
+    if let Some(folder) = &round.folder {
+        let _ = folder.send(round.sent.clone());
+    }
+    round.tried = None;
+    for name in round.stale.drain(..) {
+        edits::remove(&round.dir, &name);
+    }
+    Ok(done)
+}
+
+/// Puts the body of `edit` in `map`, or removes the thing; whether the edit could be used.
+fn put<T: serde::de::DeserializeOwned>(map: &mut BTreeMap<String, T>, edit: &Edit) -> bool {
+    if edit.gone {
+        map.remove(&edit.id);
+        return true;
+    }
+    let Some(body) = edit.body.clone() else {
+        return false;
+    };
+    match serde_json::from_value(body) {
+        Ok(thing) => {
+            map.insert(edit.id.clone(), thing);
+            true
+        }
+        Err(e) => {
+            log(format_args!("edit {}: {e}", edit.name));
+            false
+        }
+    }
+}
+
+/// Takes the `lacking` edits, oldest first, into `stored` and the library file, in ONE transaction; on a
+/// failure `stored` stays as it was read. Called before the start's own edits are made, so that these make none.
+pub fn take_in_edits(conn: &mut Connection, stored: &mut Stored, lacking: Vec<Edit>) {
+    if lacking.is_empty() {
+        return;
+    }
+    let mut next = stored.clone();
+    for edit in lacking {
+        let key = (edit.kind.clone(), edit.id.clone());
+        // ponytail: the newest edit wins; two edits of one thing from two computers are joined in VSA-04k.
+        let used = next
+            .heads
+            .get(&key)
+            .is_none_or(|(head, time)| edit.after.as_ref() == Some(head) || edit.time >= *time);
+        let ok = !used
+            || match edit.kind.as_str() {
+                "song" => put::<Song>(&mut next.library.songs, &edit),
+                "service" => put::<Service>(&mut next.services, &edit),
+                "layout" => put::<Layout>(&mut next.library.layouts, &edit),
+                "look" => put::<Look>(&mut next.library.looks, &edit),
+                _ => false,
+            };
+        if !ok {
+            continue;
+        }
+        if used {
+            if edit.gone && edit.kind != "service" {
+                next.library.gone.insert(edit.id.clone());
+            }
+            next.heads.insert(key, (edit.name.clone(), edit.time));
+        }
+        next.known.insert(edit.name);
+    }
+    match write(conn, stored, &next) {
+        Ok(()) => *stored = next,
+        Err(e) => log(format_args!("cannot take in the edits: {e}")),
+    }
 }
 
 /// The library file after the start: the connection, what the file holds now, and what the writer still has to
@@ -376,7 +603,7 @@ pub struct Started {
     conn: Connection,
     written: Stored,
     pending: Option<Snapshot>,
-    backups: PathBuf,
+    round: Round,
 }
 
 impl Started {
@@ -384,33 +611,62 @@ impl Started {
     pub fn failed(&self) -> bool {
         self.pending.is_some()
     }
+
+    /// The names of the outbox files the library knows: they are to be delivered to the folder.
+    pub fn waiting(&self) -> Vec<String> {
+        let Ok(entries) = std::fs::read_dir(&self.round.dir) else {
+            return Vec::new();
+        };
+        let mut names: Vec<String> = entries
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .filter_map(|f| f.strip_suffix(".json").map(String::from))
+            .filter(|name| self.written.known.contains(name))
+            .collect();
+        // Older ones first, then those of the start's commit as they were made.
+        names.sort_by_key(|n| {
+            self.round
+                .sent
+                .iter()
+                .position(|s| s == n)
+                .map_or(0, |p| p + 1)
+        });
+        names
+    }
 }
 
-/// Writes the start's result, in one transaction: what was `read` became `now`. Whether it was committed.
+/// Writes the start's result: the edits' files, then one transaction: what was `read` became `now`. Whether it was
+/// committed.
 pub fn commit(
     mut conn: Connection,
     read: Stored,
     now: Snapshot,
-    backups: PathBuf,
+    who: Who,
+    dir: PathBuf,
 ) -> (Started, bool) {
-    let new = read.with(&now);
-    let done = write(&mut conn, &read, &new);
-    if let Err(e) = &done {
-        log(format_args!("cannot save the library at the start: {e}"));
-    }
-    let started = match done {
-        Ok(()) => Started {
+    let mut round = Round {
+        who,
+        dir,
+        tried: None,
+        stale: Vec::new(),
+        folder: None,
+        sent: Vec::new(),
+    };
+    let started = match attempt(&mut conn, &read, &now, &mut round) {
+        Ok(written) => Started {
             conn,
-            written: new,
+            written,
             pending: None,
-            backups,
+            round,
         },
-        Err(_) => Started {
-            conn,
-            written: read,
-            pending: Some(now),
-            backups,
-        },
+        Err(e) => {
+            log(format_args!("cannot save the library at the start: {e}"));
+            Started {
+                conn,
+                written: read,
+                pending: Some(now),
+                round,
+            }
+        }
     };
     let ok = started.pending.is_none();
     (started, ok)
@@ -455,9 +711,13 @@ pub fn take_in(data: &Path, library: &mut Library) -> Result<Option<PathBuf>, St
 }
 
 /// Starts the thread that writes what it is sent to the library file, the difference to what it wrote before, in one
-/// transaction, and takes a copy a day. After a failure it tries again soon, 50 ms later for the first second, then
+/// transaction. After a failure it tries again soon, 50 ms later for the first second, then
 /// every second; it tells the main loop only when it starts failing or works again. Only a commit counts as written.
-pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sender<Snapshot>> {
+pub fn start(
+    started: Started,
+    folder: Option<Sender<Vec<String>>>,
+    events: SyncSender<Event>,
+) -> std::io::Result<Sender<Snapshot>> {
     let (tx, rx) = channel::<Snapshot>();
     std::thread::Builder::new()
         .name("library".into())
@@ -466,42 +726,39 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                 mut conn,
                 mut written,
                 pending,
-                backups,
+                mut round,
             } = started;
+            round.folder = folder;
             let mut failing = pending.is_some();
-            let mut copying = false;
             let mut since: Option<Instant> = None;
-            if !daily(&conn, &backups, &mut copying, &events) {
-                return;
-            }
             let mut next = match pending {
                 Some(first) => first,
-                None => match idle(&rx, || daily(&conn, &backups, &mut copying, &events)) {
-                    Some(first) => first,
-                    None => return,
+                None => match rx.recv() {
+                    Ok(first) => first,
+                    Err(_) => return,
                 },
             };
             loop {
                 while let Ok(newer) = rx.try_recv() {
                     next = newer;
                 }
-                let new = written.with(&next);
-                let result = write(&mut conn, &written, &new);
-                if let Err(e) = &result {
-                    if !failing {
-                        log(format_args!("cannot save the library: {e}"));
+                let failed = match attempt(&mut conn, &written, &next, &mut round) {
+                    Ok(done) => {
+                        written = done;
+                        false
                     }
-                } else {
-                    written = new;
-                }
-                if result.is_err() != failing {
+                    Err(e) => {
+                        if !failing {
+                            log(format_args!("cannot save the library: {e}"));
+                        }
+                        true
+                    }
+                };
+                if failed != failing {
                     failing = !failing;
                     if events.send(Event::SavingLibrary(failing)).is_err() {
                         return;
                     }
-                }
-                if !daily(&conn, &backups, &mut copying, &events) {
-                    return;
                 }
                 if failing {
                     let began = *since.get_or_insert_with(Instant::now);
@@ -517,9 +774,9 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                     }
                 } else {
                     since = None;
-                    match idle(&rx, || daily(&conn, &backups, &mut copying, &events)) {
-                        Some(newer) => next = newer,
-                        None => return,
+                    match rx.recv() {
+                        Ok(newer) => next = newer,
+                        Err(_) => return,
                     }
                 }
             }
@@ -541,4 +798,55 @@ pub fn copying_line(backups: &Path) -> String {
         "No copy of the library can be made in “{}”.",
         backups.display()
     )
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    use super::*;
+    use cmverse_core::Song;
+    use std::sync::mpsc::sync_channel;
+
+    /// FIX-62: the copy a day is not the writer's. A copy can wait (macOS may ask the operator whether CMVERSE may
+    /// write in the documents first); an edit cannot. Started without the thread of the copies, the writer writes
+    /// the edit and makes no copy.
+    #[test]
+    fn eng_09_the_writer_of_the_library_makes_no_copy() {
+        let data = std::env::temp_dir().join(format!("cmverse-fix-62-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&data);
+        let backups = data.join("Backups");
+        let (conn, read, _) = open(&data, &backups).unwrap();
+        let who = Who {
+            by: "me".into(),
+            computer: "here".into(),
+        };
+        let (started, ok) = commit(
+            conn,
+            read,
+            (Library::default(), Service::default()),
+            who,
+            data.join("Edits"),
+        );
+        assert!(ok);
+        let (events, _heard) = sync_channel(16);
+        let writer = start(started, None, events).unwrap();
+        let mut library = Library::default();
+        let song: Song = serde_json::from_str(r#"{"id": "dawn", "title": "Dawn"}"#).unwrap();
+        library.songs.insert(song.id.clone(), song);
+        writer.send((library, Service::default())).unwrap();
+        let reader = Connection::open(data.join(FILE)).unwrap();
+        let end = Instant::now() + Duration::from_secs(2);
+        while reader
+            .query_row("SELECT count(*) FROM songs WHERE id = 'dawn'", [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap_or(0)
+            == 0
+        {
+            assert!(Instant::now() < end, "the edit is not written");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!backups.exists(), "the writer made a copy");
+        let _ = std::fs::remove_dir_all(&data);
+    }
 }

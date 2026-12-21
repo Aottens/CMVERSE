@@ -41,8 +41,15 @@ What is true now, for the next build. History is in git.
 - The library (ENG-09): `library.rs` keeps `library.sqlite` in the data folder (rusqlite, SQLite built in): a table per kind with
   each thing whole as JSON, `gone` and `meta.open`. `load()` reads it, fills an empty one from `--file`, takes `layouts.json` in once,
   runs `begin()` and writes the difference in one transaction; the thread `library` writes each later edit's difference in one
-  (`hand()` after `Asked::Edit`, `Layout`, `RemoveLayout`), and makes a copy a day in `Backups` with `VACUUM INTO`, 30 kept. A
-  damaged library is set aside as `library damaged <date> <time>.sqlite` and the newest good copy opened (`library::open`).
+  (`hand()` after `Asked::Edit`, `Layout`, `RemoveLayout`). The thread `copies` (`library::copies`, a connection of its own,
+  FIX-62) makes a copy a day in `Backups` with `VACUUM INTO`, 30 kept; the writer waits up to 1 s for it. A damaged library is
+  set aside as `library damaged <date> <time>.sqlite` and the newest good copy opened (`library::open`).
+- Edits as files (LIB-03, LIB-04): `edits.rs` is the file (`Edit`, `who()`, `lacking`, `write_bytes`); `library.rs`'s `attempt`
+  makes a snapshot's edits (`make`: changed, removed, or without a head), writes them into `Outbox`, then commits them with the
+  rows (`edits`, `heads` tables; `Stored.known`, `Stored.heads`); `Round` keeps them while a transaction fails. `folder.rs` is the
+  thread `folder`, which copies committed ones to `Library/Edits` and says when it cannot (`Event::Folder`). `main.rs`'s
+  `lacking()` reads `Outbox` and the folder (a thread, 500 ms) at the start; `take_in_edits` uses the newest of a thing.
+  Measured (release, the owner's Mac): a start taking in 10 000 songs 0.2 s, one with 10 000 known edits 36 ms.
 - SNG-01: `Song` has every field, only `id` and `title` needed, empty ones left out. `Library.gone` holds removed ids: `add_song`
   refuses one, `delete_layout` adds one, `save_layout` takes it out, `begin()` skips it.
 - `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id and it is not gone; the daemon's
@@ -81,7 +88,9 @@ What is true now, for the next build. History is in git.
   (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
 - The output's `picture` messages (UI-11) go to every app as they come and are kept per output's `Client`, for an app that
   comes later; they change no state.
-- VSA-04b: each edit a new file that never changes; `library.rs`'s writer is the place, the own copy stays as built.
+- Edits from elsewhere are taken in only at the start; a service edit taken in is overruled by `live.json`'s service (ENG-08),
+  whose next edit then builds on the older one. Taking in while running is LIB-11/LIB-14 (phase 2); joining is VSA-04k (LIB-05).
+- An edit whose body does not parse is logged at every start and never known (LIB-15 keeps it, later).
 - Only a service that `live.json` or `meta.open` names is opened; making, listing and opening services has no criterion yet.
 - VSA-06: *Black* and *Logo* (LIV-08) take the picture away; whether the lock comes on again after them is to be decided then
   (`DECISIONS.md`, 2026-12-19, routes and the lock).
