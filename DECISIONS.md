@@ -5,6 +5,31 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-21 — Edits as files: an outbox beside the library, a thread for the folder, the newest used (LIB-03, LIB-04, VSA-04b)
+
+**Decision:** Each saved edit of a song, service, layout or look is a JSON file `<time>-<random>.json`: `v`, `kind`, `id`, `after`
+(the edit it builds on), `time` (ms), `by` (the system's user), `computer` (its name) and `body`, the thing whole, or `gone`. The
+writer writes it into `Outbox` in the data folder, synced, before the transaction that records it (`edits`, every edit the own copy
+has; `heads`, the edit each thing is at); a transaction that keeps failing writes no new file. A thread of its own copies committed
+edits from `Outbox` into the folder and removes them; while it cannot, one line says so and they wait. The folder is
+`<data>/Library/Edits` until LIB-01 chooses one. At the start the edits the own copy lacks are taken in from `Outbox` and from the
+folder, read on a thread that is waited for at most 500 ms; one edit of a thing is used when it builds on the one there or is newer.
+The copy a day has a thread and a connection of its own (FIX-62); the writer waits up to 1 s for it.
+
+**Alternatives considered:** the file written straight into the folder by the writer (a vanished cloud folder would stop the own
+copy, against LIB-04); the edit kept in the transaction and written to the folder after it (a power cut between the two would lose
+it from the folder); the thing's id in the file name (ids may hold any character, and a name says nothing a sync program needs);
+taking in what the folder brings while running (LIB-11 and LIB-14, phase 2).
+
+**Why:** ADR-002: the folder holds edits that never change; the own copy works without it. Written before its transaction, an edit
+can only be lost from the own copy, and the next start takes it in again. The thread keeps a slow folder from the commands; 500 ms
+keeps a restart within ENG-06's seconds when the folder hangs.
+
+**Reversal trigger:** SPK-04 shows a sync program chokes on many small files or a start reads them too slowly for LIB-14, or the
+owner wants edits taken in while running before phase 2.
+
+---
+
 ## 2026-12-21 — The own copy: SQLite through `rusqlite` with SQLite built in; `--file` fills an empty library only (ENG-09, SNG-01, VSA-04a)
 
 **Decision:** The daemon keeps the library in `library.sqlite` in the data folder through the crate `rusqlite` with its `bundled`
