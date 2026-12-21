@@ -182,7 +182,9 @@ struct LayoutsPage: View {
                     }
                 }
                 .frame(height: 175, alignment: .top)
-                if let note = draft.note { Text(note).font(Typo.legend()).foregroundStyle(t.amber).padding(.horizontal, 10).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading) }
+                // The line of a refusal always has its row, so the canvas above never moves (LAY-08, FIX-48).
+                Text(draft.note ?? " ").font(Typo.legend()).lineLimit(1).foregroundStyle(t.amber).padding(.horizontal, 10).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHidden(draft.note == nil)
             }
             .onChange(of: draft.chosen) { _, _ in tab = .first }
             .onAppear { name = draft.layout.name; zoneText = chosenZoneName }
