@@ -83,12 +83,12 @@ EasyWorship's), so much rests on search excerpts. **(?)** marks what no page con
 | The whole song as one text field with labelled parts; own names for the parts | OpenLP, SongBeamer, EasyWorship | SNG-05 |
 | A typed order of labels, an empty one the text's order, warnings | OpenLP, ProPresenter | SNG-03 |
 | Arrangements also dragged from the parts | ProPresenter | SNG-03 |
-| A tab per language in the editor, its parts lined up with the first by their labels | Quelea | SNG-02 (proposed) |
+| A tab per language in the editor, its parts lined up with the first by their labels | Quelea | SNG-02 |
 | Title hits before text hits | ProPresenter | SNG-04 |
 | Copyright tokens on a slide the church chooses, empty ones left out | ProPresenter | SNG-08 |
-| A song counted once per service, logged for the church to report | ProPresenter, Planning Center, FreeShow | SNG-09 (proposed) |
-| Chords spelled by the key they move to; what is no chord left as typed | OnSong, ChordPro, MobileSheets | SNG-13 (proposed) |
-| One history of named steps for undo | CMDMX | ENG-10 (proposed) |
+| A song counted once per service, logged for the church to report | ProPresenter, Planning Center, FreeShow | SNG-09 |
+| Chords spelled by the key they move to; what is no chord left as typed | OnSong, ChordPro, MobileSheets | SNG-13 |
+| One history of named steps for undo | CMDMX | ENG-10 |
 
 Our own, found nowhere: search that ignores accents and word order with a time limit (SNG-04), earlier versions of a song
 (SNG-12), a delete that names the coming services and can be undone (SNG-14), a damaged library opened from its last good copy (ENG-09).

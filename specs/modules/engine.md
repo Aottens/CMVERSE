@@ -1,8 +1,7 @@
 # Module spec: engine (ENG)
 
 Owner: `cmverse-core`, `cmverse-daemon`, the contracts with `subprojects/app` and `subprojects/output`.
-Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. Structure: ADR-001. **Proposed 2026-12-21** with the split of VSA-04, for the
-owner to approve by merging: ENG-10 made precise (marked *Proposed*).
+Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. Structure: ADR-001. ENG-10 made precise 2026-12-21 (owner, the split of VSA-04).
 
 ## Purpose
 The screens go on whatever happens to the rest, and they follow the operator at once.
@@ -38,7 +37,7 @@ The screens go on whatever happens to the rest, and they follow the operator at 
 - **ENG-09** **The library is safe.** SQLite in `~/Library/Application Support/CMVERSE/`, every edit one transaction; a copy
   a day in `~/Documents/CMVERSE/Backups`, 30 kept. A damaged library is set aside with its name and date, the last good
   copy is opened and the app says so. Tests `eng_09_…`.
-- **ENG-10** **Undo.** Every edit of a song, service, layout or look can be undone, 100 steps. *Proposed:* in one history, as CMDMX's (its
+- **ENG-10** **Undo.** Every edit of a song, service, layout or look can be undone, 100 steps, in one history, as CMDMX's (its
   `undo.md`): *Undo* and *Redo* name the step they take. An undone edit is saved as a new edit (LIB-03), so it is a version too (SNG-12).
   While a text is typed, ⌘Z is that field's own until it is saved; the *Layouts* page keeps its own undo until it is left (LAY-08), and
   its *Save* is one step. Live commands are not undo

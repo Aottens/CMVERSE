@@ -78,7 +78,7 @@ Nothing of this replaces the current program, and it keeps a fault from waiting 
 - **CMVERSE is built beside CMDMX** (owner, 2026-12-16); it waits for nothing there.
 - **The risks early:** five small trials decide what the specs may promise (`BACKLOG.md`, SPK-01..05). A trial comes before
   the build it decides: SPK-02 before VSA-02, SPK-04 before the library is shared
-  (*proposed* 2026-12-21: not before VSA-04, whose storage works on one computer whatever SPK-04 finds). SPK-01 and SPK-03, edge blend and SDI, can stop the
+  (owner, 2026-12-21: not before VSA-04, whose storage works on one computer whatever SPK-04 finds). SPK-01 and SPK-03, edge blend and SDI, can stop the
   switch, so they are done during phase 1, not found out in phases 2 and 3.
 - Then thin slices: each one can be run. The first is a song on one display with Go.
 

@@ -45,7 +45,7 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 
 ### The library (VSA-04, split 2026-12-21)
 
-VSA-04 was an L; this split waits for the owner's approval (gate 1). Research: `docs/research/library-and-editor.md`. First how a song
+VSA-04 was an L; the owner approved this split and its criteria on 2026-12-21. Research: `docs/research/library-and-editor.md`. First how a song
 is kept and found again: songs, services, layouts and looks go from the test file and `layouts.json` into the own copy, then each saved
 edit becomes a file of its own. The editor, breaks, undo and a song's history build on that; rights and use come when CCLI's rules are
 known (SNG-08 as written if not); what only a second computer brings comes last. Storage does not wait for SPK-04: the edits are files

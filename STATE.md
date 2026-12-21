@@ -38,7 +38,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
 
 ## Next
-1. VSA-04a, the own copy: the first of the library's eleven builds, once the owner approves the split (`BACKLOG.md`).
+1. VSA-04a, the own copy: the first of the library's eleven builds (`BACKLOG.md`), split and approved 2026-12-21.
 2. In SPK-01's sitting on two displays: a fix block of FIX-16 and FIX-18, the runs of VSA-05a, 05b, 05h and 05i
    (`tests/hardware/`); VSA-05e's at the venue. Then SPK-01's numbers: whether PRJ-08 or OUT-11 changes.
 
@@ -55,8 +55,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
-- The split of VSA-04, SNG-02, 05, 09, 13, ENG-10 and SPK-04 made precise. Making, listing and opening services
-  has no criterion (VSA-04a opens the last): SVC in VSA-12? LIB-05's side-by-side choice now (VSA-04k) or with sharing?
+- Making, listing and opening services has no criterion (VSA-04a opens the last): SVC in VSA-12? LIB-05's side-by-side
+  choice of two edits needs a second computer: in the app with VSA-04k, or with sharing in phase 2?
 - IDEA-03, editing looks in the app: its phase, and on which page (`IDEAS.md`).
 - IDEA-05: *Fill the box*, one size per item, opacity and radius in the editor; does LAY-08 name them (`IDEAS.md`).
 - Price of the family (`BACKLOG.md`); a contributor agreement before outside code, for paid builds (`DECISIONS.md`).

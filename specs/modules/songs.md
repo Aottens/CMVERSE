@@ -2,8 +2,7 @@
 
 Owner: `cmverse-core` (songs, arrangements, slide breaks), `cmverse-import`, `cmverse-daemon` (the library).
 Status: **approved** 2026-12-16 (SPC-01, #1); SNG-13 made precise 2026-12-20 (owner, VSA-05k). Phase 1.
-**Proposed 2026-12-21** with the split of VSA-04, for the owner to approve by merging: SNG-02, 05, 09 and 13 made precise
-(each marked *Proposed*). Research: `docs/research/library-and-editor.md`. Sharing it with other
+SNG-02, 05, 09 and 13 made precise 2026-12-21 (owner, the split of VSA-04). Research: `docs/research/library-and-editor.md`. Sharing it with other
 computers is `library.md`.
 
 ## Purpose
@@ -20,7 +19,7 @@ One database for all songs: every song once, found at once, right everywhere aft
   a default layout, and parts with their text. Only the title is required. An id never changes and is never used again.
   Tests `sng_01_…`.
 - **SNG-02** **Two languages.** A part may carry a translation per language, line by line. A layout decides which languages
-  a screen shows and how (LAY-04). *Proposed:* in the editor each language has a tab of its own beside the song's text, with the
+  a screen shows and how (LAY-04). In the editor each language has a tab of its own beside the song's text, with the
   same labels; a part's translation is the text under its label there, its lines paired with the first language's from the top
   (LAY-04). A label the song lacks is named and does not stop saving. *Borrowed:* Quelea. Tests `sng_02_…`.
 - **SNG-03** **Arrangements.** An arrangement is a line of labels (`V1 C V2 C B C C`), typed or dragged. An empty one means
@@ -31,7 +30,7 @@ One database for all songs: every song once, found at once, right everywhere aft
   with it, title holds it, first line, text. With 10 000 songs the results change within 50 ms of a key. Tests
   `sng_04_…` on a generated library.
 - **SNG-05** **Editing is typing.** The whole song is one text field: a line `[Verse 1]` or `V1:` starts a part, also with
-  Dutch names (`[Couplet 1]`, `[Refrein]`). Beside it the slides as they will look, following within 100 ms. *Proposed:* the slides as the leading
+  Dutch names (`[Couplet 1]`, `[Refrein]`). Beside it the slides as they will look, following within 100 ms: the slides as the leading
   screen breaks them (SNG-06) follow within 100 ms; their pictures, as the output draws them (LAY-10), follow when drawn. Tests
   `sng_05_…` for the parser, both ways.
 - **SNG-06** **Slide breaks.** A part is broken at the user's own marks (a blank line, or `/` for a break that is only used
@@ -44,7 +43,7 @@ One database for all songs: every song once, found at once, right everywhere aft
 - **SNG-08** **Rights.** The library holds the church's licence numbers. A layout can show title, authors, copyright and
   licence number on the first slide, the last, or not. Tests `sng_08_…`.
 - **SNG-09** **What was sung.** Each song that was live for more than 20 s in a service is logged with date and service
-  name, *Proposed:* once per service however often it comes back. *Export use…* gives a CSV over a period: title, CCLI number, authors, times used. Rehearsal (LIV-10) does not
+  name, once per service however often it comes back. *Export use…* gives a CSV over a period: title, CCLI number, authors, times used. Rehearsal (LIV-10) does not
   count. Tests `sng_09_…`.
 - **SNG-10** **Import** takes pasted text, text files, ChordPro, OpenLyrics, OpenSong and ProPresenter 7 (`.pro`,
   `.proBundle`), one or a whole folder. A sheet lists what was found before anything is saved: new, the same, or
@@ -58,7 +57,7 @@ One database for all songs: every song once, found at once, right everywhere aft
 - **SNG-13** **Chords** in ChordPro notation inside the text of a song's parts are kept: what stands between `[` and `]` on one
   line is a chord (`[G]`, `[F#m7/C#]`), and `[*Coda]` a remark, drawn as a chord without its `*`; a `[` without `]` on its line is
   text. Chords are shown only in a box that asks for them (LAY-06), none of the layouts CMVERSE begins with asks outside the stage,
-  and they are moved to the key of the service item. *Proposed:* spelled with the sharps or flats of that key (a minor
+  and they are moved to the key of the service item, spelled with the sharps or flats of that key (a minor
   key with those of its relative major), F# rather than Gb, the bass of a slash chord moved too; what does not read as a chord (a
   remark, N.C.) stays as typed. *Borrowed:* OnSong, ChordPro. Everywhere else they are taken out: `A[G]mazing` shows `Amazing`, a space
   doubled by a chord taken out becomes one, and a line of chords only is left out. A translation's chords are taken out too.
