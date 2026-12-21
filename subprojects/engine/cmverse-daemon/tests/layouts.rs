@@ -1,5 +1,5 @@
 //! Saving and removing a layout (LAY-08, *Save*; LAY-06, overlap; OUT-09, the lock), on the real program: refused while
-//! locked or when the core refuses the layout, written to `layouts.json`, and on the screens only at the next live command.
+//! locked or when the core refuses the layout, written to the library (ENG-09), and on the screens only at the next live command.
 
 #![allow(
     clippy::panic,
@@ -41,18 +41,14 @@ fn layout<'a>(state: &'a Value, id: &str) -> Option<&'a Value> {
         .find(|l| l["id"] == id)
 }
 
-/// `layouts.json` once `wanted` is true of it, within 1.5 s.
+/// The library once `wanted` is true of it, within 1.5 s (ENG-09).
 fn written(data: &Path, wanted: impl Fn(&Value) -> bool) -> Value {
     let end = Instant::now() + Duration::from_millis(1500);
     loop {
-        if let Ok(text) = std::fs::read_to_string(data.join("layouts.json")) {
-            if let Ok(file) = serde_json::from_str::<Value>(&text) {
-                if wanted(&file) {
-                    return file;
-                }
-            }
+        if let Some(found) = common::library(data).filter(|l| wanted(l)) {
+            return found;
         }
-        assert!(Instant::now() < end, "layouts.json not written as wanted");
+        assert!(Instant::now() < end, "the library is not written as wanted");
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -90,7 +86,7 @@ fn lay_08_the_state_carries_every_layout_whole() {
 }
 
 #[test]
-fn lay_08_a_saved_layout_goes_to_every_app_and_to_layouts_json() {
+fn lay_08_a_saved_layout_goes_to_every_app_and_to_the_library() {
     let data = folder();
     let daemon = Daemon::start_in(&data, Some(&fixture()));
     let (mut a, mut b) = (daemon.app(), daemon.app());
@@ -156,7 +152,7 @@ fn lay_06_a_stage_layout_whose_boxes_overlap_is_refused_and_said_why() {
     let line = "Boxes 1 and 2 of the stage layout “Singers” lie over each other.";
     assert!(lines(&state).contains(&line), "{state}");
     std::thread::sleep(Duration::from_millis(300));
-    assert!(!data.join("layouts.json").exists());
+    assert!(common::library(&data).is_some_and(|l| l["layouts"]["singers"].is_null()));
     // A save that works takes the line away.
     let state = app.after(json!({"cmd": "layout", "layout": singers(false)}));
     assert!(layout(&state, "singers").is_some());
@@ -228,23 +224,10 @@ fn lay_08_a_layout_of_the_file_that_was_removed_stays_removed_after_a_start() {
         app.state();
         let state = app.after(json!({"cmd": "remove_layout", "layout": "lower"}));
         assert!(layout(&state, "lower").is_none(), "{state}");
-        written(&data, |f| f["removed"] == json!(["lower"]));
+        written(&data, |f| f["gone"] == json!(["lower"]));
     }
     let daemon = Daemon::start_in(&data, Some(&file));
     assert!(layout(&daemon.app().state(), "lower").is_none());
-}
-
-#[test]
-fn lay_08_a_damaged_layouts_json_is_named_and_the_daemon_runs_on() {
-    let data = folder();
-    std::fs::write(data.join("layouts.json"), "{\"layouts\": 7").unwrap();
-    let daemon = Daemon::start_in(&data, Some(&fixture()));
-    let state = daemon.app().state();
-    assert!(
-        lines(&state).iter().any(|l| l.contains("layouts.json")),
-        "{state}"
-    );
-    assert_eq!(layout(&state, "full").unwrap()["boxes"][0]["x"], 160.0);
 }
 
 #[test]
@@ -257,7 +240,7 @@ fn lay_08_a_removed_layout_that_cmverse_begins_with_stays_removed_after_a_start(
         app.state();
         let state = app.after(json!({"cmd": "remove_layout", "layout": "full-text"}));
         assert!(layout(&state, "full-text").is_none(), "{state}");
-        written(&data, |f| f["removed"] == json!(["full-text"]));
+        written(&data, |f| f["gone"] == json!(["full-text"]));
     }
     let daemon = Daemon::start_in(&data, Some(&fixture()));
     assert!(layout(&daemon.app().state(), "full-text").is_none());

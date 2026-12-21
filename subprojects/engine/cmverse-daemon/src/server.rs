@@ -25,8 +25,8 @@ pub enum Event {
     Saving(bool),
     /// The saver of the routes (OUT-13): the same, for `routes.json`.
     SavingRoutes(bool),
-    /// The saver of the layouts (LAY-08): the same, for `layouts.json`.
-    SavingLayouts(bool),
+    /// The writer of the library (ENG-09): the same, for `library.sqlite`.
+    SavingLibrary(bool),
     /// The watch: what the operator should hear about the output.
     Watch(crate::watch::Notice),
     /// The watch is done with quitting: the daemon ends.

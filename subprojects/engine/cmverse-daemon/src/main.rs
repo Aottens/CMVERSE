@@ -1,5 +1,6 @@
 //! The CMVERSE daemon: holds the show and talks to the apps (`INTERFACE.md`).
 
+mod library;
 mod output;
 mod save;
 mod server;
@@ -14,8 +15,9 @@ use std::process::ExitCode;
 use std::sync::mpsc::{sync_channel, Sender, SyncSender};
 use std::time::Instant;
 
-use cmverse_core::{Command, Layout, Library, Output, Service, Show};
-use serde::{Deserialize, Serialize};
+use cmverse_core::{Command, Library, Output, Service, Show};
+use library::{Started, Stored};
+use serde::Deserialize;
 use serde_json::json;
 use server::Event;
 use state::Asked;
@@ -53,77 +55,67 @@ fn read_file(path: &str) -> Result<(Library, Service), String> {
     Ok((file.library, file.service))
 }
 
-/// The layouts saved and the ids removed in the editor: `layouts.json` (LAY-08).
-#[derive(Default, Serialize, Deserialize)]
-#[serde(default)]
-struct Edited {
-    layouts: BTreeMap<String, Layout>,
-    removed: BTreeSet<String>,
-}
-
-/// `layouts.json`; the operator's line, and what is empty, when it cannot be used.
-fn read_layouts(data: &Path) -> (Edited, Option<String>) {
-    let path = data.join("layouts.json");
-    if !path.exists() {
-        return (Edited::default(), None);
-    }
-    let read = std::fs::read_to_string(&path)
-        .map_err(|e| e.to_string())
-        .and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string()));
-    read.map(|edited| (edited, None)).unwrap_or_else(|e| {
-        log(format_args!("{}: {e}", path.display()));
-        let line =
-            "The file “layouts.json” cannot be used: the layouts of the editor are not there.";
-        (Edited::default(), Some(line.to_string()))
-    })
-}
-
-/// The library with the layouts of the editor, then what CMVERSE begins with (LAY-09), then without what the editor
-/// removed: `layouts.json` wins over both (LAY-08).
-fn begun(mut library: Library, edited: &Edited) -> Library {
-    library.layouts.extend(edited.layouts.clone());
-    library.begin();
-    for id in &edited.removed {
-        library.layouts.remove(id);
-    }
-    library
-}
-
-/// The show and the operator's lines about what could not be used: the daemon runs on. What was saved wins
-/// over the service of the file, unless the file holds another service (ENG-08).
-fn load(path: Option<&str>, data: &Path, edited: &Edited) -> Result<(Show, Vec<String>), String> {
+/// The show, the operator's lines about what could not be used, and the library's writer once it is started:
+/// the daemon runs on. The library is the first place; `--file` only fills an empty one; `layouts.json` is taken in
+/// once (ENG-09). What was saved of what is on (ENG-08) comes back on top.
+fn load(path: Option<&str>, data: &Path) -> Result<(Show, Vec<String>, Option<Started>), String> {
     let mut lines = Vec::new();
-    let file = match path.map(read_file) {
-        Some(Ok(file)) => Some(file),
-        Some(Err(line)) => {
-            lines.push(line);
-            None
+    let (conn, mut stored) = match library::open(data) {
+        Ok((conn, stored)) => (Some(conn), stored),
+        Err(line) => {
+            // A data folder that is no folder is the saver's line, not this one's.
+            if data.is_dir() || !data.exists() {
+                lines.push(line);
+            }
+            (None, Stored::default())
         }
-        None => None,
     };
+    let read = stored.clone();
+    let mut filled = None;
+    if stored.is_empty() {
+        match path.map(read_file) {
+            Some(Ok((library, service))) => {
+                stored.library = library;
+                filled = Some(service);
+            }
+            Some(Err(line)) => lines.push(line),
+            None => {}
+        }
+    }
+    let taken = library::take_in(data, &mut stored.library).unwrap_or_else(|line| {
+        lines.push(line);
+        None
+    });
+    stored.library.begin();
     let saved = save::read(data).unwrap_or_else(|line| {
         lines.push(line);
         None
     });
-    let fresh = |file: Option<(Library, Service)>| {
-        let (library, service) = file.unwrap_or_default();
-        let library = begun(library, edited);
-        Show::new(library, service).map_err(|e| e.to_string())
+    let open = stored.open.as_ref().and_then(|id| stored.services.get(id));
+    let service = open.cloned().or(filled).unwrap_or_default();
+    let fresh = |library: &Library, service: Service| {
+        Show::new(library.clone(), service).map_err(|e| e.to_string())
     };
     let show = match saved {
-        Some((service, air)) if file.as_ref().is_none_or(|(_, f)| f.id == service.id) => {
-            let library = begun(file.clone().unwrap_or_default().0, edited);
-            match Show::restore(library, service, air) {
-                Ok(show) => show,
-                Err(e) => {
-                    lines.push(save::damaged(data, e));
-                    fresh(file)?
-                }
+        Some((live, air)) => match Show::restore(stored.library.clone(), live, air) {
+            Ok(show) => show,
+            Err(e) => {
+                lines.push(save::damaged(data, e));
+                fresh(&stored.library, service)?
             }
-        }
-        _ => fresh(file)?,
+        },
+        None => fresh(&stored.library, service)?,
     };
-    Ok((show, lines))
+    let started = conn.map(|conn| {
+        let now = (show.library().clone(), show.service().clone());
+        let (started, ok) = library::commit(conn, read, now);
+        // Set aside only once the library holds it: if the commit failed it is taken in next time.
+        if let Some(file) = taken.filter(|_| ok) {
+            let _ = std::fs::rename(&file, data.join("layouts.json.taken"));
+        }
+        started
+    });
+    Ok((show, lines, started))
 }
 
 #[derive(Deserialize)]
@@ -154,10 +146,12 @@ fn read_routes(data: &Path) -> Result<Vec<Output>, String> {
         })
 }
 
-/// Hands `layouts.json` to its saver; whether it could.
-fn save_layouts(saver: &Option<Sender<String>>, edited: &Edited) -> bool {
-    serde_json::to_string(edited)
-        .is_ok_and(|text| saver.as_ref().is_some_and(|s| s.send(text).is_ok()))
+/// Hands the library as it is now to its writer; whether it could. Without a writer the line that the library cannot
+/// be opened says it already.
+// ponytail: a whole library is cloned per edit; an Arc per song when 10 000 songs make an edit slow.
+fn hand(writer: &Option<Sender<library::Snapshot>>, show: &Show) -> bool {
+    let now = (show.library().clone(), show.service().clone());
+    writer.as_ref().is_none_or(|w| w.send(now).is_ok())
 }
 
 /// Where what is on is saved, unless `--data` says otherwise.
@@ -274,15 +268,13 @@ fn main() -> ExitCode {
         }
     };
     // The port is the lock: only now may this daemon touch the saved file.
-    let (mut edited, layouts_unread) = read_layouts(&data);
-    let (mut show, mut lines) = match load(file.as_deref(), &data, &edited) {
+    let (mut show, lines, started) = match load(file.as_deref(), &data) {
         Ok(loaded) => loaded,
         Err(e) => {
             log(e);
             return ExitCode::from(1);
         }
     };
-    lines.extend(layouts_unread);
     let mut routes_unread = None;
     let mut routes = read_routes(&data).unwrap_or_else(|line| {
         routes_unread = Some(line);
@@ -313,18 +305,12 @@ fn main() -> ExitCode {
             None
         }
     };
-    let layout_saver = match save::start(
-        data.clone(),
-        "layouts.json",
-        events.clone(),
-        Event::SavingLayouts,
-    ) {
-        Ok(saver) => Some(saver),
-        Err(e) => {
-            log(format_args!("cannot start the layouts saver: {e}"));
-            None
-        }
-    };
+    let mut library_failing = started.as_ref().is_some_and(Started::failed);
+    let library_saver = started.and_then(|started| {
+        library::start(started, events.clone())
+            .map_err(|e| log(format_args!("cannot start the library writer: {e}")))
+            .ok()
+    });
     let saver = match save::start(data.clone(), "live.json", events, Event::Saving) {
         Ok(saver) => Some(saver),
         Err(e) => {
@@ -334,8 +320,8 @@ fn main() -> ExitCode {
     };
     let saving = save::failing_line(&data);
     let routes_saving = save::routes_failing_line(&data);
-    let layouts_saving = save::layouts_failing_line(&data);
-    let (mut routes_failing, mut layouts_failing) = (false, false);
+    let library_saving = library::failing_line(&data);
+    let mut routes_failing = false;
     let (mut failing, mut handed) = (false, None::<String>);
     let _ = writeln!(std::io::stdout(), "listening on {addr}");
     let _ = std::io::stdout().flush();
@@ -382,7 +368,7 @@ fn main() -> ExitCode {
             }
             Event::Saving(now) => failing = now,
             Event::SavingRoutes(now) => routes_failing = now,
-            Event::SavingLayouts(now) => layouts_failing = now,
+            Event::SavingLibrary(now) => library_failing = now,
             Event::Watch(Notice::Restarted) => restarted = true,
             Event::Watch(Notice::Keeps(now)) => keeps = now,
             Event::Watch(Notice::Cannot(line)) => cannot = line,
@@ -436,6 +422,9 @@ fn main() -> ExitCode {
                         }
                         Ok(Asked::Edit(command)) => {
                             refused = show.apply(clock(), command).err().map(|e| e.to_string());
+                            if refused.is_none() {
+                                library_failing |= !hand(&library_saver, &show);
+                            }
                             None
                         }
                         Ok(Asked::Lock(on)) => {
@@ -493,22 +482,16 @@ fn main() -> ExitCode {
                             None
                         }
                         Ok(Asked::Layout(layout)) => {
-                            let (id, copy) = (layout.id.clone(), layout.clone());
                             refused = show.save_layout(layout).err().map(|e| e.to_string());
                             if refused.is_none() {
-                                edited.removed.remove(&id);
-                                edited.layouts.insert(id, copy);
-                                layouts_failing |= !save_layouts(&layout_saver, &edited);
+                                library_failing |= !hand(&library_saver, &show);
                             }
                             None
                         }
                         Ok(Asked::RemoveLayout(id)) => {
-                            let there = show.layouts().any(|l| l.id == id);
                             refused = show.delete_layout(&id).err().map(|e| e.to_string());
-                            if refused.is_none() && there {
-                                edited.layouts.remove(&id);
-                                edited.removed.insert(id);
-                                layouts_failing |= !save_layouts(&layout_saver, &edited);
+                            if refused.is_none() {
+                                library_failing |= !hand(&library_saver, &show);
                             }
                             None
                         }
@@ -594,7 +577,7 @@ fn main() -> ExitCode {
         let mut all = lines.clone();
         all.extend(routes_unread.clone());
         all.extend(failing.then(|| saving.clone()));
-        all.extend(layouts_failing.then(|| layouts_saving.clone()));
+        all.extend(library_failing.then(|| library_saving.clone()));
         all.extend(routes_failing.then(|| routes_saving.clone()));
         all.extend(restarted.then(|| "The output stopped and was started again.".to_string()));
         all.extend(keeps.then(|| {

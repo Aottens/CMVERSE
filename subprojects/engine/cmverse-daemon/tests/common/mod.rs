@@ -350,3 +350,37 @@ pub fn stopped(file: &Path) -> bool {
     std::thread::sleep(Duration::from_millis(500));
     before == beat(file)
 }
+
+/// The library in `data` as one value: `{"songs": {id: song}, "services": …, "layouts": …, "looks": …, "gone": [id, …]}`,
+/// read as another program would; none while it cannot be read.
+pub fn library(data: &Path) -> Option<Value> {
+    use rusqlite::{Connection, OpenFlags};
+    let db = Connection::open_with_flags(
+        data.join("library.sqlite"),
+        OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .ok()?;
+    let mut all = json!({});
+    for table in ["songs", "services", "layouts", "looks"] {
+        let mut rows = serde_json::Map::new();
+        let mut query = db.prepare(&format!("SELECT id, body FROM {table}")).ok()?;
+        let found = query
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .ok()?;
+        for row in found {
+            let (id, body) = row.ok()?;
+            rows.insert(id, serde_json::from_str(&body).ok()?);
+        }
+        all[table] = Value::Object(rows);
+    }
+    let mut query = db.prepare("SELECT id FROM gone ORDER BY id").ok()?;
+    let gone: Vec<String> = query
+        .query_map([], |row| row.get(0))
+        .ok()?
+        .collect::<Result<_, _>>()
+        .ok()?;
+    all["gone"] = json!(gone);
+    Some(all)
+}
