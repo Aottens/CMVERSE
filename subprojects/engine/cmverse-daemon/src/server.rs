@@ -27,6 +27,8 @@ pub enum Event {
     SavingRoutes(bool),
     /// The writer of the library (ENG-09): the same, for `library.sqlite`.
     SavingLibrary(bool),
+    /// The daily copy of the library cannot be made (true) or can again.
+    Copying(bool),
     /// The watch: what the operator should hear about the output.
     Watch(crate::watch::Notice),
     /// The watch is done with quitting: the daemon ends.

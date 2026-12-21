@@ -4,11 +4,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{channel, RecvTimeoutError, Sender, SyncSender};
-use std::time::{Duration, Instant};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, SyncSender};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use cmverse_core::{Layout, Library, Service};
-use rusqlite::{params, Connection, Transaction, TransactionBehavior};
+use rusqlite::{params, Connection, ErrorCode, Transaction, TransactionBehavior};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -52,62 +52,261 @@ impl Stored {
     }
 }
 
-/// The library file, open, and what it held; the operator's line when it cannot be opened.
-// ponytail: a library that cannot be read is run without, as is. The next task sets it aside and takes the last
-// good copy (daily backups) here.
-pub fn open(data: &Path) -> Result<(Connection, Stored), String> {
+/// Why a library file could not be used: SQLite says it is damaged, or anything else (permissions, a newer CMVERSE).
+enum Bad {
+    Damaged(String),
+    Other(String),
+}
+
+impl From<rusqlite::Error> for Bad {
+    fn from(e: rusqlite::Error) -> Bad {
+        match &e {
+            rusqlite::Error::SqliteFailure(f, _)
+                if matches!(f.code, ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) =>
+            {
+                Bad::Damaged(e.to_string())
+            }
+            _ => Bad::Other(e.to_string()),
+        }
+    }
+}
+
+/// The library file at `path`, checked, and what it held.
+fn try_open(path: &Path) -> Result<(Connection, Stored), Bad> {
+    let conn = Connection::open(path)?;
+    // The default waits 5 s; the writer tries again by itself.
+    conn.busy_timeout(Duration::from_millis(50))?;
+    let check: String = conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
+    if check != "ok" {
+        return Err(Bad::Damaged(format!("quick_check: {check}")));
+    }
+    conn.pragma_update(None, "synchronous", "FULL")?;
+    conn.execute_batch(SCHEMA)?;
+    let stored = read(&conn)?;
+    Ok((conn, stored))
+}
+
+/// The library file, open, what it held and the operator's line when it was damaged and replaced; the operator's line
+/// when it cannot be opened. A damaged one is set aside and the last good copy in `backups` is opened (ENG-09).
+pub fn open(data: &Path, backups: &Path) -> Result<(Connection, Stored, Option<String>), String> {
     let path = data.join(FILE);
-    let opened = std::fs::create_dir_all(data)
-        .map_err(|e| e.to_string())
-        .and_then(|()| Connection::open(&path).map_err(|e| e.to_string()))
-        .and_then(|conn| {
-            // The default waits 5 s; the writer tries again by itself.
-            conn.busy_timeout(Duration::from_millis(50))
-                .map_err(|e| e.to_string())?;
-            conn.pragma_update(None, "synchronous", "FULL")
-                .map_err(|e| e.to_string())?;
-            conn.execute_batch(SCHEMA).map_err(|e| e.to_string())?;
-            let stored = read(&conn)?;
-            Ok((conn, stored))
-        });
-    opened.map_err(|e| {
+    let cannot = |e: String| {
         log(format_args!("{}: {e}", path.display()));
         format!(
             "The library in “{}” cannot be opened: changes are not kept.",
             data.display()
         )
-    })
+    };
+    std::fs::create_dir_all(data).map_err(|e| cannot(e.to_string()))?;
+    match try_open(&path) {
+        Ok((conn, stored)) => Ok((conn, stored, None)),
+        Err(Bad::Other(e)) => Err(cannot(e)),
+        Err(Bad::Damaged(e)) => {
+            log(format_args!("{}: damaged: {e}", path.display()));
+            let aside = set_aside(data).map_err(|e| cannot(e.to_string()))?;
+            replace(data, backups, &aside).map_err(cannot)
+        }
+    }
+}
+
+/// (year, month, day, hour, minute) of seconds since the epoch, in UTC.
+// ponytail: UTC; the operator's own midnight needs a piece per system for local time.
+// From CMDMX `shows.rs` `civil`.
+fn civil(secs: u64) -> (u64, u64, u64, u64, u64) {
+    let (days, rem) = (secs / 86_400, secs % 86_400);
+    // Days since 1970-01-01 to a civil date (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z / 146_097;
+    let doe = z % 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + u64::from(month <= 2);
+    (year, month, day, rem / 3600, rem % 3600 / 60)
+}
+
+/// Now, as `civil`.
+fn now() -> (u64, u64, u64, u64, u64) {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    civil(secs)
+}
+
+/// Today as `YYYY-MM-DD`.
+fn today() -> String {
+    let (y, mo, d, _, _) = now();
+    format!("{y:04}-{mo:02}-{d:02}")
+}
+
+/// Moves the damaged library (and its journal) to `library damaged <date> <time>.sqlite`; that name.
+fn set_aside(data: &Path) -> std::io::Result<String> {
+    let (y, mo, d, h, mi) = now();
+    let base = format!("library damaged {y:04}-{mo:02}-{d:02} {h:02}{mi:02}");
+    let mut name = format!("{base}.sqlite");
+    let mut n = 1;
+    while data.join(&name).exists() {
+        n += 1;
+        name = format!("{base} {n}.sqlite");
+    }
+    std::fs::rename(data.join(FILE), data.join(&name))?;
+    let journal = format!("{FILE}-journal");
+    if std::fs::rename(data.join(&journal), data.join(format!("{name}-journal"))).is_err() {
+        // A stale journal must never meet another file.
+        let _ = std::fs::remove_file(data.join(&journal));
+    }
+    Ok(name)
+}
+
+/// After a library was set aside as `aside`: opens the newest good copy as the library, or a new one.
+fn replace(
+    data: &Path,
+    backups: &Path,
+    aside: &str,
+) -> Result<(Connection, Stored, Option<String>), String> {
+    let (path, tmp) = (data.join(FILE), data.join(format!("{FILE}.tmp")));
+    let kept = format!("The library was damaged: it is kept as “{aside}” and");
+    for name in copies(backups).iter().rev() {
+        // A copy that is no good is passed, and left where it is.
+        // The checked copy is closed before it is renamed: Windows renames no open file.
+        let checked = std::fs::copy(backups.join(name), &tmp).is_ok() && {
+            let opened = try_open(&tmp);
+            opened.is_ok()
+        };
+        let good = checked && std::fs::rename(&tmp, &path).is_ok();
+        let _ = std::fs::remove_file(&tmp);
+        if let (true, Ok((conn, stored))) = (good, try_open(&path)) {
+            let date = name.get(8..18).unwrap_or_default();
+            return Ok((
+                conn,
+                stored,
+                Some(format!("{kept} the copy of {date} is opened.")),
+            ));
+        }
+    }
+    match try_open(&path) {
+        Ok((conn, stored)) => Ok((
+            conn,
+            stored,
+            Some(format!("{kept} the library starts again.")),
+        )),
+        Err(Bad::Damaged(e) | Bad::Other(e)) => {
+            log(format_args!("{}: {e}", path.display()));
+            Err(format!(
+                "The library in “{}” cannot be opened: changes are not kept.",
+                data.display()
+            ))
+        }
+    }
+}
+
+/// Whether `name` is `library YYYY-MM-DD.sqlite`.
+fn is_copy(name: &str) -> bool {
+    let date = name.get(8..18).unwrap_or_default();
+    name.len() == 25
+        && name.starts_with("library ")
+        && name.ends_with(".sqlite")
+        && date.char_indices().all(|(i, c)| {
+            if i == 4 || i == 7 {
+                c == '-'
+            } else {
+                c.is_ascii_digit()
+            }
+        })
+}
+
+/// The names of the copies in `backups`, the oldest first.
+fn copies(backups: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(backups)
+        .map(|dir| {
+            dir.filter_map(|e| e.ok()?.file_name().into_string().ok())
+                .filter(|n| is_copy(n))
+                .collect()
+        })
+        .unwrap_or_default();
+    names.sort();
+    names
+}
+
+/// How many daily copies are kept.
+const KEPT: usize = 30;
+
+/// Makes today's copy of the library when there is none, and removes the oldest until `KEPT` are left.
+fn copy_today(conn: &Connection, backups: &Path) -> Result<(), String> {
+    let e = |e: &dyn std::fmt::Display| e.to_string();
+    let name = format!("library {}.sqlite", today());
+    if !backups.join(&name).exists() {
+        std::fs::create_dir_all(backups).map_err(|x| e(&x))?;
+        let tmp = backups.join(format!("{name}.tmp"));
+        let _ = std::fs::remove_file(&tmp);
+        let text = tmp.to_str().ok_or("the folder has no plain name")?;
+        conn.execute("VACUUM INTO ?1", [text]).map_err(|x| e(&x))?;
+        std::fs::rename(&tmp, backups.join(&name)).map_err(|x| e(&x))?;
+    }
+    let all = copies(backups);
+    for old in all.iter().take(all.len().saturating_sub(KEPT)) {
+        let _ = std::fs::remove_file(backups.join(old));
+    }
+    Ok(())
+}
+
+/// Takes today's copy if it is due; tells the main loop when copying starts failing or works again. False when the
+/// main loop is gone.
+fn daily(
+    conn: &Connection,
+    backups: &Path,
+    failing: &mut bool,
+    events: &SyncSender<Event>,
+) -> bool {
+    let result = copy_today(conn, backups);
+    if let (Err(e), false) = (&result, *failing) {
+        log(format_args!("cannot copy the library: {e}"));
+    }
+    if result.is_err() != *failing {
+        *failing = !*failing;
+        return events.send(Event::Copying(*failing)).is_ok();
+    }
+    true
+}
+
+/// Waits for what to write next; every hour `tick` is called, for a daemon that runs past midnight. None when the
+/// main loop or `tick` says to stop.
+fn idle(rx: &Receiver<Snapshot>, mut tick: impl FnMut() -> bool) -> Option<Snapshot> {
+    loop {
+        match rx.recv_timeout(Duration::from_secs(3600)) {
+            Ok(next) => return Some(next),
+            Err(RecvTimeoutError::Timeout) if tick() => {}
+            Err(_) => return None,
+        }
+    }
 }
 
 fn read_table<T: DeserializeOwned>(
     conn: &Connection,
     table: &str,
-) -> Result<BTreeMap<String, T>, String> {
-    let mut query = conn
-        .prepare(&format!("SELECT id, body FROM {table}"))
-        .map_err(|e| e.to_string())?;
-    let rows = query
-        .query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        })
-        .map_err(|e| e.to_string())?;
+) -> Result<BTreeMap<String, T>, Bad> {
+    let mut query = conn.prepare(&format!("SELECT id, body FROM {table}"))?;
+    let rows = query.query_map([], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
     let mut all = BTreeMap::new();
     for row in rows {
-        let (id, body) = row.map_err(|e| e.to_string())?;
-        let body = serde_json::from_str(&body).map_err(|e| format!("{table} {id}: {e}"))?;
+        let (id, body) = row?;
+        // A body that does not parse may come from a newer CMVERSE: not damage.
+        let body =
+            serde_json::from_str(&body).map_err(|e| Bad::Other(format!("{table} {id}: {e}")))?;
         all.insert(id, body);
     }
     Ok(all)
 }
 
-fn read(conn: &Connection) -> Result<Stored, String> {
-    let gone = conn
-        .prepare("SELECT id FROM gone")
-        .and_then(|mut q| {
-            q.query_map([], |r| r.get(0))?
-                .collect::<Result<BTreeSet<String>, _>>()
-        })
-        .map_err(|e| e.to_string())?;
+fn read(conn: &Connection) -> Result<Stored, Bad> {
+    let gone = conn.prepare("SELECT id FROM gone").and_then(|mut q| {
+        q.query_map([], |r| r.get(0))?
+            .collect::<Result<BTreeSet<String>, _>>()
+    })?;
     let open = conn
         .query_row("SELECT value FROM meta WHERE key = 'open'", [], |r| {
             r.get(0)
@@ -177,6 +376,7 @@ pub struct Started {
     conn: Connection,
     written: Stored,
     pending: Option<Snapshot>,
+    backups: PathBuf,
 }
 
 impl Started {
@@ -187,7 +387,12 @@ impl Started {
 }
 
 /// Writes the start's result, in one transaction: what was `read` became `now`. Whether it was committed.
-pub fn commit(mut conn: Connection, read: Stored, now: Snapshot) -> (Started, bool) {
+pub fn commit(
+    mut conn: Connection,
+    read: Stored,
+    now: Snapshot,
+    backups: PathBuf,
+) -> (Started, bool) {
     let new = read.with(&now);
     let done = write(&mut conn, &read, &new);
     if let Err(e) = &done {
@@ -198,11 +403,13 @@ pub fn commit(mut conn: Connection, read: Stored, now: Snapshot) -> (Started, bo
             conn,
             written: new,
             pending: None,
+            backups,
         },
         Err(_) => Started {
             conn,
             written: read,
             pending: Some(now),
+            backups,
         },
     };
     let ok = started.pending.is_none();
@@ -248,8 +455,8 @@ pub fn take_in(data: &Path, library: &mut Library) -> Result<Option<PathBuf>, St
 }
 
 /// Starts the thread that writes what it is sent to the library file, the difference to what it wrote before, in one
-/// transaction. After a failure it tries again soon, 50 ms later for the first second, then every second; it tells the
-/// main loop only when it starts failing or works again. Only a commit counts as written.
+/// transaction, and takes a copy a day. After a failure it tries again soon, 50 ms later for the first second, then
+/// every second; it tells the main loop only when it starts failing or works again. Only a commit counts as written.
 pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sender<Snapshot>> {
     let (tx, rx) = channel::<Snapshot>();
     std::thread::Builder::new()
@@ -259,14 +466,19 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                 mut conn,
                 mut written,
                 pending,
+                backups,
             } = started;
             let mut failing = pending.is_some();
+            let mut copying = false;
             let mut since: Option<Instant> = None;
+            if !daily(&conn, &backups, &mut copying, &events) {
+                return;
+            }
             let mut next = match pending {
                 Some(first) => first,
-                None => match rx.recv() {
-                    Ok(first) => first,
-                    Err(_) => return,
+                None => match idle(&rx, || daily(&conn, &backups, &mut copying, &events)) {
+                    Some(first) => first,
+                    None => return,
                 },
             };
             loop {
@@ -288,6 +500,9 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                         return;
                     }
                 }
+                if !daily(&conn, &backups, &mut copying, &events) {
+                    return;
+                }
                 if failing {
                     let began = *since.get_or_insert_with(Instant::now);
                     let wait = if began.elapsed() < Duration::from_secs(1) {
@@ -302,9 +517,9 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                     }
                 } else {
                     since = None;
-                    match rx.recv() {
-                        Ok(newer) => next = newer,
-                        Err(_) => return,
+                    match idle(&rx, || daily(&conn, &backups, &mut copying, &events)) {
+                        Some(newer) => next = newer,
+                        None => return,
                     }
                 }
             }
@@ -317,5 +532,13 @@ pub fn failing_line(data: &Path) -> String {
     format!(
         "The library cannot be saved in “{}”: after a restart the changes would be lost.",
         data.display()
+    )
+}
+
+/// The operator's line when the daily copy cannot be made.
+pub fn copying_line(backups: &Path) -> String {
+    format!(
+        "No copy of the library can be made in “{}”.",
+        backups.display()
     )
 }

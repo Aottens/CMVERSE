@@ -58,10 +58,17 @@ fn read_file(path: &str) -> Result<(Library, Service), String> {
 /// The show, the operator's lines about what could not be used, and the library's writer once it is started:
 /// the daemon runs on. The library is the first place; `--file` only fills an empty one; `layouts.json` is taken in
 /// once (ENG-09). What was saved of what is on (ENG-08) comes back on top.
-fn load(path: Option<&str>, data: &Path) -> Result<(Show, Vec<String>, Option<Started>), String> {
+fn load(
+    path: Option<&str>,
+    data: &Path,
+    backups: &Path,
+) -> Result<(Show, Vec<String>, Option<Started>), String> {
     let mut lines = Vec::new();
-    let (conn, mut stored) = match library::open(data) {
-        Ok((conn, stored)) => (Some(conn), stored),
+    let (conn, mut stored) = match library::open(data, backups) {
+        Ok((conn, stored, line)) => {
+            lines.extend(line);
+            (Some(conn), stored)
+        }
         Err(line) => {
             // A data folder that is no folder is the saver's line, not this one's.
             if data.is_dir() || !data.exists() {
@@ -108,7 +115,7 @@ fn load(path: Option<&str>, data: &Path) -> Result<(Show, Vec<String>, Option<St
     };
     let started = conn.map(|conn| {
         let now = (show.library().clone(), show.service().clone());
-        let (started, ok) = library::commit(conn, read, now);
+        let (started, ok) = library::commit(conn, read, now, backups.to_path_buf());
         // Set aside only once the library holds it: if the commit failed it is taken in next time.
         if let Some(file) = taken.filter(|_| ok) {
             let _ = std::fs::rename(&file, data.join("layouts.json.taken"));
@@ -165,6 +172,20 @@ fn default_data() -> PathBuf {
         var("HOME").map(|home| home.join(".local/share/CMVERSE"))
     };
     found.unwrap_or_else(|| std::env::temp_dir().join("CMVERSE"))
+}
+
+/// Where the daily copies of the library go: `Backups` next to `data` when `--data` was given, else in the documents.
+fn default_backups() -> PathBuf {
+    let var = |name| std::env::var_os(name).map(PathBuf::from);
+    let home = if cfg!(windows) {
+        var("USERPROFILE")
+    } else {
+        var("HOME")
+    };
+    home.map_or_else(
+        || std::env::temp_dir().join("CMVERSE/Backups"),
+        |home| home.join("Documents/CMVERSE/Backups"),
+    )
 }
 
 /// An app, or an output when `output` is there.
@@ -225,6 +246,7 @@ fn found(show: &Show, outputs: &[Output], answer: &output::Answer, now: u64) -> 
 
 fn main() -> ExitCode {
     let (mut port, mut file, mut data) = (7330u16, None, default_data());
+    let mut given = false;
     let (mut program, mut words) = (None, Vec::new());
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -236,6 +258,7 @@ fn main() -> ExitCode {
             }
             ("--data", Some(path)) => {
                 data = PathBuf::from(path);
+                given = true;
                 true
             }
             ("--output", Some(path)) => {
@@ -268,7 +291,12 @@ fn main() -> ExitCode {
         }
     };
     // The port is the lock: only now may this daemon touch the saved file.
-    let (mut show, lines, started) = match load(file.as_deref(), &data) {
+    let backups = if given {
+        data.join("Backups")
+    } else {
+        default_backups()
+    };
+    let (mut show, lines, started) = match load(file.as_deref(), &data, &backups) {
         Ok(loaded) => loaded,
         Err(e) => {
             log(e);
@@ -305,6 +333,7 @@ fn main() -> ExitCode {
             None
         }
     };
+    let mut copy_failing = false;
     let mut library_failing = started.as_ref().is_some_and(Started::failed);
     let library_saver = started.and_then(|started| {
         library::start(started, events.clone())
@@ -321,6 +350,7 @@ fn main() -> ExitCode {
     let saving = save::failing_line(&data);
     let routes_saving = save::routes_failing_line(&data);
     let library_saving = library::failing_line(&data);
+    let copying = library::copying_line(&backups);
     let mut routes_failing = false;
     let (mut failing, mut handed) = (false, None::<String>);
     let _ = writeln!(std::io::stdout(), "listening on {addr}");
@@ -369,6 +399,7 @@ fn main() -> ExitCode {
             Event::Saving(now) => failing = now,
             Event::SavingRoutes(now) => routes_failing = now,
             Event::SavingLibrary(now) => library_failing = now,
+            Event::Copying(now) => copy_failing = now,
             Event::Watch(Notice::Restarted) => restarted = true,
             Event::Watch(Notice::Keeps(now)) => keeps = now,
             Event::Watch(Notice::Cannot(line)) => cannot = line,
@@ -578,6 +609,7 @@ fn main() -> ExitCode {
         all.extend(routes_unread.clone());
         all.extend(failing.then(|| saving.clone()));
         all.extend(library_failing.then(|| library_saving.clone()));
+        all.extend(copy_failing.then(|| copying.clone()));
         all.extend(routes_failing.then(|| routes_saving.clone()));
         all.extend(restarted.then(|| "The output stopped and was started again.".to_string()));
         all.extend(keeps.then(|| {
