@@ -51,6 +51,7 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
                 ]}
             ]},
             "songs": [{"id": "morning", "title": "Morning Over Water", "key": "G"}],
+            "search": "",
             "saved": true,
             "live": null,
             "black": false,
