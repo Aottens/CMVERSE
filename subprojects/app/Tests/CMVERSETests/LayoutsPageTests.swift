@@ -604,9 +604,11 @@ func canvas(_ seen: Picture, _ hex: UInt32) -> CGRect? {
             (0..<1280).contains { x in short[CGFloat(x), CGFloat(y)] != wide[CGFloat(x), CGFloat(y)] }
         }
         let font = try XCTUnwrap(rows.min(), "the font's name is shown")
-        // The panel is 120 points high from the font's row; the line of the missing font lies under it.
+        // The panel is 120 points high from the font's row; the line of the missing font lies under it. The next row starts
+        // about 29 points lower: rows that moved would change down to the panel's foot. The font's row is 21 points here, 26
+        // on the macOS runner (FIX-50).
         let panel = rows.filter { $0 < font + 110 }
-        XCTAssertLessThan((panel.max() ?? font) - font, 24, "rows \(font) to \(panel.max() ?? font) change: more than the font's own row")
+        XCTAssertLessThan((panel.max() ?? font) - font, 32, "rows \(font) to \(panel.max() ?? font) change: more than the font's own row")
         let band = CGRect(x: 0, y: CGFloat(font) - 4, width: 960, height: 26)
         let well = short.count(0xFFFFFF, in: band)
         XCTAssertGreaterThan(well, 300, "the white colour well in the font's row")
