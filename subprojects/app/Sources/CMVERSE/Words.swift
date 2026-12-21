@@ -38,6 +38,9 @@ enum Words {
     static let removeRoute = "×"
     static let removeRouteLabel = "Remove route"
     static let x = "x", y = "y", w = "w", h = "h"
+    static let width = "Width", height = "Height", size = "Size", times = "×"
+    static let sizeRange = "A layout is 16 to 16384 units on a side."
+    static func zoneOutside(_ name: String) -> String { "The zone “\(name)” must lie inside the canvas." }
     static let commandsOff = "No engine to give this to."
     static let goNothing = "Go brings nothing now."
     static let statusBar = "Status bar"

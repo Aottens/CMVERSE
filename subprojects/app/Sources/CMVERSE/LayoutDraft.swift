@@ -73,6 +73,17 @@ struct LayoutDraft: Equatable {
         return done
     }
 
+    /// LAY-08: the size in whole units, 16 to 16384 a side, every zone kept inside. False and nothing changed when refused (with a note) or when nothing changes.
+    @discardableResult mutating func resize(width: Double, height: Double) -> Bool {
+        guard width.isFinite, height.isFinite else { note = Words.sizeRange; return false }
+        let (w, h) = (width.rounded(), height.rounded())
+        guard (16...16384).contains(w), (16...16384).contains(h) else { note = Words.sizeRange; return false }
+        if let z = layout.zones.first(where: { $0.x + $0.w > w || $0.y + $0.h > h }) { note = Words.zoneOutside(z.name); return false }
+        let done = apply(layout.editing { $0["width"] = w; $0["height"] = h })
+        if done { note = nil }
+        return done
+    }
+
     // MARK: Snapping and the stage (LAY-08)
 
     struct Edges: OptionSet {

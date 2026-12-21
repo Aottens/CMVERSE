@@ -227,12 +227,8 @@ struct LayoutsPage: View {
 
         private var fields: some View {
             HStack(spacing: 6) {
-                TextField(Words.layoutName, text: $name)
-                    .textFieldStyle(.roundedBorder).frame(width: 110)
-                    .onSubmit { if ui.draft?.rename(name) != true { name = draft.layout.name } }
-                    .accessibilityLabel(Words.layoutName)
-                Spacer(minLength: 0)
                 if let i = draft.chosen, let r = draft.rect(i) {
+                    Spacer(minLength: 0)
                     Text(Words.x).foregroundStyle(t.fg2)
                     NumberField(label: Words.x, value: r.x) { ui.draft?.place(i, at: EngineState.Rect(x: $0, y: r.y, w: r.w, h: r.h)) }
                     Text(Words.y).foregroundStyle(t.fg2)
@@ -241,6 +237,16 @@ struct LayoutsPage: View {
                     NumberField(label: Words.w, value: r.w) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: r.y, w: $0, h: r.h)) }
                     Text(Words.h).foregroundStyle(t.fg2)
                     NumberField(label: Words.h, value: r.h) { ui.draft?.place(i, at: EngineState.Rect(x: r.x, y: r.y, w: r.w, h: $0)) }
+                } else {
+                    TextField(Words.layoutName, text: $name)
+                        .textFieldStyle(.roundedBorder).frame(width: 110)
+                        .onSubmit { if ui.draft?.rename(name) != true { name = draft.layout.name } }
+                        .accessibilityLabel(Words.layoutName)
+                    Spacer(minLength: 0)
+                    Text(Words.size).foregroundStyle(t.fg2)
+                    NumberField(label: Words.width, value: draft.layout.width) { ui.draft?.resize(width: $0, height: draft.layout.height) }
+                    Text(Words.times).foregroundStyle(t.fg2)
+                    NumberField(label: Words.height, value: draft.layout.height) { ui.draft?.resize(width: draft.layout.width, height: $0) }
                 }
             }
         }
