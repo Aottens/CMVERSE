@@ -231,7 +231,7 @@ enum Words {
     // The type of a box (LAY-02)
     static let typeFont = "Font"
     static let ownFont = "The app's own (Inter)"
-    static func fontMissing(_ name: String) -> String { "The font “\(name)” is not on this Mac. The screens show CMVERSE's own, Inter, in its place." }
+    static func fontMissing(_ name: String) -> String { "The screens show Inter: this Mac lacks “\(name)”." }
     static let typeWeight = "Weight"
     static func weightName(_ weight: Int) -> String {
         switch weight {

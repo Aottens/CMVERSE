@@ -175,7 +175,7 @@ struct LayoutsPage: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if let font = draft.missingFont(i, w, among: TypePanel.fonts) {
-                            Text(Words.fontMissing(font)).font(Typo.legend()).foregroundStyle(t.amber).padding(.horizontal, 10).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(Words.fontMissing(font)).font(Typo.legend()).lineLimit(1).foregroundStyle(t.amber).padding(.horizontal, 10).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
