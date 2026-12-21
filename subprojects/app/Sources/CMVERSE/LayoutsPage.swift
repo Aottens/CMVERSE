@@ -401,7 +401,7 @@ struct LayoutsPage: View {
                     let on = draft.chosenZone == z
                     Text(zone.name).font(Typo.legend(Typo.small)).foregroundStyle(on ? t.blue : t.fg3).padding(2)
                         .contentShape(Rectangle())
-                        .offset(x: r.x * scale, y: r.y * scale)
+                        .offset(x: r.x * scale + 10, y: r.y * scale)
                         .gesture(dragZone(z, (0, 0), scale: scale))
                         .accessibilityLabel(Words.zoneLabel(zone.name))
                         .accessibilityAddTraits(on ? .isSelected : [])
