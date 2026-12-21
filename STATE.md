@@ -23,7 +23,7 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   other, the second with its own type and shrinking with the first. CMVERSE begins with five layouts and the looks
   *Service* and *Two languages*; a service without a look starts with *Service*. Typing translations comes with VSA-04.
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
-  chords typed `[G]` over their letter (the try's *Morning Over Water*); every other box shows the text without them.
+  chords typed `[G]` over their letter (the try's *Morning Over Water*); other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: new boxes apart in the safe area, dragged with
   snapping, typed, in front or behind, undo, *Save*, *Revert*; a stage box stops against another. The output draws
@@ -31,14 +31,14 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - *Lock screens* (status bar) is the engine's: on when a service goes live, it refuses routes and layouts until opened.
   *Identify* and the test picture, on the Screens page, are refused while locked too. Tried in memory so far.
 - The Screens page (⌘5) lists each display with its size, rate and what it carries; each output *On*, *Waiting*, *Gone*.
-- The app shows each screen as the output drew it, a click opens it large; *Quit* asks while an output is there.
+- The app shows each screen as the output drew it, before GO too, large on a click; *Quit* asks while an output is on.
 - CMVERSE is for every user, tried first at the owner's church after phase 3; others may use it from the end of
   phase 1, at their own risk (`specs/PRD.md`, 4).
 - The Mac app is SwiftUI, built as CMDMX's; Windows gets its own app, chosen once for both (owner, ADR-004). All three
   phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
 
 ## Next
-1. Fix block FIX-37, 40, 41; then FIX-43, 44 (the app's slide names and chord marks); then VSA-05n (type), 05o.
+1. Fix block FIX-41, 43, both on the *Layouts* page; then VSA-05n (type), 05o.
 2. The runs of VSA-05a, 05b, 05h and 05i on two displays (`tests/hardware/vsa-05a.md`, `vsa-05b.md`, `vsa-05h.md`,
    `vsa-05i.md`), in SPK-01's sitting; VSA-05e's at the venue (`tests/hardware/vsa-05e.md`).
 3. SPK-01's numbers, after the owner's run: then whether PRJ-08 or OUT-11 changes.

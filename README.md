@@ -16,7 +16,7 @@ The app shows the real picture of every screen; Quit asks first and then stops a
 Several screens go to several outputs; the Screens page sets the routes, identifies displays and shows a test picture.
 Looks are chosen live; a song shows in two languages in one box; the stage shows the next slide, the note and chords.
 A wide room is drawn sharp and cut for a splitter; layouts have zones and are made on the Layouts page, with snapping.
-FIX-37, 40, 41, 43, 44, then VSA-05n (type); VSA-05a, b, h, i, SPK-01 wait for two displays, VSA-05e for the splitter.
+FIX-41, 43, then VSA-05n (type); VSA-05a, b, h, i, SPK-01 wait for two displays, VSA-05e for the splitter.
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.
