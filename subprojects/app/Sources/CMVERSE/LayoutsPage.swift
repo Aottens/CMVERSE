@@ -169,6 +169,11 @@ struct LayoutsPage: View {
                         let w = offered(i).contains(tab) ? tab : .first
                         if w == .first { TypePanel(style: style) }
                         else if let own = draft.type(i, w) { TypePanel(style: own, which: w, chordPart: draft.chordPart(i)) }
+                        else if w == .second {
+                            Text(draft.layout.boxes[safe: i]?.content == "arrangement" ? Words.placeInText : Words.secondInText)
+                                .font(Typo.legend()).foregroundStyle(t.fg2).padding(.horizontal, 10).padding(.vertical, 4)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                         if let font = draft.missingFont(i, w, among: TypePanel.fonts) {
                             Text(Words.fontMissing(font)).font(Typo.legend()).foregroundStyle(t.amber).padding(.horizontal, 10).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -200,7 +205,6 @@ struct LayoutsPage: View {
         /// What is edited (the text, the second, the chords), the languages, and the switch for a type of its own.
         private func typeTabs(_ box: Int) -> some View {
             let w = offered(box).contains(tab) ? tab : .first
-            let kind = draft.layout.boxes[safe: box]?.content ?? ""
             return HStack(spacing: 10) {
                 Picker(Words.typeText, selection: Binding(get: { w }, set: { tab = $0 })) {
                     ForEach(offered(box), id: \.self) { Text(tabName($0, box)).tag($0) }
@@ -210,14 +214,11 @@ struct LayoutsPage: View {
                     Picker(Words.languages, selection: Binding(get: { value }, set: { ui.draft?.setLanguages($0) })) {
                         ForEach(["first", "second", "line_by_line", "under_each_other"], id: \.self) { Text(Words.languagesName($0)).tag($0) }
                     }
-                    .pickerStyle(.menu).frame(width: 130).accessibilityLabel(Words.languages)
+                    .pickerStyle(.menu).labelsHidden().fixedSize().accessibilityLabel(Words.languages)
                 }
                 if w != .first {
                     Toggle(w == .second ? Words.ownType : Words.typeChords, isOn: Binding(get: { draft.type(box, w) != nil }, set: { ui.draft?.ownType(w, $0) }))
                         .toggleStyle(.checkbox).font(Typo.legend())
-                    if draft.type(box, w) == nil, w == .second {
-                        Text(kind == "arrangement" ? Words.placeInText : Words.secondInText).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1)
-                    }
                 }
                 Spacer(minLength: 0)
             }

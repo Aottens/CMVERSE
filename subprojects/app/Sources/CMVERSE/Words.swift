@@ -250,16 +250,16 @@ enum Words {
     static let typeSize = "Size"
     // Languages, the second's type and the chords (LAY-04, LAY-06)
     static let typeText = "Text"
-    static let typeSecond = "Second language"
+    static let typeSecond = "Second"
     static let typeLivePlace = "Live place"
     static let typeChords = "Chords"
     static let languages = "Languages"
     static func languagesName(_ value: String) -> String {
         switch value {
-        case "second": return "Second"
+        case "second": return "Second language"
         case "line_by_line": return "Line by line"
         case "under_each_other": return "Under each other"
-        default: return "First"
+        default: return "First language"
         }
     }
     static let ownType = "Own type"
@@ -293,4 +293,8 @@ enum Words {
     static let plateLine = "Per line"
     static let plateMargin = "Margin"
     static let percentOfSize = "% of the size"
+    static let percent = "%"
+    static let widthShort = "Width"
+    static let acrossShort = "x"
+    static let downShort = "y"
 }

@@ -25,13 +25,14 @@ struct TypePanel: View {
             .labelsHidden().accessibilityLabel(word)
     }
 
-    /// A part of the size, shown and typed in percent.
-    private func percent(_ word: String, _ part: Double, _ set: @escaping (inout TypeStyle, Double) -> Void) -> some View {
+    /// A part of the size, shown and typed in percent; `shown` is the short word, `word` the field's full name.
+    private func percent(_ word: String, shown: String? = nil, _ part: Double, _ set: @escaping (inout TypeStyle, Double) -> Void) -> some View {
         HStack(spacing: 4) {
-            label(word)
+            label(shown ?? word)
             NumberField(label: word, value: part * 100) { v in edit { set(&$0, v / 100) } }
-            label(Words.percentOfSize)
+            label(Words.percent)
         }
+        .help(Words.percentOfSize)
     }
 
     private func segmented(_ word: String, _ value: String, _ options: [String], _ set: @escaping (inout TypeStyle, String) -> Void) -> some View {
@@ -66,15 +67,16 @@ struct TypePanel: View {
                     .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize().accessibilityLabel(Words.typeWeight)
                     label(Words.typeColour)
                     colour(Words.typeColour, s.color) { $0.color = $1 }
-                    if which == .chords {
+                }
+                if which == .chords {
+                    HStack(spacing: 6) {
                         label(Words.typeSize)
                         NumberField(label: Words.typeSize, value: (chordPart ?? 0) * 100) { v in ui.draft?.setChordPart(v / 100) }
                         label(Words.percentOfText)
-                    } else {
-                        toggle(Words.capitals, s.capitals) { $0.capitals = $1 }
                     }
+                } else {
+                    rest(s)
                 }
-                if which != .chords { rest(s) }
             }
             .padding(.horizontal, 10).padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -83,43 +85,44 @@ struct TypePanel: View {
 
     @ViewBuilder private func rest(_ s: TypeStyle) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Group {
-                HStack(spacing: 6) {
-                    label(Words.typeSize)
-                    NumberField(label: Words.typeSize, value: s.size) { v in edit { $0.size = v } }
-                    label(Words.typeSmallest)
-                    NumberField(label: Words.typeSmallest, value: s.smallest) { v in edit { $0.smallest = v } }
-                    label(Words.lineSpacing)
-                    NumberField(label: Words.lineSpacing, value: s.lineSpacing) { v in edit { $0.lineSpacing = v } }
-                    percent(Words.letterSpacing, s.letterSpacing) { $0.letterSpacing = $1 }
+            HStack(spacing: 6) {
+                label(Words.typeSize)
+                NumberField(label: Words.typeSize, value: s.size) { v in edit { $0.size = v } }
+                label(Words.typeSmallest)
+                NumberField(label: Words.typeSmallest, value: s.smallest) { v in edit { $0.smallest = v } }
+                toggle(Words.capitals, s.capitals) { $0.capitals = $1 }
+            }
+            HStack(spacing: 6) {
+                label(Words.lineSpacing)
+                NumberField(label: Words.lineSpacing, value: s.lineSpacing) { v in edit { $0.lineSpacing = v } }
+                percent(Words.letterSpacing, s.letterSpacing) { $0.letterSpacing = $1 }
+            }
+            HStack(spacing: 10) {
+                segmented(Words.across, s.align, ["left", "center", "right"]) { $0.align = $1 }
+                segmented(Words.down, s.vertical, ["top", "middle", "bottom"]) { $0.vertical = $1 }
+            }
+            HStack(spacing: 8) {
+                toggle(Words.outline, s.outline != nil) { $0.outline = $1 ? .init(width: 0.04, color: [0, 0, 0, 255]) : nil }
+                if let o = s.outline {
+                    percent(Words.outlineWidth, shown: Words.widthShort, o.width) { $0.outline?.width = $1 }
+                    colour(Words.outline, o.color) { $0.outline?.color = $1 }
                 }
-                HStack(spacing: 10) {
-                    segmented(Words.across, s.align, ["left", "center", "right"]) { $0.align = $1 }
-                    segmented(Words.down, s.vertical, ["top", "middle", "bottom"]) { $0.vertical = $1 }
+            }
+            HStack(spacing: 8) {
+                toggle(Words.shadow, s.shadow != nil) { $0.shadow = $1 ? .init(x: 0.03, y: 0.05, blur: 0.08, color: [0, 0, 0, 200]) : nil }
+                if let o = s.shadow {
+                    percent(Words.shadowAcross, shown: Words.acrossShort, o.x) { $0.shadow?.x = $1 }
+                    percent(Words.shadowDown, shown: Words.downShort, o.y) { $0.shadow?.y = $1 }
+                    percent(Words.shadowBlur, o.blur) { $0.shadow?.blur = $1 }
+                    colour(Words.shadow, o.color) { $0.shadow?.color = $1 }
                 }
-                HStack(spacing: 8) {
-                    toggle(Words.outline, s.outline != nil) { $0.outline = $1 ? .init(width: 0.04, color: [0, 0, 0, 255]) : nil }
-                    if let o = s.outline {
-                        percent(Words.outlineWidth, o.width) { $0.outline?.width = $1 }
-                        colour(Words.outline, o.color) { $0.outline?.color = $1 }
-                    }
-                }
-                HStack(spacing: 8) {
-                    toggle(Words.shadow, s.shadow != nil) { $0.shadow = $1 ? .init(x: 0.03, y: 0.05, blur: 0.08, color: [0, 0, 0, 200]) : nil }
-                    if let o = s.shadow {
-                        percent(Words.shadowAcross, o.x) { $0.shadow?.x = $1 }
-                        percent(Words.shadowDown, o.y) { $0.shadow?.y = $1 }
-                        percent(Words.shadowBlur, o.blur) { $0.shadow?.blur = $1 }
-                        colour(Words.shadow, o.color) { $0.shadow?.color = $1 }
-                    }
-                }
-                HStack(spacing: 8) {
-                    toggle(Words.plate, s.plate != nil) { $0.plate = $1 ? .init(perLine: false, margin: 0.2, color: [0, 0, 0, 128]) : nil }
-                    if let o = s.plate {
-                        toggle(Words.plateLine, o.perLine) { $0.plate?.perLine = $1 }
-                        percent(Words.plateMargin, o.margin) { $0.plate?.margin = $1 }
-                        colour(Words.plate, o.color) { $0.plate?.color = $1 }
-                    }
+            }
+            HStack(spacing: 8) {
+                toggle(Words.plate, s.plate != nil) { $0.plate = $1 ? .init(perLine: false, margin: 0.2, color: [0, 0, 0, 128]) : nil }
+                if let o = s.plate {
+                    toggle(Words.plateLine, o.perLine) { $0.plate?.perLine = $1 }
+                    percent(Words.plateMargin, o.margin) { $0.plate?.margin = $1 }
+                    colour(Words.plate, o.color) { $0.plate?.color = $1 }
                 }
             }
         }
