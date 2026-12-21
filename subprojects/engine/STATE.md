@@ -38,10 +38,15 @@ What is true now, for the next build. History is in git.
 - The editor's picture (LAY-08): `Show::fullest` (the open service's slide with the most characters, a song's chords not counted) and
   `Show::edited` (a layout drawn with a chosen slide, the fullest or a made-up text; changes nothing). The daemon's `draw_layout` sends
   it to the outputs as `draw_layout`, also while locked, and passes their `layout_picture` to every app, not kept.
-- The daemon's `layout` and `remove_layout` (refused while locked) keep `Edited` in `layouts.json`: the editor's layouts and removed ids,
-  applied at start: its layouts over the file's, then `begin()`, then its removed ids out; a third saver writes it. The state has `layouts`, every layout whole.
-- `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id; the daemon's `load()` calls it
-  at start. A service whose look the library lacks starts with `service` (`look_for`).
+- The library (ENG-09): `library.rs` keeps `library.sqlite` in the data folder (rusqlite, SQLite built in): a table per kind with
+  each thing whole as JSON, `gone` and `meta.open`. `load()` reads it, fills an empty one from `--file`, takes `layouts.json` in once,
+  runs `begin()` and writes the difference in one transaction; the thread `library` writes each later edit's difference in one
+  (`hand()` after `Asked::Edit`, `Layout`, `RemoveLayout`), and makes a copy a day in `Backups` with `VACUUM INTO`, 30 kept. A
+  damaged library is set aside as `library damaged <date> <time>.sqlite` and the newest good copy opened (`library::open`).
+- SNG-01: `Song` has every field, only `id` and `title` needed, empty ones left out. `Library.gone` holds removed ids: `add_song`
+  refuses one, `delete_layout` adds one, `save_layout` takes it out, `begin()` skips it.
+- `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id and it is not gone; the daemon's
+  `load()` calls it at every start. A service whose look the library lacks starts with `service` (`look_for`).
 - `cmverse-daemon`: one `Show` behind the contract of `INTERFACE.md`. `main.rs` (arguments, the file, the main loop), `server.rs`
   (connections), `state.rs` (the app's JSON), `output.rs` (the output's JSON), `save.rs` (`live.json`, on a thread of its own).
 - The routes of this computer (OUT-01) are `routes.json` in the data folder, read at start, and go to the output in every
@@ -65,7 +70,7 @@ What is true now, for the next build. History is in git.
 - `tests/scenarios/*.json` at the root of the repo are replayed by `cmverse-core/tests/scenarios.rs`; the daemon's tests run the
   real program on `cmverse-daemon/tests/service.json`. CI runs all of it on Linux, macOS and Windows.
 - Try it: `cargo run -p cmverse-daemon -- --data target/try --file cmverse-daemon/tests/service.json`. Without `--data` it saves
-  in the place of the real CMVERSE.
+  in the place of the real CMVERSE, its copies in `~/Documents/CMVERSE/Backups`.
 
 ## For the next builds
 - Write log lines with `log()`: `eprintln!` panics when the process that started the daemon is gone.
@@ -76,7 +81,8 @@ What is true now, for the next build. History is in git.
   (ENG-06, VSA-01h). The output puts the port it uses in place of the daemon's own `--port`.
 - The output's `picture` messages (UI-11) go to every app as they come and are kept per output's `Client`, for an app that
   comes later; they change no state.
-- VSA-04: `layouts.json` goes into the library; its removed ids are there so that a layout of `--file` stays removed.
+- VSA-04b: each edit a new file that never changes; `library.rs`'s writer is the place, the own copy stays as built.
+- Only a service that `live.json` or `meta.open` names is opened; making, listing and opening services has no criterion yet.
 - VSA-06: *Black* and *Logo* (LIV-08) take the picture away; whether the lock comes on again after them is to be decided then
   (`DECISIONS.md`, 2026-12-19, routes and the lock).
 - VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
@@ -92,7 +98,7 @@ What is true now, for the next build. History is in git.
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 
 ## Not in the model yet
-Breaking a part by what fits (VSA-04: now a part is one slide), the boxes that wait for their content (VSA-02d), editing translations (VSA-04), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
+Breaking a part by what fits (VSA-04e: now a part is one slide), the boxes that wait for their content (VSA-02d), editing translations (VSA-04), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.

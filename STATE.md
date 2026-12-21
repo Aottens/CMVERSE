@@ -6,13 +6,13 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 
 ## Now
 - The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
-  words what is wrong. It saves where the service is, and after a power cut opens there with black screens.
+  words what is wrong. It saves where the service is, and after a power cut opens there with black screens. Engine and
+  output start each other again within 2 and 3 s, and the picture stays.
 - GO in the Mac app changes the picture full screen on a second display; the next slide is drawn ahead and the picture
   stays when the engine stops; 60 ms or less from command to picture, 95 of 100. Try it: `scripts/try.sh`.
 - The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
 - Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
-- Engine and output start each other again, the engine within 2 s, the output within 3 s, and the picture stays.
 - A screen goes to any number of outputs, an output carries several routes side by side for a splitter, black where
   none lies; until a route is set the leading screen goes to the second display. On displays after the owner's run.
 - The routes are set on the Screens page: an output on a display, named, with routes of a screen, whole or a part, to
@@ -25,20 +25,20 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
   chords typed `[G]` over their letter (the try's *Morning Over Water*); other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
+- The library is SQLite in the data folder, each edit one transaction, copied daily to `Backups` (30); a damaged one
+  is set aside for the last good copy, with a line. `--file` fills an empty one. A song has SNG-01's fields.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
-  The output draws it, on no screen; *Save* goes to `layouts.json`, to screens at the next Go. VSA-05 is built but 05g.
-- *Lock screens* (status bar) is the engine's: on when a service goes live, it refuses routes and layouts until opened.
-  *Identify* and the test picture, on the Screens page, are refused while locked too. Tried in memory so far.
+  The output draws it, on no screen; *Save* goes to the library, to screens at the next Go. VSA-05 is built but 05g.
+- *Lock screens* (status bar) is the engine's: on when a service goes live, it refuses routes, layouts, *Identify* and
+  the test picture until opened. Tried in memory so far.
 - The Screens page (⌘5) lists each display with its size, rate and what it carries; each output *On*, *Waiting*, *Gone*.
 - The app shows each screen as the output drew it, before GO too, large on a click; *Quit* asks while an output is on.
-- CMVERSE is for every user, tried first at the owner's church after phase 3; others may use it from the end of
-  phase 1, at their own risk (`specs/PRD.md`, 4).
-- The Mac app is SwiftUI, built as CMDMX's; Windows gets its own app, chosen once for both (owner, ADR-004). All three
-  phases' specs are approved; a green PR merges by itself, amber is fixed first, red is the owner's.
+- CMVERSE is for every user, first at the owner's church after phase 3; others from phase 1's end (`specs/PRD.md`, 4).
+- The Mac app is SwiftUI as CMDMX's, Windows gets its own (ADR-004). Green PRs merge themselves, red ones wait.
 
 ## Next
-1. VSA-04a, the own copy: the first of the library's eleven builds (`BACKLOG.md`), split and approved 2026-12-21.
+1. VSA-04b, edits as files (`BACKLOG.md`); FIX-61 and FIX-62, about the daily copies, wait for a fix block.
 2. In SPK-01's sitting on two displays: a fix block of FIX-16 and FIX-18, the runs of VSA-05a, 05b, 05h and 05i
    (`tests/hardware/`); VSA-05e's at the venue. Then SPK-01's numbers: whether PRJ-08 or OUT-11 changes.
 
@@ -55,8 +55,8 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 - Nothing.
 
 ## Owner to decide
-- Making, listing and opening services has no criterion (VSA-04a opens the last): SVC in VSA-12? LIB-05's side-by-side
-  choice of two edits needs a second computer: in the app with VSA-04k, or with sharing in phase 2?
+- Making, listing and opening services has no criterion (the engine opens the last): SVC in VSA-12? LIB-05's two edits
+  side by side need a second computer: in the app with VSA-04k, or with sharing in phase 2?
 - IDEA-03, editing looks in the app: its phase, and on which page (`IDEAS.md`).
 - IDEA-05: *Fill the box*, one size per item, opacity and radius in the editor; does LAY-08 name them (`IDEAS.md`).
 - Price of the family (`BACKLOG.md`); a contributor agreement before outside code, for paid builds (`DECISIONS.md`).

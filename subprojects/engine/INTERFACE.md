@@ -122,8 +122,8 @@ that comes later has none until it asks again.
 | `{"v": 1, "cmd": "move", "item": "song1", "after": null}` | Moves an item right after `after`, or first (SVC-14). |
 | `{"v": 1, "cmd": "remove", "item": "welcome"}` | Removes an item (SVC-14). The live one is refused (SVC-03). |
 | `{"v": 1, "cmd": "routes", "outputs": [{"name": "Wall", "display": "0610-a050-00000001-1", "width": 3840, "height": 1080, "routes": [{"screen": "room", "part": null, "place": null}]}]}` | All the routes of this computer, in place of those before (OUT-13), as `outputs` in *Scenes*. They go to the outputs at once and to `routes.json` within a second. `[]` is no route: the leading screen goes to the second display again (OUT-01). Two outputs with one name, or on one display, and an output without a name are refused as a fault of the app. Changes nothing that is live. |
-| `{"v": 1, "cmd": "layout", "layout": {"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}}` | Saves a whole layout from the editor (LAY-08), in place of the one of that id. A layout the core refuses (a size outside 16 to 16384, a zone outside the layout, boxes over each other on a stage layout) is a line in `messages` and nothing is saved; one that works takes the line away. Refused while *Lock screens* is on. A malformed layout is a fault of the app. Goes to `layouts.json` within a second. Changes nothing that is live: the screens draw it from the next live command (ENG-02). |
-| `{"v": 1, "cmd": "remove_layout", "layout": "full"}` | Removes the layout of that id (LAY-08), unless a look uses it: that is a line in `messages` naming the look. An id that is not there changes nothing. Refused while *Lock screens* is on. Goes to `layouts.json`. |
+| `{"v": 1, "cmd": "layout", "layout": {"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}}` | Saves a whole layout from the editor (LAY-08), in place of the one of that id. A layout the core refuses (a size outside 16 to 16384, a zone outside the layout, boxes over each other on a stage layout) is a line in `messages` and nothing is saved; one that works takes the line away. Refused while *Lock screens* is on. A malformed layout is a fault of the app. Changes nothing that is live: the screens draw it from the next live command (ENG-02). Goes to the library (ENG-09) within a second. |
+| `{"v": 1, "cmd": "remove_layout", "layout": "full"}` | Removes the layout of that id (LAY-08), unless a look uses it: that is a line in `messages` naming the look. An id that is not there changes nothing. Refused while *Lock screens* is on. Goes to the library, and its id is never begun again (LAY-09). |
 | `{"v": 1, "cmd": "draw_layout", "layout": {"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}, "slide": {"item": "song1", "index": 2}}` | Has the output draw a layout being edited, for the editor's picture (LAY-08): with that slide of the open service, or, with `slide` `null` or left out or a slide the service does not have, the slide of the open service with the most characters (chord marks of a song not counted, the first of equal ones), or without any slide a made-up text. The layout is not checked, saved or put in the library, and nothing on a screen changes; also while *Lock screens* is on. Its picture comes as `layout_picture`. Not answered; without an output nothing happens. A malformed layout is a fault of the app. |
 | `{"v": 1, "cmd": "lock", "on": true}` | Closes (`true`) or opens (`false`) *Lock screens* (OUT-09). While it is on, `routes`, `layout`, `remove_layout`, `test` and `identify` are refused with a line in `messages`. |
 | `{"v": 1, "cmd": "test", "output": "Wall", "on": true}` | Puts the test picture on an output of `outputs` in place of its routes, or takes it away (OUT-08); `""` is the one output until a route is set. Go goes on underneath. An output that is not there changes nothing; one that goes from the routes loses its test picture. Not saved: after a start every test picture is off. Changes nothing that is live. |
@@ -319,28 +319,41 @@ the start; no file means no routes. A file that cannot be read or is damaged is 
 The command `routes` writes it, as `live.json` is written: to `routes.json.tmp` first, then renamed, on a thread of its own, within a second
 (OUT-13). A write that fails leaves the file before it whole, and is one line in `messages` until a write works; it is tried again every second.
 
-## Layouts (LAY-08)
-`layouts.json` in the data folder, `{"layouts": {"<id>": <layout>, …}, "removed": ["<id>", …]}`, holds the layouts saved in the editor and the
-ids removed in it (a save takes its id out of `removed`; a remove adds it, each id once, sorted). It is read at the start: the file's library
-first, then its layouts put in, then what CMVERSE begins with (LAY-09), then its removed ids taken out, also of a layout CMVERSE begins with. No file means no change. A
-file that cannot be read or is damaged is one line in `messages` naming “layouts.json”, and the daemon runs on with the file's layouts. The
-commands `layout` and `remove_layout` write it as `routes.json` is written: to `layouts.json.tmp` first, then renamed, on a thread of its own,
-within a second; a write that fails is one line in `messages` until a write works.
+## The library (ENG-09)
+`library.sqlite` in the data folder (SQLite) holds the library: tables `songs`, `services`, `layouts` and `looks`, each `(id, body)`
+with the thing whole as JSON (as in `--file`), `gone` the ids removed, never used again (SNG-01), and `meta` with `open`, the id of
+the open service. It is read at the start. An edit of the service (`add`, `move`, `remove`) and the commands `layout` and
+`remove_layout` go to it in one transaction each, from a thread of its own, within a second; a write that fails is tried again as
+`live.json` is and is one line in `messages` until a write works. A library that cannot be opened for another reason than damage
+is one line, and the daemon runs from `--file` without keeping changes.
+- **The open service** is the one `live.json` saved (ENG-08); without it the library's `open`, else the file's.
+- **`--file`** only fills an empty library. Then CMVERSE's own layouts and looks are added where the library lacks the id and
+  it is not gone (LAY-09).
+- **`layouts.json`**, from before the library, is taken in once: its layouts over the library's, its removed ids gone; then it
+  is kept as `layouts.json.taken`. One that cannot be used is kept as `layouts.json.damaged`, with a line naming “layouts.json”.
+- **A copy a day** goes to `Backups`, `library YYYY-MM-DD.sqlite` (UTC), made whole with `VACUUM INTO`, at the start and when the
+  date changes; 30 are kept, other files there are left alone. `Backups` is `~/Documents/CMVERSE/Backups` (on Windows in the
+  user's *Documents*), or `<data>/Backups` with `--data`. A copy that cannot be made is one line until one can.
+- **A damaged library** (SQLite says it is damaged or no database, or its check fails) is kept as
+  `library damaged YYYY-MM-DD HHMM.sqlite` in the data folder; the newest good copy is opened, a damaged copy passed for an
+  older one, and one line names both. Without a good copy the library starts again, filled by `--file`.
 
-## Until the library is there (VSA-04)
-`--file <path>` reads songs, layouts, looks and the service from one file: `{"library": …, "service": …}`, as in
+## The test file
+`--file <path>` fills an empty library with songs, layouts, looks and a service from one file: `{"library": …, "service": …}`, as in
 `cmverse-daemon/tests/service.json`. A look gives each screen a layout id, or `{"layout": …, "kinds": {"slides": …}, "layers": ["slide", …]}`:
 a layout per kind of item (`song`, `slides`, `media`, `countdown`, `blank`), `layout` for the rest, and the layers that screen shows
 (`background`, `slide`, `overlay`, `message`; all when left out) (LAY-05).
 A look may name `second_language`, the language it shows as the second (empty: the first a part has). A slide box in a layout has
 `languages` (`first`, `second`, `line_by_line`, `under_each_other`; `first` when left out) and `second`, the type of the second language (the box's `style` when left out) (LAY-04).
 A part has `translations`: language name to its text in that language (SNG-02).
+A song needs `id` and `title`; it may have `other_titles`, `authors` (lists), `copyright`, `ccli`, `language`, `key`, `tempo` (beats per
+minute), `tags` (a list), `notes`, `layout` (its default layout's id), `parts` and `arrangements`; what is empty is left out (SNG-01).
 A layout box's `content` is `slide`, `title`, `{"text": "…"}`, `{"shape": [r, g, b, a]}`, or for a stage (LAY-06) `next_slide` (what Go
 brings, also the first slide of the next item; empty at the end of the service), `next_title` (the next slide's item's title, empty while
 that is the live item), `part` (the live part's label), `arrangement` (the live song's labels in Go order, the place marked) or `note`.
 A layout may have `zones` (`name`, `x`, `y`, `w`, `h` in canvas units, names unique; left out when none) and a layout box a `zone` (a zone's name; its `x`, `y` are then counted from that zone's top left corner, from the canvas's without one) (LAY-07).
 An item may have a `note` for the stage (SVC-04); left out when empty.
-Without `--file`, or with a file that cannot be used (`messages` then names it), the library has no songs.
+Without `--file`, or with a file that cannot be used (`messages` then names it), an empty library has no songs.
 Either way it gets the five layouts (`full-text`, `lower-third`, `title`, `two-languages`, `stage`) and the two looks (`service`, `two-languages`) it begins with, each only where the file has no layout or look with that id: the file's own wins (LAY-09).
-What was saved goes before the service in the file; a file with another service, by its `id`, opens that one at its start. A
+A library that is not empty never reads the file. A
 daemon that cannot have its port says so on stderr and stops with exit code 1.
