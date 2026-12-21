@@ -4,6 +4,10 @@
 # Usage: scripts/bundle-app.sh [debug|release]   (default: release; the daemon is built the same way)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [ ! -s brand/cmverse.icns ]; then
+  echo "The app icon brand/cmverse.icns is missing: copy it from the brand repo (brand/README.md). No bundle is built without its icon." >&2
+  exit 1
+fi
 CONFIG="${1:-release}"
 swift build -c "$CONFIG"
 BIN="$(swift build -c "$CONFIG" --show-bin-path)/CMVERSE"
@@ -19,6 +23,7 @@ APP=".build/CMVERSE.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/CMVERSE"
+cp brand/cmverse.icns "$APP/Contents/Resources/AppIcon.icns"
 cp "$DAEMON" "$APP/Contents/MacOS/cmverse-daemon"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -28,6 +33,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>CMVERSE</string>
   <key>CFBundleIdentifier</key><string>nl.colourmotion.verse</string>
   <key>CFBundleExecutable</key><string>CMVERSE</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.0.0</string>
   <key>CFBundleVersion</key><string>dev</string>

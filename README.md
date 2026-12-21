@@ -1,4 +1,7 @@
-# CMVERSE by Colourmotion
+<h1><picture>
+<source media="(prefers-color-scheme: dark)" srcset="subprojects/app/brand/lockup-dark.svg">
+<img src="subprojects/app/brand/lockup.svg" alt="CMVERSE by Colourmotion" width="360">
+</picture></h1>
 
 A live presentation program for Mac and Windows, the Mac first: songs, slides, video and messages, each screen in its own layout. In the room, on
 the stream and on the stage. It belongs to [CMDMX](https://github.com/Aottens/CMDMX), looks and handles like it, and runs
