@@ -822,19 +822,38 @@ fn eng_05_quit_ends_the_output_also_while_it_cannot_start_the_daemon() {
 #[test]
 fn lay_10_each_slide_reaches_the_app_as_the_picture_the_output_drew_within_200_ms() {
     let dir = folder();
-    service(&dir, |_| {});
+    // FIX-51: the slide after the last one shown is long, so it is made ready after the one before it is on: that
+    // one's picture comes before the state that says the output is ready, as on a slow runner.
+    service(&dir, |f| {
+        let long = vec!["the harbour is waking in silence and every window"; 100].join("\n");
+        f["library"]["songs"]["morning"]["parts"][3]["text"] = json!(long);
+        f["library"]["songs"]["morning"]["arrangements"]["Standard"] = json!("V1 C V2 B");
+    });
     let (_daemon, port) = daemon(0, &dir);
     let _output = output(port, &dir, &[]);
     let mut app = Link::app(port);
     app.until(in_step);
     for index in [0, 1, 2] {
         app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": index}));
-        let state = app
-            .until(|s| s["live"]["index"] == index && s["live"]["item"] == "song1" && in_step(s));
+        // The picture may come before the state that has the output ready (FIX-51): what comes first is kept.
+        let mut early = vec![];
+        let state = loop {
+            let m = app.message();
+            if m["type"] == "picture" {
+                early.push((m, Instant::now()));
+            } else if m["live"]["index"] == index && m["live"]["item"] == "song1" && in_step(&m) {
+                break m;
+            }
+        };
         let on = Instant::now();
-        let (picture, at) = app.arrival("room", &state["screens"]["room"]);
+        let scene = &state["screens"]["room"];
+        let wanted = small(scene);
+        let kept = early
+            .into_iter()
+            .find(|(m, _)| m["screen"] == "room" && unpacked(m) == wanted);
+        let (picture, at) = kept.unwrap_or_else(|| app.arrival("room", scene));
         // UI-11: the changed picture is in the app within 0.2 s of the screen showing it.
-        let took = at.duration_since(on);
+        let took = at.saturating_duration_since(on);
         assert!(took < Duration::from_millis(200), "{took:?}");
         assert!(
             picture["id"].as_str().is_some_and(|id| !id.is_empty()),
