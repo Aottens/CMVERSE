@@ -230,13 +230,16 @@ impl Library {
                 ],
             ),
         ];
-        for l in layouts {
+        for l in layouts.into_iter().filter(|l| !self.gone.contains(&l.id)) {
             self.layouts.entry(l.id.clone()).or_insert(l);
         }
         for l in [
             look("service", "Service", "full-text"),
             look("two-languages", "Two languages", "two-languages"),
-        ] {
+        ]
+        .into_iter()
+        .filter(|l| !self.gone.contains(&l.id))
+        {
             self.looks.entry(l.id.clone()).or_insert(l);
         }
     }

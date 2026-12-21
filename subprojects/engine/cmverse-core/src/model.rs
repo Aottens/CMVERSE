@@ -12,17 +12,62 @@ pub struct Library {
     pub songs: BTreeMap<String, Song>,
     pub layouts: BTreeMap<String, Layout>,
     pub looks: BTreeMap<String, Look>,
+    /// Ids of what was removed, never used again (SNG-01).
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub gone: BTreeSet<String>,
+}
+
+impl Library {
+    /// Adds a song; it needs a title and an id that is not there and was never there (SNG-01).
+    pub fn add_song(&mut self, song: Song) -> Result<(), CoreError> {
+        if song.title.trim().is_empty() {
+            return Err(CoreError::NoTitle);
+        }
+        if self.songs.contains_key(&song.id) || self.gone.contains(&song.id) {
+            return Err(CoreError::IdUsed(song.id));
+        }
+        self.songs.insert(song.id.clone(), song);
+        Ok(())
+    }
+
+    /// Removes a song and keeps its id as gone; an id that is not there changes nothing.
+    pub fn remove_song(&mut self, id: &str) {
+        if self.songs.remove(id).is_some() {
+            self.gone.insert(id.to_string());
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Song {
     pub id: String,
     pub title: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_titles: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub authors: Vec<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub copyright: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ccli: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub language: String,
     /// As it was typed (SNG-01).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tempo: Option<u32>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub tags: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub notes: String,
+    /// The id of the song's default layout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<Part>,
     /// Name to a line of labels as typed ("V1 C V2 C"), so a typo survives saving (SNG-03).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub arrangements: BTreeMap<String, String>,
 }
 

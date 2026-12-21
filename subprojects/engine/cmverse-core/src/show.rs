@@ -240,6 +240,11 @@ impl Show {
         }
     }
 
+    /// The library as it is edited.
+    pub fn library(&self) -> &Library {
+        &self.library
+    }
+
     /// Every layout of the library, by id.
     pub fn layouts(&self) -> impl Iterator<Item = &Layout> {
         self.library.layouts.values()
@@ -249,6 +254,7 @@ impl Show {
     /// live command (ENG-02).
     pub fn save_layout(&mut self, layout: Layout) -> Result<(), CoreError> {
         layout.check()?;
+        self.library.gone.remove(&layout.id);
         self.library.layouts.insert(layout.id.clone(), layout);
         Ok(())
     }
@@ -270,6 +276,7 @@ impl Show {
             });
         }
         self.library.layouts.remove(id);
+        self.library.gone.insert(id.to_string());
         Ok(())
     }
 
