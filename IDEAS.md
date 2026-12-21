@@ -16,6 +16,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-03 | Editing looks in the app: which layout each screen gets per kind of item, and its layers | new | 1 (proposed) | LAY, UI |
 | IDEA-04 | Colour calibration of projectors in the software, and blends that hold on light pictures | triaged | 3 with PRJ (owner 2026-12-20) | PRJ, OUT |
 | IDEA-05 | The editor also sets *Fill the box* and one size per item (LAY-03), and a box's opacity and corner radius (LAY-01) | new | 1 (proposed) | LAY, UI |
+| IDEA-06 | CMVERSE and CMDMX on one network work together without setup: CMDMX's cues and looks fetched by name, tied to a slide, part or item, and looks opened in CMDMX for what is on screen | new | 2 with LNK-07 (proposed) | LNK, SVC |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -112,3 +113,32 @@ box", so its type panel has no *Fill the box* or one size per item (LAY-03), and
 output need nothing.
 **Open questions for the owner:** whether LAY-08 should name them; with VSA-05o or a build of its own.
 **Phase:** proposed 1, with or after VSA-05o; the owner confirms.
+
+### IDEA-06 — CMVERSE and CMDMX working together without setup (2026-12-21)
+**Owner's words:** "Kan CMVERSE straks als hij koppelt aan zijn CMDMX die op hetzelfde netwerk draait, automatisch cues ophalen
+die aan slides kunnen worden gekoppeld? Dat er in CMDMX bepaalde looks ge-unlocked worden ofzo over het netwerk? Geen idee nog hoe
+we dit gaan doen, maar het moet een volledig intuitieve samenwerking worden."
+**Intent:** with a CMDMX on the same network, the two work as one program to the operator: no MIDI notes or OSC addresses to
+learn, the light follows what is on screen, and each side shows the other's things by name.
+**What is planned already:**
+- Phase 1: LNK-02 and LNK-03 send MIDI or OSC at each item, part and slide, with names; LNK-04 lets CMDMX react to them by
+  *Learn*. It works, but it is set up by hand.
+- Phase 2: LNK-07 finds a CMDMX on the network, logs in as CMDMX's second Mac does, and shows its cue lists, cues and looks by
+  name. An item or part gets a light from that list; CMDMX keeps the light, CMVERSE a reference; *Ready?* names a light that is
+  gone. A cue in CMDMX can call an item or part here.
+**What this idea adds beyond LNK-07:**
+- A light per slide, not only per item or part.
+- Looks *unlocked* in CMDMX for what is on screen: the looks that belong to this song or part come forward on CMDMX's side,
+  ready for its operator, instead of firing by themselves (to be made clear with the owner, see below).
+- Without setup: found by itself, and lights proposed by the kind of part (every chorus the chorus look), which the operator
+  only confirms.
+- What others do, to be researched when phase 2 is planned (`specs/modules/research.md`): ProPresenter with lighting desks
+  (its own DMX lights, MIDI and timecode), desks that follow a presentation program, and media servers linked to a desk.
+**What it touches now:** nothing in phase 1. CMVERSE stays complete without CMDMX (`PROJECT.md`), and neither may wait for the
+other (LNK-05). CMDMX's side (looks unlocked, a list of CMVERSE's items) is a spec in CMDMX's repository, written with it.
+**Open questions for the owner:**
+- *Unlocked*: does CMDMX fire the look itself when the slide comes, or offer it to its operator, who presses it?
+- Is a light per part enough, or must it really be per slide?
+- Who has the last word when both are run by different people: may CMDMX's operator override what CMVERSE asks for?
+- One operator at both programs, or two?
+**Phase:** proposed 2, with LNK-07, as its extension; the owner confirms.
