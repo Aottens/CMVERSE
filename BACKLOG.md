@@ -14,7 +14,7 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 ## Trials
 
 Small, thrown away after, each ends in a run file with numbers and a line in `DECISIONS.md`. They may change criteria.
-Each comes before the build it decides: SPK-02 before VSA-02, SPK-04 before VSA-04; SPK-01 and SPK-03 during phase 1.
+Each comes before the build it decides: SPK-02 before VSA-02, SPK-04 before the library is shared (phase 2: LIB-01, 07, 14; not before VSA-04, see its split); SPK-01 and SPK-03 during phase 1.
 Builds: each apart; they share nothing.
 
 | Id | Task | Spec | Size | Status |
@@ -28,11 +28,10 @@ Builds: each apart; they share nothing.
 ## Phase 1: a whole service, at the desk
 
 Built beside CMDMX (`specs/PRD.md`, 5). Each row is a build of its own unless a `Builds:` line
-says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) come first and have their own tables below.
+says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) came first; they, VSA-04 and VSA-05 have their own tables below.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-04 | The library: edits as files, the own database, search, the song editor, arrangements, breaks, versions, undo. | SNG-01..09, 12..14, LIB-03..06, 08, ENG-09, 10 | L | todo |
 | VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
 | VSA-07 | Media: library, backgrounds, video with sound. `scripts/latency.sh` again, with a background that plays. | MED-01..06, 08, ENG-03, UI-11 (a moving picture at least 5 a second) | L | todo |
 | VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
@@ -43,6 +42,32 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | VSA-13 | Easy, both languages, VoiceOver, the CPU budget. | LIV-14, UI-15..17 | M | todo |
 | VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; its licence is decided (GPL-3.0-or-later with the NDI and Blackmagic exception). | new REL | M | todo |
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |
+
+### The library (VSA-04, split 2026-12-21)
+
+VSA-04 was an L; this split waits for the owner's approval (gate 1). Research: `docs/research/library-and-editor.md`. First how a song
+is kept and found again: songs, services, layouts and looks go from the test file and `layouts.json` into the own copy, then each saved
+edit becomes a file of its own. The editor, breaks, undo and a song's history build on that; rights and use come when CCLI's rules are
+known (SNG-08 as written if not); what only a second computer brings comes last. Storage does not wait for SPK-04: the edits are files
+on this computer too, and SPK-04 decides only whether their folder may be in OneDrive or Drive (LIB-01, 07, 14, phase 2). Should it find
+that a sync program chokes on thousands of small files, only VSA-04b's folder code changes; the core's edits and the own copy stay.
+VSA-04k, the last build, runs the hand check of the whole block.
+Builds: VSA-04a; VSA-04b; VSA-04c; VSA-04d; VSA-04e; VSA-04f; VSA-04g; VSA-04h; VSA-04i; VSA-04j; VSA-04k. Each a build of its own, in
+this order: each has one M, and each needs the one before it, apart from VSA-04j and VSA-04k, which need only VSA-04b.
+
+| Id | Task | Spec | Size | Status |
+| --- | --- | --- | --- | --- |
+| VSA-04a | The own copy. Tasks: a song with every field of SNG-01, only the title needed, an id never used again (S); SQLite in the data folder holds songs, services, layouts and looks, every edit one transaction, and the daemon works from it; `--file` only fills an empty library, `layouts.json` is taken in once (M); a copy a day in `Backups`, 30 kept, and a damaged library set aside with its name and date, the last good copy opened and one line (S). | SNG-01, ENG-09 | M | todo |
+| VSA-04b | Edits as files. Tasks: each saved edit of a song, service, layout or look is a new file that never changes, with the whole thing, the edit it builds on, the time, who and which computer; written before its transaction, and an edit the own copy lacks is taken in at start (M); the folder is read and written on a thread of its own, and search, editing and a service work with it gone (S). The folder is in the data folder until one is chosen (LIB-01, phase 2). | LIB-03, LIB-04 | M | todo |
+| VSA-04c | Search. Tasks: the core's search over title, other titles, authors, CCLI number and text, in SNG-04's order, 10 000 made-up songs within 50 ms (M); the daemon's `search`, and the state's `songs` become what matches (S); the *Songs* page (⌘2) with its field and list (S). | SNG-04 | M | todo |
+| VSA-04d | A song as text, in the core. Tasks: the parser both ways, `[Verse 1]`, `V1:` and Dutch names, chords kept (M); translations typed in it (S); the arrangement line checked: an unknown label and a part never sung named, neither stopping *Save* (S). | SNG-05 (the text), SNG-02, SNG-03 | M | todo |
+| VSA-04e | The song editor. Tasks: on the *Songs* page the song as one text field with SNG-01's fields, *Save* as one edit, the slides beside it following within 100 ms (M); arrangements typed or dragged, *Standard* for every song (S); the live slide's place from the core when an edit changes the live item's slides, and a line when it is gone (S). | SNG-05, SNG-03, SNG-07 (an edit everywhere) | M | todo |
+| VSA-04f | Breaks and keys. Tasks: a part broken at the user's marks and by what fits the leading screen's layout, measured in the daemon with the screens' own text layout (`cmverse-draw`) (M); chords moved to the item's key (S). | SNG-06, SNG-13 (moved) | M | todo |
+| VSA-04g | Pictures of slides that are not on, for the slides zone and the editor: the output draws them small, never on a display's thread. Tasks: the output (M); the daemon's command, passing them on (S); the app shows them as they come (S). Until now the cells are text (`subprojects/app/STATE.md`). | UI-08 (the pictures), SNG-05 (the pictures), LAY-10 | M | todo |
+| VSA-04h | Undo. Tasks: the history of edits in the engine, 100 steps, each named, an undone edit a new edit (M); ⌘Z and ⇧⌘Z in the app with the step's name, and the Delete key for an item's *Remove* (S). | ENG-10 | M | todo |
+| VSA-04i | A song's history. Tasks: the last 20 versions with date and computer, looked at and put back as a new edit (M); *Delete* asks, names the coming services that use the song, and can be undone for 30 days (S); *Make a copy* (S). | SNG-12, SNG-14, SNG-07 (the copy) | M | todo |
+| VSA-04j | Rights and use. Tasks: the church's licence numbers in the library, and LAY-01's rights box on the first slide, the last or none, also in *Add box* (VSA-02d's rights) (M); a song live for more than 20 s logged once per service, with date and service name (S); *Export use…* over a period, as CSV (S). Rehearsal (LIV-10) comes with VSA-06; until then all that is live counts. | SNG-08, SNG-09, LAY-01 (rights) | M | todo |
+| VSA-04k | Two edits of one song, and a folder that misbehaves. Tasks: two edits made apart joined per part and field, else both kept, the newest used and the song marked (M); half a file left alone, a stranger's file or a sync program's copy harmless (S); an emptied folder empties nothing (S). The last build of the block: its hand check covers the whole block. | LIB-05, LIB-06, LIB-08 | M | todo |
 
 ### Screens, layouts and the stage (VSA-05, split 2026-12-19)
 
@@ -96,7 +121,7 @@ Builds: VSA-02a; VSA-02b; VSA-02c; VSA-02d. Apart: the first three are an M each
 | VSA-02a | The output's crates with their lints and CI job; a scene in, a picture in memory out: boxes and type as the layout says, and text that always fits. The type joins the layout in the core. | LAY-01, 02, 03 | M | done (2026-12-17, #14) |
 | VSA-02b | The picture on a real display, full screen, with nothing of the Mac on it and the Mac awake. The owner's run also plays the trial's video for ten minutes at 60 fps without a lost frame (MED-06). | OUT-01 (one route), 02, 03, 05, ENG-13 | M | done (2026-12-18, #24) |
 | VSA-02c | On the daemon's contract: Go changes the display, the next slide is ready ahead. `scripts/latency.sh` prints when a picture was handed over and when it was shown. First thing on a wall. Measured with one screen of text; VSA-05, VSA-07 and VSA-08 measure again with theirs. | ENG-03, 04 | M | done (2026-12-17, #20) |
-| VSA-02d | The boxes of LAY-01 that wait for what they show, each in the build that brings it: rights (VSA-04), clock and countdown (VSA-06), image (VSA-07), each also in the *Layouts* page's *Add box* (LAY-08, `LayoutDraft.kinds`). Slide text, title, free text and shapes are there since VSA-02a; next slide and operator's note since VSA-05d (#36). | LAY-01 | S | todo |
+| VSA-02d | The boxes of LAY-01 that wait for what they show, each in the build that brings it: rights (VSA-04j), clock and countdown (VSA-06), image (VSA-07), each also in the *Layouts* page's *Add box* (LAY-08, `LayoutDraft.kinds`). Slide text, title, free text and shapes are there since VSA-02a; next slide and operator's note since VSA-05d (#36). | LAY-01 | S | todo |
 
 ### The app (VSA-03, split 2026-12-17)
 
