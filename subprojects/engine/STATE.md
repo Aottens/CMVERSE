@@ -57,6 +57,11 @@ What is true now, for the next build. History is in git.
   it ships: 10 000 songs, the slowest search 5 ms. The daemon keeps one search text for all apps, not saved (`search` in the
   main loop); the state's `found` are the ids it finds, `search` its text, and `songs` stays every song for the `+` (SVC-13,
   FIX-64). Release, 10 000 songs: `search` to state 11.4 ms at most.
+- A song as text (SNG-05, SNG-02, SNG-03): `text.rs`. `Song::text`/`set_text` write and read the parts as one text, a heading
+  per part (`[Verse 1]`, `[Refrein]`, `V1:`; the names in `NAMES`), chords and inner blank lines kept, nothing dropped;
+  `translation_text`/`set_translation_text` do one language the same way and return a label the song lacks as `NoPart`;
+  `check_arrangement` returns `NotALabel`, `NoPart` and `NeverSung` as warnings. All change a `Song` only: into the library
+  through `Command::SetSong`, so the search index follows. No program calls them yet (VSA-04f).
 - SNG-01: `Song` has every field, only `id` and `title` needed, empty ones left out. `Library.gone` holds removed ids: `add_song`
   refuses one, `delete_layout` adds one, `save_layout` takes it out, `begin()` skips it.
 - `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id and it is not gone; the daemon's
@@ -116,7 +121,7 @@ What is true now, for the next build. History is in git.
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 
 ## Not in the model yet
-Breaking a part by what fits (VSA-04e: now a part is one slide), the boxes that wait for their content (VSA-02d), editing translations (VSA-04), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
+Breaking a part by what fits (VSA-04e: now a part is one slide), the boxes that wait for their content (VSA-02d), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
