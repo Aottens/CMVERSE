@@ -310,6 +310,62 @@ fn eng_07_starts_that_failed_do_not_slow_the_restart_after_a_crash() {
 }
 
 #[test]
+fn eng_07_a_start_that_works_after_failed_ones_no_longer_keeps_stopping() {
+    // FIX-12: three stops, a start that fails because the program is gone, then it is back and runs.
+    let dir = folder();
+    let program = dir.join(format!("going-output{}", std::env::consts::EXE_SUFFIX));
+    std::fs::copy(fake_program(), &program).unwrap();
+    let file = dir.join("picture.json");
+    let args = [
+        OsStr::new("--output"),
+        program.as_os_str(),
+        OsStr::new("--output-arg"),
+        OsStr::new("--memory"),
+        OsStr::new("--output-arg"),
+        file.as_os_str(),
+    ];
+    let daemon = Daemon::run(0, &dir.join("data"), Some(&fixture()), &args);
+    let mut app = daemon.app();
+    let mut pid = shown_until(&file, Duration::from_secs(8), |s| s["pid"].is_u64())["pid"].clone();
+    // Started again at once, then after 1 s; after the third stop it waits 2 s.
+    for stop in 1..=3 {
+        kill(pid.as_u64().unwrap() as u32);
+        if stop < 3 {
+            pid = shown_until(&file, Duration::from_secs(3), |s| {
+                s["pid"].is_u64() && s["pid"] != pid
+            })["pid"]
+                .clone();
+        }
+    }
+    app.until(Duration::from_secs(1), |s| {
+        lines(s).contains(&KEEPS_STOPPING)
+    });
+    // Gone before the next start; a program that just stopped may be held a moment.
+    let end = Instant::now() + Duration::from_secs(1);
+    while std::fs::remove_file(&program).is_err() {
+        assert!(
+            Instant::now() < end,
+            "{} cannot be removed",
+            program.display()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    app.until(Duration::from_secs(3), |s| {
+        lines(s).iter().any(|l| l.contains("cannot be started"))
+    });
+    std::fs::copy(fake_program(), &program).unwrap();
+    shown_until(&file, Duration::from_secs(6), |s| {
+        s["pid"].is_u64() && s["pid"] != pid
+    });
+    app.until(Duration::from_secs(1), |s| {
+        !lines(s).iter().any(|l| l.contains("cannot be started"))
+    });
+    std::thread::sleep(Duration::from_millis(200));
+    // It runs: only that it was started again is left.
+    assert_eq!(lines(&daemon.app().state()), [RESTARTED]);
+}
+
+#[test]
 fn eng_05_quit_tells_the_output_to_stop_and_ends_the_daemon() {
     let mut daemon = Daemon::start(&fixture());
     let (mut app, mut output) = (daemon.app(), daemon.output());

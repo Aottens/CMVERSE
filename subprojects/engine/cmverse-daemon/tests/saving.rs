@@ -101,8 +101,9 @@ fn eng_08_every_change_is_saved_within_a_second_and_only_whole() {
 
 /// A write the disk refuses for a moment (another program holding the file, as on Windows) is tried again soon,
 /// so the change is saved within the second all the same (FIX-11).
+/// FIX-53: refused for most of the second, as by a program that holds the file a while, it is saved within the second.
 #[test]
-fn eng_08_a_write_refused_for_a_moment_is_saved_within_a_second_all_the_same() {
+fn eng_08_a_write_refused_for_most_of_a_second_is_saved_within_it_all_the_same() {
     let data = folder();
     let daemon = Daemon::start_in(&data, Some(&fixture()));
     let mut app = daemon.app();
@@ -117,7 +118,36 @@ fn eng_08_a_write_refused_for_a_moment_is_saved_within_a_second_all_the_same() {
     let state = app.until(Duration::from_secs(1), |s| {
         lines(s).iter().any(|l| l.contains("cannot be saved"))
     });
+    std::thread::sleep(Duration::from_millis(600).saturating_sub(start.elapsed()));
     std::fs::remove_dir_all(&blocker).unwrap();
+    saved_within_a_second(&daemon, &data, &state["live"], start);
+}
+
+/// FIX-53: on Windows a file that another program holds without letting it be deleted, as a backup or a sync may, cannot
+/// be replaced; once it lets go, the change is saved within the second all the same.
+#[cfg(windows)]
+#[test]
+fn eng_08_a_file_held_by_another_program_is_saved_within_a_second_once_it_lets_go() {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ: u32 = 1;
+    let data = folder();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    let state = song(&mut app, 1);
+    saved_at(&daemon, &data, &state["live"]);
+    let held = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(data.join("live.json"))
+        .unwrap();
+    let start = Instant::now();
+    app.send(json!({"cmd": "slide", "item": "song1", "index": 2}));
+    let state = app.until(Duration::from_secs(1), |s| {
+        lines(s).iter().any(|l| l.contains("cannot be saved"))
+    });
+    std::thread::sleep(Duration::from_millis(600).saturating_sub(start.elapsed()));
+    drop(held);
     saved_within_a_second(&daemon, &data, &state["live"], start);
 }
 

@@ -195,6 +195,7 @@ impl Watch {
                 if self.cannot.take().is_some() {
                     self.notify(Notice::Cannot(None));
                     self.stops = 0;
+                    self.set_keeps(false);
                 }
                 (self.seen, self.stopped) = (true, false);
                 self.child = Some((child, now));

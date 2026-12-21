@@ -885,3 +885,21 @@ CMVERSE's builds had left theirs to the owner, so they piled up unrun.
 
 **Reversal trigger:** a hand check that computer use cannot do reliably, or one that takes the screen from the owner too
 often.
+
+## 2026-12-21 — A save that is refused is tried again every 50 ms for a second (FIX-53, ENG-08, OUT-13)
+**Decision:** the saver of `live.json`, `routes.json` and `layouts.json` tries a refused write again every 50 ms until a
+second has passed since it began to fail, then every second; it was ten tries at 50 ms. The file stays the old one or the
+new one, whole: a temporary file, synced, then renamed over it.
+
+**Measured** on the Windows runner (a test of its own, not kept): a reader as the tests read (std's `File::open`, every
+5 ms) never refused the rename, 0 of 300; a save took 7 ms, 37 ms at most, 145 ms with eight at once. A program that holds
+the file without letting it be deleted (`FILE_SHARE_READ` only, as a backup or a sync may) refuses it, error 5, for as
+long as it holds it. The two late saves on CI said no line of a refused save: the runner was slow that moment.
+
+**Alternatives considered:** writing the file in place when the rename is refused (not whole after a power cut);
+`ReplaceFileW` (refused by the same holder); a longer limit in the tests (the criterion's second is the limit).
+
+**Why:** a holder that lets go within the second now costs nothing, on Windows and elsewhere; one that holds longer gives
+the operator's line, as before, until it lets go.
+
+**Reversal trigger:** a holder seen at a venue that keeps the file for seconds at a time.
