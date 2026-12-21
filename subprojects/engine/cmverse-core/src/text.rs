@@ -93,6 +93,35 @@ fn write<'a>(parts: impl Iterator<Item = (&'a PartLabel, &'a str)>) -> String {
 }
 
 impl Song {
+    /// What is wrong with an arrangement line (SNG-03): words that are no label, labels without a part, then parts
+    /// never sung. Each once; a blank line is the order of the text. It refuses nothing and changes nothing.
+    pub fn check_arrangement(&self, line: &str) -> Vec<CoreError> {
+        let mut found = Vec::new();
+        let mut named = Vec::new();
+        for word in line.split_whitespace() {
+            match word.parse::<PartLabel>() {
+                Ok(label) if self.parts.iter().any(|p| p.label == label) => named.push(label),
+                Ok(label) => {
+                    let e = CoreError::NoPart(label);
+                    if !found.contains(&e) {
+                        found.push(e);
+                    }
+                }
+                Err(e) if !found.contains(&e) => found.push(e),
+                Err(_) => {}
+            }
+        }
+        if !line.trim().is_empty() {
+            for p in &self.parts {
+                let e = CoreError::NeverSung(p.label);
+                if !named.contains(&p.label) && !found.contains(&e) {
+                    found.push(e);
+                }
+            }
+        }
+        found
+    }
+
     /// The parts as one text: a heading line, then the part's text; a blank line between parts.
     pub fn text(&self) -> String {
         write(self.parts.iter().map(|p| (&p.label, p.text.as_str())))
