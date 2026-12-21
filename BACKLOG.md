@@ -53,7 +53,8 @@ on this computer too, and SPK-04 decides only whether their folder may be in One
 that a sync program chokes on thousands of small files, only VSA-04b's folder code changes; the core's edits and the own copy stay.
 VSA-04k, the last build, runs the hand check of the whole block.
 Builds: VSA-04a; VSA-04b; VSA-04c; VSA-04d; VSA-04e; VSA-04f; VSA-04g; VSA-04h; VSA-04i; VSA-04j; VSA-04k. Each a build of its own, in
-this order: each has one M, and each needs the one before it, apart from VSA-04j and VSA-04k, which need only VSA-04b.
+this order: each has one M, and each needs the one before it, apart from VSA-04j, which needs only VSA-04b. VSA-04k comes last: LIB-08
+leans on VSA-04i's delete (SNG-14), and its hand check covers every build of the block.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
@@ -211,6 +212,6 @@ follows after it (ADR-004).
 | FIX-57 | `BACKLOG.md:64`: the task that keeps the live place when an edit changes the live item's slides named no criterion. It is LIV-09's first sentence, an edit of what is live waits; VSA-04e claims that half, *Update live* stays VSA-06's. Found in the review of #61. | LIV-09 (#61) | S | done (2026-12-21, #61) |
 | FIX-58 | `specs/modules/songs.md:34`: SNG-05 kept *the slides as they will look, following within 100 ms* beside the new sentence that lets their pictures follow when drawn, so two limits stood. The old sentence is replaced. Found in the review of #61. | SNG-05 (#61) | S | done (2026-12-21, #61) |
 | FIX-59 | `BACKLOG.md:67`: VSA-04h's Delete key for an item's *Remove* named no criterion. SVC-14 now says that the Delete key removes the chosen item once undo is there (ENG-10). Found in the review of #61. | SVC-14 (#61) | S | done (2026-12-21, #61) |
-
+| FIX-60 | `BACKLOG.md:55`: the `Builds:` line of VSA-04 said VSA-04k needs only VSA-04b, while its LIB-08 leans on VSA-04i's delete (SNG-14) and its hand check on every build of the block. The order was right, the reason wrong; the line now says so. Found in the second review of #61. | LIB-08, SNG-14 (#61) | S | done (2026-12-21, #61) |
 ## Open questions
 - Price of the whole family: CMDMX's IDEA-21. The licence is decided (`DECISIONS.md`, 2026-12-20): GPL-3.0-or-later with an exception for NDI and Blackmagic.
