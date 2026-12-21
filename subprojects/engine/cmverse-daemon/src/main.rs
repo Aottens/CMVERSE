@@ -115,7 +115,7 @@ fn load(
     };
     let started = conn.map(|conn| {
         let now = (show.library().clone(), show.service().clone());
-        let (started, ok) = library::commit(conn, read, now, backups.to_path_buf());
+        let (started, ok) = library::commit(conn, read, now);
         // Set aside only once the library holds it: if the commit failed it is taken in next time.
         if let Some(file) = taken.filter(|_| ok) {
             let _ = std::fs::rename(&file, data.join("layouts.json.taken"));
@@ -335,6 +335,11 @@ fn main() -> ExitCode {
     };
     let mut copy_failing = false;
     let mut library_failing = started.as_ref().is_some_and(Started::failed);
+    if started.is_some() {
+        if let Err(e) = library::copies(&data, backups.clone(), events.clone()) {
+            log(format_args!("cannot start the copies of the library: {e}"));
+        }
+    }
     let library_saver = started.and_then(|started| {
         library::start(started, events.clone())
             .map_err(|e| log(format_args!("cannot start the library writer: {e}")))

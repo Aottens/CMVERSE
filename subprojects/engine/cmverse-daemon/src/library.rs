@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, SyncSender};
+use std::sync::mpsc::{channel, RecvTimeoutError, Sender, SyncSender};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use cmverse_core::{Layout, Library, Service};
@@ -74,8 +74,9 @@ impl From<rusqlite::Error> for Bad {
 /// The library file at `path`, checked, and what it held.
 fn try_open(path: &Path) -> Result<(Connection, Stored), Bad> {
     let conn = Connection::open(path)?;
-    // The default waits 5 s; the writer tries again by itself.
-    conn.busy_timeout(Duration::from_millis(50))?;
+    // The default waits 5 s. The writer may meet a copy being made on another connection (FIX-62); it still tries
+    // again by itself after this.
+    conn.busy_timeout(Duration::from_secs(1))?;
     let check: String = conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
     if check != "ok" {
         return Err(Bad::Damaged(format!("quick_check: {check}")));
@@ -168,7 +169,7 @@ fn replace(
 ) -> Result<(Connection, Stored, Option<String>), String> {
     let (path, tmp) = (data.join(FILE), data.join(format!("{FILE}.tmp")));
     let kept = format!("The library was damaged: it is kept as “{aside}” and");
-    for name in copies(backups).iter().rev() {
+    for name in copy_names(backups).iter().rev() {
         // A copy that is no good is passed, and left where it is.
         // The checked copy is closed before it is renamed: Windows renames no open file.
         let checked = std::fs::copy(backups.join(name), &tmp).is_ok() && {
@@ -218,7 +219,7 @@ fn is_copy(name: &str) -> bool {
 }
 
 /// The names of the copies in `backups`, the oldest first.
-fn copies(backups: &Path) -> Vec<String> {
+fn copy_names(backups: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(backups)
         .map(|dir| {
             dir.filter_map(|e| e.ok()?.file_name().into_string().ok())
@@ -245,7 +246,7 @@ fn copy_today(conn: &Connection, backups: &Path) -> Result<(), String> {
         conn.execute("VACUUM INTO ?1", [text]).map_err(|x| e(&x))?;
         std::fs::rename(&tmp, backups.join(&name)).map_err(|x| e(&x))?;
     }
-    let all = copies(backups);
+    let all = copy_names(backups);
     for old in all.iter().take(all.len().saturating_sub(KEPT)) {
         let _ = std::fs::remove_file(backups.join(old));
     }
@@ -253,14 +254,17 @@ fn copy_today(conn: &Connection, backups: &Path) -> Result<(), String> {
 }
 
 /// Takes today's copy if it is due; tells the main loop when copying starts failing or works again. False when the
-/// main loop is gone.
+/// main loop is gone. No connection counts as a failed copy.
 fn daily(
-    conn: &Connection,
+    conn: Option<&Connection>,
     backups: &Path,
     failing: &mut bool,
     events: &SyncSender<Event>,
 ) -> bool {
-    let result = copy_today(conn, backups);
+    let result = match conn {
+        Some(conn) => copy_today(conn, backups),
+        None => Err("the library cannot be opened".to_string()),
+    };
     if let (Err(e), false) = (&result, *failing) {
         log(format_args!("cannot copy the library: {e}"));
     }
@@ -271,16 +275,27 @@ fn daily(
     true
 }
 
-/// Waits for what to write next; every hour `tick` is called, for a daemon that runs past midnight. None when the
-/// main loop or `tick` says to stop.
-fn idle(rx: &Receiver<Snapshot>, mut tick: impl FnMut() -> bool) -> Option<Snapshot> {
-    loop {
-        match rx.recv_timeout(Duration::from_secs(3600)) {
-            Ok(next) => return Some(next),
-            Err(RecvTimeoutError::Timeout) if tick() => {}
-            Err(_) => return None,
-        }
-    }
+/// Starts the thread of the copies: its own connection, a copy a day (and one at the start), checked every hour for a
+/// daemon that runs past midnight. The writer never makes a copy: a copy can wait for the system, an edit cannot
+/// (FIX-62). The thread ends when the main loop is gone.
+pub fn copies(data: &Path, backups: PathBuf, events: SyncSender<Event>) -> std::io::Result<()> {
+    let path = data.join(FILE);
+    std::thread::Builder::new()
+        .name("copies".into())
+        .spawn(move || {
+            let mut conn = None;
+            let mut copying = false;
+            loop {
+                if conn.is_none() {
+                    conn = Connection::open(&path).ok();
+                }
+                if !daily(conn.as_ref(), &backups, &mut copying, &events) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_secs(3600));
+            }
+        })?;
+    Ok(())
 }
 
 fn read_table<T: DeserializeOwned>(
@@ -376,7 +391,6 @@ pub struct Started {
     conn: Connection,
     written: Stored,
     pending: Option<Snapshot>,
-    backups: PathBuf,
 }
 
 impl Started {
@@ -387,12 +401,7 @@ impl Started {
 }
 
 /// Writes the start's result, in one transaction: what was `read` became `now`. Whether it was committed.
-pub fn commit(
-    mut conn: Connection,
-    read: Stored,
-    now: Snapshot,
-    backups: PathBuf,
-) -> (Started, bool) {
+pub fn commit(mut conn: Connection, read: Stored, now: Snapshot) -> (Started, bool) {
     let new = read.with(&now);
     let done = write(&mut conn, &read, &new);
     if let Err(e) = &done {
@@ -403,13 +412,11 @@ pub fn commit(
             conn,
             written: new,
             pending: None,
-            backups,
         },
         Err(_) => Started {
             conn,
             written: read,
             pending: Some(now),
-            backups,
         },
     };
     let ok = started.pending.is_none();
@@ -455,7 +462,7 @@ pub fn take_in(data: &Path, library: &mut Library) -> Result<Option<PathBuf>, St
 }
 
 /// Starts the thread that writes what it is sent to the library file, the difference to what it wrote before, in one
-/// transaction, and takes a copy a day. After a failure it tries again soon, 50 ms later for the first second, then
+/// transaction. After a failure it tries again soon, 50 ms later for the first second, then
 /// every second; it tells the main loop only when it starts failing or works again. Only a commit counts as written.
 pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sender<Snapshot>> {
     let (tx, rx) = channel::<Snapshot>();
@@ -466,19 +473,14 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                 mut conn,
                 mut written,
                 pending,
-                backups,
             } = started;
             let mut failing = pending.is_some();
-            let mut copying = false;
             let mut since: Option<Instant> = None;
-            if !daily(&conn, &backups, &mut copying, &events) {
-                return;
-            }
             let mut next = match pending {
                 Some(first) => first,
-                None => match idle(&rx, || daily(&conn, &backups, &mut copying, &events)) {
-                    Some(first) => first,
-                    None => return,
+                None => match rx.recv() {
+                    Ok(first) => first,
+                    Err(_) => return,
                 },
             };
             loop {
@@ -500,9 +502,6 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                         return;
                     }
                 }
-                if !daily(&conn, &backups, &mut copying, &events) {
-                    return;
-                }
                 if failing {
                     let began = *since.get_or_insert_with(Instant::now);
                     let wait = if began.elapsed() < Duration::from_secs(1) {
@@ -517,9 +516,9 @@ pub fn start(started: Started, events: SyncSender<Event>) -> std::io::Result<Sen
                     }
                 } else {
                     since = None;
-                    match idle(&rx, || daily(&conn, &backups, &mut copying, &events)) {
-                        Some(newer) => next = newer,
-                        None => return,
+                    match rx.recv() {
+                        Ok(newer) => next = newer,
+                        Err(_) => return,
                     }
                 }
             }
@@ -541,4 +540,45 @@ pub fn copying_line(backups: &Path) -> String {
         "No copy of the library can be made in “{}”.",
         backups.display()
     )
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    use super::*;
+    use cmverse_core::Song;
+    use std::sync::mpsc::sync_channel;
+
+    /// FIX-62: the copy a day is not the writer's. A copy can wait (macOS may ask the operator whether CMVERSE may
+    /// write in the documents first); an edit cannot. Started without the thread of the copies, the writer writes
+    /// the edit and makes no copy.
+    #[test]
+    fn eng_09_the_writer_of_the_library_makes_no_copy() {
+        let data = std::env::temp_dir().join(format!("cmverse-fix-62-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&data);
+        let backups = data.join("Backups");
+        let (conn, read, _) = open(&data, &backups).unwrap();
+        let (started, ok) = commit(conn, read, (Library::default(), Service::default()));
+        assert!(ok);
+        let (events, _heard) = sync_channel(16);
+        let writer = start(started, events).unwrap();
+        let mut library = Library::default();
+        let song: Song = serde_json::from_str(r#"{"id": "dawn", "title": "Dawn"}"#).unwrap();
+        library.songs.insert(song.id.clone(), song);
+        writer.send((library, Service::default())).unwrap();
+        let reader = Connection::open(data.join(FILE)).unwrap();
+        let end = Instant::now() + Duration::from_secs(2);
+        while reader
+            .query_row("SELECT count(*) FROM songs WHERE id = 'dawn'", [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap_or(0)
+            == 0
+        {
+            assert!(Instant::now() < end, "the edit is not written");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!backups.exists(), "the writer made a copy");
+        let _ = std::fs::remove_dir_all(&data);
+    }
 }
