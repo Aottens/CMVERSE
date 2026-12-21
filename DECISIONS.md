@@ -5,6 +5,27 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-21 — A song as text: a name in brackets or a short label and a colon starts a part (SNG-05, SNG-02, SNG-03, VSA-04d)
+
+**Decision:** A line starts a part when it is, trimmed, a part's name in brackets (`[Verse 1]`, `[Refrein]`, `[ chorus 2 ]`,
+English or Dutch, capitals not counted, no number meaning 1) or its short label and a colon (`V1:`, `C:`). The names: Verse,
+Vers, Couplet; Chorus, Refrein, Refrain; Pre-chorus, Prechorus, Voorrefrein; Bridge, Brug; Tag; Intro; Ending, Outro, Slot,
+Einde; Other, Overig, Anders. A short label in brackets is a chord (`[C]`, `[E]`, SNG-13), so it never starts a part. No line
+is lost: text before the first label is V1, an empty part and a label twice are kept. A song is written back with the English
+names and a blank line between parts. A language's text (SNG-02) is read the same way, the n-th of a label going to the n-th
+part with it; the text under a label the song lacks is named and not kept, so the editor (VSA-04f) must not throw the tab's
+text away while it names one. A new song text keeps each part's translations by its label, the n-th by the n-th. The
+arrangement check (SNG-03) names, once each and in the order typed, a word that is no label and a label the song lacks, then
+each part the line never names; it returns warnings, so nothing refuses a save.
+
+**Alternatives considered:** a short label in brackets (`[V1]`, OpenLP's way) or a bare name on a line (SongBeamer's): `[C]`
+is a chord, and a bare *Refrein* can be a sung line; a second `V1` numbered on by itself (the user's text changes without a
+word); warnings of their own type (`CoreError` already words a missing part and a word that is no label).
+
+**Why:** the two forms SNG-05 names, without a line that could be both a chord and a part; nothing the user typed is dropped.
+
+**Reversal trigger:** imports (SNG-10) or the owner's songs that use another form of heading often.
+
 ## 2026-12-21 — Search: an index in the core, one search for all apps, the *Songs* page's own field (SNG-04, VSA-04c)
 
 **Decision:** The core keeps a search index in `Show` (each song's words folded once, behind an `Arc`), built at the start and

@@ -21,12 +21,13 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06's fades.
 - A part may carry a translation per language; a box shows the first, the second, or both line by line or under each
   other, the second with its own type and shrinking with the first. CMVERSE begins with five layouts and the looks
-  *Service* and *Two languages*; a service without a look starts with *Service*. Typing translations comes with VSA-04.
+  *Service* and *Two languages*; a service without a look starts with *Service*. Typing them is the editor's, VSA-04f.
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
   chords typed `[G]` over their letter (the try's *Morning Over Water*); other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The library is SQLite, copied daily, each edit also a file in `Library/Edits`; a damaged one gives way to a copy.
-  The *Songs* page (⌘2) searches it as one types: 10 000 songs within 12 ms, and no screen changes.
+  The *Songs* page (⌘2) searches it as one types: 10 000 songs within 12 ms, and no screen changes. The core reads and
+  writes a song as text (`[Verse 1]`, `V1:`, `[Refrein]`, chords kept), a language too, and checks an arrangement.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* goes to the library, to screens at the next Go. VSA-05 is built but 05g.
@@ -34,11 +35,10 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   the test picture until opened. Tried in memory so far.
 - The Screens page (⌘5) lists each display with its size, rate and what it carries; each output *On*, *Waiting*, *Gone*.
 - The app shows each screen as the output drew it, before GO too, large on a click; *Quit* asks while an output is on.
-- CMVERSE is for every user, first at the owner's church after phase 3; others from phase 1's end (`specs/PRD.md`, 4).
-- The Mac app is SwiftUI as CMDMX's, Windows gets its own (ADR-004). Green PRs merge themselves, red ones wait.
+- CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. VSA-04d, a song as text in the core (`BACKLOG.md`); FIX-61 and FIX-65 wait for a fix block.
+1. VSA-04e, breaks and keys before the editor (`BACKLOG.md`); FIX-61 and FIX-65 wait for a fix block.
 2. In SPK-01's sitting on two displays: a fix block of FIX-16 and FIX-18, the runs of VSA-05a, 05b, 05h and 05i
    (`tests/hardware/`); VSA-05e's at the venue. Then SPK-01's numbers: whether PRJ-08 or OUT-11 changes.
 

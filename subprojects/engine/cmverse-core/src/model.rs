@@ -88,6 +88,16 @@ pub struct PartLabel {
     number: u32,
 }
 
+impl PartLabel {
+    pub(crate) fn kind(&self) -> char {
+        self.kind
+    }
+
+    pub(crate) fn number(&self) -> u32 {
+        self.number
+    }
+}
+
 impl FromStr for PartLabel {
     type Err = CoreError;
 

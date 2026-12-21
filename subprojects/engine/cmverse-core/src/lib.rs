@@ -8,6 +8,7 @@ mod model;
 mod scene;
 mod search;
 mod show;
+mod text;
 
 pub use chords::{chords, without_chords, Chord};
 pub use contract::{
@@ -33,6 +34,8 @@ pub enum CoreError {
     NoSlide,
     #[error("This song has no {0}.")]
     NoPart(PartLabel),
+    #[error("{0} is not sung in this arrangement.")]
+    NeverSung(PartLabel),
     #[error("The screen {screen} has no layout: “{layout}” does not exist any more.")]
     NoLayout { screen: String, layout: String },
     #[error("The screen {screen} shows a zone of {of}, which this look does not have.")]
