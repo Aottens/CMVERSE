@@ -32,7 +32,8 @@ Research: `docs/research/presentation-apps.md`, `docs/research/service-editing.m
   of a service where nothing is shown. Also while the service runs. *Borrowed:* ProPresenter, FreeShow. Tests `svc_13_…`.
 - **SVC-14** **Moving and removing.** An item is moved by dragging it in the list, or one place up or down from its
   right-click menu, and removed from that menu without a question. The live item's *Remove* is off and says why.
-  *Borrowed:* OpenLP, Quelea, FreeShow. Tests `svc_14_…`.
+  *Borrowed:* OpenLP, Quelea, FreeShow. With undo (ENG-10) the Delete key removes the chosen item
+  too (FIX-59, 2026-12-21). Tests `svc_14_…`.
 
 ## PowerPoint (phase 2)
 - **SVC-09** **As pictures:** a `.pptx` becomes Slides, one picture each, as its maker saw it. PowerPoint draws them when it is

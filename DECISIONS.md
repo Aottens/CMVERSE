@@ -5,6 +5,24 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-21 — The library in eleven builds; storage does not wait for SPK-04 (owner)
+
+**Decision:** VSA-04 becomes VSA-04a..04k (`BACKLOG.md`), one M each: the own copy and edits as files first, then search, the text of a
+song, breaks and keys, the editor, pictures of slides that are not on, undo, a song's history, rights and use, and last two edits of
+one song with the block's hand check. SNG-02 (a tab per language in the editor), SNG-05 (the slides follow within 100 ms, their
+pictures when drawn), SNG-09 (once per service), SNG-13 (moved chords spelled by the new key) and ENG-10 (one history, as CMDMX's) are
+made precise. SPK-04 comes before the library is shared (phase 2), not before VSA-04.
+
+**Alternatives considered:** SPK-04 before any of VSA-04, as `specs/PRD.md` said; the SQLite file as the truth with edit files added
+later; undo per song or page; translations typed between the lines of the first language (ProPresenter's users, SongBeamer).
+
+**Why:** the edits are files on one computer too, so only the folder's place waits for the trial; one history with named steps is what
+CMDMX's operators know; a tab per language keeps each text readable (Quelea) and matches `Part.translations`. Research:
+`docs/research/library-and-editor.md`. The owner approved the split and its criteria in chat on 2026-12-21.
+
+**Reversal trigger:** SPK-04 shows a sync program cannot carry the edits as small files (then VSA-04b's folder changes), or a build of
+the block turns out larger than its M.
+
 ## 2026-12-21 — The output's live tests keep what they pass by and own their ports (FIX-51, FIX-26)
 
 **Decision:** A test of `tests/live.rs` that waits for one message keeps the pictures that come before it, and a test that needs a

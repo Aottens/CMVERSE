@@ -1,7 +1,7 @@
 # Module spec: engine (ENG)
 
 Owner: `cmverse-core`, `cmverse-daemon`, the contracts with `subprojects/app` and `subprojects/output`.
-Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. Structure: ADR-001.
+Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1. Structure: ADR-001. ENG-10 made precise 2026-12-21 (owner, the split of VSA-04).
 
 ## Purpose
 The screens go on whatever happens to the rest, and they follow the operator at once.
@@ -37,7 +37,10 @@ The screens go on whatever happens to the rest, and they follow the operator at 
 - **ENG-09** **The library is safe.** SQLite in `~/Library/Application Support/CMVERSE/`, every edit one transaction; a copy
   a day in `~/Documents/CMVERSE/Backups`, 30 kept. A damaged library is set aside with its name and date, the last good
   copy is opened and the app says so. Tests `eng_09_…`.
-- **ENG-10** **Undo.** Every edit of a song, service, layout or look can be undone, 100 steps. Live commands are not undo
+- **ENG-10** **Undo.** Every edit of a song, service, layout or look can be undone, 100 steps, in one history, as CMDMX's (its
+  `undo.md`): *Undo* and *Redo* name the step they take. An undone edit is saved as a new edit (LIB-03), so it is a version too (SNG-12).
+  While a text is typed, ⌘Z is that field's own until it is saved; the *Layouts* page keeps its own undo until it is left (LAY-08), and
+  its *Save* is one step. Live commands are not undo
   steps; a mistake there is taken back with *Back* and *Restore* (LIV-04, LIV-07). Tests `eng_10_…`.
 - **ENG-11** **Local only.** The app's port listens on this Mac alone and refuses a browser (a request with `Origin`).
   Nothing is sent anywhere without the user turning it on; CMVERSE runs a service without internet. Tests `eng_11_…`.
