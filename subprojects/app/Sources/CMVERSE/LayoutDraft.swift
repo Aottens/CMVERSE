@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// LAY-08: a layout as the builder edits it, before Save. Pure: no engine, no view. Undo lasts as long as the draft does.
@@ -13,6 +14,9 @@ struct LayoutDraft: Equatable {
     /// What the last Save sent, until the engine answers.
     private var sent: Layout?
     private var undos: [Layout] = []
+    /// The colour well being picked: the picks in it since the last other change are one undo step.
+    private var picked: Pick?
+    private struct Pick: Equatable { var box: Int; var which: Which; var well: Int }
     /// An index into `layout.boxes`.
     var chosen: Int?
     /// The slide the picture shows; nil is the fullest.
@@ -42,6 +46,7 @@ struct LayoutDraft: Equatable {
 
     private mutating func apply(_ next: Layout?) -> Bool {
         guard let next, next != layout else { return false }
+        picked = nil
         undos.append(layout)
         if undos.count > 100 { undos.removeFirst() }
         layout = next
@@ -154,12 +159,13 @@ struct LayoutDraft: Equatable {
         return !name.isEmpty && apply(layout.editing { $0["name"] = name })
     }
 
-    mutating func undo() { note = nil; if let last = undos.popLast() { layout = last; keepChosen() } }
+    mutating func undo() { note = nil; picked = nil; if let last = undos.popLast() { layout = last; keepChosen() } }
 
     /// Drops what was not saved: back to the engine's layout, or for a new one to how it was made.
     mutating func revert() {
         layout = base ?? origin
         undos = []
+        picked = nil
         note = nil
         keepChosen()
     }
@@ -263,5 +269,199 @@ struct LayoutDraft: Equatable {
         var draft = LayoutDraft(Layout.read(object) ?? Layout(blank: id, name: name))
         draft.base = nil
         return draft
+    }
+}
+
+// MARK: Type (LAY-02, LAY-08)
+
+extension LayoutDraft {
+    /// The core's `TextStyle`; what a box leaves out is its default. Letter spacing, outline width, shadow and plate margin are parts of the size.
+    struct TypeStyle: Equatable {
+        struct Outline: Equatable { var width: Double; var color: [Int] }
+        struct Shadow: Equatable { var x, y, blur: Double; var color: [Int] }
+        struct Plate: Equatable { var perLine: Bool; var margin: Double; var color: [Int] }
+
+        var font = ""
+        var weight = 700
+        var size = 80.0, smallest = 0.0, lineSpacing = 1.2, letterSpacing = 0.0
+        var capitals = false
+        var color = [255, 255, 255, 255]
+        var align = "center", vertical = "middle"
+        var outline: Outline?, shadow: Shadow?, plate: Plate?
+
+        /// What the core can use.
+        var valid: Bool {
+            func rgba(_ c: [Int]) -> Bool { c.count == 4 && c.allSatisfy { (0...255).contains($0) } }
+            var all: [Double] = [size, smallest, lineSpacing, letterSpacing]
+            if let o = outline { guard o.width >= 0, rgba(o.color) else { return false }; all.append(o.width) }
+            if let s = shadow { guard s.blur >= 0, rgba(s.color) else { return false }; all += [s.x, s.y, s.blur] }
+            if let p = plate { guard p.margin >= 0, rgba(p.color) else { return false }; all.append(p.margin) }
+            guard (1...1000).contains(weight), all.allSatisfy({ $0.isFinite }), size > 0, smallest >= 0, lineSpacing > 0 else { return false }
+            return rgba(color) && ["left", "center", "right"].contains(align) && ["top", "middle", "bottom"].contains(vertical)
+        }
+    }
+
+    static func hasType(_ kind: String) -> Bool { kinds.contains(kind) && kind != "shape" }
+
+    private static func number(_ v: Any?) -> Double? { (v as? NSNumber).map(\.doubleValue) }
+    private static func rgba(_ v: Any?) -> [Int]? { (v as? [Any])?.compactMap { number($0).map { Int($0) } } }
+
+    /// A style as the core's JSON holds it; a key that is missing is the default.
+    private static func read(style d: [String: Any]) -> TypeStyle {
+        var s = TypeStyle()
+        s.font = d["font"] as? String ?? s.font
+        s.weight = number(d["weight"]).map { Int($0) } ?? s.weight
+        s.size = number(d["size"]) ?? s.size
+        s.smallest = number(d["smallest"]) ?? s.smallest
+        s.lineSpacing = number(d["line_spacing"]) ?? s.lineSpacing
+        s.letterSpacing = number(d["letter_spacing"]) ?? s.letterSpacing
+        s.capitals = d["capitals"] as? Bool ?? s.capitals
+        s.color = rgba(d["color"]) ?? s.color
+        s.align = d["align"] as? String ?? s.align
+        s.vertical = d["vertical"] as? String ?? s.vertical
+        if let o = d["outline"] as? [String: Any] { s.outline = .init(width: number(o["width"]) ?? 0, color: rgba(o["color"]) ?? [0, 0, 0, 255]) }
+        if let o = d["shadow"] as? [String: Any] { s.shadow = .init(x: number(o["x"]) ?? 0, y: number(o["y"]) ?? 0, blur: number(o["blur"]) ?? 0, color: rgba(o["color"]) ?? [0, 0, 0, 255]) }
+        if let o = d["plate"] as? [String: Any] { s.plate = .init(perLine: o["per_line"] as? Bool ?? false, margin: number(o["margin"]) ?? 0, color: rgba(o["color"]) ?? [0, 0, 0, 255]) }
+        return s
+    }
+
+    /// `s` into a style dictionary: the keys the app does not model stay; no outline, shadow or plate leaves its key out.
+    private static func write(_ s: TypeStyle, into d: inout [String: Any]) {
+        d["font"] = s.font; d["weight"] = s.weight; d["size"] = s.size; d["smallest"] = s.smallest
+        d["line_spacing"] = s.lineSpacing; d["letter_spacing"] = s.letterSpacing; d["capitals"] = s.capitals
+        d["color"] = s.color; d["align"] = s.align; d["vertical"] = s.vertical
+        d["outline"] = s.outline.map { ["width": $0.width, "color": $0.color] as [String: Any] }
+        d["shadow"] = s.shadow.map { ["x": $0.x, "y": $0.y, "blur": $0.blur, "color": $0.color] as [String: Any] }
+        d["plate"] = s.plate.map { ["per_line": $0.perLine, "margin": $0.margin, "color": $0.color] as [String: Any] }
+    }
+
+    /// What a type edits: the text's, the second language's (the live place of an arrangement), the chords'.
+    enum Which { case first, second, chords
+        var key: String { self == .first ? "style" : self == .second ? "second" : "chords" }
+    }
+
+    static func hasLanguages(_ kind: String) -> Bool { kind == "slide" || kind == "next_slide" }
+    static func hasSecond(_ kind: String) -> Bool { hasLanguages(kind) || kind == "arrangement" }
+    static func hasChords(_ kind: String) -> Bool { hasLanguages(kind) }
+    private static func has(_ kind: String, _ which: Which) -> Bool {
+        switch which { case .first: return hasType(kind); case .second: return hasSecond(kind); case .chords: return hasChords(kind) }
+    }
+
+    /// The boxes as the core's JSON holds them.
+    private var rawBoxes: [[String: Any]] { (layout.whole.any as? [String: Any])?["boxes"] as? [[String: Any]] ?? [] }
+
+    /// The type of a box that has one: its `style`, or its `second` or `chords` when it has those; read from the whole layout.
+    func type(_ box: Int, _ which: Which = .first) -> TypeStyle? {
+        guard let b = layout.boxes[safe: box], Self.has(b.content, which), let raw = rawBoxes[safe: box] else { return nil }
+        if which == .first { return Self.read(style: raw["style"] as? [String: Any] ?? [:]) }
+        return (raw[which.key] as? [String: Any]).map(Self.read(style:))
+    }
+
+    /// The chosen box's type, edited: one undo step. False and nothing changed with no box, no such type, a value the core cannot use, or no change.
+    /// `picking`: the colour panel sends every move of the mouse; the picks in a row on one box and type are one step.
+    /// The chords' size is a part of the text's (`setChordPart`); when the text's size changes the chords keep their part.
+    @discardableResult mutating func editType(picking: Bool = false, _ edit: (inout TypeStyle) -> Void) -> Bool { editType(.first, picking: picking, edit) }
+
+    @discardableResult mutating func editType(_ which: Which, picking: Bool = false, _ edit: (inout TypeStyle) -> Void) -> Bool {
+        guard let box = chosen, let before = type(box, which) else { return false }
+        var s = before
+        edit(&s)
+        if which == .chords {
+            var t = s
+            t.font = before.font; t.weight = before.weight; t.color = before.color
+            guard t == before else { return false }
+        }
+        guard s.valid, let next = layout.editing({ object in
+            guard var boxes = object["boxes"] as? [[String: Any]], boxes.indices.contains(box) else { return }
+            var d = boxes[box][which.key] as? [String: Any] ?? [:]
+            if which == .chords { d["font"] = s.font; d["weight"] = s.weight; d["color"] = s.color } else { Self.write(s, into: &d) }
+            boxes[box][which.key] = d
+            if which == .first, s.size != before.size, var c = boxes[box]["chords"] as? [String: Any], let size = Self.number(c["size"]) {
+                c["size"] = size * s.size / before.size
+                boxes[box]["chords"] = c
+            }
+            object["boxes"] = boxes
+        }), next != layout else { return false }
+        // The well is the colour that changed: text, outline, shadow or plate.
+        let wells = [s.color != before.color, s.outline?.color != before.outline?.color, s.shadow?.color != before.shadow?.color, s.plate?.color != before.plate?.color]
+        let pick = Pick(box: box, which: which, well: wells.firstIndex(of: true) ?? 0)
+        if picking, picked == pick { layout = next } else if !apply(next) { return false }
+        picked = picking ? pick : nil
+        note = nil
+        return true
+    }
+
+    /// The box's font when the Mac does not have it.
+    func missingFont(_ box: Int, _ which: Which = .first, among families: [String]) -> String? {
+        guard let font = type(box, which)?.font, !font.trimmingCharacters(in: .whitespaces).isEmpty, !families.contains(font) else { return nil }
+        return font
+    }
+
+    /// The chosen box, its raw dictionary edited: one undo step.
+    private mutating func change(_ edit: @escaping (inout [String: Any]) -> Void) -> Bool {
+        guard let box = chosen else { return false }
+        return apply(layout.editing { object in
+            guard var boxes = object["boxes"] as? [[String: Any]], boxes.indices.contains(box) else { return }
+            edit(&boxes[box])
+            object["boxes"] = boxes
+        })
+    }
+
+    /// LAY-04: first, second, line_by_line or under_each_other; nil for a box without languages.
+    func languages(_ box: Int) -> String? {
+        guard let b = layout.boxes[safe: box], Self.hasLanguages(b.content) else { return nil }
+        return rawBoxes[safe: box]?["languages"] as? String ?? "first"
+    }
+
+    @discardableResult mutating func setLanguages(_ value: String) -> Bool {
+        guard let box = chosen, languages(box) != nil, ["first", "second", "line_by_line", "under_each_other"].contains(value) else { return false }
+        return change { $0["languages"] = value }
+    }
+
+    static let chordColour = [255, 214, 0, 255]
+
+    /// A type of its own for the second or the chords, or none. The second starts as a copy of the text's, so the picture stays;
+    /// the live place of an arrangement starts yellow, as it is without one. The chords start bold, yellow, 60 % of the text's size.
+    @discardableResult mutating func ownType(_ which: Which, _ on: Bool) -> Bool {
+        guard let box = chosen, which != .first, let kind = layout.boxes[safe: box]?.content, Self.has(kind, which),
+              (type(box, which) != nil) != on else { return false }
+        let size = type(box)?.size ?? 80
+        return change { b in
+            guard on else { b[which.key] = nil; return }
+            if which == .chords {
+                b["chords"] = ["weight": 700, "size": size * 0.6, "color": Self.chordColour] as [String: Any]
+            } else {
+                var d = b["style"] as? [String: Any] ?? [:]
+                if kind == "arrangement" { d["color"] = Self.chordColour }
+                b["second"] = d
+            }
+        }
+    }
+
+    /// The chords' size as a part of the text's.
+    func chordPart(_ box: Int) -> Double? {
+        guard let c = type(box, .chords), let t = type(box) else { return nil }
+        return c.size / t.size
+    }
+
+    @discardableResult mutating func setChordPart(_ part: Double) -> Bool {
+        guard let box = chosen, part.isFinite, part > 0, let t = type(box), type(box, .chords) != nil else { return false }
+        return change { b in
+            var c = b["chords"] as? [String: Any] ?? [:]
+            c["size"] = part * t.size
+            b["chords"] = c
+        }
+    }
+
+    static func fonts() -> [String] { NSFontManager.shared.availableFontFamilies.sorted() }
+
+    static func rgba(_ color: NSColor) -> [Int] {
+        guard let c = color.usingColorSpace(.sRGB) else { return [255, 255, 255, 255] }
+        return [c.redComponent, c.greenComponent, c.blueComponent, c.alphaComponent].map { min(255, max(0, Int(($0 * 255).rounded()))) }
+    }
+
+    static func color(_ rgba: [Int]) -> NSColor {
+        func part(_ i: Int) -> CGFloat { CGFloat(rgba[safe: i] ?? 255) / 255 }
+        return NSColor(srgbRed: part(0), green: part(1), blue: part(2), alpha: part(3))
     }
 }

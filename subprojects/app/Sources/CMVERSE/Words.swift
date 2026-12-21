@@ -228,4 +228,73 @@ enum Words {
     static let behind = "Behind"
     static let removeBox = "Remove box"
     static let noBoxChosen = "No box is chosen."
+    // The type of a box (LAY-02)
+    static let typeFont = "Font"
+    static let ownFont = "The app's own (Inter)"
+    static func fontMissing(_ name: String) -> String { "The font “\(name)” is not on this Mac. The screens show CMVERSE's own, Inter, in its place." }
+    static let typeWeight = "Weight"
+    static func weightName(_ weight: Int) -> String {
+        switch weight {
+        case 100: return "100 Thin"
+        case 200: return "200 Extra light"
+        case 300: return "300 Light"
+        case 400: return "400 Regular"
+        case 500: return "500 Medium"
+        case 600: return "600 Semibold"
+        case 700: return "700 Bold"
+        case 800: return "800 Extra bold"
+        case 900: return "900 Black"
+        default: return "\(weight)"
+        }
+    }
+    static let typeSize = "Size"
+    // Languages, the second's type and the chords (LAY-04, LAY-06)
+    static let typeText = "Text"
+    static let typeSecond = "Second"
+    static let typeLivePlace = "Live place"
+    static let typeChords = "Chords"
+    static let languages = "Languages"
+    static func languagesName(_ value: String) -> String {
+        switch value {
+        case "second": return "Second language"
+        case "line_by_line": return "Line by line"
+        case "under_each_other": return "Under each other"
+        default: return "First language"
+        }
+    }
+    static let ownType = "Own type"
+    static let secondInText = "The second language is drawn in the text's type."
+    static let placeInText = "The live place is drawn in the text's type, in yellow."
+    static let percentOfText = "% of the text"
+    static let typeSmallest = "Smallest size"
+    static let lineSpacing = "Line spacing"
+    static let letterSpacing = "Letter spacing"
+    static let typeColour = "Colour"
+    static let capitals = "Capitals"
+    static let across = "Across"
+    static let down = "Down"
+    static func alignName(_ align: String) -> String {
+        switch align {
+        case "left": return "Left"
+        case "right": return "Right"
+        case "top": return "Top"
+        case "bottom": return "Bottom"
+        case "middle": return "Middle"
+        default: return "Centre"
+        }
+    }
+    static let outline = "Outline"
+    static let outlineWidth = "Outline width"
+    static let shadow = "Shadow"
+    static let shadowAcross = "Shadow across"
+    static let shadowDown = "Shadow down"
+    static let shadowBlur = "Blur"
+    static let plate = "Plate"
+    static let plateLine = "Per line"
+    static let plateMargin = "Margin"
+    static let percentOfSize = "% of the size"
+    static let percent = "%"
+    static let widthShort = "Width"
+    static let acrossShort = "x"
+    static let downShort = "y"
 }
