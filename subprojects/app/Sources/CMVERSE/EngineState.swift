@@ -39,7 +39,7 @@ struct EngineState: Decodable, Equatable {
             case .object(let o): return o.mapValues(\.any)
             case .array(let a): return a.map(\.any)
             case .string(let s): return s
-            case .number(let n): return n
+            case .number(let n): return NSNumber(value: n)
             case .bool(let b): return b
             case .null: return NSNull()
             }

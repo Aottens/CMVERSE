@@ -248,6 +248,24 @@ enum Words {
         }
     }
     static let typeSize = "Size"
+    // Languages, the second's type and the chords (LAY-04, LAY-06)
+    static let typeText = "Text"
+    static let typeSecond = "Second language"
+    static let typeLivePlace = "Live place"
+    static let typeChords = "Chords"
+    static let languages = "Languages"
+    static func languagesName(_ value: String) -> String {
+        switch value {
+        case "second": return "Second"
+        case "line_by_line": return "Line by line"
+        case "under_each_other": return "Under each other"
+        default: return "First"
+        }
+    }
+    static let ownType = "Own type"
+    static let secondInText = "The second language is drawn in the text's type."
+    static let placeInText = "The live place is drawn in the text's type, in yellow."
+    static let percentOfText = "% of the text"
     static let typeSmallest = "Smallest size"
     static let lineSpacing = "Line spacing"
     static let letterSpacing = "Letter spacing"

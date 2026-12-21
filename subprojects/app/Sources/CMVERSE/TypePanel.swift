@@ -7,11 +7,14 @@ struct TypePanel: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var ui: UIState
     let style: TypeStyle
+    /// Which type of the box it edits; the chords' has a font, weight, colour and its size as a part of the text's.
+    var which: LayoutDraft.Which = .first
+    var chordPart: Double?
 
     /// Read once: the Mac's font families.
     static let fonts = LayoutDraft.fonts()
 
-    private func edit(picking: Bool = false, _ change: @escaping (inout TypeStyle) -> Void) { ui.draft?.editType(picking: picking, change) }
+    private func edit(picking: Bool = false, _ change: @escaping (inout TypeStyle) -> Void) { ui.draft?.editType(which, picking: picking, change) }
 
     private func label(_ text: String) -> some View { Text(text).font(Typo.legend()).foregroundStyle(t.fg2) }
 
@@ -63,8 +66,24 @@ struct TypePanel: View {
                     .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize().accessibilityLabel(Words.typeWeight)
                     label(Words.typeColour)
                     colour(Words.typeColour, s.color) { $0.color = $1 }
-                    toggle(Words.capitals, s.capitals) { $0.capitals = $1 }
+                    if which == .chords {
+                        label(Words.typeSize)
+                        NumberField(label: Words.typeSize, value: (chordPart ?? 0) * 100) { v in ui.draft?.setChordPart(v / 100) }
+                        label(Words.percentOfText)
+                    } else {
+                        toggle(Words.capitals, s.capitals) { $0.capitals = $1 }
+                    }
                 }
+                if which != .chords { rest(s) }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: 120)
+    }
+
+    @ViewBuilder private func rest(_ s: TypeStyle) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Group {
                 HStack(spacing: 6) {
                     label(Words.typeSize)
                     NumberField(label: Words.typeSize, value: s.size) { v in edit { $0.size = v } }
@@ -103,8 +122,6 @@ struct TypePanel: View {
                     }
                 }
             }
-            .padding(.horizontal, 10).padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(height: 150)
     }
 }
