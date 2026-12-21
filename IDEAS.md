@@ -17,7 +17,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-04 | Colour calibration of projectors in the software, and blends that hold on light pictures | triaged | 3 with PRJ (owner 2026-12-20) | PRJ, OUT |
 | IDEA-05 | The editor also sets *Fill the box* and one size per item (LAY-03), and a box's opacity and corner radius (LAY-01) | new | 1 (proposed) | LAY, UI |
 | IDEA-06 | CMVERSE and CMDMX on one network work together without setup: CMDMX's cues and looks fetched by name, tied to a slide, part or item, and looks opened in CMDMX for what is on screen | triaged | 2 with LNK-07 (owner 2026-12-21) | LNK, SVC |
-| IDEA-07 | Import an EasyWorship library, as SNG-10 does for ProPresenter | new | 1 with VSA-11 (proposed) | SNG |
+| IDEA-07 | Import an EasyWorship library, and an import manager that turns EasyWorship's and ProPresenter's templates into CMVERSE layouts, before beside after | new | 1 with VSA-11 (proposed) | SNG, LAY |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -147,10 +147,18 @@ other (LNK-05). CMDMX's side (looks unlocked, a list of CMVERSE's items) is a sp
 when CMDMX has overruled its light.
 **Phase:** 2, with LNK-07, as its extension (owner, 2026-12-21).
 
-### IDEA-07 — Import an EasyWorship library (2026-12-21)
+### IDEA-07 — Import an EasyWorship library, and its templates (2026-12-21)
 **Owner's words:** "Ik wil ook easyworship libraries kunnen importeren trouwens! Dan hebben we de 2e grootste te pakken."
 **Intent:** a church that leaves EasyWorship brings its whole song library in one go, as SNG-10 already promises for
 ProPresenter 7. With both, CMVERSE reads the libraries of the two programs most churches use.
+**And (2026-12-21):** "Met een soort manager ertussen die templates om kan zetten ofzo. Dan krijg je een voor > na te zien, idem
+voor ProPresenter".
+**The template manager:** between the old program and CMVERSE, a step that turns the other program's templates (EasyWorship's
+themes, ProPresenter's themes and their slide designs) into CMVERSE layouts and looks: each one shown before (as the old program
+drew it, from its own file) beside after (as CMVERSE draws it, LAY-08's picture), so the user sees what came across, adjusts it
+on the *Layouts* page, and chooses what to keep. Today SNG-10 brings songs only, and ProPresenter's themes are left out
+(`docs/research/`), so this is new for both programs. Fonts that are not on the computer, backgrounds, and effects CMVERSE does
+not draw are named, never dropped in silence.
 **What it touches now:** SNG-10 lists the formats the import reads; EasyWorship is not among them. It would be one more format
 in the same import, with the same sheet: new, the same, or changed against yours, unknown content named, a broken file stopping
 only itself. It lives in `cmverse-import` (pure), built in VSA-11. Nothing in VSA-04 changes for it.
@@ -161,8 +169,12 @@ only itself. It lives in `cmverse-import` (pure), built in VSA-11. Nothing in VS
 - What other programs read, and how well: OpenLP and FreeShow both import EasyWorship.
 - What comes across: titles, authors, copyright and CCLI numbers, parts and their order; what EasyWorship keeps that CMVERSE
   has no place for, so the import names it.
+- How each program stores a template (boxes, fonts, colours, backgrounds), and how close CMVERSE's layouts (LAY-01..07) come.
 - Fixtures written for this repo: made-up songs, no copyrighted text.
 **Open questions for the owner:**
 - Which EasyWorship version is in use where you know it, and can you get a made-up test library from it?
-- Songs only, as with ProPresenter, or also media and schedules?
-**Phase:** proposed 1, with VSA-11 and SNG-10 extended by one format; the owner confirms.
+- Besides songs and templates, also media and schedules (services)?
+- The *before* picture: from a picture the old program saved with its template, or drawn by CMVERSE from the template's own
+  description, which may differ from the old program?
+**Phase:** proposed 1, with VSA-11: SNG-10 extended by one format, and the template manager as a new criterion next to it; the
+owner confirms. The template manager may be large enough for a build of its own after VSA-11.
