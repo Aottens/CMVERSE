@@ -31,7 +31,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    # On an Intel Mac, as the app; the check keeps its name for main's ruleset.
+    runs-on: ${{ matrix.os == 'macos-latest' && 'macos-15-intel' || matrix.os }}
     defaults:
       run:
         working-directory: subprojects/engine
@@ -46,8 +47,8 @@ jobs:
   # The tests draw the window in memory, so nothing needs a screen. The bundle takes the daemon along, which needs Rust.
   app:
     name: app (Swift, macOS)
-    # An Intel Mac: GitHub has too few with an Apple chip, and cancels a job that waited 15 minutes for one. The Rust jobs stay
-    # on those: building takes five times as long on Intel, and LAY-10's 200 ms is not met there.
+    # An Intel Mac: GitHub has too few with an Apple chip, and cancels a job that waited 15 minutes for one. Only the
+    # output's job stays on those: LAY-10's 200 ms is not met on Intel.
     runs-on: macos-15-intel
     defaults:
       run:

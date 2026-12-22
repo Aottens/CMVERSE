@@ -61,15 +61,15 @@ action (v1.0.298, Claude Code 2.1.345), which does not know 5.6; all the guides'
 **Reversal trigger:** reviews read as *not reviewed*, miss what 5.5 found, or take too much of the plan: go back to
 `claude-opus-5-5` and v1.0.275. When the action's next release has 2.1.354 or later, pin that release.
 
-## 2026-12-22 — CI's app job runs on an Intel Mac (ADR-004)
+## 2026-12-22 — CI's app and engine jobs for the Mac run on Intel Macs (ADR-004)
 
-**Decision:** `app (Swift, macOS)` runs on `macos-15-intel`. Its name stays, so `main`'s ruleset does too. The two Rust jobs for the
-Mac stay on `macos-latest`.
+**Decision:** `app (Swift, macOS)` and `engine on macos-latest` run on `macos-15-intel`. The names of the checks stay, so `main`'s
+ruleset does too. `output on macos-latest` stays on a Mac with an Apple chip.
 **Why:** GitHub has too few Macs with an Apple chip: it cancels a job that waited 15 minutes for one, and every PR asked for three.
 17 such jobs were lost in 45 runs. Jobs on Intel Macs began within 6 s while others waited; they are free for a public repo.
-Measured there: all 202 app tests pass, once two of them wait for the window; the Rust jobs build for over 10 minutes and
-LAY-10's 200 ms is not met, so they stay.
-**What it costs:** CI no longer tests the app on an Apple chip. The gates before every PR do, on the owner's Mac.
+Measured there: every test of the app and the engine passes, once three app tests allow for a slower machine; of the output's,
+LAY-10's 200 ms is not met. Without a cache the engine's job takes 13 minutes, the app's 6 to 13.
+**What it costs:** CI no longer tests the app and the engine on an Apple chip. The gates before every PR do, on the owner's Mac.
 **Alternatives considered:** one Mac job for all three, which needs other required checks; paid runners; a longer time in LAY-10,
 which is the operator's criterion and not CI's.
 **Reversal trigger:** GitHub ends its Intel Macs, they get as scarce, or a fault shows that only an Apple chip has.
