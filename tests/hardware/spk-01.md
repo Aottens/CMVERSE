@@ -33,8 +33,8 @@ takes your keyboard. You may go on working, but do not type into that window and
 
 - [ ] As in part 2. Copy the report.
 
-The window on your display shows each Go a refresh later than the HP would full screen; the report takes that refresh
-off and says so. If you can leave the Mac alone for ten minutes, `cover=all,all` covers both displays and needs no
+The window on your display shows each Go later than the HP does full screen, by a number of refreshes that changes during a
+run. The report takes one refresh off and says so, so its *One Go on both* is worth nothing with a window (run of 2026-12-22). If you can leave the Mac alone for ten minutes, `cover=all,all` covers both displays and needs no
 such correction: the cleanest answer, but your own display is then covered too.
 
 ## 4. Optional: filmed at 240 fps (checks that the present times tell the truth)
@@ -46,4 +46,4 @@ such correction: the cleanest answer, but your own display is then covered too.
 ## 5. After
 - [ ] Note anything odd you saw: a number that came late on one display, a flicker, a picture that stood still.
 
-What is not measured with this Mac and these displays, and stays open: two **equal** displays, and a **third** display.
+Done on 2026-12-22 (`tests/hardware/runs/2026-12-22-SPK-01.md`). What is not measured with this Mac and these displays, and stays open: two **equal** displays, and a **third** display.

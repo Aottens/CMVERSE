@@ -13,7 +13,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
 - A screen goes to any number of outputs, an output carries several routes side by side for a splitter, black where
-  none lies; until a route is set the leading screen goes to the second display. On displays after the owner's run.
+  none lies; until a route is set the leading screen goes to the second display. Seen on the HP on 2026-12-22.
 - The routes are set on the Screens page (an output on a display, a screen or a part of it, a place) and kept.
 - A look gives each screen a layout per kind of item and the layers it shows. *Looks* in the status bar chooses another,
   live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06's fades.
@@ -38,23 +38,24 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. A fix block of FIX-69, FIX-70 and FIX-75 (#69's review), then VSA-04f, the song editor. FIX-61, 67, 71–74: later.
-2. In SPK-01's sitting on two displays: a fix block of FIX-16 and FIX-18, the runs of VSA-05a, 05b, 05h and 05i
-   (`tests/hardware/`); VSA-05e's at the venue. Then SPK-01's numbers: whether PRJ-08 or OUT-11 changes.
+1. While the HP is connected: a fix block of FIX-13, FIX-16 and FIX-18; then FIX-76 (a squeezed picture), 77 and 78,
+   found on the HP on 2026-12-22, and what is left of VSA-05a and 05i. FIX-79 to 81 need no HP.
+2. A fix block of FIX-69, FIX-70 and FIX-75 (#69's review), then VSA-04f, the song editor. FIX-61, 67, 71–74: later.
 
 ## Waiting on the owner
-- SPK-01: the run on two displays when the HP is back next week (`tests/hardware/spk-01.md`); the trial is ready.
-- VSA-05a, VSA-05b, VSA-05h, VSA-05i: routes, the Screens page, a pulled cable, the lock (`tests/hardware/`).
+- VSA-05a: part 2's shape on the HP, once FIX-76 is in. VSA-05i: two help tags (`tests/hardware/`). Claude can do both.
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac; before sharing, not before VSA-04.
 - SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
-- Ask CCLI what must be shown and reported (SNG-08, 09); the UK terms found match SNG-08, so VSA-04j need not wait.
+- Ask CCLI what must be shown and reported (SNG-08, 09); VSA-04j need not wait.
 
 ## Blocked
 - Nothing.
 
 ## Owner to decide
+- PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
+  only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing and opening services has no criterion (the engine opens the last): SVC in VSA-12? LIB-05's two edits
   side by side need a second computer: in the app with VSA-04k, or with sharing in phase 2?
 - IDEA-03, editing looks in the app: its phase, and on which page (`IDEAS.md`).
@@ -66,5 +67,4 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.
-- CMVERSE runs complete without CMDMX; nothing may depend on it (`PROJECT.md`, the ecosystem).
 - The repo is public: no song texts under copyright, names or details of a venue's network.

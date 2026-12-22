@@ -3,7 +3,7 @@
 **A trial, not the output.** It answers what PRJ-08 may promise for edge blending on several outputs. It uses the output
 (`subprojects/output/cmverse-output`) as a library: its windows, its feeds, its pace and the times the displays say they
 showed each picture. It adds nothing to the output, no CI job builds it, its code may panic, and it goes after VSA-05. The
-answer is in `docs/research/display-sync.md`, the run in `tests/manual/runs/2026-12-18-SPK-01.md`.
+answer is in `docs/research/display-sync.md`, the run in `tests/hardware/runs/2026-12-22-SPK-01.md`.
 
 | File | What |
 | --- | --- |
@@ -19,6 +19,6 @@ $B judge each.csv "Mac" "HP"                # the numbers again, from the rows
 ```
 
 The Mac's own display gets a small window at the right (it is the owner's) and every other display is covered whole;
-`cover=all,all` covers all. A camera can read the number of the Go on each display. A window shows each Go a refresh
-later than full screen (the compositor); the CSV says which display was a window and the judge takes that refresh off
-before it compares one Go on two displays.
+`cover=all,all` covers all. A camera can read the number of the Go on each display. The CSV says which display was a window, and the judge takes one
+refresh off for it before it compares one Go on two displays. **That is wrong:** in the run of 2026-12-22 a window cost anything
+from nothing to about two refreshes, changing during a run. Compare one Go only between displays that are both full screen.
