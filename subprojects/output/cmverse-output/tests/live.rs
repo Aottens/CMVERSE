@@ -474,12 +474,11 @@ fn eng_06_the_output_says_first_what_is_on_and_keeps_it() {
 fn eng_12_what_the_drawing_names_reaches_the_operator_once_until_it_is_solved() {
     let dir = folder();
     service(&dir, |f| {
-        // The longest slide of the song does not fit at this size; the welcome does.
+        // One word of the song does not fit at this size and cannot be broken (SNG-06); the welcome does.
         f["library"]["layouts"]["full"]["boxes"][0]["style"] =
             json!({"size": 300, "smallest": 200, "same_size": true});
         f["service"]["items"][1]["slides"] = json!(["Hi", "Yo"]);
-        f["library"]["songs"]["morning"]["parts"][0]["text"] =
-            json!("The morning comes over the water and every window is gold ".repeat(6));
+        f["library"]["songs"]["morning"]["parts"][0]["text"] = json!("Morning".repeat(40));
     });
     let (_daemon, port) = daemon(0, &dir);
     let _output = output(port, &dir, &[]);
