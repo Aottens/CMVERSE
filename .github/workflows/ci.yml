@@ -60,6 +60,7 @@ jobs:
       - run: swift build
       - run: swift test
       - run: scripts/bundle-app.sh debug
+      - run: ../../scripts/check-brand.sh
 
   # VSA-02a: the pictures are measured on both systems, with the same font file. One job per system does it all.
   output:
