@@ -46,6 +46,7 @@ fn live(item: &str, index: usize) -> LiveState {
             item: item.into(),
             index,
             aside: None,
+            piece: 0,
         }),
         black: false,
     }
@@ -159,6 +160,7 @@ fn eng_01_what_does_not_exist_is_an_error_in_words() {
         item: "i".into(),
         index: 0,
         aside: Some(b),
+        piece: 0,
     };
     let error = at(LiveState {
         slide: Some(aside),

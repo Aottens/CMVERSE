@@ -2,6 +2,7 @@
 //! everything else comes in as a parameter. Errors are values, worded for the operator.
 
 mod begin;
+mod breaks;
 mod chords;
 mod contract;
 mod model;

@@ -356,6 +356,7 @@ fn read(conn: &Connection) -> Result<Stored, Bad> {
             layouts: read_table(conn, "layouts")?,
             looks: read_table(conn, "looks")?,
             gone,
+            breaks: BTreeMap::new(),
         },
         services: read_table(conn, "services")?,
         open,

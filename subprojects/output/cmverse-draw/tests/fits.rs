@@ -394,3 +394,41 @@ fn lay_03_emoji_and_signs_that_are_not_letters() {
         json!({}),
     )]);
 }
+
+/// SNG-06: the slides are broken with the answer of `fits`, so it must be that of the drawing. The size the drawing takes
+/// is read from what it says of a text below its smallest size.
+#[test]
+fn sng_06_fits_says_what_the_drawing_does() {
+    let twice = format!("{LINE}\n{LINE}");
+    let mut two = text(BOX, &twice, json!({"size": 120, "smallest": 120}));
+    two["second"] = json!({"text": twice, "style": {"size": 60}, "line_by_line": true});
+    let mut chords = text(
+        BOX,
+        &twice.replace("har", "[G]har"),
+        json!({"size": 120, "smallest": 120}),
+    );
+    chords["chords"] = json!({"size": 72});
+    let plain = json!({"size": 120, "smallest": 120});
+    for b in [
+        text(BOX, &twice, plain.clone()),
+        text(BOX, &lines(12), dressed(plain)),
+        two,
+        chords,
+    ] {
+        let scene = scene(&[b]);
+        let mut painter = Painter::new();
+        let drawing = painter.draw(&scene, 480, 270);
+        let Some(Problem::TooSmall { size, .. }) = drawing.problems.first() else {
+            panic!("it should not fit at 120: {:?}", drawing.problems);
+        };
+        let layer = scene.slide.as_ref().unwrap();
+        assert!(painter.fits(layer, size - 0.05), "at {size}");
+        assert!(!painter.fits(layer, size + 0.5), "above {size}");
+    }
+    // A box without room fits nothing, one without text everything.
+    let mut painter = Painter::new();
+    let outside = scene(&[text([-500.0, 0.0, 100.0, 100.0], "a", json!({}))]);
+    assert!(!painter.fits(outside.slide.as_ref().unwrap(), 10.0));
+    let empty = scene(&[text(BOX, " ", json!({}))]);
+    assert!(painter.fits(empty.slide.as_ref().unwrap(), 4000.0));
+}

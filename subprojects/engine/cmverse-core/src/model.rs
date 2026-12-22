@@ -15,9 +15,40 @@ pub struct Library {
     /// Ids of what was removed, never used again (SNG-01).
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub gone: BTreeSet<String>,
+    /// Song id to the slides of each of its parts, at the part's place in the song (SNG-06). Measured, never stored
+    /// with the library.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub breaks: BTreeMap<String, Vec<Vec<Part>>>,
 }
 
 impl Library {
+    /// The slides of the part at `at` of the song: the part itself while the song has not been broken.
+    fn pieces<'a>(&'a self, song: &str, at: usize, part: &'a Part) -> &'a [Part] {
+        self.breaks
+            .get(song)
+            .and_then(|all| all.get(at))
+            .filter(|pieces| !pieces.is_empty())
+            .map_or(std::slice::from_ref(part), Vec::as_slice)
+    }
+
+    /// Those pieces as slides.
+    pub(crate) fn part_slides<'a>(
+        &'a self,
+        song: &'a Song,
+        at: usize,
+        part: &'a Part,
+    ) -> impl Iterator<Item = Slide<'a>> {
+        self.pieces(&song.id, at, part)
+            .iter()
+            .enumerate()
+            .map(|(piece, p)| Slide {
+                label: Some(p.label),
+                text: &p.text,
+                piece,
+                part: Some(p),
+            })
+    }
+
     /// Adds a song; it needs a title and an id that is not there and was never there (SNG-01).
     pub fn add_song(&mut self, song: Song) -> Result<(), CoreError> {
         if song.title.trim().is_empty() {
@@ -342,6 +373,15 @@ impl ScreenLook {
 }
 
 impl Look {
+    /// The named leading screen when the look has it, else the first by name (SNG-06).
+    pub(crate) fn leading(&self) -> Option<&str> {
+        let named = self.leading.as_deref();
+        named
+            .and_then(|n| self.screens.get_key_value(n))
+            .or_else(|| self.screens.first_key_value())
+            .map(|(name, _)| name.as_str())
+    }
+
     /// A screen that shows a zone must name another screen of this look, one that has layouts of its own (LAY-07).
     pub fn check_zones(&self) -> Result<(), CoreError> {
         for (screen, look) in &self.screens {
@@ -640,11 +680,15 @@ pub struct Plate {
 }
 
 /// One thing the room can show, not stored.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct Slide<'a> {
     /// The part it comes from; `None` for a slide of a slides item.
     pub label: Option<PartLabel>,
     pub text: &'a str,
+    /// Its place among the slides of its part, 0 the first.
+    pub piece: usize,
+    /// Those of a song: the piece of the part, for its translations.
+    pub part: Option<&'a Part>,
 }
 
 impl Item {
@@ -668,12 +712,16 @@ impl Item {
         }
     }
 
-    pub(crate) fn slides<'a>(&'a self, song: Option<&'a Song>) -> Vec<Slide<'a>> {
-        match (&self.content, song) {
-            (Content::Slides { slides, .. }, _) => slides
-                .iter()
-                .map(|text| Slide { label: None, text })
-                .collect(),
+    /// Its slides; `library` is the one that holds its song and the song's breaks.
+    pub(crate) fn slides<'a>(&'a self, library: &'a Library) -> Vec<Slide<'a>> {
+        let plain = |text| Slide {
+            label: None,
+            text,
+            piece: 0,
+            part: None,
+        };
+        match (&self.content, self.song(library)) {
+            (Content::Slides { slides, .. }, _) => slides.iter().map(|t| plain(t)).collect(),
             (Content::Song { arrangement, .. }, Some(song)) => {
                 // A name that is gone becomes Standard.
                 let line = arrangement
@@ -685,28 +733,25 @@ impl Item {
                     .unwrap_or_default()
                     .split_whitespace()
                     .filter_map(|word| word.parse::<PartLabel>().ok())
-                    .filter_map(|label| song.parts.iter().find(|p| p.label == label))
-                    .map(|p| Slide {
-                        label: Some(p.label),
-                        text: &p.text,
+                    .filter_map(|label| {
+                        song.parts
+                            .iter()
+                            .enumerate()
+                            .find(|(_, p)| p.label == label)
                     })
+                    .flat_map(|(at, p)| library.part_slides(song, at, p))
                     .collect();
                 if in_order.is_empty() {
                     song.parts
                         .iter()
-                        .map(|p| Slide {
-                            label: Some(p.label),
-                            text: &p.text,
-                        })
+                        .enumerate()
+                        .flat_map(|(at, p)| library.part_slides(song, at, p))
                         .collect()
                 } else {
                     in_order
                 }
             }
-            (Content::Blank { .. }, _) => vec![Slide {
-                label: None,
-                text: "",
-            }],
+            (Content::Blank { .. }, _) => vec![plain("")],
             _ => Vec::new(),
         }
     }

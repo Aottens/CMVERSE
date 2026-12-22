@@ -12,12 +12,14 @@ mod watch;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 use std::io::{ErrorKind, Write};
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::mpsc::{sync_channel, Sender, SyncSender};
 use std::time::Instant;
 
-use cmverse_core::{Command, Library, Output, Service, Show};
+use cmverse_core::{Command, Layer, Library, Output, Service, Show};
+use cmverse_draw::Painter;
 use library::{Started, Stored};
 use serde::Deserialize;
 use serde_json::json;
@@ -278,6 +280,16 @@ fn found(show: &Show, outputs: &[Output], answer: &output::Answer, now: u64) -> 
         .find(|candidate| output::scenes(candidate, outputs, &none).shows(answer))
 }
 
+/// SNG-06: the screens' own text layout measures the breaks. After a panic there it starts anew and says it fits, so
+/// that the show goes on.
+fn fits(painter: &mut Painter, layer: &Layer, size: f32) -> bool {
+    catch_unwind(AssertUnwindSafe(|| painter.fits(layer, size))).unwrap_or_else(|_| {
+        log("a slide could not be measured");
+        *painter = Painter::new();
+        true
+    })
+}
+
 fn main() -> ExitCode {
     let (mut port, mut file, mut data) = (7330u16, None, default_data());
     let mut given = false;
@@ -411,6 +423,7 @@ fn main() -> ExitCode {
     // *Lock screens* (OUT-09): the engine's, not saved.
     let (mut locked, mut was_on) = (false, false);
     let mut search = String::new();
+    let mut painter = Painter::new();
     // The outputs that show the test picture (OUT-08): not saved.
     let mut test: BTreeSet<String> = BTreeSet::new();
     // What the watch said about the output, and whether its first answer has decided about ENG-06.
@@ -620,6 +633,8 @@ fn main() -> ExitCode {
         }
         // One place for what a change leads to: the saver gets the new text, the outputs the new scenes and
         // then the apps the new state.
+        // The songs that came with this change get their slides before anything is made of them (SNG-06).
+        show.break_songs(&mut |layer, size| fits(&mut painter, layer, size));
         // A service goes live when a slide comes on while none was: the lock comes on (OUT-09).
         let on = show.live().slide.is_some() && !show.live().black;
         locked |= on && !was_on;

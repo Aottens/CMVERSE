@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::chords::without_chords;
 use crate::model::{
-    default_safe, one, BoxContent, Color, Content, Item, Languages, LayerKind, LayoutBox, Library,
-    Look, Part, PartLabel, Service, Song, TextStyle,
+    default_safe, one, BoxContent, Color, Content, Item, Languages, LayerKind, Layout, LayoutBox,
+    Library, Look, Part, PartLabel, Service, Song, TextStyle,
 };
 use crate::{CoreError, Rect};
 
@@ -24,6 +24,13 @@ pub struct LiveSlide {
     /// A part of the song that is shown although its arrangement does not have it.
     #[serde(default)]
     pub aside: Option<PartLabel>,
+    /// Which slide of the part from aside is shown; 0 otherwise (SNG-06).
+    #[serde(default, skip_serializing_if = "first_piece")]
+    pub piece: usize,
+}
+
+fn first_piece(piece: &usize) -> bool {
+    *piece == 0
 }
 
 impl LiveSlide {
@@ -32,6 +39,7 @@ impl LiveSlide {
             item: item.to_string(),
             index,
             aside: None,
+            piece: 0,
         }
     }
 }
@@ -128,11 +136,6 @@ struct Target<'a> {
     part: Option<&'a Part>,
 }
 
-fn part_of(song: Option<&Song>, label: Option<PartLabel>) -> Option<&Part> {
-    let label = label?;
-    song?.parts.iter().find(|p| p.label == label)
-}
-
 impl Target<'_> {
     /// The chord type of a box that asks for it, when this slide is a song's and the box shows the first language.
     fn asks(&self, b: &LayoutBox) -> Option<TextStyle> {
@@ -166,7 +169,7 @@ impl Target<'_> {
         let pairs = || {
             let mut all: Vec<(String, String)> = Vec::new();
             for slide in &self.slides {
-                let t = translation(part_of(self.song, slide.label), look).unwrap_or_default();
+                let t = translation(slide.part, look).unwrap_or_default();
                 if !all.iter().any(|(f, s)| f == slide.text && s == t) {
                     all.push((slide.text.to_string(), t.to_string()));
                 }
@@ -199,9 +202,7 @@ impl Target<'_> {
         } else if both {
             pairs.into_iter().map(|(f, _)| first(&f)).collect()
         } else if languages == Languages::Second {
-            each_once(&|sl| {
-                plain(translation(part_of(self.song, sl.label), look).unwrap_or(sl.text))
-            })
+            each_once(&|sl| plain(translation(sl.part, look).unwrap_or(sl.text)))
         } else {
             each_once(&|sl| first(sl.text))
         };
@@ -219,9 +220,9 @@ fn next_target<'a>(
 ) -> Option<(&'a Item, Target<'a>)> {
     let pick = |item: &'a Item, at: usize| {
         let song = item.song(library);
-        let slides = item.slides(song);
+        let slides = item.slides(library);
         let slide = slides.get(at)?;
-        let (text, part) = (slide.text, part_of(song, slide.label));
+        let (text, part) = (slide.text, slide.part);
         Some((
             item,
             Target {
@@ -239,21 +240,88 @@ fn next_target<'a>(
     })
 }
 
-/// The labels of an arrangement in Go order, and where the one at `index` sits in them, in bytes.
+/// The labels of an arrangement in Go order, once for all the slides of a part, and where the one with the slide at
+/// `index` sits in them, in bytes.
 fn arrangement(slides: &[crate::model::Slide], index: usize) -> (String, Option<(usize, usize)>) {
     let mut text = String::new();
-    let mut mark = None;
-    for (i, label) in slides.iter().filter_map(|s| s.label).enumerate() {
-        if !text.is_empty() {
-            text.push(' ');
+    let (mut last, mut mark) = (None, None);
+    for (i, slide) in slides.iter().enumerate() {
+        let Some(label) = slide.label else {
+            continue;
+        };
+        if slide.piece == 0 {
+            if !text.is_empty() {
+                text.push(' ');
+            }
+            let start = text.len();
+            text.push_str(&label.to_string());
+            last = Some((start, text.len()));
         }
-        let start = text.len();
-        text.push_str(&label.to_string());
         if i == index {
-            mark = Some((start, text.len()));
+            mark = last;
         }
     }
     (text, mark)
+}
+
+/// A box of a layout as a box of a scene, its place counted from its zone.
+fn text_box(layout: &Layout, b: &LayoutBox, text: String) -> TextBox {
+    // Counted from the zone's corner when the layout has the zone (the first by that name).
+    let (zx, zy) = b
+        .zone
+        .as_ref()
+        .and_then(|n| layout.zones.iter().find(|z| &z.name == n))
+        .map_or((0.0, 0.0), |z| (z.x, z.y));
+    TextBox {
+        x: b.x + zx,
+        y: b.y + zy,
+        w: b.w,
+        h: b.h,
+        text,
+        opacity: b.opacity,
+        radius: b.radius,
+        style: b.style.clone(),
+        fill: None,
+        same_size_as: Vec::new(),
+        second: None,
+        mark: None,
+        chords: None,
+    }
+}
+
+fn layer(layout: &Layout, boxes: Vec<TextBox>) -> Layer {
+    Layer {
+        width: layout.width,
+        height: layout.height,
+        safe: layout.safe,
+        view: None,
+        boxes,
+    }
+}
+
+/// A layer with only the slide box `b`, showing this piece of a song at its own size: what is measured (SNG-06).
+pub(crate) fn measured(
+    layout: &Layout,
+    b: &LayoutBox,
+    look: &Look,
+    song: &Song,
+    piece: &Part,
+) -> Layer {
+    let mut b = b.clone();
+    b.style.same_size = false;
+    let target = Target {
+        song: Some(song),
+        slides: Vec::new(),
+        text: &piece.text,
+        part: Some(piece),
+    };
+    let (text, second, _) = target.show(&b, look);
+    let shown = TextBox {
+        second,
+        chords: target.asks(&b),
+        ..text_box(layout, &b, text)
+    };
+    layer(layout, vec![shown])
 }
 
 /// What `screen` shows now. Order of checks: nothing live, item and slide, then look and layout.
@@ -281,17 +349,34 @@ pub fn scene(
     }
     let song = item.song(library);
     let title = item.title(song);
-    let slides = item.slides(song);
+    let slides = item.slides(library);
     let slide = slides.get(live.index).ok_or(CoreError::NoSlide)?;
     let mut text = slide.text;
-    let mut live_part = part_of(song, slide.label);
+    let mut live_part = slide.part;
     let mut part_label = slide.label;
+    // The slide of the same part from aside that Go brings next.
+    let mut aside_next = None;
     if let Some(label) = live.aside {
-        live_part = part_of(song, Some(label));
-        text = &live_part.ok_or(CoreError::NoPart(label))?.text;
-        part_label = Some(label);
+        let mut of_part = song
+            .and_then(|s| {
+                let (at, p) = s.parts.iter().enumerate().find(|(_, p)| p.label == label)?;
+                Some(library.part_slides(s, at, p).skip(live.piece))
+            })
+            .ok_or(CoreError::NoPart(label))?;
+        let shown = of_part.next().ok_or(CoreError::NoPart(label))?;
+        (text, live_part, part_label) = (shown.text, shown.part, Some(label));
+        aside_next = of_part.next();
     }
     let (arranged, place) = arrangement(&slides, live.index);
+    let next_piece = aside_next.map(|s| {
+        let target = Target {
+            song,
+            slides: slides.clone(),
+            text: s.text,
+            part: s.part,
+        };
+        (item, target)
+    });
     let current = Target {
         song,
         slides,
@@ -299,7 +384,8 @@ pub fn scene(
         part: live_part,
     };
     let pos = service.items.iter().position(|i| i.id == item.id);
-    let next = pos.and_then(|pos| next_target(library, service, pos, live.index));
+    let next =
+        next_piece.or_else(|| pos.and_then(|pos| next_target(library, service, pos, live.index)));
 
     let Some(screen_look) = look.screens.get(screen) else {
         return Ok(Scene::default());
@@ -366,37 +452,18 @@ pub fn scene(
                     String::new()
                 }
             };
-            // Counted from the zone's corner when the layout has the zone (the first by that name).
-            let (zx, zy) = b
-                .zone
-                .as_ref()
-                .and_then(|n| layout.zones.iter().find(|z| &z.name == n))
-                .map_or((0.0, 0.0), |z| (z.x, z.y));
             TextBox {
-                x: b.x + zx,
-                y: b.y + zy,
-                w: b.w,
-                h: b.h,
-                text,
-                opacity: b.opacity,
-                radius: b.radius,
-                style: b.style.clone(),
                 fill,
                 same_size_as,
                 second,
                 mark,
                 chords,
+                ..text_box(layout, b, text)
             }
         })
         .collect();
     Ok(Scene {
-        slide: Some(Layer {
-            width: layout.width,
-            height: layout.height,
-            safe: layout.safe,
-            view: None,
-            boxes,
-        }),
+        slide: Some(layer(layout, boxes)),
     })
 }
 

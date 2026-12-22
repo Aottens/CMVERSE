@@ -217,6 +217,17 @@ fn marked(text: &str, mark: &cmverse_core::Mark, st: &TextStyle, sec: &Sec) -> O
     })
 }
 
+/// The text of a box as it is laid out: with its mark in the second type, or with its second language.
+fn body(b: &TextBox, st: &TextStyle, sec: Option<&Sec>, chorded: bool) -> Body {
+    let marked = (b.second.is_none() && sec.is_some())
+        .then(|| marked(&b.text, b.mark.as_ref()?, st, sec?))
+        .flatten();
+    marked.unwrap_or_else(|| {
+        let second = b.second.as_ref().map(|s| s.text.as_str());
+        compose(&b.text, second, st, sec, chorded)
+    })
+}
+
 /// One language's type on a piece of the text, or on all of it.
 fn put(
     b: &mut RangedBuilder<u8>,
@@ -367,13 +378,7 @@ impl Fonts {
             at.and_then(|i| b.second.as_ref()?.same_size_as.get(i))
                 .map(String::as_str)
         };
-        let marked = (b.second.is_none() && sec.is_some())
-            .then(|| marked(&b.text, b.mark.as_ref()?, st, sec?))
-            .flatten();
-        let own = marked.unwrap_or_else(|| {
-            let second = b.second.as_ref().map(|s| s.text.as_str());
-            compose(&b.text, second, st, sec, chords.is_some())
-        });
+        let own = body(b, st, sec, chords.is_some());
         let job = Job {
             body: &own,
             font,
@@ -403,6 +408,29 @@ impl Fonts {
             }
         }
         Some(laid)
+    }
+
+    /// Whether the box's text fits the room at this size.
+    #[allow(clippy::too_many_arguments)]
+    pub fn fits(
+        &mut self,
+        b: &TextBox,
+        font: &str,
+        st: &TextStyle,
+        sec: Option<&Sec>,
+        chords: Option<&Sec>,
+        room: Rect,
+        size: f32,
+    ) -> bool {
+        let body = &body(b, st, sec, chords.is_some());
+        let job = Job {
+            body,
+            font,
+            st,
+            sec,
+            chords,
+        };
+        self.lay(&job, size, room).fits(room)
     }
 
     /// Bisection between a size that fits and one that does not; the answer is always one that was itself laid out.
