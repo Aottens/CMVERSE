@@ -115,3 +115,93 @@ fn sng_06_the_breaks_are_no_edit_of_the_library() {
     drop(Daemon::start_in(&data, None).app().state());
     assert_eq!(edits().iter().filter(|e| e.contains("\"song\"")).count(), n);
 }
+
+/// LIV-09: a layout saved while a song is live breaks it anew. The screens keep their slide, the state says where it is
+/// in the new slides, and says so in words when it is not there any more.
+#[test]
+fn liv_09_a_new_break_of_what_is_live_waits_and_the_state_gives_the_place() {
+    let file = changed("service.json", |file| {
+        let song = &mut file["library"]["songs"]["morning"];
+        song["parts"] = json!([{"label": "V1", "text": lines(8)}, {"label": "C", "text": "Sing"}]);
+        song["arrangements"] = json!({});
+    });
+    let daemon = Daemon::start(&file);
+    let mut app = daemon.app();
+    let first = app.state();
+    let mut full = first["layouts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["id"] == "full")
+        .unwrap()
+        .clone();
+    let texts = |state: &Value| -> Vec<usize> {
+        let slides = state["service"]["items"][2]["slides"].as_array().unwrap();
+        slides
+            .iter()
+            .map(|s| s["text"].as_str().unwrap().lines().count())
+            .collect()
+    };
+    let on = |state: &Value| state["screens"]["room"]["slide"]["boxes"][0]["text"].clone();
+    assert_eq!(texts(&first), [8, 1]);
+    app.after(json!({"cmd": "slide", "item": "song1", "index": 0}));
+    app.after(json!({"cmd": "lock", "on": false}));
+    // Half as high: the eight lines on screen are now two slides, and all of them were sung.
+    full["boxes"][0]["h"] = json!(400);
+    let state = app.after(json!({"cmd": "layout", "layout": full}));
+    assert_eq!(texts(&state), [4, 4, 1]);
+    assert_eq!(on(&state), json!(lines(8)));
+    assert_eq!(
+        state["live"],
+        json!({"item": "song1", "index": 1, "aside": null})
+    );
+    assert_eq!(state["next"]["index"], 2);
+    assert_eq!(state["messages"], json!([]));
+    // The first half on, and the halves become one slide again.
+    let state = app.after(json!({"cmd": "slide", "item": "song1", "index": 0}));
+    let half = on(&state);
+    full["boxes"][0]["h"] = json!(800);
+    let state = app.after(json!({"cmd": "layout", "layout": full}));
+    assert_eq!(texts(&state), [8, 1]);
+    assert_eq!(on(&state), half);
+    assert_eq!(
+        state["live"],
+        json!({"item": "song1", "index": 0, "aside": null, "gone": true})
+    );
+    assert_eq!(state["next"]["index"], 0);
+    let line = "The slide that is on is not in “Morning Over Water” any more: the screens keep it until the next one.";
+    assert_eq!(state["messages"], json!([{"text": line}]));
+    let state = app.after(json!({"cmd": "go"}));
+    assert_eq!(on(&state), json!(lines(8)));
+    assert_eq!(
+        state["live"],
+        json!({"item": "song1", "index": 0, "aside": null})
+    );
+    assert_eq!(state["messages"], json!([]));
+}
+
+/// LIV-02: a part beside the arrangement in two slides; `piece` says which one is on and which one comes.
+#[test]
+fn liv_02_the_state_says_which_slide_of_a_part_beside_the_arrangement_is_on() {
+    let file = changed("service.json", |file| {
+        file["library"]["songs"]["morning"]["parts"][3]["text"] = json!("Hold on\n\nhold on");
+    });
+    let daemon = Daemon::start(&file);
+    let mut app = daemon.app();
+    app.state();
+    app.after(json!({"cmd": "slide", "item": "song1", "index": 1}));
+    let state = app.after(json!({"cmd": "part", "part": "B"}));
+    assert_eq!(
+        state["live"],
+        json!({"item": "song1", "index": 1, "aside": "B"})
+    );
+    assert_eq!(
+        state["next"],
+        json!({"item": "song1", "index": 1, "aside": "B", "piece": 1})
+    );
+    let state = app.after(json!({"cmd": "back"}));
+    assert_eq!(
+        state["live"],
+        json!({"item": "song1", "index": 1, "aside": null})
+    );
+}

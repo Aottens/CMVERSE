@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::breaks::break_song;
+use crate::breaks::{break_song, mark};
 use crate::search::{Entry, Query};
 use crate::{
     scene, Content, CoreError, Item, Kind, Layer, LayerKind, Layout, Library, LiveSlide, LiveState,
@@ -137,6 +137,37 @@ pub struct Show {
     index: Arc<BTreeMap<String, Entry>>,
     /// The layout and second language the breaks in the library were measured with (SNG-06).
     measured: Option<(Option<Layout>, String)>,
+}
+
+/// Where the live slide is in its item as it is now (LIV-09).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Place {
+    /// `index` counts the item's slides as they are now; when `gone`, it is the gap Go goes on from.
+    pub slide: LiveSlide,
+    /// The slide on the screens is not in the item any more.
+    pub gone: bool,
+}
+
+/// The sung lines of the one time a part is sung that starts at `start`, each with the number of its slide.
+fn sung_lines(slides: &[Slide], start: usize) -> Vec<(usize, String)> {
+    let Some(first) = slides.get(start) else {
+        return Vec::new();
+    };
+    let more = (slides.iter().skip(start.saturating_add(1)))
+        .take_while(|s| s.label == first.label && s.piece > 0);
+    std::iter::once(first)
+        .chain(more)
+        .flat_map(|s| {
+            let text = crate::without_chords(s.text);
+            let lines: Vec<(usize, String)> = text
+                .split('\n')
+                .map(str::trim)
+                .filter(|l| !l.is_empty() && !mark(l))
+                .map(|l| (s.piece, l.to_string()))
+                .collect();
+            lines
+        })
+        .collect()
 }
 
 /// The live slide found again in the live service as it is now.
@@ -757,8 +788,38 @@ impl Show {
         }
     }
 
-    /// The live slide in its item as it is now: the slide with the same number in the nth time its label is sung (the
-    /// song or arrangement may have been edited). Slides items have no labels, so there it is the index.
+    /// Where the live slide is now, and whether it is still there (LIV-09).
+    pub fn place(&self) -> Option<Place> {
+        let slide = self.air.live.slide.clone()?;
+        let Ok(Some(h)) = self.here() else {
+            return Some(Place { slide, gone: false });
+        };
+        let (index, gone) = match slide.aside {
+            Some(label) => {
+                let there = (self.aside(h.item).iter())
+                    .any(|s| s.label == Some(label) && s.piece == slide.piece);
+                (h.aside_at(label, slide.piece).index, !there)
+            }
+            None => match h.place {
+                Ok(i) => (i, false),
+                Err(i) => (i, true),
+            },
+        };
+        Some(Place {
+            slide: LiveSlide { index, ..slide },
+            gone,
+        })
+    }
+
+    /// The item of the live slide, in the live service as it is now.
+    pub fn live_item(&self) -> Option<&Item> {
+        let slide = self.air.live.slide.as_ref()?;
+        self.live_service().item(&slide.item)
+    }
+
+    /// The live slide in its item as it is now, found by its last sung line in the nth time its label is sung (the
+    /// song, arrangement or breaks may have changed), else by its number there. Slides items have no labels, so
+    /// there it is the index. `Err` when it is gone: the slide Go brings.
     fn here(&self) -> Result<Option<Here<'_>>, CoreError> {
         let Some(live) = &self.air.live.slide else {
             return Ok(None);
@@ -789,15 +850,40 @@ impl Show {
             .nth(nth);
         let place = match start {
             Some((start, _)) => {
-                let more = slides
-                    .iter()
-                    .skip(start.saturating_add(1))
-                    .take_while(|s| s.label == label && s.piece > 0)
-                    .count();
-                if piece <= more {
-                    Ok(start.saturating_add(piece))
-                } else {
-                    Err(start.saturating_add(more).saturating_add(1))
+                let old = sung_lines(&before, live.index.saturating_sub(piece));
+                let new = sung_lines(&slides, start);
+                // The live slide's last sung line, and where it is now: of equal lines the nearest.
+                let found = old.iter().rposition(|l| l.0 == piece).and_then(|last| {
+                    let line = &old.get(last)?.1;
+                    let at = (new.iter().enumerate())
+                        .filter(|(_, l)| &l.1 == line)
+                        .min_by_key(|(n, _)| n.abs_diff(last))?
+                        .0;
+                    Some((last, at))
+                });
+                match found {
+                    Some((last, at)) => {
+                        let q = new.get(at).map_or(0, |l| l.0);
+                        let unsung = (new.iter().skip(at.saturating_add(1)))
+                            .take_while(|l| l.0 == q)
+                            .any(|l| old.iter().skip(last.saturating_add(1)).any(|o| o.1 == l.1));
+                        let index = start.saturating_add(q);
+                        if unsung {
+                            Err(index)
+                        } else {
+                            Ok(index)
+                        }
+                    }
+                    None => {
+                        let more = (slides.iter().skip(start.saturating_add(1)))
+                            .take_while(|s| s.label == label && s.piece > 0)
+                            .count();
+                        if piece <= more {
+                            Ok(start.saturating_add(piece))
+                        } else {
+                            Err(start.saturating_add(more).saturating_add(1))
+                        }
+                    }
                 }
             }
             None => Err(live.index.min(slides.len())),

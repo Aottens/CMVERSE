@@ -9,7 +9,8 @@ struct EngineState: Decodable, Equatable {
     struct Service: Decodable, Equatable { let id, name, look: String; let items: [Item] }
     struct Item: Decodable, Equatable { let id, kind, title: String; let key: String?; let slides: [Slide]; let aside: [Slide]? }
     struct Slide: Decodable, Equatable { let label: String?; let text: String }
-    struct Place: Decodable, Equatable { let item: String; let index: Int; let aside: String? }
+    /// `piece`: which slide of a part from aside; `gone`: the live slide was edited away (LIV-09).
+    struct Place: Decodable, Equatable { let item: String; let index: Int; let aside: String?; var piece: Int? = nil; var gone: Bool? = nil }
     struct Scene: Decodable, Equatable { let slide: Picture? }
     struct Picture: Decodable, Equatable { let width, height: Double; let boxes: [Box] }
     struct Box: Decodable, Equatable { let x, y, w, h: Double; let text: String }
@@ -270,8 +271,8 @@ struct EngineState: Decodable, Equatable {
     var itemCount: Int { service.items.filter { $0.kind != "heading" }.count }
 
     func mark(_ item: Item, _ index: Int) -> Mark? {
-        if isLive(item), let live, live.index == index, live.aside == nil { return .live }
-        if let next, next.item == item.id, next.index == index { return .next }
+        if isLive(item), let live, live.index == index, live.aside == nil, live.gone != true { return .live }
+        if let next, next.item == item.id, next.index == index, next.aside == nil { return .next }
         return nil
     }
 
@@ -279,7 +280,7 @@ struct EngineState: Decodable, Equatable {
 
     /// How far the live item is: `1/4`, or the part's name when it is shown beside the arrangement.
     func progress(_ item: Item) -> String? {
-        guard let live, live.item == item.id, item.slides.indices.contains(live.index) else { return nil }
+        guard let live, live.item == item.id, live.gone != true, item.slides.indices.contains(live.index) else { return nil }
         return live.aside ?? "\(live.index + 1)/\(item.slides.count)"
     }
 
@@ -290,8 +291,10 @@ struct EngineState: Decodable, Equatable {
     private func words(_ place: Place?) -> Words? {
         guard let place, let item = item(place) else { return nil }
         let title = item.title.isEmpty ? CMVERSE.Words.untitled : item.title
+        if place.gone == true { return Words(place: title, label: nil, first: "") }
         if let aside = place.aside {
-            return Words(place: title, label: aside, first: item.aside?.first { $0.label == aside }.map(firstLine) ?? "")
+            let slide = item.aside?.filter { $0.label == aside }[safe: place.piece ?? 0]
+            return Words(place: title, label: aside, first: slide.map(firstLine) ?? "")
         }
         guard let slide = item.slides[safe: place.index] else { return nil }
         let first = firstLine(slide)

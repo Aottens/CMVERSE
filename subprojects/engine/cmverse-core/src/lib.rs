@@ -21,7 +21,7 @@ pub use model::{
     TextStyle, VerticalAlign, Zone, ZoneOf,
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
-pub use show::{Air, Command, Show};
+pub use show::{Air, Command, Place, Show};
 
 use thiserror::Error;
 

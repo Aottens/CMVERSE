@@ -25,7 +25,7 @@ fn sung(line: &str) -> bool {
     found.is_empty() || !plain.trim().is_empty()
 }
 
-fn mark(line: &str) -> bool {
+pub(crate) fn mark(line: &str) -> bool {
     line.trim() == "/"
 }
 

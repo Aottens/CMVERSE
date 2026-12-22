@@ -74,12 +74,31 @@ pub fn state(
         .or_else(|| ahead.as_ref().and_then(Air::leading));
     // Screens are asked again each time, so their line goes by itself when they can be drawn.
     let mut messages: Vec<String> = Vec::new();
+    let place = show.place();
+    // LIV-09: an edit took the slide that is on away. After a start the screens are black, so nothing is on.
+    let gone = (place.as_ref().is_some_and(|p| p.gone) && !show.live().black)
+        .then(|| show.live_item())
+        .flatten()
+        .map(|item| {
+            format!(
+                "The slide that is on is not in “{}” any more: the screens keep it until the next one.",
+                show.title(item)
+            )
+        });
+    let live = place.map(|p| {
+        let mut live = json!(p.slide);
+        if let (true, Some(live)) = (p.gone, live.as_object_mut()) {
+            live.insert("gone".into(), true.into());
+        }
+        live
+    });
     let screen_errors = show.screens().filter_map(|name| show.scene(name).err());
     for line in lines
         .iter()
         .cloned()
         .chain(screen_errors.map(|e| e.to_string()))
         .chain(failed.iter().cloned())
+        .chain(gone)
         .chain(refused.map(str::to_string))
     {
         if !messages.contains(&line) {
@@ -101,7 +120,7 @@ pub fn state(
         "layouts": show.layouts().collect::<Vec<_>>(),
         "saved": saved,
         "locked": locked,
-        "live": show.live().slide,
+        "live": live,
         "black": show.live().black,
         "next": show.next().ok(),
         "why": show.next().err().map(|e| e.to_string()),
@@ -238,6 +257,13 @@ mod tests {
     use super::*;
     use cmverse_core::{Layout, Library, Service};
 
+    fn messages(show: &Show) -> Value {
+        let all = (&[] as &[Monitor], Vec::new(), &[] as &[Output]);
+        let text = state(show, &[], &[], None, None, (true, false, ""), all);
+        let state: Value = serde_json::from_str(&text).unwrap();
+        state["messages"].clone()
+    }
+
     /// The app cannot edit a layout yet (VSA-05), so this is not in `tests/messages.rs`.
     #[test]
     fn eng_12_a_screens_line_goes_when_the_screen_can_be_drawn_again() {
@@ -251,19 +277,6 @@ mod tests {
             ..library.layouts["full"].clone()
         };
         let mut show = Show::new(library, service).unwrap();
-        let messages = |show: &Show| {
-            let state: Value = serde_json::from_str(&state(
-                show,
-                &[],
-                &[],
-                None,
-                None,
-                (true, false, ""),
-                (&[], Vec::new(), &[]),
-            ))
-            .unwrap();
-            state["messages"].clone()
-        };
         let line = "The screen stage has no layout: “notes” does not exist any more.";
 
         show.apply(0, Command::Go).unwrap();
@@ -273,5 +286,27 @@ mod tests {
         assert_eq!(messages(&show), json!([{"text": line}]));
         show.apply(2000, Command::Go).unwrap();
         assert_eq!(messages(&show), json!([]));
+    }
+    /// After a start the screens are black (ENG-08): they keep nothing, so nothing is said of it.
+    #[test]
+    fn liv_09_a_slide_that_is_gone_is_said_only_while_it_is_on() {
+        let file: Value = serde_json::from_str(include_str!("../tests/service.json")).unwrap();
+        let library: Library = serde_json::from_value(file["library"].clone()).unwrap();
+        let mut service: Service = serde_json::from_value(file["service"].clone()).unwrap();
+        let mut show = Show::new(library.clone(), service.clone()).unwrap();
+        let last = Command::ToSlide {
+            item: "welcome".into(),
+            index: 1,
+        };
+        show.apply(0, last).unwrap();
+        assert_eq!(messages(&show), json!([]));
+        let welcome = service.items.iter_mut().find(|i| i.id == "welcome");
+        if let Content::Slides { slides, .. } = &mut welcome.unwrap().content {
+            slides.truncate(1);
+        }
+        let mut show = Show::restore(library, service, show.air().clone()).unwrap();
+        assert_eq!(messages(&show), json!([]));
+        show.keep();
+        assert_eq!(messages(&show).as_array().unwrap().len(), 1);
     }
 }
