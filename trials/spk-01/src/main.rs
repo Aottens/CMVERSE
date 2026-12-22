@@ -60,8 +60,12 @@ fn picture(n: u32, painter: &mut Painter, gpu: &Gpu) -> cmverse_output::gpu::Pic
         style,
         fill: None,
         same_size_as: vec![],
+        second: None,
+        mark: None,
+        chords: None,
     };
-    let scene = Scene { slide: Some(Layer { width: 1920.0, height: 1080.0, safe: 0.05, boxes: vec![boxed] }) };
+    let scene =
+        Scene { slide: Some(Layer { width: 1920.0, height: 1080.0, safe: 0.05, view: None, boxes: vec![boxed] }) };
     gpu.picture(&painter.draw(&scene, SCREEN.0 as u16, SCREEN.1 as u16)).expect("a picture")
 }
 
