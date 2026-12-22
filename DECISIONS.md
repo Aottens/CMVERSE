@@ -5,6 +5,17 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-22 — The second of ENG-08 and OUT-13 is the daemon's own; tests on the real program wait for the disk (FIX-65)
+
+**Decision:** That a change is written within a second is tested in `save.rs`, with a disk of the test's own that answers, is busy
+or refuses. Tests that run the real program check what comes on the disk, and wait for it up to 20 s (`DISK` in
+`tests/common/mod.rs`). The criteria stay as they are.
+**Why:** measured on CI's Windows runner, 24 rounds: the daemon writes at once, but the shared disk stalls now and then, for up to
+969 ms on one file, and two files or more go one after the other. So the tests failed at random, on `main` too.
+**Alternatives considered:** fewer tests at once (one still failed with two at a time); a wider limit in each test (then nothing
+tests the second any more); running a red job again (it hides what is really broken).
+**Reversal trigger:** a computer of a user where saving is seen to take longer than a second: then the daemon's own writes are the subject.
+
 ## 2026-12-22 — Slide breaks: what fits the leading screen, measured by the daemon with the screens' own layout (SNG-06, LIV-09, SNG-13, VSA-04e)
 
 **Decision:** *Marks:* a blank line always breaks; a `/` breaks only when needed, and is a mark only alone on its line (`[G/B]`
