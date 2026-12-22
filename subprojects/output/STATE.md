@@ -69,14 +69,14 @@ What is true now, for the next build. History is in git.
   next slide is made ready after the live one is on: `lay_10_…200_ms` keeps what came first, and forces that order with a long slide.
 - FIX-16: a display that turns into a mirror makes its output *Gone*, with the words of a display that went.
 - *Identify* (OUT-02): the message `identify` opens a window with `Cover::Middle` on that display (`Requests::identify`, the main one
-  allowed, a mirror refused) with `number_scene`, its own feed, and `Loop::expire` closes it after 5 s. Not seen on a display yet.
+  allowed, a mirror refused) with `number_scene`, its own feed, and `Loop::expire` closes it after 5 s. Seen on the HP.
 - The test picture (OUT-08): `pattern::test_scene`, drawn on a thread of its own at the output's size (`Event::Tested`), goes to the feed
   as `Order::Test`; the feed lays a 1 × 1 white picture over it as the line (`SWEEP`, 4 s). Under it routes and slides go on and their
   rows still say their key, so `on` counts them. In `--memory` the moving line has the file written at every refresh.
 - `Gpu::fault` is kept per thread, so whoever uses the GPU needs a thread of its own.
 - The windows of `Stage` are made and closed on request (`Requests`, every 100 ms, main thread), which also finds the display
-  there (`display::resolve`): AppKit lists displays on the main thread only. A display that goes and comes back is followed by `screens_changed`; that it
-  is back in 3 s waits for the owner's run (`tests/hardware/vsa-05b.md`).
+  there (`display::resolve`): AppKit lists displays on the main thread only. A display that goes and comes back is followed by `screens_changed`; it was
+  seen to come back by itself on the HP (`tests/hardware/runs/2026-12-22-VSA-05b.md`).
   `Stage` keeps the identity of every window it was asked for, and `system/none.rs` has the names but cannot make a window; neither was run on Windows.
 - VSA-07: `system/mac/video.rs` is only for the run: whole frame rates, 8 bits, no sound, and each hold of the display leaves it a refresh later for good (MED-05).
 - With one size for an item all its slides are fitted at every draw: 60 ms for twenty full slides on the owner's Mac. A jump that comes while another slide is being

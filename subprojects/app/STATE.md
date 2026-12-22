@@ -79,9 +79,9 @@ What is true now, for the next build. History is in git.
 - Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of
   the service is a tap, not a `Button`: on the Mac a button keeps a drag from starting, which only that try showed.
 - *Identify* on every display row and *Test picture* on every output row (OUT-02, OUT-08), off with `identifyOff` and `testOff`;
-  `Standing.test` says *Test picture* in amber unless the output is worse. Not clicked on a real display yet (`tests/hardware/vsa-05i.md`).
-- The editor's menus and number fields were seen in a picture of the tests, not clicked: `Desk` cannot open a menu. The owner's run
-  (`tests/hardware/vsa-05h.md`) clicks them.
+  `Standing.test` says *Test picture* in amber unless the output is worse. Clicked with the HP on 2026-12-22.
+- The editor's menus and number fields were seen in a picture of the tests, not clicked: `Desk` cannot open a menu. They were clicked
+  by hand on 2026-12-22 (`tests/hardware/runs/2026-12-22-VSA-05h.md`).
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).
 - A part beside the arrangement has no cell: the GO block and the item say its name. A key brings it.
 - `--output` and `--output-arg` go to the daemon as `--file` and `--data` do; `scripts/try.sh` at the root uses them.

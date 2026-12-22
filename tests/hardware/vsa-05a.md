@@ -19,7 +19,7 @@ Claude may start the runs and read the words with you, in a session of its own.
     scripts/try.sh stop
     subprojects/output/target/release/cmverse-output displays
 
-Copy the identity of the HP from that list (four parts with dashes) into a file `~/routes.json`, in place of `IDENTITY`:
+Copy the identity of the HP from that list (the long code at the end of its line) into a file `~/routes.json`, in place of `IDENTITY`:
 
     {"outputs": [{"name": "HP", "display": "IDENTITY", "width": 3840, "height": 1080, "routes": [
       {"screen": "Room", "part": null, "place": {"x": 0, "y": 0, "w": 1920, "h": 1080}},
@@ -32,7 +32,8 @@ Copy the identity of the HP from that list (four parts with dashes) into a file 
 - [ ] The app says every screen is shown; the stage, which has no route, is no trouble.
 
 ## 3. A display that is not there
-Change `IDENTITY` in `~/routes.json` into one that does not exist (change its last digit), and start again as in part 2.
+Change the first four characters of the identity in `~/routes.json`, and start again as in part 2. (Another last digit is not enough: a display is
+known by its maker, model and serial number, also on another cable.)
 
 - [ ] No display is covered. The app says, in one line, that the output *HP* waits for its display.
 
