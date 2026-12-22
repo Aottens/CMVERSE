@@ -61,7 +61,7 @@ draws that.
 - `live`: the slide that is on, `null` before the first Go. `index` counts in the `slides` of its item. `aside` names a part that
   is shown although the arrangement leaves it out; `index` is then the place Go goes on from (LIV-02), and `piece`, there only when it
   is not 0, which of that part's entries in `aside` is on. `index` counts in the slides as they are now: an edit or a new break of what
-  is live changes no screen, and `index` moves along with the words (LIV-09). `"gone": true`, there only then: the slide that is on is
+  is live changes no screen, and `index` and `piece` move along with the words (LIV-09). `"gone": true`, there only then: the slide that is on is
   not in the item any more; `index` is then the slide Go brings, or the number of slides when Go leaves the item, and `messages` says so
   while it is on. What the screens show is in `screens`, never in the item's `slides`.
 - `black`: `true` after a start that found a live slide (ENG-08) and no output that still shows it (ENG-06): `live` says where the

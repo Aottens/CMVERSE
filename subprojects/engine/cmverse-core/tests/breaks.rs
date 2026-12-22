@@ -794,6 +794,51 @@ fn liv_09_a_part_from_aside_keeps_its_place_and_says_when_it_is_gone() {
     assert_eq!(run(&mut show, &mut now, Command::Go), "c three");
 }
 
+/// A part beside the arrangement that is broken anew while it is on: found by its last sung line, as one in it.
+#[test]
+fn liv_09_a_new_break_of_a_part_from_aside_skips_no_line_and_back_brings_a_slide_that_is_there() {
+    let aside = |high: u32, piece: usize| {
+        let parts = json!([{"label": "C", "text": "sing"}, {"label": "B", "text": verse(0..8)}]);
+        let mut show = show_with(&[room(json!({}))], look(), song(parts, "C"));
+        make_high(&mut show, high);
+        let mut now = 0;
+        run(
+            &mut show,
+            &mut now,
+            Command::ToSlide {
+                item: "a".into(),
+                index: 0,
+            },
+        );
+        run(&mut show, &mut now, part("B"));
+        for _ in 0..piece {
+            run(&mut show, &mut now, Command::Go);
+        }
+        (show, now)
+    };
+    let piece = |show: &Show| {
+        let place = show.place().unwrap();
+        (place.slide.piece, place.gone)
+    };
+    // The last of four is on and the part has two: Back brings the first of them, which every screen can draw.
+    let (mut show, mut now) = aside(2, 3);
+    make_high(&mut show, 4);
+    assert_eq!(piece(&show), (1, false));
+    waits(&show, now, &verse(6..8), &verse(0..4), "bye");
+    run(&mut show, &mut now, Command::Back);
+    assert!(show.scene("room").is_ok());
+    // The first of four is on and half of what is one slide now: gone, and Go brings all of it.
+    let (mut show, now) = aside(2, 0);
+    make_high(&mut show, 4);
+    assert_eq!(piece(&show), (0, true));
+    waits(&show, now, &verse(0..2), "sing", &verse(0..4));
+    // The first of two is on and becomes two: Go brings what is after them, not one of them again.
+    let (mut show, now) = aside(4, 0);
+    make_high(&mut show, 2);
+    assert_eq!(piece(&show), (1, false));
+    waits(&show, now, &verse(0..4), &verse(0..2), &verse(4..6));
+}
+
 #[test]
 fn liv_09_without_a_live_slide_there_is_no_place() {
     let show = show_with(&[room(json!({}))], look(), three_parts());

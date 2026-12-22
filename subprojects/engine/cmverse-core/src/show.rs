@@ -170,6 +170,62 @@ fn sung_lines(slides: &[Slide], start: usize) -> Vec<(usize, String)> {
         .collect()
 }
 
+/// The slides of the item's parts that its arrangement leaves out.
+fn aside_of<'a>(item: &'a Item, library: &'a Library) -> Vec<Slide<'a>> {
+    let Some(song) = item.song(library) else {
+        return Vec::new();
+    };
+    let mut seen: Vec<_> = item.slides(library).into_iter().map(|s| s.label).collect();
+    let mut aside = Vec::new();
+    for (at, p) in song.parts.iter().enumerate() {
+        let label = Some(p.label);
+        if !seen.contains(&label) {
+            seen.push(label);
+            aside.extend(library.part_slides(song, at, p));
+        }
+    }
+    aside
+}
+
+/// Slide `piece` of the part that starts at `first` in the slides `before`, in the same part now, from `start` in
+/// `slides`: found by its last sung line, of equal lines the nearest; else by its number. `Err` when it is gone: the
+/// slide of the part that Go brings.
+fn moved(
+    before: &[Slide],
+    first: usize,
+    piece: usize,
+    slides: &[Slide],
+    start: usize,
+) -> Result<usize, usize> {
+    let old = sung_lines(before, first);
+    let new = sung_lines(slides, start);
+    let found = old.iter().rposition(|l| l.0 == piece).and_then(|last| {
+        let line = &old.get(last)?.1;
+        let at = (new.iter().enumerate())
+            .filter(|(_, l)| &l.1 == line)
+            .min_by_key(|(n, _)| n.abs_diff(last))?
+            .0;
+        Some((last, at))
+    });
+    let Some((last, at)) = found else {
+        let label = slides.get(start).and_then(|s| s.label);
+        let count = (slides.iter().skip(start.saturating_add(1)))
+            .take_while(|s| s.label == label && s.piece > 0)
+            .count()
+            .saturating_add(1);
+        return if piece < count { Ok(piece) } else { Err(count) };
+    };
+    let q = new.get(at).map_or(0, |l| l.0);
+    let unsung = (new.iter().skip(at.saturating_add(1)))
+        .take_while(|l| l.0 == q)
+        .any(|l| old.iter().skip(last.saturating_add(1)).any(|o| o.1 == l.1));
+    if unsung {
+        Err(q)
+    } else {
+        Ok(q)
+    }
+}
+
 /// The live slide found again in the live service as it is now.
 struct Here<'a> {
     service: &'a Service,
@@ -178,6 +234,8 @@ struct Here<'a> {
     slides: Vec<Slide<'a>>,
     /// Like `binary_search`: the slide itself, or the gap where it was.
     place: Result<usize, usize>,
+    /// The part from aside that is live, and which of its slides, likewise.
+    aside: Option<(PartLabel, Result<usize, usize>)>,
 }
 
 impl Here<'_> {
@@ -673,20 +731,7 @@ impl Show {
 
     /// The parts of the song that its slides leave out, in the song's order, the first of each label.
     pub fn aside<'a>(&'a self, item: &'a Item) -> Vec<Slide<'a>> {
-        let Some(song) = self.song_of(item) else {
-            return Vec::new();
-        };
-        let mut seen: Vec<_> = self.slides(item).into_iter().map(|s| s.label).collect();
-        let library = self.library_of(item);
-        let mut aside = Vec::new();
-        for (at, p) in song.parts.iter().enumerate() {
-            let label = Some(p.label);
-            if !seen.contains(&label) {
-                seen.push(label);
-                aside.extend(library.part_slides(song, at, p));
-            }
-        }
-        aside
+        aside_of(item, self.library_of(item))
     }
 
     /// The leading screen of the live look.
@@ -794,21 +839,17 @@ impl Show {
         let Ok(Some(h)) = self.here() else {
             return Some(Place { slide, gone: false });
         };
-        let (index, gone) = match slide.aside {
-            Some(label) => {
-                let there = (self.aside(h.item).iter())
-                    .any(|s| s.label == Some(label) && s.piece == slide.piece);
-                (h.aside_at(label, slide.piece).index, !there)
+        let (slide, gone) = match h.aside {
+            Some((label, p)) => {
+                let (Ok(piece) | Err(piece)) = p;
+                (h.aside_at(label, piece), p.is_err())
             }
-            None => match h.place {
-                Ok(i) => (i, false),
-                Err(i) => (i, true),
-            },
+            None => {
+                let (Ok(index) | Err(index)) = h.place;
+                (LiveSlide { index, ..slide }, h.place.is_err())
+            }
         };
-        Some(Place {
-            slide: LiveSlide { index, ..slide },
-            gone,
-        })
+        Some(Place { slide, gone })
     }
 
     /// The item of the live slide, in the live service as it is now.
@@ -850,50 +891,31 @@ impl Show {
             .nth(nth);
         let place = match start {
             Some((start, _)) => {
-                let old = sung_lines(&before, live.index.saturating_sub(piece));
-                let new = sung_lines(&slides, start);
-                // The live slide's last sung line, and where it is now: of equal lines the nearest.
-                let found = old.iter().rposition(|l| l.0 == piece).and_then(|last| {
-                    let line = &old.get(last)?.1;
-                    let at = (new.iter().enumerate())
-                        .filter(|(_, l)| &l.1 == line)
-                        .min_by_key(|(n, _)| n.abs_diff(last))?
-                        .0;
-                    Some((last, at))
-                });
-                match found {
-                    Some((last, at)) => {
-                        let q = new.get(at).map_or(0, |l| l.0);
-                        let unsung = (new.iter().skip(at.saturating_add(1)))
-                            .take_while(|l| l.0 == q)
-                            .any(|l| old.iter().skip(last.saturating_add(1)).any(|o| o.1 == l.1));
-                        let index = start.saturating_add(q);
-                        if unsung {
-                            Err(index)
-                        } else {
-                            Ok(index)
-                        }
-                    }
-                    None => {
-                        let more = (slides.iter().skip(start.saturating_add(1)))
-                            .take_while(|s| s.label == label && s.piece > 0)
-                            .count();
-                        if piece <= more {
-                            Ok(start.saturating_add(piece))
-                        } else {
-                            Err(start.saturating_add(more).saturating_add(1))
-                        }
-                    }
+                let first = live.index.saturating_sub(piece);
+                match moved(&before, first, piece, &slides, start) {
+                    Ok(q) => Ok(start.saturating_add(q)),
+                    Err(q) => Err(start.saturating_add(q)),
                 }
             }
             None => Err(live.index.min(slides.len())),
         };
+        let aside = live.aside.map(|label| {
+            let first = |all: &[Slide]| all.iter().position(|s| s.label == Some(label));
+            let old = aside_of(taken, &self.air.library);
+            let new = self.aside(item);
+            let piece = match (first(&old), first(&new)) {
+                (Some(o), Some(n)) => moved(&old, o, live.piece, &new, n),
+                _ => Err(0),
+            };
+            (label, piece)
+        });
         Ok(Some(Here {
             service,
             pos,
             item,
             slides,
             place,
+            aside,
         }))
     }
 
@@ -919,8 +941,11 @@ impl Show {
                 .ok_or(CoreError::NoSlides)?;
             return Ok((&self.service, first));
         };
-        if let Some((label, piece)) = self.aside_shown() {
-            let next = piece.saturating_add(1);
+        if let Some((label, piece)) = h.aside {
+            let next = match piece {
+                Ok(p) => p.saturating_add(1),
+                Err(p) => p,
+            };
             let of_part = self.aside(h.item);
             if of_part
                 .iter()
@@ -945,14 +970,13 @@ impl Show {
     /// LIV-04
     fn back(&self) -> Result<(&Service, LiveSlide), CoreError> {
         let h = self.here()?.ok_or(CoreError::FirstSlide)?;
-        if let Some((label, piece)) = self.aside_shown() {
+        if let Some((label, Ok(piece) | Err(piece))) = h.aside {
             if let Some(before) = piece.checked_sub(1) {
                 return Ok((h.service, h.aside_at(label, before)));
             }
         }
-        let aside = self.aside_shown().is_some();
         let index = match h.place {
-            Ok(i) if aside => Some(i), // what was on before the part from aside
+            Ok(i) if h.aside.is_some() => Some(i), // what was on before the part from aside
             Ok(i) | Err(i) => i.checked_sub(1),
         };
         let slide = match index {
@@ -970,12 +994,6 @@ impl Show {
                 .ok_or(CoreError::FirstSlide)?,
         };
         Ok((h.service, slide))
-    }
-
-    /// The part from aside that is live, and which of its slides.
-    fn aside_shown(&self) -> Option<(PartLabel, usize)> {
-        let live = self.air.live.slide.as_ref()?;
-        Some((live.aside?, live.piece))
     }
 
     /// LIV-02: from its first slide the live one, else the next one, else the last one before, else from aside.
