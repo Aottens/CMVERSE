@@ -5,6 +5,18 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-22 — The output's Mac job in CI runs on an Intel Mac too, without LAY-10's time (ADR-004, HAR-04)
+
+**Decision:** `output on macos-latest` runs on `macos-15-intel`, as the app's and the engine's jobs; the check keeps its name. There
+`lay_10_…_within_200_ms` checks every picture but not its 200 ms. Everywhere else, on Windows in CI too, it does. The criterion stays.
+This replaces the last sentence of the decision below on Intel Macs.
+**Why:** the job was lost again on #72 five times out of six on 2026-12-22, each after 15 minutes without a machine, and the one time
+it ran it failed on that time (223 ms), with output code that had passed an hour earlier.
+**What it costs:** nothing in CI draws on an Apple chip any more, and the 200 ms on a Mac is only measured by the gates before a PR,
+on the owner's Mac.
+**Alternatives considered:** waiting for a machine; paid runners; a longer time in LAY-10, which is the operator's criterion.
+**Reversal trigger:** as below; or a slow preview on a Mac that the gates let through.
+
 ## 2026-12-22 — The second of ENG-08 and OUT-13 is the daemon's own; tests on the real program wait for the disk (FIX-65)
 
 **Decision:** That a change is written within a second is tested in `save.rs`, with a disk of the test's own that answers, is busy
