@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::chords::without_chords;
+use crate::chords::{moved, without_chords};
 use crate::model::{
     default_safe, one, BoxContent, Color, Content, Item, Languages, LayerKind, Layout, LayoutBox,
     Library, Look, Part, PartLabel, Service, Song, TextStyle,
@@ -134,6 +134,15 @@ struct Target<'a> {
     slides: Vec<crate::model::Slide<'a>>,
     text: &'a str,
     part: Option<&'a Part>,
+    /// The key of the service item, to which the chords move (SNG-13).
+    key: Option<&'a str>,
+}
+
+fn key_of(item: &Item) -> Option<&str> {
+    match &item.content {
+        Content::Song { key, .. } => key.as_deref(),
+        _ => None,
+    }
 }
 
 impl Target<'_> {
@@ -151,9 +160,11 @@ impl Target<'_> {
         // A song's text keeps its chord marks only for a box that asks; a translation never has them.
         let song = self.song.is_some();
         let asks = self.asks(b).is_some();
-        let first = |t: &str| match song && !asks {
-            true => without_chords(t),
-            false => t.to_string(),
+        let keys = self.song.and_then(|s| s.key.as_deref()).zip(self.key);
+        let first = |t: &str| match (song && !asks, keys) {
+            (true, _) => without_chords(t),
+            (false, Some((from, to))) => moved(t, from, to),
+            (false, None) => t.to_string(),
         };
         let plain = |t: &str| match song {
             true => without_chords(t),
@@ -230,6 +241,7 @@ fn next_target<'a>(
                 slides,
                 text,
                 part,
+                key: key_of(item),
             },
         ))
     };
@@ -314,6 +326,7 @@ pub(crate) fn measured(
         slides: Vec::new(),
         text: &piece.text,
         part: Some(piece),
+        key: None,
     };
     let (text, second, _) = target.show(&b, look);
     let shown = TextBox {
@@ -374,6 +387,7 @@ pub fn scene(
             slides: slides.clone(),
             text: s.text,
             part: s.part,
+            key: key_of(item),
         };
         (item, target)
     });
@@ -382,6 +396,7 @@ pub fn scene(
         slides,
         text,
         part: live_part,
+        key: key_of(item),
     };
     let pos = service.items.iter().position(|i| i.id == item.id);
     let next =
