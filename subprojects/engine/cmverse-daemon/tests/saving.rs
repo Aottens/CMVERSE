@@ -129,11 +129,19 @@ fn eng_08_a_file_held_by_another_program_is_saved_once_it_lets_go() {
     app.state();
     let state = song(&mut app, 1);
     saved_at(&daemon, &data, &state["live"]);
-    let held = std::fs::OpenOptions::new()
-        .read(true)
-        .share_mode(FILE_SHARE_READ)
-        .open(data.join("live.json"))
-        .unwrap();
+    // The daemon may still have the file it just renamed, and Windows then lets nobody hold it this way.
+    let start = Instant::now();
+    let held = loop {
+        match std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(data.join("live.json"))
+        {
+            Ok(held) => break held,
+            Err(e) => assert!(start.elapsed() < DISK, "{e}"),
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
     app.send(json!({"cmd": "slide", "item": "song1", "index": 2}));
     let state = app.until(DISK, |s| {
         lines(s).iter().any(|l| l.contains("cannot be saved"))
