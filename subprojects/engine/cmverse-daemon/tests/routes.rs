@@ -13,7 +13,7 @@ mod common;
 use std::path::Path;
 use std::time::Duration;
 
-use common::{fixture, folder, lines, App, Daemon, Output};
+use common::{fixture, folder, lines, App, Daemon, Output, DISK};
 use serde_json::{json, Value};
 
 /// The routes of the computer whose data folder this is.
@@ -227,14 +227,14 @@ fn written_routes(data: &Path) -> Option<Value> {
     Some(file["outputs"].clone())
 }
 
-/// Waits until `routes.json` holds `outputs`: OUT-13 gives it a second. Too late, it says what the daemon says.
-fn written_within_a_second(daemon: &Daemon, data: &Path, outputs: &Value) {
+/// Waits until `routes.json` holds `outputs`. Too late, it says what the daemon says.
+fn wait_written(daemon: &Daemon, data: &Path, outputs: &Value) {
     let start = std::time::Instant::now();
     while written_routes(data).as_ref() != Some(outputs) {
-        if start.elapsed() >= Duration::from_secs(1) {
+        if start.elapsed() >= DISK {
             let state = daemon.app().state();
             panic!(
-                "not written in time: {:?}; the daemon says {:?}",
+                "not written: {:?}; the daemon says {:?}",
                 written_routes(data),
                 lines(&state)
             );
@@ -260,7 +260,7 @@ fn out_13_until_a_route_is_set_the_state_has_no_routes() {
 }
 
 #[test]
-fn out_13_routes_are_written_within_a_second_whole() {
+fn out_13_routes_are_written_whole() {
     let data = folder();
     let daemon = Daemon::start_in(&data, Some(&fixture()));
     let mut app = daemon.app();
@@ -276,7 +276,7 @@ fn out_13_routes_are_written_within_a_second_whole() {
     }
     let outputs = wall(None, Some("room"));
     app.after(json!({"cmd": "routes", "outputs": outputs}));
-    written_within_a_second(&daemon, &data, &outputs);
+    wait_written(&daemon, &data, &outputs);
     assert!(!data.join("routes.json.tmp").exists());
 }
 
@@ -292,9 +292,7 @@ fn out_13_a_failed_write_keeps_the_routes_before_and_says_so() {
     app.state();
     let outputs = wall(Some("room"), Some("stream"));
     app.send(json!({"cmd": "routes", "outputs": outputs}));
-    let state = app.until(Duration::from_secs(2), |s| {
-        lines(s).iter().any(|l| l.contains("routes"))
-    });
+    let state = app.until(DISK, |s| lines(s).iter().any(|l| l.contains("routes")));
     assert_eq!(state["routes"], outputs, "the output has them all the same");
     assert_eq!(
         written_routes(&data),
@@ -303,10 +301,8 @@ fn out_13_a_failed_write_keeps_the_routes_before_and_says_so() {
     );
     // The disk lets it be written again: the line goes and the file is whole.
     std::fs::remove_dir_all(data.join("routes.json.tmp")).unwrap();
-    app.until(Duration::from_secs(3), |s| {
-        !lines(s).iter().any(|l| l.contains("routes"))
-    });
-    written_within_a_second(&daemon, &data, &outputs);
+    app.until(DISK, |s| !lines(s).iter().any(|l| l.contains("routes")));
+    wait_written(&daemon, &data, &outputs);
 }
 
 #[test]
@@ -385,7 +381,7 @@ fn out_10_routes_set_in_the_app_are_back_after_a_restart() {
         let mut app = daemon.app();
         app.state();
         app.after(json!({"cmd": "routes", "outputs": outputs}));
-        written_within_a_second(&daemon, &data, &outputs);
+        wait_written(&daemon, &data, &outputs);
     }
     let daemon = Daemon::start_in(&data, Some(&fixture()));
     let (mut app, mut output) = (daemon.app(), daemon.output());
@@ -427,5 +423,5 @@ fn out_13_routes_set_in_the_app_take_away_the_line_of_a_damaged_file() {
     app.send(json!({"cmd": "routes", "outputs": outputs}));
     let state = app.until(Duration::from_secs(2), |s| s["routes"] == outputs);
     assert!(!damaged(&state), "{state}");
-    written_within_a_second(&daemon, &data, &outputs);
+    wait_written(&daemon, &data, &outputs);
 }

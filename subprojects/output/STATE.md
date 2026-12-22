@@ -81,7 +81,9 @@ What is true now, for the next build. History is in git.
 - VSA-07: `system/mac/video.rs` is only for the run: whole frame rates, 8 bits, no sound, and each hold of the display leaves it a refresh later for good (MED-05).
 - With one size for an item all its slides are fitted at every draw: 60 ms for twenty full slides on the owner's Mac. A jump that comes while another slide is being
   drawn waits for that one too; keep the size per item if it gets slow (ENG-04).
-- VSA-04: `Problem::TooSmall` says a slide has to break (SNG-06).
+- `Painter::fits(&Layer, size)` lays every text of a layer out at a size and says whether all fit, with the same areas and layout as
+  the drawing (SNG-06). The engine's daemon breaks songs with it, so a change here can move slide breaks: its tests are
+  `../engine/cmverse-daemon/tests/breaks.rs`. `Problem::TooSmall` is left for what was not broken: slides items, and one long word.
 - Text from right to left is laid out, but not measured by any test; a line of it may stand half a space off.
 - Fonts are read when a `Painter` is made: a font installed later needs a new one.
 

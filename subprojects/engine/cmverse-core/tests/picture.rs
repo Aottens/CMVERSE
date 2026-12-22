@@ -61,7 +61,8 @@ fn lay_08_the_fullest_slide_is_the_one_of_the_open_service_with_the_most_charact
         Some(LiveSlide {
             item: "song1".into(),
             index: 0,
-            aside: None
+            aside: None,
+            piece: 0,
         })
     );
 }
@@ -117,6 +118,7 @@ fn lay_08_the_picture_has_the_slide_the_builder_chooses() {
         item: "welcome".into(),
         index: 1,
         aside: None,
+        piece: 0,
     };
     let scene = show.edited(&edited(160.0), Some(&chosen)).unwrap();
     assert_eq!(texts(&scene), ["Coffee after the service", "Welcome"]);
@@ -125,6 +127,7 @@ fn lay_08_the_picture_has_the_slide_the_builder_chooses() {
         item: "welcome".into(),
         index: 9,
         aside: None,
+        piece: 0,
     };
     let scene = show.edited(&edited(160.0), Some(&gone)).unwrap();
     assert_eq!(

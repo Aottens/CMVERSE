@@ -99,7 +99,7 @@ struct ServiceZone: View {
     /// How far the live item is, 0...1.
     private func far(_ state: EngineState, _ item: EngineState.Item) -> CGFloat {
         guard state.isLive(item), let live = state.live, !item.slides.isEmpty else { return 0 }
-        return min(1, CGFloat(live.index + 1) / CGFloat(item.slides.count))
+        return min(1, CGFloat(live.index + (live.gone == true ? 0 : 1)) / CGFloat(item.slides.count))
     }
 
     private struct Heading: View {

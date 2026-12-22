@@ -42,6 +42,7 @@ fn first() -> LiveSlide {
         item: "i".into(),
         index: 0,
         aside: None,
+        piece: 0,
     }
 }
 

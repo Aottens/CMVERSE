@@ -5,6 +5,43 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-22 — The second of ENG-08 and OUT-13 is the daemon's own; tests on the real program wait for the disk (FIX-65)
+
+**Decision:** That a change is written within a second is tested in `save.rs`, with a disk of the test's own that answers, is busy
+or refuses. Tests that run the real program check what comes on the disk, and wait for it up to 20 s (`DISK` in
+`tests/common/mod.rs`). The criteria stay as they are.
+**Why:** measured on CI's Windows runner, 24 rounds: the daemon writes at once, but the shared disk stalls now and then, for up to
+969 ms on one file, and two files or more go one after the other. So the tests failed at random, on `main` too.
+**Alternatives considered:** fewer tests at once (one still failed with two at a time); a wider limit in each test (then nothing
+tests the second any more); running a red job again (it hides what is really broken).
+**Reversal trigger:** a computer of a user where saving is seen to take longer than a second: then the daemon's own writes are the subject.
+
+## 2026-12-22 — Slide breaks: what fits the leading screen, measured by the daemon with the screens' own layout (SNG-06, LIV-09, SNG-13, VSA-04e)
+
+**Decision:** *Marks:* a blank line always breaks; a `/` breaks only when needed, and is a mark only alone on its line (`[G/B]`
+and `and/or` are text). Neither is shown. *The layout's number of lines* is how many typed lines fit its slide box at the box's own
+size, both languages and the chord rows counted; it does not count for *Fill the box*. A line that wraps counts only through the
+smallest size: the text shrinks to it as before (LAY-03), and under it the slide breaks. *Sharing out:* between marks as much as
+fits; what does not fit goes in the fewest slides, of those the most even, the first the larger; a line of chords only stays with
+the line under it; one line too long by itself breaks between words. Lines of a translation go with the sung lines from the top,
+block by block when both have as many blocks. *Where:* the core decides and asks a function whether a slide fits; the daemon gives
+it `cmverse-draw`'s layout, by path from the output's workspace. Only songs of the open and the live service are measured, once,
+until the song, the layout or the second language changes; the breaks are never stored with the library. *Live:* the screens keep
+their slide and its breaks (also when another look is chosen) until the next live command. The place is found by the last line
+sung; when that line now stands before lines not sung yet, the slide is *gone* and Go brings that one, so that no line is skipped.
+*Keys:* the interval is counted between the relative majors; equal keys, F# and Gb too, leave every chord as typed.
+
+**Alternatives considered:** a number of lines typed per layout (ProPresenter's and OpenLP's setting; LAY has none, and it would
+not follow the type); breaks by a letter count in the core (wrong for real type); the output measuring (the state would wait for
+it, and there is not always one); breaks stored with the song (they belong to a layout); measuring all songs (10 000 for nothing).
+
+**Known limit:** breaks count the chord rows of the song's own key; a chord name that gets longer in the item's key never makes a
+new break, as the names push the text apart and the shrinking takes the rest.
+
+**Why:** what the operator sees as slides is what the room can show, from one text layout, and an edit never moves the screens.
+
+**Reversal trigger:** users who want a fixed number of lines per slide, or a service whose measuring is felt.
+
 ## 2026-12-22 — The harness runs on Opus 5.6 and Sonnet 5.6; its prompts stay as they are
 
 **Decision:** As in CMDMX. The review's orchestrator runs on `claude-opus-5-6` (ARV-03), and `review.yml` pins `claude-code-action`

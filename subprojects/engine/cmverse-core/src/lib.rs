@@ -2,6 +2,7 @@
 //! everything else comes in as a parameter. Errors are values, worded for the operator.
 
 mod begin;
+mod breaks;
 mod chords;
 mod contract;
 mod model;
@@ -20,7 +21,7 @@ pub use model::{
     TextStyle, VerticalAlign, Zone, ZoneOf,
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
-pub use show::{Air, Command, Show};
+pub use show::{Air, Command, Place, Show};
 
 use thiserror::Error;
 
