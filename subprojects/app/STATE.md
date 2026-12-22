@@ -71,9 +71,9 @@ What is true now, for the next build. History is in git.
   every display.
 - URLSession drops a web socket that is silent for `timeoutInterval` and refuses messages over 1 MiB; both are set in `EngineClient`.
 - The first text field is the title of a new heading, in an alert: a sheet, so the live keys leave it alone.
-- VSA-04: an edit of a song or slides changes the live item's slides; then `live.index` no longer counts in what the app sees
-  (`subprojects/engine/STATE.md`), and the marks, what is past and how far it is need the place from the core. The Delete key for
-  *Remove* comes with undo (ENG-10, `DECISIONS.md`).
+- `live.index` counts in the slides the state has now, also after an edit or a new break of what is live (LIV-09). With `gone` no
+  slide is marked live, `now` has only the title, and the engine's line is in the status. `piece` says which of the slides of a part
+  beside the arrangement. *Update live* is VSA-06's. The Delete key for *Remove* comes with undo (ENG-10, `DECISIONS.md`).
 - VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it. The *Songs* page lists
   `found` instead (FIX-64): never the other way round.
 - Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of

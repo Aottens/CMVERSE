@@ -16,9 +16,9 @@ GO in the Mac app changes the picture full screen on a second display, on a made
 Items of the service are added, moved and removed in the app, also while live, and the screens stay as they are.
 The engine opens where it was after a power cut; the app shows each screen's real picture, Quit asks first.
 Several screens go to several outputs; the Screens page sets the routes, identifies displays and shows a test picture.
-Looks are chosen live; a song shows in two languages in one box; the stage shows the next slide, the note and chords.
+Looks are chosen live, songs break into slides that fit, in two languages; the stage has next, note and chords.
 A wide room is drawn sharp and cut for a splitter; the Layouts page makes layouts, their type, size and zones.
-The library is kept on this Mac, copied daily, each edit also a file; the Songs page searches it. Next: VSA-04e.
+The library is kept on this Mac, copied daily, each edit also a file; the Songs page searches it. Next: VSA-04f.
 VSA-05a, b, h, i, SPK-01, FIX-16 and 18 wait for two displays, VSA-05e for the splitter.
 
 ## What it will do

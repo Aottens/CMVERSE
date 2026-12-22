@@ -33,7 +33,8 @@ Approved 2026-12-16 with the first specs (ADR-001). Mac and Windows, the Mac fir
   - `cmverse-core`: pure. Songs, arrangements, slides, service, layouts, looks, live state, scenes. No I/O, no clock.
   - `cmverse-import`: pure parsers (text, OpenLyrics, ProPresenter). Bytes in, songs and warnings out.
   - `cmverse-control`: pure. MIDI and OSC encode, decode and mappings.
-  - `cmverse-daemon`: the only Rust crate with I/O: SQLite, sockets, MIDI, files, the watch over the output process.
+  - `cmverse-daemon`: the only Rust crate with I/O: SQLite, sockets, MIDI, files, the watch over the output process. It measures
+    slide breaks with `cmverse-draw`'s text layout, so that they are what the screens can hold (SNG-06).
 - `subprojects/output/`: one scene per screen in, pictures out; `cmverse-draw` is the part without a window or GPU, `cmverse-output` the program. Text and drawing in Rust with wgpu; displays, windows and video through
   a piece per system, its `src/system/` (ADR-004). NDI and DeckLink are loaded at run time; without them those outputs are unavailable and all else works.
 - `subprojects/app/`: the operator's app. SwiftUI on the Mac, built as CMDMX's. Windows gets its own,

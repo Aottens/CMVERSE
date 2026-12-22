@@ -24,6 +24,15 @@ What is true now, for the next build. History is in git.
   `Target::asks` gives it to a slide or next slide box of a song, whose `TextBox.text` and `same_size_as` then keep `[G]`; every other
   box of a song gets them taken out, a translation always. Slide items, titles, free text and notes are as typed.
   `Show::shown` gives the state's slide and part texts as the operator sees them: a song's without chords (FIX-44).
+  `chords::moved` puts them in the key of the item (`Target` has it), from the song's key; what is no chord stays as typed.
+- Slide breaks (SNG-06): `breaks.rs`, pure. `Show::broken(&song, fits)` gives any song's slides per part (for the editor too);
+  `Show::break_songs(fits)` measures the songs of the open and the live service that have none yet, all anew when the leading screen's
+  layout or the second language is another. The main loop calls it once after every event, before the saver, outputs and apps. The
+  result is `Library.breaks`, never stored with the library; the `Air` keeps and saves its own. `Item::slides(&library)` gives a
+  `Slide` per piece (`piece`, `part`: the piece with its share of the translations). `fits(&Layer, size)` is `Painter::fits` of
+  `../output/cmverse-draw`, the daemon's only use of it; after a panic there a new painter, and the slide counts as fitting.
+- The live place (LIV-09): `Show::place()` for the state, from `here()`: the live slide's last sung line looked up in the same
+  time its part is sung in the slides of now; `gone` when it is not there or stands before a line not sung yet, and Go brings that slide.
 - Before the first live command the state's `screens` and `leading` are those of `show.ahead()`, each screen `null`, as
   `output.rs` gives the output (FIX-37); the screen errors in `messages` stay those of the air.
 - Wide pictures (LAY-07): `Layout.zones` (`Zone`, named rectangles) and `LayoutBox.zone`; `scene()` counts a zone box from its zone's
@@ -61,7 +70,7 @@ What is true now, for the next build. History is in git.
   per part (`[Verse 1]`, `[Refrein]`, `V1:`; the names in `NAMES`), chords and inner blank lines kept, nothing dropped;
   `translation_text`/`set_translation_text` do one language the same way and return a label the song lacks as `NoPart`;
   `check_arrangement` returns `NotALabel`, `NoPart` and `NeverSung` as warnings. All change a `Song` only: into the library
-  through `Command::SetSong`, so the search index follows. No program calls them yet (VSA-04f).
+  through `Command::SetSong`, so the search index and the breaks follow. No program calls them yet (VSA-04f).
 - SNG-01: `Song` has every field, only `id` and `title` needed, empty ones left out. `Library.gone` holds removed ids: `add_song`
   refuses one, `delete_layout` adds one, `save_layout` takes it out, `begin()` skips it.
 - `Library::begin()` adds the five layouts and two looks of LAY-09 where the library lacks the id and it is not gone; the daemon's
@@ -111,17 +120,17 @@ What is true now, for the next build. History is in git.
   `../output/cmverse-output/tests/live.rs`; the fake one in `cmverse-daemon/tests/common/mod.rs` is for what a real one never does.
 - VSA-06: *Restore* (LIV-07) after a start: a live command that takes `black` away and leaves the slide. Until then a click on the live
   slide does it, or Go for the next one. *Black* and *Logo* (LIV-08) are per screen, so `black` becomes that.
-- VSA-04: the edits of VSA-03c change only the order, so `live.index` still counts in the slides the app sees. An edit of a song
-  or of a slides item changes that: the state then has to give the place from `Show::here()`, and say when the live slide is gone.
+- VSA-06: *Update live* (LIV-09's other half): the live slide's text and breaks from the library into the `Air`, at `Show::place()`.
+- VSA-04f: the editor's slides are `Show::broken` of the song being typed, with the daemon's painter; nothing is put in the library.
 - Every state carries every song (`songs`) and the ids found: with 10 000 songs up to 658 KiB, after every Go too. If the app
   or a Go feels it, send the songs only when they change (a message of their own); VSA-12's adding by typing may need `songs` no more.
-- A song edit (VSA-04f) goes through `SetSong`, so the index follows; any other way of changing `library.songs` must too.
+- A song edit (VSA-04f) goes through `SetSong`, so the index and the breaks follow; any other way of changing `library.songs` must too.
 - VSA-06, VSA-07: the slides of countdown and media items (`Item::slides`) and their layers; until then Go passes them by.
 - VSA-06: the fade of a look (a time per look, LIV-11); until then `ChooseLook` cuts. VSA-12: an item's own look (SVC-04).
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 
 ## Not in the model yet
-Breaking a part by what fits (VSA-04e: now a part is one slide), the boxes that wait for their content (VSA-02d), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
+The boxes that wait for their content (VSA-02d), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
