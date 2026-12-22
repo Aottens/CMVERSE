@@ -67,7 +67,10 @@ What is true now, for the next build. History is in git.
 - `tests/live.rs` (FIX-26, FIX-51): a test that needs a port free for a while holds it (`eng_05_…daemon`: its listener closes each
   connection until a daemon is to answer). An app may get a picture before the state that has the output on and ready, when the
   next slide is made ready after the live one is on: `lay_10_…200_ms` keeps what came first, and forces that order with a long slide.
-- FIX-16: a display that turns into a mirror makes its output *Gone*, with the words of a display that went.
+- A display that turns into a mirror makes its output *Waiting* with `mirror_line` (`Loop::answer`), though the stage still counts it as away and
+  its log says *gone*. macOS has no name for a mirror: `display::keep_names` gives it the one it had since the program started.
+- An output's declared size lies as a whole in the middle of its display, in its shape (`Route::of`, `gpu.rs`); the test picture does the same.
+- A test picture is made only while its display is there, at its size and rate: `retry` asks again each second (`Loop::test_pictures`).
 - *Identify* (OUT-02): the message `identify` opens a window with `Cover::Middle` on that display (`Requests::identify`, the main one
   allowed, a mirror refused) with `number_scene`, its own feed, and `Loop::expire` closes it after 5 s. Seen on the HP.
 - The test picture (OUT-08): `pattern::test_scene`, drawn on a thread of its own at the output's size (`Event::Tested`), goes to the feed

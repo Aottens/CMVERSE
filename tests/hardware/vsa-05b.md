@@ -30,7 +30,7 @@ Leave the Screens page open and GO a slide or two, so that something is on.
 
 ## 3. A mirror
 - [ ] In System Settings › Displays, set the HP to mirror this Mac. The Screens page names the HP as a mirror, as a problem, and the
-  output is not *On* (it says *Gone* for now: FIX-16). Nothing of the HP's picture comes onto this Mac's display.
+  output is *Waiting*, with the same words. Nothing of the HP's picture comes onto this Mac's display.
 - [ ] Set it back to an extended display: within a few seconds the HP shows the slide again and the output is *On*.
 
 ## 4. After

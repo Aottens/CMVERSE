@@ -38,12 +38,12 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. While the HP is connected: a fix block of FIX-13, FIX-16 and FIX-18; then FIX-76 (a squeezed picture), 77 and 78,
-   found on the HP on 2026-12-22, and what is left of VSA-05a and 05i. FIX-79 to 81 need no HP.
+1. While the HP is connected: a fix block of FIX-13, FIX-77 and FIX-78 (what the output says of its displays).
+   FIX-79 to 83, also from the runs on the HP, can wait; FIX-82 first, as it closes VSA-05i.
 2. A fix block of FIX-69, FIX-70 and FIX-75 (#69's review), then VSA-04f, the song editor. FIX-61, 67, 71–74: later.
 
 ## Waiting on the owner
-- VSA-05a: part 2's shape on the HP, once FIX-76 is in. VSA-05i: two help tags (`tests/hardware/`). Claude can do both.
+- VSA-05a: all seen on the HP; the owner's word that it is done. VSA-05i: one help tag, after FIX-82 (Claude, no HP).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac; before sharing, not before VSA-04.
