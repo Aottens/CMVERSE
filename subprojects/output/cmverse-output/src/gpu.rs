@@ -59,7 +59,8 @@ impl Route {
 
 impl Route {
     /// A route of the contract (OUT-01): its `part` of a screen of `screen` pixels, fitted in its `place` of an output
-    /// that was made for `declared` pixels, then scaled to the `actual` pixels of the display.
+    /// that was made for `declared` pixels. That output as a whole is then scaled to the `actual` pixels of the display:
+    /// in its shape, as large as fits, in the middle, with black around it.
     pub fn of(
         route: &cmverse_core::Route,
         screen: (u32, u32),
@@ -106,13 +107,14 @@ impl Route {
             (area.w.round() as u32, area.h.round() as u32),
         )
         .place;
-        let (kx, ky) = (actual.0 as f32 / dw, actual.1 as f32 / dh);
+        let all = Route::whole(declared, actual).place;
+        let (kx, ky) = (all.w / dw, all.h / dh);
         Route {
             screen,
             part,
             place: Area {
-                x: (area.x + fit.x) * kx,
-                y: (area.y + fit.y) * ky,
+                x: all.x + (area.x + fit.x) * kx,
+                y: all.y + (area.y + fit.y) * ky,
                 w: fit.w * kx,
                 h: fit.h * ky,
             },

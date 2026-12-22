@@ -196,3 +196,62 @@ fn out_01_a_picture_the_gpu_cannot_hold_is_refused_in_words() {
     let said = gpu.picture(&wide).err().map(|e| e.to_string());
     assert!(said.is_some_and(|s| s.contains("too large")));
 }
+
+/// FIX-76, measured: two screens on an output of 384 × 108, on a display of 256 × 144. The square on each is a square.
+#[test]
+fn out_01_two_screens_on_a_display_of_another_proportion_stay_in_shape_with_black_around() {
+    let gpu = Gpu::new().unwrap();
+    // A white square of 60 × 60 in the middle of a coloured screen.
+    let screen = |colour: [u8; 4]| {
+        gpu.picture(&drawing(192, 108, |x, y| {
+            let square = (66..126).contains(&x) && (24..84).contains(&y);
+            if square {
+                [255; 4]
+            } else {
+                colour
+            }
+        }))
+        .unwrap()
+    };
+    let pictures = [screen([200, 0, 0, 255]), screen([0, 0, 200, 255])];
+    let routes: Vec<(Route, Vec<&_>)> = (pictures.iter().zip([0.0, 192.0]))
+        .map(|(picture, x)| {
+            let route = cmverse_core::Route {
+                screen: "room".into(),
+                part: None,
+                place: Some(cmverse_core::Rect {
+                    x,
+                    y: 0.0,
+                    w: 192.0,
+                    h: 108.0,
+                }),
+            };
+            let placed = Route::of(&route, (192, 108), (384, 108), (256, 144));
+            (placed, vec![picture])
+        })
+        .collect();
+    let given: Vec<(Route, &[&_])> = routes.iter().map(|(r, p)| (*r, p.as_slice())).collect();
+    let target = gpu.target((256, 144)).unwrap();
+    gpu.draw_routes(&target, &given);
+    let pixels = gpu.read(&target).unwrap();
+    let (red, blue, black) = ([200, 0, 0], [0, 0, 200], [0, 0, 0]);
+    for x in [2, 125, 130, 253] {
+        let colour = if x < 128 { red } else { blue };
+        for (y, wanted) in [
+            (2, black),
+            (33, black),
+            (38, colour),
+            (105, colour),
+            (110, black),
+        ] {
+            assert_eq!(at(&pixels, 256, x, y), wanted, "at {x}, {y}");
+        }
+    }
+    // 60 of 192 across is 40 pixels of the 256; as many down.
+    for (middle, from) in [(64, 0), (192, 128)] {
+        let white = |p: [u8; 3]| p[1] > 128;
+        let across = (from..from + 128).filter(|&x| white(at(&pixels, 256, x, 72)));
+        let down = (0..144).filter(|&y| white(at(&pixels, 256, middle, y)));
+        assert_eq!((across.count(), down.count()), (40, 40));
+    }
+}

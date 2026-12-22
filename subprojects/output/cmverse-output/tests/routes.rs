@@ -71,3 +71,22 @@ fn out_01_a_display_of_another_size_scales_all_its_routes_once() {
     let placed = Placed::of(&route(None, None), SCREEN, (0, 0), (480, 270));
     assert_eq!(placed.place, area(0.0, 0.0, 480.0, 270.0));
 }
+
+/// FIX-76: a display of another proportion shows the whole output in its middle, in its shape, with black around it.
+#[test]
+fn out_01_a_display_of_another_proportion_keeps_the_shape_of_all_its_routes() {
+    let on = |x: f32, declared, actual| {
+        let place = rect(x, 0.0, 1920.0, 1080.0);
+        Placed::of(&route(None, Some(place)), SCREEN, declared, actual).place
+    };
+    // Lower than the display: two halves side by side, black above and below.
+    let wide = (3840, 1080);
+    assert_eq!(on(0.0, wide, (2560, 1440)), area(0.0, 360.0, 1280.0, 720.0));
+    let right = on(1920.0, wide, (2560, 1440));
+    assert_eq!(right, area(1280.0, 360.0, 1280.0, 720.0));
+    // Narrower than the display: black at the left and the right.
+    assert_eq!(
+        on(0.0, (1920, 1080), (3840, 1080)),
+        area(960.0, 0.0, 1920.0, 1080.0)
+    );
+}
