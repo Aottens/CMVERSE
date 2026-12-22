@@ -17,7 +17,10 @@ struct ScreensPage: View {
                     Text(String(d.number)).font(Typo.mono(Typo.body)).foregroundStyle(t.fg3).frame(width: 18, alignment: .leading)
                     Text(d.name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).lineLimit(1)
                     Text(d.size).font(Typo.mono(Typo.body)).foregroundStyle(t.fg2).lineLimit(1)
-                    if let note = d.note { Text(note).font(Typo.legend()).foregroundStyle(d.isProblem ? t.amber : t.fg2).lineLimit(1) }
+                    if let note = d.note {
+                        Text(note).font(Typo.legend()).foregroundStyle(d.isProblem ? t.amber : t.fg2)
+                            .fixedSize(horizontal: false, vertical: true).padding(.vertical, 4)
+                    }
                     Spacer(minLength: 0)
                     if let output = d.output { Text(output).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1) }
                     if let state = engine.state, let display = state.displays?[safe: d.number - 1] {
@@ -30,7 +33,7 @@ struct ScreensPage: View {
                             .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(off)
                     }
                 }
-                .padding(.horizontal, 10).frame(height: 28)
+                .padding(.horizontal, 10).frame(minHeight: 28)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Words.displayLabel(d.number, d.name, d.size))
                 HLine()

@@ -36,7 +36,7 @@ use objc2_quartz_core::CAMetalLayer;
 
 use super::glass::SystemGlass;
 use super::{every_display, online_ids, screen_number};
-use crate::display::{follow, pointer_home, resolve, Display, Identity, Seen, Wanted};
+use crate::display::{follow, keep_names, pointer_home, resolve, Display, Identity, Seen, Wanted};
 use crate::feed::Order;
 use crate::gpu::{Area, Gpu};
 use crate::measure::Over;
@@ -340,13 +340,20 @@ fn serve(s: &mut Inner) {
     }
 }
 
+/// Every display now, a mirror under the name it had before.
+fn displays_now(s: &mut Inner) -> Result<Vec<Display>, String> {
+    let mut now = every_display()?;
+    keep_names(&s.saved, &mut s.names, &mut now);
+    Ok(now)
+}
+
 fn open_one(
     s: &mut Inner,
     wanted: &Wanted,
     orders: Sender<Order>,
     identify: bool,
 ) -> Result<Opened, String> {
-    let now = every_display()?;
+    let now = displays_now(s)?;
     let (at, cover) = resolve(&now, wanted)?;
     let cover = if identify { Cover::Middle } else { cover };
     let d = now.get(at).ok_or("There is no such display.")?;
@@ -537,7 +544,7 @@ impl Stage {
 /// The displays changed: every window follows its own display, or goes off the screen when that is gone.
 fn screens_changed(s: &mut Inner) {
     // The windows stay as they are when the system cannot list the displays: asking again is better than a guess.
-    let Ok(now) = every_display() else {
+    let Ok(now) = displays_now(s) else {
         s.again = true;
         return;
     };

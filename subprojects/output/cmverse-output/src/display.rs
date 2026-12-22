@@ -146,6 +146,21 @@ pub fn follow(saved: &[Identity], now: &[Display]) -> (Vec<Option<usize>>, bool)
     (found, now.iter().any(Display::unread))
 }
 
+/// Keeps the name of each display of `saved` in `names`, place by place, and gives it back while the display mirrors
+/// another: macOS lists no screen, so no name, for a display that does.
+pub fn keep_names(saved: &[Identity], names: &mut [String], now: &mut [Display]) {
+    for d in now {
+        let at = saved.iter().position(|i| *i == d.id);
+        if let Some(name) = at.and_then(|at| names.get_mut(at)) {
+            if d.mirrors.is_some() {
+                d.name.clone_from(name);
+            } else {
+                name.clone_from(&d.name);
+            }
+        }
+    }
+}
+
 pub fn mirror_line(name: &str, other: &str) -> String {
     format!("“{name}” shows the same picture as “{other}”. Switch mirroring off in the display settings of this computer, so that each shows its own.")
 }

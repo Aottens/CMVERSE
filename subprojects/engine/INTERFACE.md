@@ -237,8 +237,8 @@ as an older output's, which tells no displays and no outputs.
   system gives it, its size in pixels and its rate in Hz, whether it is the main one, and `mirrors`: the name of the display whose picture it
   shows as well, else `null`. Empty where the output cannot list displays (`--memory`, a system without displays yet).
 - `outputs`: each output the scenes ask for, by name (`""` for the one of the leading screen until a route is set), with its `state`
-  (OUT-09): `on` once its display took a picture, `waiting` while it has none or its display is not there, `gone` while the display it was
-  on is away (OUT-04). `display`: the identity of the display it is on or waits for, else `null`. `why`: the words for the operator when
+  (OUT-09): `on` once its display took a picture, `waiting` while it has none or its display is not there or mirrors another, `gone`
+  while the display it was on is away (OUT-04). `display`: the identity of the display it is on or waits for, else `null`. `why`: the words for the operator when
   it is not `on`, else `null`.
 
 ## Pictures, from the output
