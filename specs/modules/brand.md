@@ -1,7 +1,7 @@
 # Module spec: the brand (BRD)
 
-Owner: `subprojects/app` (the bundle), the repo's `README.md`. Status: **proposed** 2026-12-21, waiting for the owner
-(gate 1). After CMDMX's `brand.md` BRD-20..24 as amended there on 2026-12-21 (its VS8-02, #604).
+Owner: `subprojects/app` (the bundle), the repo's `README.md`. Status: **approved** by the owner 2026-12-21
+(#66); built in VSA-17. After CMDMX's `brand.md` BRD-20..24 as amended there on 2026-12-21 (its VS8-02, #604).
 
 ## Purpose
 CMVERSE wears the family's mark from the start: in the Dock, in Finder, in the About panel and at the top of the README.

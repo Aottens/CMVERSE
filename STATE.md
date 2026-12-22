@@ -1,8 +1,7 @@
 # CMVERSE — State
 
-The handoff, one screen: what is true now, what is next, what waits for whom. No history: what was built is in
-`BACKLOG.md`. See it live with `scripts/dashboard.py`. `scripts/check-tracking.py` fails CI when this file drifts from
-`BACKLOG.md` (`specs/modules/tracking.md`).
+The handoff, one screen: what is true now, what is next, what waits for whom. No history: that is in `BACKLOG.md`.
+Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this drifts (`specs/modules/tracking.md`).
 
 ## Now
 - The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
@@ -35,10 +34,11 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
   the test picture until opened. Tried in memory so far.
 - The Screens page (⌘5) lists each display with its size, rate and what it carries; each output *On*, *Waiting*, *Gone*.
 - The app shows each screen as the output drew it, before GO too, large on a click; *Quit* asks while an output is on.
+- The app wears the family's mark in Finder, the Dock and *About*, the README its lockup: copies from the brand repo.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. VSA-17, the app icon (`brand.md`, once approved); then VSA-04e, breaks and keys. FIX-61, FIX-65: a fix block.
+1. VSA-04e, breaks and keys. FIX-61, FIX-65: a fix block.
 2. In SPK-01's sitting on two displays: a fix block of FIX-16 and FIX-18, the runs of VSA-05a, 05b, 05h and 05i
    (`tests/hardware/`); VSA-05e's at the venue. Then SPK-01's numbers: whether PRJ-08 or OUT-11 changes.
 

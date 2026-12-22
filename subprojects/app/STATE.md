@@ -91,4 +91,5 @@ What is true now, for the next build. History is in git.
 - VSA-13: VoiceOver names are there, but nobody has listened to them.
 
 ## Checks
-`swift build`, `swift test` (about a minute: it draws some eighty windows in memory), `scripts/bundle-app.sh debug`.
+`swift build`, `swift test` (about a minute: it draws some eighty windows in memory), `scripts/bundle-app.sh debug`, then
+`../../scripts/check-brand.sh`. The icon in `brand/` is a copy from the brand repo (BRD-01); the bundle script stops without it.
