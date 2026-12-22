@@ -98,6 +98,10 @@ fn sng_06_the_breaks_are_no_edit_of_the_library() {
                 continue;
             };
             for file in files.map(|f| f.unwrap()) {
+                // Half written when the daemon was killed: no edit yet, the whole one is still in the outbox.
+                if file.path().extension().is_some_and(|e| e == "tmp") {
+                    continue;
+                }
                 let text = std::fs::read_to_string(file.path()).unwrap();
                 all.insert(file.file_name(), text);
             }
