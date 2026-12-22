@@ -1,0 +1,29 @@
+name: Rerun lost checks
+
+# ARV-20: GitHub cancels a job that no machine took within 15 minutes, and the PR is red with nothing wrong in it.
+# Such jobs, and only those, are started again. workflow_run and schedule run main's copy of this file and of the script:
+# nothing of a PR is run here. The schedule is for a rerun that itself is lost: GitHub may send no event for it.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  schedule:
+    - cron: "7,27,47 * * * *"
+
+concurrency:
+  group: rerun-lost
+
+jobs:
+  rerun:
+    name: start lost checks again
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+      checks: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/rerun-lost.py
