@@ -63,10 +63,10 @@ import XCTest
         XCTAssertEqual(none[Words.width], "1920")
         XCTAssertEqual(none[Words.height], "1080")
         ui.draft?.resize(width: 5760, height: 1080)
-        desk.wait()
+        desk.wait { fields(desk)[Words.width] == "5760" }
         XCTAssertEqual(fields(desk)[Words.width], "5760", "the field follows at once")
         ui.draft?.chosen = 0
-        desk.wait()
+        desk.wait { fields(desk).keys.contains(Words.x) }
         let box = fields(desk)
         for label in [Words.x, Words.y, Words.w, Words.h] { XCTAssertTrue(box.keys.contains(label), "\(label) in \(box)") }
         XCTAssertFalse(box.keys.contains(Words.width), "a box chosen: its place, not the layout's size")

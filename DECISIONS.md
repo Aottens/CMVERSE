@@ -24,6 +24,19 @@ action (v1.0.298, Claude Code 2.1.345), which does not know 5.6; all the guides'
 **Reversal trigger:** reviews read as *not reviewed*, miss what 5.5 found, or take too much of the plan: go back to
 `claude-opus-5-5` and v1.0.275. When the action's next release has 2.1.354 or later, pin that release.
 
+## 2026-12-22 — CI's app job runs on an Intel Mac (ADR-004)
+
+**Decision:** `app (Swift, macOS)` runs on `macos-15-intel`. Its name stays, so `main`'s ruleset does too. The two Rust jobs for the
+Mac stay on `macos-latest`.
+**Why:** GitHub has too few Macs with an Apple chip: it cancels a job that waited 15 minutes for one, and every PR asked for three.
+17 such jobs were lost in 45 runs. Jobs on Intel Macs began within 6 s while others waited; they are free for a public repo.
+Measured there: all 202 app tests pass, once two of them wait for the window; the Rust jobs build for over 10 minutes and
+LAY-10's 200 ms is not met, so they stay.
+**What it costs:** CI no longer tests the app on an Apple chip. The gates before every PR do, on the owner's Mac.
+**Alternatives considered:** one Mac job for all three, which needs other required checks; paid runners; a longer time in LAY-10,
+which is the operator's criterion and not CI's.
+**Reversal trigger:** GitHub ends its Intel Macs, they get as scarce, or a fault shows that only an Apple chip has.
+
 ## 2026-12-21 — A song as text: a name in brackets or a short label and a colon starts a part (SNG-05, SNG-02, SNG-03, VSA-04d)
 
 **Decision:** A line starts a part when it is, trimmed, a part's name in brackets (`[Verse 1]`, `[Refrein]`, `[ chorus 2 ]`,

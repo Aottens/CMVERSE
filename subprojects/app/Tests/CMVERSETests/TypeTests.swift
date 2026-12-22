@@ -172,10 +172,10 @@ import XCTest
         }
         XCTAssertFalse(labels().contains(Words.typeSize), "no box chosen, no type")
         ui.draft?.chosen = 0
-        desk.wait()
+        desk.wait { labels().contains(Words.typeSize) }
         for label in [Words.typeSize, Words.typeSmallest, Words.lineSpacing, Words.letterSpacing] { XCTAssertTrue(labels().contains(label), "\(label) in \(labels())") }
         ui.draft?.chosen = 1
-        desk.wait()
+        desk.wait { !labels().contains(Words.typeSize) }
         XCTAssertFalse(labels().contains(Words.typeSize), "a shape has no type")
     }
 }
