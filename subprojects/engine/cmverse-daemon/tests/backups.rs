@@ -31,7 +31,7 @@ fn copies(data: &Path) -> Vec<String> {
 
 /// Waits up to 3 s for `wanted` to be true of the copies.
 fn copied(data: &Path, wanted: impl Fn(&[String]) -> bool) -> Vec<String> {
-    let end = Instant::now() + Duration::from_secs(3);
+    let end = Instant::now() + common::DISK;
     loop {
         let names = copies(data);
         if wanted(&names) {

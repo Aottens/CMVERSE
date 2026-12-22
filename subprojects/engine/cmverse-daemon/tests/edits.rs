@@ -84,17 +84,13 @@ fn in_folder(
     id: &str,
     wanted: impl Fn(&Value) -> bool,
 ) -> BTreeMap<String, Value> {
-    within(
-        Duration::from_secs(3),
-        &format!("{kind} {id} in the folder"),
-        || {
-            let edits = edits_in(&shared(data));
-            of(&edits, kind, id)
-                .iter()
-                .any(|(_, e)| wanted(e))
-                .then_some(edits.clone())
-        },
-    )
+    within(common::DISK, &format!("{kind} {id} in the folder"), || {
+        let edits = edits_in(&shared(data));
+        of(&edits, kind, id)
+            .iter()
+            .any(|(_, e)| wanted(e))
+            .then_some(edits.clone())
+    })
 }
 
 fn full(x: f64) -> Value {
@@ -276,7 +272,7 @@ fn lib_03_an_edit_is_written_before_its_transaction_and_survives_a_power_cut() {
         let other = rusqlite::Connection::open(data.join("library.sqlite")).unwrap();
         other.execute_batch("BEGIN EXCLUSIVE").unwrap();
         app.after(json!({"cmd": "layout", "layout": full(100.0)}));
-        within(Duration::from_secs(3), "the edit's file", || {
+        within(common::DISK, "the edit's file", || {
             let edits = all_edits(&data);
             of(&edits, "layout", "full")
                 .iter()
@@ -344,7 +340,7 @@ fn lib_04_editing_and_a_service_work_with_the_folder_gone() {
     );
     assert!(state["live"]["item"].is_string(), "{state}");
     // The own copy has the edits; the operator hears once that the folder is gone.
-    within(Duration::from_secs(3), "the edits in the own copy", || {
+    within(common::DISK, "the edits in the own copy", || {
         library(&data).filter(|l| {
             l["layouts"]["full"]["boxes"][0]["x"] == 100.0
                 && l["services"]["sunday"]["items"]
@@ -352,7 +348,7 @@ fn lib_04_editing_and_a_service_work_with_the_folder_gone() {
                     .is_some_and(|i| i.iter().any(|i| i["id"] == "pause"))
         })
     });
-    let said = app.until(Duration::from_secs(3), |s| !lines(s).is_empty());
+    let said = app.until(common::DISK, |s| !lines(s).is_empty());
     let [line] = lines(&said)[..] else {
         panic!("one line: {said}")
     };
@@ -372,7 +368,7 @@ fn lib_04_editing_and_a_service_work_with_the_folder_gone() {
             .as_array()
             .is_some_and(|i| i.iter().any(|i| i["id"] == "pause"))
     });
-    app.until(Duration::from_secs(3), |s| lines(s).is_empty());
+    app.until(common::DISK, |s| lines(s).is_empty());
 }
 
 #[test]

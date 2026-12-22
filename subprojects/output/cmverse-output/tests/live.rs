@@ -519,6 +519,20 @@ fn out_03_words_that_are_not_understood_end_the_program_before_any_window() {
     }
 }
 
+/// Waits until the daemon has saved that `live` is on (ENG-08). The disk of a shared CI machine can stall (FIX-65).
+fn saved(dir: &Path, live: &Value) {
+    let end = Instant::now() + LONG;
+    let on = || -> Option<Value> {
+        let file = std::fs::read(dir.join("data/live.json")).ok()?;
+        let file: Value = serde_json::from_slice(&file).ok()?;
+        Some(file["air"]["live"]["slide"].clone())
+    };
+    while on().as_ref() != Some(live) {
+        assert!(Instant::now() < end, "not saved: {:?}", on());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 #[test]
 fn eng_06_a_daemon_that_comes_back_leaves_the_picture_alone() {
     let dir = folder();
@@ -530,7 +544,7 @@ fn eng_06_a_daemon_that_comes_back_leaves_the_picture_alone() {
     app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
     let before = app.until(|s| s["live"]["index"] == 1 && in_step(s));
     output.shows(&before["screens"]["room"]);
-    std::thread::sleep(Duration::from_millis(1100)); // saved (ENG-08)
+    saved(&dir, &before["live"]);
     drop(first);
     let on = output.seen();
 
@@ -707,7 +721,7 @@ fn eng_06_the_output_starts_a_killed_daemon_again_within_2_s_and_the_picture_sta
     app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
     let before = app.until(|s| s["live"]["index"] == 1 && in_step(s));
     watched.shows(&before["screens"]["room"]);
-    std::thread::sleep(Duration::from_millis(1100)); // saved (ENG-08)
+    saved(&dir, &before["live"]);
     let on = watched.seen();
     drop(app);
 
