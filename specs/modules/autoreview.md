@@ -1,7 +1,7 @@
 # Module spec: autoreview (ARV)
 
 Owner: `.github/workflows/review.yml` (the review), `scripts/risk-gate.py` (the decision), the PR steps of a build
-session in `CLAUDE.md`. Tests: `scripts/test_risk_gate.py`.
+session in `CLAUDE.md`. Tests: `scripts/test_risk_gate.py`; `scripts/test_rerun_lost.py` for ARV-20.
 Ported from CMDMX 2026-12-16 (owner: the same engineering harness). PR numbers, dates and IDEA ids before that day are CMDMX's.
 Status: asked for by the owner 2026-11-13 (IDEA-57: "zoveel mogelijk handwerk automatiseren", then "ik wil het
 gewoon zo gaan doen, ook voor dit project"). **ARV-01..17 approved by the owner 2026-11-13**, with the recommended
@@ -10,7 +10,7 @@ rood de problemen teruggeven aan het project, zodat het harnas ze bij een volgen
 the owner 2026-11-14**. ARV-01, ARV-03, ARV-05 and ARV-07 amended 2026-11-15 after eight PRs that were all red, some
 for the wrong reasons (owner: "ja, alle vier"), **approved by the owner 2026-11-15**. ARV-03 and ARV-04 amended and ARV-19
 added 2026-11-15 after #317, whose reviewers had not reported when the review returned (owner: "ja, bouwen"), **approved by the
-owner 2026-11-15**.
+owner 2026-11-15**. ARV-20 added 2026-12-22, after Mac jobs that found no machine made green PRs red (owner: "Ja, maak die PR").
 
 The owner reviews and merges every PR (gate 2) but cannot catch a defect by reading a diff (DECISIONS 2026-10-24).
 A reviewer on GitHub that did not write the code, and a fixed rule that decides from its findings and the paths,
@@ -131,6 +131,14 @@ stays readable afterwards (sources in IDEA-57).
 - **ARV-15** *(withdrawn 2026-11-14, owner: releases go by milestone, REL-26)* An auto-merge pushes no tag. A release,
   patch or sub-release, goes out only on the owner's word (REL-26). *(Was: Claude pushes the patch tag within the hour
   after an auto-merged PR that changes the app or the engine.)*
+
+## Checks that never ran
+- **ARV-20** A check that failed only because GitHub had no machine for it is started again by itself. GitHub gives up on a job
+  after 15 minutes without a runner, cancels it, and notes `not acquired by Runner` on it; that note is the only
+  ground. `.github/workflows/rerun-lost.yml` looks after every run of *CI*, and every 20 minutes, at the last commit of each open
+  PR and of `main`, and starts the lost jobs again (`scripts/rerun-lost.py`), until the fifth attempt of a run. A run with a job
+  that really failed, or that a person cancelled, is left alone, as is a commit that is no longer the last. It changes no
+  check, no lane and no merge. Tests `test_arv_20_…` in `scripts/test_rerun_lost.py`.
 
 ## Calibration
 - **ARV-16** `AUTOMERGE` stays off until five PRs have gone through the gate in shadow. A run file lists for each the

@@ -81,6 +81,12 @@ func near(_ a: UInt32, _ b: UInt32) -> Bool {
     }
 
     func wait(_ seconds: TimeInterval = 0.2) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+    /// Until the window shows it; a slow Mac takes longer than `wait()`. After 10 s the test's own check says what is missing.
+    func wait(until shown: () -> Bool) {
+        let end = Date().addingTimeInterval(10)
+        repeat { wait() } while !shown() && Date() < end
+    }
     func close() { window.close() }
 
     /// A click at (x, y) from the top left. AppKit gives clicks only to a window that is there, so it is put far outside every display.
