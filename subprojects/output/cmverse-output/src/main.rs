@@ -10,7 +10,9 @@ use std::time::Duration;
 
 use cmverse_core::{Layer, Monitor, Outline, Output, Scene, TextBox, TextStyle};
 use cmverse_draw::Painter;
-use cmverse_output::display::{choose, lines, monitors, number_scene, Display, Wanted};
+use cmverse_output::display::{
+    choose, identity_now, lines, monitors, number_scene, Display, Wanted,
+};
 use cmverse_output::feed::{Feed, Glass, Order};
 use cmverse_output::gpu::Gpu;
 use cmverse_output::live::{self, Outlets};
@@ -588,7 +590,11 @@ impl Outlets for Here {
     }
 
     fn display(&self, name: &str) -> Option<String> {
-        self.shown.get(name).cloned()
+        let was = self.shown.get(name)?;
+        Some(match &self.windows {
+            Some(w) => identity_now(was, &w.displays()),
+            None => was.clone(),
+        })
     }
 
     fn gone(&self, name: &str) -> Option<String> {
