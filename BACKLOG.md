@@ -79,7 +79,7 @@ Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05j; VSA-05d; VSA-05k; 
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-05a | Several screens and routes: a screen to any number of outputs, several routes on one output for a splitter, black where no route lies, the leading screen until a route is set, and which screens count for `output.on` and `output.ready`. | OUT-01, OUT-12, FIX-10 | M | gate3: `tests/hardware/vsa-05a.md` (all seen; left: the owner's word) |
+| VSA-05a | Several screens and routes: a screen to any number of outputs, several routes on one output for a splitter, black where no route lies, the leading screen until a route is set, and which screens count for `output.on` and `output.ready`. | OUT-01, OUT-12, FIX-10 | M | done (2026-12-22, #72) |
 | VSA-05b | Displays and their state on the Screens page. Tasks: the output tells its displays and the state of each output, with a line while a display is gone (M); the daemon passes both to the apps (S); the Screens page shows them (S). | OUT-02 (the list), OUT-04 (the rest), OUT-09 (the state) | M | done (2026-12-22, #71) |
 | VSA-05h | Routes set on the Screens page, written for the next start, and *Lock screens*. Tasks: the command and its file (S), the editor (M), the lock (S). | OUT-13, OUT-10, OUT-09 (the lock) | M | done (2026-12-22, #71) |
 | VSA-05i | *Identify* and the test picture, each on one display by a command. Tasks: the commands in the daemon (S), the picture in the output (M), the buttons in the app (S). | OUT-02 (identify), OUT-08 | M | gate3: `tests/hardware/vsa-05i.md` (left: one help tag, after FIX-82) |

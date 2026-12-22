@@ -43,7 +43,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 2. A fix block of FIX-69, FIX-70 and FIX-75 (#69's review), then VSA-04f, the song editor. FIX-61, 67, 71–74: later.
 
 ## Waiting on the owner
-- VSA-05a: all seen on the HP; the owner's word that it is done. VSA-05i: one help tag, after FIX-82 (Claude, no HP).
+- VSA-05i: one help tag, after FIX-82 (`tests/hardware/vsa-05i.md`; Claude can do it, without the HP).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac; before sharing, not before VSA-04.

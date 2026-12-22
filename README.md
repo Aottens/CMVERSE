@@ -19,7 +19,7 @@ Several screens go to several outputs; the Screens page sets the routes, identif
 Looks are chosen live, songs break into slides that fit, in two languages; the stage has next, note and chords.
 A wide room is drawn sharp and cut for a splitter; the Layouts page makes layouts, their type, size and zones.
 The library is kept on this Mac, copied daily, each edit also a file; the Songs page searches it. Next: VSA-04f.
-VSA-05a waits for the owner's word, VSA-05i for a help tag (FIX-82), VSA-05e for the splitter.
+VSA-05i waits for a help tag (FIX-82), VSA-05e for the splitter.
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.
