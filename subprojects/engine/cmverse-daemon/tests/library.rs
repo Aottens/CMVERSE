@@ -17,9 +17,9 @@ use std::time::{Duration, Instant};
 use common::{changed, fixture, folder, library, lines, Daemon};
 use serde_json::{json, Value};
 
-/// The library in `data` once `wanted` is true of it, within 1.5 s.
+/// The library in `data` once `wanted` is true of it.
 fn kept(data: &Path, wanted: impl Fn(&Value) -> bool) -> Value {
-    let end = Instant::now() + Duration::from_millis(1500);
+    let end = Instant::now() + common::DISK;
     loop {
         if let Some(found) = library(data).filter(|l| wanted(l)) {
             return found;
@@ -176,12 +176,12 @@ fn eng_09_a_locked_library_holds_up_no_command_and_is_saved_once_it_lets_go() {
         "a command waited"
     );
     assert_eq!(state["live"]["index"], 1);
-    let said = app.until(Duration::from_secs(3), |s| {
+    let said = app.until(common::DISK, |s| {
         lines(s).iter().any(|l| l.contains("library"))
     });
     assert_eq!(lines(&said).len(), 1, "{said}");
     other.execute_batch("ROLLBACK").unwrap();
     drop(other);
     kept(&data, |l| l["layouts"]["full"]["boxes"][0]["x"] == 100.0);
-    app.until(Duration::from_secs(3), |s| lines(s).is_empty());
+    app.until(common::DISK, |s| lines(s).is_empty());
 }

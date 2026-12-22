@@ -155,4 +155,31 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(try decoded(changed(["locked": true])).layoutsOff, Words.lockedLayouts)
         XCTAssertNotNil(try decoded(changed(["locked": true])).layoutsOff)
     }
+
+    /// LIV-09: the live slide was edited away: `index` is where Go goes on from, not what is on (INTERFACE.md).
+    func test_liv_09_a_live_slide_that_is_gone_marks_no_slide_as_live() throws {
+        let state = try decoded(changed(["live": ["item": "song1", "index": 1, "aside": NSNull(), "gone": true] as [String: Any]]))
+        let item = try XCTUnwrap(state.shown)
+        XCTAssertEqual(item.slides.indices.map { state.mark(item, $0) }, [nil, .next, nil, nil])
+        XCTAssertTrue(state.isLive(item), "the item is live all the same")
+        XCTAssertEqual(state.now, EngineState.Words(place: "Morning Over Water", label: nil, first: ""))
+        XCTAssertNil(state.progress(item))
+    }
+
+    /// LIV-02: a part beside the arrangement in two slides: `piece` says which one is on and which comes, and neither is in the line.
+    func test_liv_02_the_second_slide_of_a_part_beside_the_arrangement_has_its_own_words() throws {
+        var service = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(running.utf8)) as? [String: Any])["service"] as? [String: Any]
+        var items = try XCTUnwrap(service?["items"] as? [[String: Any]])
+        let at = try XCTUnwrap(items.firstIndex { $0["id"] as? String == "song1" })
+        items[at]["aside"] = [["label": "B", "text": "Hold on"], ["label": "B", "text": "stay on"]]
+        service?["items"] = items
+        let state = try decoded(changed(["service": try XCTUnwrap(service),
+                                         "live": ["item": "song1", "index": 0, "aside": "B"] as [String: Any],
+                                         "next": ["item": "song1", "index": 0, "aside": "B", "piece": 1] as [String: Any]]))
+        let item = try XCTUnwrap(state.shown)
+        XCTAssertEqual(state.now?.first, "Hold on")
+        XCTAssertEqual(state.coming?.first, "stay on")
+        XCTAssertEqual(item.slides.indices.map { state.mark(item, $0) }, [nil, nil, nil, nil])
+        XCTAssertEqual(state.goLine, "Next: B stay on")
+    }
 }

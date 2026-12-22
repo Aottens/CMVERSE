@@ -14,6 +14,10 @@ thiserror = { workspace = true }
 vello_common = "0.5"
 vello_cpu = "0.5"
 
+# The engine's tests run on Linux in CI, where fontconfig is found at run time, not linked.
+[target.'cfg(target_os = "linux")'.dependencies]
+fontique = { version = "0.14", features = ["fontconfig-dlopen"] }
+
 [dev-dependencies]
 serde_json = { workspace = true }
 

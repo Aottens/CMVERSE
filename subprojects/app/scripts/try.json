@@ -26,6 +26,17 @@
         ],
         "arrangements": {"Standard": "I V1 P C V2 P C2 B B2 C C2"}
       },
+      "road": {
+        "id": "road", "title": "The Long Way Home", "authors": ["C. Example"], "ccli": "7000004", "key": "C",
+        "parts": [
+          {"label": "V1", "text": "We took the old road out of town\nbefore the shops had raised their blinds\nwith bread and apples in a bag\nand nothing certain in our minds\nThe fields were white, the ditches still\na heron stood and let us pass\nand every fence along the way\nwas hung with beads of frozen grass\nWe counted bridges, counted barns\nwe sang the songs our mothers knew\nand when the wind came round the hill\nwe turned our collars up and through"},
+          {"label": "C", "text": "It is the long, the long way home\nand we have time, and we have time\n/\nso let the short road go alone\nwe have the hills, we have the climb"},
+          {"label": "V2", "text": "The second day we walked in rain\nand shared one coat between us two\n\nThe evening brought a lighted door\nand someone there who said come through"},
+          {"label": "V3", "text": "We took the old road out of town\nbefore the shops had raised their blinds\nwith bread and apples in a bag\nand nothing certain in our minds\nThe fields were white, the ditches still\na heron stood and let us pass\nand every fence along the way\n/\nThe last hill took us half the night\nbut from the top we saw the bay\nthe lamps, the harbour and the boats\nand nobody had much to say\nwe knew it was the long way home"},
+          {"label": "B", "text": "And if you ask me where it led\n\nI only know we were not lost"}
+        ],
+        "arrangements": {"Standard": "V1 C V2 C V3 C"}
+      },
       "river": {
         "id": "river", "title": "The River Knows the Way", "ccli": "7000003", "key": "D",
         "parts": [
@@ -61,8 +72,9 @@
       {"id": "sermon", "kind": "slides", "title": "Light in a Dark Place", "slides": ["Light in a dark place", "1. Where it starts", "2. Who carries it", "3. What it costs", "4. Where it goes", "Questions for this week"]},
       {"id": "film", "kind": "media", "title": "Testimony", "file": "testimony.mp4"},
       {"id": "s3", "kind": "song", "song": "river", "key": "D"},
+      {"id": "s5", "kind": "song", "song": "road"},
       {"id": "h4", "kind": "heading", "title": "Close"},
-      {"id": "s4", "kind": "song", "song": "morning"},
+      {"id": "s4", "kind": "song", "song": "morning", "key": "B♭"},
       {"id": "bye", "kind": "slides", "title": "Goodbye", "slides": ["Have a good week"]},
       {"id": "blessing", "kind": "blank", "title": "Blessing"}
     ]

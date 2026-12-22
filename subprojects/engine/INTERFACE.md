@@ -45,10 +45,12 @@ draws that.
 
 - `service`: the open one, its items in order. `kind` is `song`, `slides`, `heading`, `media`, `countdown` or `blank` (SVC-01).
   `slides` are in the order Go takes them, each `text` as the room sees it: a song's without its chord marks (SNG-13), a
-  slides item's as typed. A `blank` has one empty slide, which shows the background alone. `media` and `countdown`
+  slides item's as typed. A song's part is as many slides as the leading screen's layout breaks it into (SNG-06), each with the
+  part's `label`, and the breaks change with a layout or an edit, also of the live song. A `blank` has one empty slide, which shows the background alone. `media` and `countdown`
   have none until their builds (VSA-07, VSA-06), so Go passes them by.
   A song that the library does not have has an empty `title` and no slides; Go passes it by. `key` is the song's, as it was typed;
   `null` when it has none; that of the item goes before the song's (SVC-01). `aside`: the parts of the song that its arrangement leaves out, each with its text; `part` brings them (LIV-02).
+  A part there with several slides has several entries with its label, in their order.
 - `songs`: every song of the library, by title, whatever was searched: what the `+` of the service adds from (SVC-13).
 - `search`: the text of the last `search`, as typed; `""` until one comes. Not saved: after a start it is `""` again. One for all
   apps: a search from one app changes the `found` of every app.
@@ -57,10 +59,14 @@ draws that.
 - `saved`: `false` while the service and what is on cannot be saved; a line in `messages` then says where. `true`: they are on the
   disk, or will be within a second (ENG-08).
 - `live`: the slide that is on, `null` before the first Go. `index` counts in the `slides` of its item. `aside` names a part that
-  is shown although the arrangement leaves it out; `index` is then the place Go goes on from (LIV-02).
+  is shown although the arrangement leaves it out; `index` is then the place Go goes on from (LIV-02), and `piece`, there only when it
+  is not 0, which of that part's entries in `aside` is on. `index` counts in the slides as they are now: an edit or a new break of what
+  is live changes no screen, and `index` and `piece` move along with the words (LIV-09). `"gone": true`, there only then: the slide that is on is
+  not in the item any more; `index` is then the slide Go brings, or the number of slides when Go leaves the item, and `messages` says so
+  while it is on. What the screens show is in `screens`, never in the item's `slides`.
 - `black`: `true` after a start that found a live slide (ENG-08) and no output that still shows it (ENG-06): `live` says where the
   service was and every screen is black, until a live command works. Go then brings `next`; `live` itself comes back with the command `slide`, until *Restore* is there (VSA-06).
-- `next`: what Go will bring. `null` when it brings nothing; `why` then says why, in words for the operator.
+- `next`: what Go will bring, with `aside` and `piece` as in `live`. `null` when it brings nothing; `why` then says why, in words for the operator.
 - `look`: the id of the look on the screens while a slide is live; else the one the next live command brings: the chosen one, else the service's own, else `service` when the service names none or the library lacks it (LAY-05, LAY-09).
 - `looks`: every look of the library as `{"id", "name"}`, by id: what the command `look` can take.
 - `screens`: what each screen of the live look shows, by name; `null` when it cannot be drawn. Before the first live command: the
@@ -143,8 +149,8 @@ message that is no command of this contract is a fault of the app and not for th
 `{"v": 1, "type": "error", "message": "…"}`, and the connection stays.
 
 `add`, `move` and `remove` edit the service: they change no screen and no `live`, only what comes next (ENG-02, SVC-03). They are no live
-command, so the line of an output that was started again stays. They change no item's slides, so `live.index` still counts in the
-`slides` the app sees; an edit of a song (VSA-04) will change that.
+command, so the line of an output that was started again stays. They change no item's slides. `layout` can: it
+breaks the songs anew (SNG-06), and an edit of a song will (VSA-04f); `live.index` then follows the live words (LIV-09).
 
 # The contract with the output
 

@@ -10,10 +10,11 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use crate::breaks::{break_song, mark};
 use crate::search::{Entry, Query};
 use crate::{
-    scene, Content, CoreError, Item, Layout, Library, LiveSlide, LiveState, Look, PartLabel, Scene,
-    ScreenLook, Service, Slide, Song,
+    scene, Content, CoreError, Item, Kind, Layer, LayerKind, Layout, Library, LiveSlide, LiveState,
+    Look, Part, PartLabel, Scene, ScreenLook, Service, Slide, Song,
 };
 
 /// The text a layout is drawn with when the open service has no slide (LAY-08): neutral words, no song.
@@ -117,11 +118,7 @@ impl Air {
 
     /// The named leading screen when the look has it, else the first by name.
     pub fn leading(&self) -> Option<&str> {
-        let named = self.look.leading.as_deref();
-        named
-            .and_then(|n| self.look.screens.get_key_value(n))
-            .or_else(|| self.look.screens.first_key_value())
-            .map(|(name, _)| name.as_str())
+        self.look.leading()
     }
 
     pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
@@ -138,6 +135,95 @@ pub struct Show {
     air: Air,
     /// The folded songs, by id, for `search` (SNG-04); shared, so a copy of the show stays cheap.
     index: Arc<BTreeMap<String, Entry>>,
+    /// The layout and second language the breaks in the library were measured with (SNG-06).
+    measured: Option<(Option<Layout>, String)>,
+}
+
+/// Where the live slide is in its item as it is now (LIV-09).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Place {
+    /// `index` counts the item's slides as they are now; when `gone`, it is the gap Go goes on from.
+    pub slide: LiveSlide,
+    /// The slide on the screens is not in the item any more.
+    pub gone: bool,
+}
+
+/// The sung lines of the one time a part is sung that starts at `start`, each with the number of its slide.
+fn sung_lines(slides: &[Slide], start: usize) -> Vec<(usize, String)> {
+    let Some(first) = slides.get(start) else {
+        return Vec::new();
+    };
+    let more = (slides.iter().skip(start.saturating_add(1)))
+        .take_while(|s| s.label == first.label && s.piece > 0);
+    std::iter::once(first)
+        .chain(more)
+        .flat_map(|s| {
+            let text = crate::without_chords(s.text);
+            let lines: Vec<(usize, String)> = text
+                .split('\n')
+                .map(str::trim)
+                .filter(|l| !l.is_empty() && !mark(l))
+                .map(|l| (s.piece, l.to_string()))
+                .collect();
+            lines
+        })
+        .collect()
+}
+
+/// The slides of the item's parts that its arrangement leaves out.
+fn aside_of<'a>(item: &'a Item, library: &'a Library) -> Vec<Slide<'a>> {
+    let Some(song) = item.song(library) else {
+        return Vec::new();
+    };
+    let mut seen: Vec<_> = item.slides(library).into_iter().map(|s| s.label).collect();
+    let mut aside = Vec::new();
+    for (at, p) in song.parts.iter().enumerate() {
+        let label = Some(p.label);
+        if !seen.contains(&label) {
+            seen.push(label);
+            aside.extend(library.part_slides(song, at, p));
+        }
+    }
+    aside
+}
+
+/// Slide `piece` of the part that starts at `first` in the slides `before`, in the same part now, from `start` in
+/// `slides`: found by its last sung line, of equal lines the nearest; else by its number. `Err` when it is gone: the
+/// slide of the part that Go brings.
+fn moved(
+    before: &[Slide],
+    first: usize,
+    piece: usize,
+    slides: &[Slide],
+    start: usize,
+) -> Result<usize, usize> {
+    let old = sung_lines(before, first);
+    let new = sung_lines(slides, start);
+    let found = old.iter().rposition(|l| l.0 == piece).and_then(|last| {
+        let line = &old.get(last)?.1;
+        let at = (new.iter().enumerate())
+            .filter(|(_, l)| &l.1 == line)
+            .min_by_key(|(n, _)| n.abs_diff(last))?
+            .0;
+        Some((last, at))
+    });
+    let Some((last, at)) = found else {
+        let label = slides.get(start).and_then(|s| s.label);
+        let count = (slides.iter().skip(start.saturating_add(1)))
+            .take_while(|s| s.label == label && s.piece > 0)
+            .count()
+            .saturating_add(1);
+        return if piece < count { Ok(piece) } else { Err(count) };
+    };
+    let q = new.get(at).map_or(0, |l| l.0);
+    let unsung = (new.iter().skip(at.saturating_add(1)))
+        .take_while(|l| l.0 == q)
+        .any(|l| old.iter().skip(last.saturating_add(1)).any(|o| o.1 == l.1));
+    if unsung {
+        Err(q)
+    } else {
+        Ok(q)
+    }
 }
 
 /// The live slide found again in the live service as it is now.
@@ -148,6 +234,20 @@ struct Here<'a> {
     slides: Vec<Slide<'a>>,
     /// Like `binary_search`: the slide itself, or the gap where it was.
     place: Result<usize, usize>,
+    /// The part from aside that is live, and which of its slides, likewise.
+    aside: Option<(PartLabel, Result<usize, usize>)>,
+}
+
+impl Here<'_> {
+    /// Slide `piece` of a part from aside, at this place.
+    fn aside_at(&self, label: PartLabel, piece: usize) -> LiveSlide {
+        let (Ok(at) | Err(at)) = self.place;
+        LiveSlide {
+            aside: Some(label),
+            piece,
+            ..LiveSlide::at(&self.item.id, at.min(self.slides.len().saturating_sub(1)))
+        }
+    }
 }
 
 /// The limit of Go's guard in ms, CMDMX's (CUE-68).
@@ -163,7 +263,8 @@ fn no_doubles(service: &Service) -> Result<(), CoreError> {
 }
 
 impl Show {
-    pub fn new(library: Library, service: Service) -> Result<Show, CoreError> {
+    pub fn new(mut library: Library, service: Service) -> Result<Show, CoreError> {
+        library.breaks.clear();
         no_doubles(&service)?;
         let index = library
             .songs
@@ -177,6 +278,7 @@ impl Show {
             last_go: None,
             air: Air::default(),
             index: Arc::new(index),
+            measured: None,
         })
     }
 
@@ -320,12 +422,14 @@ impl Show {
         let (service, slide) = match command {
             Command::SetSong(song) => {
                 Arc::make_mut(&mut self.index).insert(song.id.clone(), Entry::new(&song));
+                self.library.breaks.remove(&song.id);
                 self.library.songs.insert(song.id.clone(), song);
                 return Ok(());
             }
             Command::RemoveSong(id) => {
                 Arc::make_mut(&mut self.index).remove(&id);
                 self.library.songs.remove(&id);
+                self.library.breaks.remove(&id);
                 return Ok(());
             }
             // The library as it comes (a file, later a sync); the editor's *Save* goes through `save_layout`.
@@ -363,6 +467,11 @@ impl Show {
                     let mut air = self.air_with(service, slide, &chosen.look)?;
                     for (id, song) in &self.air.library.songs {
                         air.library.songs.insert(id.clone(), song.clone());
+                        // Its breaks too, also when it had none.
+                        match self.air.library.breaks.get(id) {
+                            Some(b) => air.library.breaks.insert(id.clone(), b.clone()),
+                            None => air.library.breaks.remove(id),
+                        };
                     }
                     air
                 } else {
@@ -487,16 +596,17 @@ impl Show {
                 library.layouts.insert(id.to_string(), layout.clone());
             }
         }
-        if let Some(
-            item @ Item {
-                content: Content::Song { song: id, .. },
-                ..
-            },
-        ) = service.item(&slide.item)
-        {
-            if let Some(song) = self.song_of(item) {
+        let mut take = |item: &Item| {
+            let from = self.library_of(item);
+            if let (Content::Song { song: id, .. }, Some(song)) = (&item.content, item.song(from)) {
                 library.songs.insert(id.clone(), song.clone());
+                if let Some(breaks) = from.breaks.get(id) {
+                    library.breaks.insert(id.clone(), breaks.clone());
+                }
             }
+        };
+        if let Some(item) = service.item(&slide.item) {
+            take(item);
         }
         // The song of the next slide too: the stage shows it, and it outlives a deletion.
         let after = service
@@ -505,13 +615,8 @@ impl Show {
             .skip_while(|i| i.id != slide.item)
             .skip(1)
             .find(|i| !self.slides(i).is_empty());
-        if let Some((item, id)) = after.and_then(|i| match &i.content {
-            Content::Song { song, .. } => Some((i, song)),
-            _ => None,
-        }) {
-            if let Some(song) = self.song_of(item) {
-                library.songs.insert(id.clone(), song.clone());
-            }
+        if let Some(item) = after {
+            take(item);
         }
         let look = look.clone();
         Ok(Air {
@@ -526,10 +631,74 @@ impl Show {
         })
     }
 
-    /// In the library, and when it is gone there in the air: a live song that is deleted is sung to its end.
+    /// The library with the item's song, and when it is gone there the air: a live song that is deleted is sung to
+    /// its end. The song and its breaks come from the same one.
+    fn library_of(&self, item: &Item) -> &Library {
+        match item.song(&self.library) {
+            Some(_) => &self.library,
+            None => &self.air.library,
+        }
+    }
+
     fn song_of(&self, item: &Item) -> Option<&Song> {
-        item.song(&self.library)
-            .or_else(|| item.song(&self.air.library))
+        item.song(self.library_of(item))
+    }
+
+    /// The look and the layout that set the breaks: those of the leading screen, for a song (SNG-06).
+    fn breaking(&self) -> (Look, Option<&Layout>) {
+        let look = self.library.looks.get(self.look_for(&self.service));
+        let look = look.cloned().unwrap_or_default();
+        let layout = look
+            .leading()
+            .and_then(|name| look.screens.get(name))
+            .and_then(|screen| match &screen.zone {
+                Some(zone) => look.screens.get(&zone.screen),
+                None => Some(screen),
+            })
+            .filter(|screen| screen.layers.contains(&LayerKind::Slide))
+            .and_then(|screen| {
+                self.library
+                    .layouts
+                    .get(screen.layout_for(Some(Kind::Song)))
+            });
+        (look, layout)
+    }
+
+    /// The slides of any song, the editor's too, per part (SNG-05, SNG-06). `fits` says whether every text of a layer
+    /// fits its box at a size.
+    pub fn broken(&self, song: &Song, fits: &mut dyn FnMut(&Layer, f32) -> bool) -> Vec<Vec<Part>> {
+        let (look, layout) = self.breaking();
+        break_song(song, layout, &look, fits)
+    }
+
+    /// Measures the songs of the open service and of the live one that have no breaks yet; all of them anew when the
+    /// layout or the second language is another one. No screen changes.
+    pub fn break_songs(&mut self, fits: &mut dyn FnMut(&Layer, f32) -> bool) {
+        let (look, layout) = self.breaking();
+        let now = (layout.cloned(), look.second_language.clone());
+        if self.measured.as_ref() != Some(&now) {
+            self.library.breaks.clear();
+            self.measured = Some(now);
+        }
+        let ids: BTreeSet<&String> = self
+            .service
+            .items
+            .iter()
+            .chain(&self.air.service.items)
+            .filter_map(|item| match &item.content {
+                Content::Song { song, .. } => Some(song),
+                _ => None,
+            })
+            .filter(|id| !self.library.breaks.contains_key(*id))
+            .collect();
+        let made: Vec<(String, Vec<Vec<Part>>)> = ids
+            .into_iter()
+            .filter_map(|id| {
+                let song = self.library.songs.get(id)?;
+                Some((id.clone(), self.broken(song, fits)))
+            })
+            .collect();
+        self.library.breaks.extend(made);
     }
 
     /// The song's key, as it was typed.
@@ -562,22 +731,7 @@ impl Show {
 
     /// The parts of the song that its slides leave out, in the song's order, the first of each label.
     pub fn aside<'a>(&'a self, item: &'a Item) -> Vec<Slide<'a>> {
-        let Some(song) = self.song_of(item) else {
-            return Vec::new();
-        };
-        let mut seen: Vec<_> = self.slides(item).into_iter().map(|s| s.label).collect();
-        let mut aside = Vec::new();
-        for p in &song.parts {
-            let label = Some(p.label);
-            if !seen.contains(&label) {
-                seen.push(label);
-                aside.push(Slide {
-                    label,
-                    text: &p.text,
-                });
-            }
-        }
-        aside
+        aside_of(item, self.library_of(item))
     }
 
     /// The leading screen of the live look.
@@ -587,7 +741,7 @@ impl Show {
 
     /// The slides of an item in the order Go takes them.
     pub fn slides<'a>(&'a self, item: &'a Item) -> Vec<Slide<'a>> {
-        item.slides(self.song_of(item))
+        item.slides(self.library_of(item))
     }
 
     /// The text of a slide of the item as the operator sees it: a song's without its chord marks, a slides item's
@@ -679,8 +833,34 @@ impl Show {
         }
     }
 
-    /// The live slide in its item as it is now: the nth slide with its label (the song or arrangement may
-    /// have been edited). Slides items have no labels, so there it is the index.
+    /// Where the live slide is now, and whether it is still there (LIV-09).
+    pub fn place(&self) -> Option<Place> {
+        let slide = self.air.live.slide.clone()?;
+        let Ok(Some(h)) = self.here() else {
+            return Some(Place { slide, gone: false });
+        };
+        let (slide, gone) = match h.aside {
+            Some((label, p)) => {
+                let (Ok(piece) | Err(piece)) = p;
+                (h.aside_at(label, piece), p.is_err())
+            }
+            None => {
+                let (Ok(index) | Err(index)) = h.place;
+                (LiveSlide { index, ..slide }, h.place.is_err())
+            }
+        };
+        Some(Place { slide, gone })
+    }
+
+    /// The item of the live slide, in the live service as it is now.
+    pub fn live_item(&self) -> Option<&Item> {
+        let slide = self.air.live.slide.as_ref()?;
+        self.live_service().item(&slide.item)
+    }
+
+    /// The live slide in its item as it is now, found by its last sung line in the nth time its label is sung (the
+    /// song, arrangement or breaks may have changed), else by its number there. Slides items have no labels, so
+    /// there it is the index. `Err` when it is gone: the slide Go brings.
     fn here(&self) -> Result<Option<Here<'_>>, CoreError> {
         let Some(live) = &self.air.live.slide else {
             return Ok(None);
@@ -693,29 +873,49 @@ impl Show {
             .find(|(_, i)| i.id == live.item)
             .ok_or(CoreError::NoItem)?;
         let taken = self.air.service.item(&live.item).ok_or(CoreError::NoItem)?;
-        let before = taken.slides(taken.song(&self.air.library));
-        let label = before.get(live.index).ok_or(CoreError::NoSlide)?.label;
+        let before = taken.slides(&self.air.library);
+        let was = before.get(live.index).ok_or(CoreError::NoSlide)?;
+        let (label, piece) = (was.label, was.piece);
+        let starts = |s: &Slide| s.label == label && s.piece == 0;
         let nth = before
             .iter()
-            .take(live.index)
-            .filter(|s| s.label == label)
-            .count();
+            .take(live.index.saturating_add(1))
+            .filter(|s| starts(s))
+            .count()
+            .saturating_sub(1);
         let slides = self.slides(item);
-        let place = match slides
+        let start = slides
             .iter()
             .enumerate()
-            .filter(|(_, s)| s.label == label)
-            .nth(nth)
-        {
-            Some((i, _)) => Ok(i),
+            .filter(|(_, s)| starts(s))
+            .nth(nth);
+        let place = match start {
+            Some((start, _)) => {
+                let first = live.index.saturating_sub(piece);
+                match moved(&before, first, piece, &slides, start) {
+                    Ok(q) => Ok(start.saturating_add(q)),
+                    Err(q) => Err(start.saturating_add(q)),
+                }
+            }
             None => Err(live.index.min(slides.len())),
         };
+        let aside = live.aside.map(|label| {
+            let first = |all: &[Slide]| all.iter().position(|s| s.label == Some(label));
+            let old = aside_of(taken, &self.air.library);
+            let new = self.aside(item);
+            let piece = match (first(&old), first(&new)) {
+                (Some(o), Some(n)) => moved(&old, o, live.piece, &new, n),
+                _ => Err(0),
+            };
+            (label, piece)
+        });
         Ok(Some(Here {
             service,
             pos,
             item,
             slides,
             place,
+            aside,
         }))
     }
 
@@ -741,6 +941,19 @@ impl Show {
                 .ok_or(CoreError::NoSlides)?;
             return Ok((&self.service, first));
         };
+        if let Some((label, piece)) = h.aside {
+            let next = match piece {
+                Ok(p) => p.saturating_add(1),
+                Err(p) => p,
+            };
+            let of_part = self.aside(h.item);
+            if of_part
+                .iter()
+                .any(|s| s.label == Some(label) && s.piece == next)
+            {
+                return Ok((h.service, h.aside_at(label, next)));
+            }
+        }
         let index = match h.place {
             Ok(i) => i.saturating_add(1),
             Err(i) => i,
@@ -757,14 +970,13 @@ impl Show {
     /// LIV-04
     fn back(&self) -> Result<(&Service, LiveSlide), CoreError> {
         let h = self.here()?.ok_or(CoreError::FirstSlide)?;
-        let aside = self
-            .air
-            .live
-            .slide
-            .as_ref()
-            .is_some_and(|l| l.aside.is_some());
+        if let Some((label, Ok(piece) | Err(piece))) = h.aside {
+            if let Some(before) = piece.checked_sub(1) {
+                return Ok((h.service, h.aside_at(label, before)));
+            }
+        }
         let index = match h.place {
-            Ok(i) if aside => Some(i), // what was on before the part from aside
+            Ok(i) if h.aside.is_some() => Some(i), // what was on before the part from aside
             Ok(i) | Err(i) => i.checked_sub(1),
         };
         let slide = match index {
@@ -784,22 +996,23 @@ impl Show {
         Ok((h.service, slide))
     }
 
-    /// LIV-02: the first one at or after the place, else the last one before it, else from aside.
+    /// LIV-02: from its first slide the live one, else the next one, else the last one before, else from aside.
     fn part(&self, label: PartLabel) -> Result<(&Service, LiveSlide), CoreError> {
         let h = self
             .here()?
             .filter(|h| matches!(h.item.content, Content::Song { .. }))
             .ok_or(CoreError::NoSong)?;
         let (Ok(at) | Err(at)) = h.place;
-        let is = |s: &Slide| s.label == Some(label);
-        let found = (h
-            .slides
-            .iter()
-            .enumerate()
-            .skip(at)
-            .find(|(_, s)| is(s))
-            .map(|(i, _)| i))
-        .or_else(|| h.slides.iter().take(at).rposition(is));
+        let is = |s: &Slide| s.label == Some(label) && s.piece == 0;
+        let live = h.place.is_ok() && h.slides.get(at).is_some_and(|s| s.label == Some(label));
+        let found = (h.slides.iter().take(at.saturating_add(1)))
+            .rposition(is)
+            .filter(|_| live)
+            .or_else(|| {
+                let mut all = h.slides.iter().enumerate().skip(at);
+                all.find(|(_, s)| is(s)).map(|(i, _)| i)
+            })
+            .or_else(|| h.slides.iter().take(at).rposition(is));
         let aside = match found {
             Some(_) => None,
             None if self
@@ -817,6 +1030,7 @@ impl Show {
                 item: h.item.id.clone(),
                 index,
                 aside,
+                piece: 0,
             },
         ))
     }

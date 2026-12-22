@@ -14,31 +14,31 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
 - A screen goes to any number of outputs, an output carries several routes side by side for a splitter, black where
   none lies; until a route is set the leading screen goes to the second display. On displays after the owner's run.
-- The routes are set on the Screens page: an output on a display, named, with routes of a screen, whole or a part, to
-  a place. A change goes to the output at once and to `routes.json` within a second, whole; a restart brings them back.
+- The routes are set on the Screens page (an output on a display, a screen or a part of it, a place) and kept.
 - A look gives each screen a layout per kind of item and the layers it shows. *Looks* in the status bar chooses another,
   live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06's fades.
 - A part may carry a translation per language; a box shows the first, the second, or both line by line or under each
   other, the second with its own type and shrinking with the first. CMVERSE begins with five layouts and the looks
   *Service* and *Two languages*; a service without a look starts with *Service*. Typing them is the editor's, VSA-04f.
+- A part is as many slides as the leading screen's layout needs, or where the user typed a blank line or a `/`. An edit
+  or a new break of what is live moves no screen; the place moves along, and one line says when its slide is gone.
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
-  chords typed `[G]` over their letter (the try's *Morning Over Water*); other boxes and the app show the text without.
+  chords typed `[G]` over their letter, in the key of the service item; other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The library is SQLite, copied daily, each edit also a file in `Library/Edits`; a damaged one gives way to a copy.
   The *Songs* page (⌘2) searches it as one types: 10 000 songs within 12 ms, and no screen changes. The core reads and
   writes a song as text (`[Verse 1]`, `V1:`, `[Refrein]`, chords kept), a language too, and checks an arrangement.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
-  The output draws it, on no screen; *Save* goes to the library, to screens at the next Go. VSA-05 is built but 05g.
-- *Lock screens* (status bar) is the engine's: on when a service goes live, it refuses routes, layouts, *Identify* and
-  the test picture until opened. Tried in memory so far.
+  The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
+- *Lock screens* is the engine's: on when a service goes live, it refuses routes, layouts, *Identify*, the test picture.
 - The Screens page (⌘5) lists each display with its size, rate and what it carries; each output *On*, *Waiting*, *Gone*.
 - The app shows each screen as the output drew it, before GO too, large on a click; *Quit* asks while an output is on.
 - The app wears the family's mark in Finder, the Dock and *About*, the README its lockup: copies from the brand repo.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. VSA-04e, breaks and keys. FIX-61, FIX-65: a fix block.
+1. A fix block of FIX-69, FIX-70 and FIX-75 (#69's review), then VSA-04f, the song editor. FIX-61, 67, 71–74: later.
 2. In SPK-01's sitting on two displays: a fix block of FIX-16 and FIX-18, the runs of VSA-05a, 05b, 05h and 05i
    (`tests/hardware/`); VSA-05e's at the venue. Then SPK-01's numbers: whether PRJ-08 or OUT-11 changes.
 

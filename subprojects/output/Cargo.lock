@@ -151,6 +151,7 @@ name = "cmverse-draw"
 version = "0.1.0"
 dependencies = [
  "cmverse-core",
+ "fontique",
  "parley",
  "serde_json",
  "skrifa",

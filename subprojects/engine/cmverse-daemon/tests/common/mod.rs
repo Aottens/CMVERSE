@@ -270,18 +270,19 @@ pub fn on(state: &Value, screen: &str) -> String {
         .to_string()
 }
 
-/// Waits until `slide` is the saved place: ENG-08 gives it a second.
+/// How long a test on the real program waits for what comes on the disk. No limit of a criterion: the disk of a shared
+/// CI machine stalls for up to a second on one file (measured on Windows, FIX-65). That the daemon itself saves within
+/// ENG-08's and OUT-13's second is tested in `save.rs`, with a disk of the test's own.
+pub const DISK: Duration = Duration::from_secs(20);
+
+/// Waits until `slide` is the saved place.
 pub fn saved_at(data: &Path, slide: &Value) {
     let saved = || -> Option<Value> {
         serde_json::from_slice(&std::fs::read(data.join("live.json")).ok()?).ok()
     };
     let start = Instant::now();
     while saved().is_none_or(|s| s["air"]["live"]["slide"] != *slide) {
-        assert!(
-            start.elapsed() < Duration::from_secs(1),
-            "not saved in time: {:?}",
-            saved()
-        );
+        assert!(start.elapsed() < DISK, "not saved: {:?}", saved());
         std::thread::sleep(Duration::from_millis(5));
     }
 }

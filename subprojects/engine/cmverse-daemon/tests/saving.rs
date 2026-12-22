@@ -12,25 +12,21 @@ mod common;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::{fixture, folder, lines, on, App, Daemon};
+use common::{fixture, folder, lines, on, App, Daemon, DISK};
 use serde_json::{json, Value};
 
 fn saved(data: &Path) -> Option<Value> {
     serde_json::from_slice(&std::fs::read(data.join("live.json")).ok()?).ok()
 }
 
-/// Waits until `slide` is the saved place: ENG-08 gives it a second.
+/// Waits until `slide` is the saved place. Too late, it says what the daemon says.
 fn saved_at(daemon: &Daemon, data: &Path, slide: &Value) {
-    saved_within_a_second(daemon, data, slide, Instant::now());
-}
-
-/// Waits until `slide` is the saved place, a second at most from `start`. Too late, it says what the daemon says.
-fn saved_within_a_second(daemon: &Daemon, data: &Path, slide: &Value, start: Instant) {
+    let start = Instant::now();
     while saved(data).is_none_or(|s| s["air"]["live"]["slide"] != *slide) {
-        if start.elapsed() >= Duration::from_secs(1) {
+        if start.elapsed() >= DISK {
             let state = daemon.app().state();
             panic!(
-                "not saved in time: {:?}; the daemon says {:?}",
+                "not saved: {:?}; the daemon says {:?}",
                 saved(data),
                 lines(&state)
             );
@@ -80,7 +76,7 @@ fn eng_08_after_a_power_cut_the_service_is_where_it_was_and_black_until_go() {
 }
 
 #[test]
-fn eng_08_every_change_is_saved_within_a_second_and_only_whole() {
+fn eng_08_every_change_is_saved_and_only_whole() {
     let data = folder();
     let daemon = Daemon::start_in(&data, Some(&fixture()));
     let mut app = daemon.app();
@@ -99,11 +95,10 @@ fn eng_08_every_change_is_saved_within_a_second_and_only_whole() {
     assert!(!data.join("live.json.tmp").exists());
 }
 
-/// A write the disk refuses for a moment (another program holding the file, as on Windows) is tried again soon,
-/// so the change is saved within the second all the same (FIX-11).
-/// FIX-53: refused for most of the second, as by a program that holds the file a while, it is saved within the second.
+/// A write the disk refuses for a while (another program holding the file, as on Windows) is tried again and saved all
+/// the same (FIX-11, FIX-53); how soon is tested in `save.rs`.
 #[test]
-fn eng_08_a_write_refused_for_most_of_a_second_is_saved_within_it_all_the_same() {
+fn eng_08_a_write_refused_for_a_while_is_saved_all_the_same() {
     let data = folder();
     let daemon = Daemon::start_in(&data, Some(&fixture()));
     let mut app = daemon.app();
@@ -113,21 +108,19 @@ fn eng_08_a_write_refused_for_most_of_a_second_is_saved_within_it_all_the_same()
     // A folder where the new file is first written: the write fails until it is gone.
     let blocker = data.join("live.json.tmp");
     std::fs::create_dir_all(&blocker).unwrap();
-    let start = Instant::now();
     app.send(json!({"cmd": "slide", "item": "song1", "index": 2}));
-    let state = app.until(Duration::from_secs(1), |s| {
+    let state = app.until(DISK, |s| {
         lines(s).iter().any(|l| l.contains("cannot be saved"))
     });
-    std::thread::sleep(Duration::from_millis(600).saturating_sub(start.elapsed()));
     std::fs::remove_dir_all(&blocker).unwrap();
-    saved_within_a_second(&daemon, &data, &state["live"], start);
+    saved_at(&daemon, &data, &state["live"]);
 }
 
 /// FIX-53: on Windows a file that another program holds without letting it be deleted, as a backup or a sync may, cannot
-/// be replaced; once it lets go, the change is saved within the second all the same.
+/// be replaced; once it lets go, the change is saved all the same.
 #[cfg(windows)]
 #[test]
-fn eng_08_a_file_held_by_another_program_is_saved_within_a_second_once_it_lets_go() {
+fn eng_08_a_file_held_by_another_program_is_saved_once_it_lets_go() {
     use std::os::windows::fs::OpenOptionsExt;
     const FILE_SHARE_READ: u32 = 1;
     let data = folder();
@@ -141,14 +134,12 @@ fn eng_08_a_file_held_by_another_program_is_saved_within_a_second_once_it_lets_g
         .share_mode(FILE_SHARE_READ)
         .open(data.join("live.json"))
         .unwrap();
-    let start = Instant::now();
     app.send(json!({"cmd": "slide", "item": "song1", "index": 2}));
-    let state = app.until(Duration::from_secs(1), |s| {
+    let state = app.until(DISK, |s| {
         lines(s).iter().any(|l| l.contains("cannot be saved"))
     });
-    std::thread::sleep(Duration::from_millis(600).saturating_sub(start.elapsed()));
     drop(held);
-    saved_within_a_second(&daemon, &data, &state["live"], start);
+    saved_at(&daemon, &data, &state["live"]);
 }
 
 /// The file is what the daemon wrote before a layout had type (VSA-02a): an update may not lose the service.
@@ -234,8 +225,7 @@ fn eng_08_a_failure_to_save_is_one_line_until_it_is_solved() {
     let daemon = Daemon::start_in(&data, Some(&fixture()));
     let mut app = daemon.app();
     let name = data.to_str().unwrap();
-    let wait = Duration::from_secs(5);
-    let state = app.until(wait, |s| !lines(s).is_empty());
+    let state = app.until(DISK, |s| !lines(s).is_empty());
     let [line] = lines(&state)[..] else {
         panic!("one line: {state}")
     };
@@ -248,7 +238,7 @@ fn eng_08_a_failure_to_save_is_one_line_until_it_is_solved() {
     assert_eq!(lines(&after), [line]);
 
     std::fs::remove_file(&data).unwrap();
-    let state = app.until(wait, |s| lines(s).is_empty());
+    let state = app.until(DISK, |s| lines(s).is_empty());
     assert_eq!(state["saved"], true);
     assert_eq!(state["live"], after["live"]);
     saved_at(&daemon, &data, &after["live"]);

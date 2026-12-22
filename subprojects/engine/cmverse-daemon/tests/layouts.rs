@@ -41,9 +41,9 @@ fn layout<'a>(state: &'a Value, id: &str) -> Option<&'a Value> {
         .find(|l| l["id"] == id)
 }
 
-/// The library once `wanted` is true of it, within 1.5 s (ENG-09).
+/// The library once `wanted` is true of it (ENG-09).
 fn written(data: &Path, wanted: impl Fn(&Value) -> bool) -> Value {
-    let end = Instant::now() + Duration::from_millis(1500);
+    let end = Instant::now() + common::DISK;
     loop {
         if let Some(found) = common::library(data).filter(|l| wanted(l)) {
             return found;
@@ -197,7 +197,8 @@ fn lay_08_saved_and_removed_layouts_win_over_the_file_after_a_start() {
         let state = app.after(json!({"cmd": "remove_layout", "layout": "singers"}));
         assert!(layout(&state, "singers").is_none());
         written(&data, |f| {
-            f["layouts"]["singers"].is_null() && f["layouts"]["full"]["boxes"][0]["x"] == 100.0
+            // Not only that "singers" is not there: so it is before it is saved too (FIX-66).
+            f["gone"] == json!(["singers"]) && f["layouts"]["full"]["boxes"][0]["x"] == 100.0
         });
     }
     let daemon = Daemon::start_in(&data, Some(&fixture()));

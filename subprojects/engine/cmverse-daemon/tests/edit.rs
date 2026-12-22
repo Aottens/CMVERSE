@@ -141,10 +141,7 @@ fn svc_03_an_edit_is_saved_and_there_after_a_start() {
             Some(file.to_string().contains("Prayer"))
         };
         while saved() != Some(true) {
-            assert!(
-                start.elapsed() < Duration::from_secs(1),
-                "not saved in time"
-            );
+            assert!(start.elapsed() < common::DISK, "not saved");
             std::thread::sleep(Duration::from_millis(5));
         }
     }

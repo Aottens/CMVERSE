@@ -77,6 +77,26 @@ pub fn start(
     events: SyncSender<Event>,
     event: fn(bool) -> Event,
 ) -> io::Result<Sender<String>> {
+    start_on(
+        move |text| {
+            write(&data, name, text).map_err(|e| {
+                io::Error::new(
+                    e.kind(),
+                    format!("cannot save {name} in {}: {e}", data.display()),
+                )
+            })
+        },
+        events,
+        event,
+    )
+}
+
+/// `start` on any disk: `write` puts one text on it, whole.
+fn start_on(
+    mut write: impl FnMut(&str) -> io::Result<()> + Send + 'static,
+    events: SyncSender<Event>,
+    event: fn(bool) -> Event,
+) -> io::Result<Sender<String>> {
     let (tx, rx) = channel::<String>();
     std::thread::Builder::new()
         .name("saver".into())
@@ -88,13 +108,10 @@ pub fn start(
                 while let Ok(newer) = rx.try_recv() {
                     text = newer;
                 }
-                let result = write(&data, name, &text);
+                let result = write(&text);
                 if let Err(e) = &result {
                     if !failing {
-                        log(format_args!(
-                            "cannot save {name} in {}: {e}",
-                            data.display()
-                        ));
+                        log(e);
                     }
                 }
                 if result.is_err() != failing {
@@ -141,4 +158,81 @@ pub fn routes_failing_line(data: &Path) -> String {
         "The routes cannot be saved in “{}”: after a restart they would be lost.",
         data.display()
     )
+}
+
+/// ENG-08's and OUT-13's second is the daemon's own: how long it takes from a change until it is written, on a disk that
+/// answers. A disk of the test's own, as a real one, on a shared machine above all, can stall for longer (FIX-65).
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::panic)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc::{sync_channel, Receiver};
+
+    const SECOND: Duration = Duration::from_secs(1);
+
+    /// A saver on a disk where a write takes `takes` and is refused until `refused` has gone by since the start.
+    /// What is written comes out, and what the main loop hears.
+    fn disk(
+        takes: Duration,
+        refused: Duration,
+    ) -> (Sender<String>, Receiver<String>, Receiver<Event>) {
+        let (events, heard) = sync_channel(16);
+        let (written, out) = channel();
+        let start = Instant::now();
+        let saver = start_on(
+            move |text| {
+                std::thread::sleep(takes);
+                if start.elapsed() < refused {
+                    return Err(io::Error::other("held by another program"));
+                }
+                written.send(text.to_string()).map_err(io::Error::other)
+            },
+            events,
+            Event::Saving,
+        )
+        .unwrap();
+        (saver, out, heard)
+    }
+
+    #[test]
+    fn eng_08_a_change_is_written_within_a_second() {
+        let (saver, out, _heard) = disk(Duration::ZERO, Duration::ZERO);
+        for text in ["one", "two"] {
+            saver.send(text.into()).unwrap();
+            assert_eq!(out.recv_timeout(SECOND).unwrap(), text);
+        }
+    }
+
+    /// The newest is written next, not each of those that came while the disk was busy.
+    #[test]
+    fn eng_08_a_change_that_comes_while_the_disk_is_busy_is_written_next() {
+        let (saver, out, _heard) = disk(Duration::from_millis(200), Duration::ZERO);
+        saver.send("before".into()).unwrap();
+        std::thread::sleep(Duration::from_millis(50));
+        let start = Instant::now();
+        for n in 0..20 {
+            saver.send(n.to_string()).unwrap();
+        }
+        assert_eq!(out.recv_timeout(SECOND).unwrap(), "before");
+        assert_eq!(out.recv_timeout(SECOND).unwrap(), "19");
+        assert!(start.elapsed() < SECOND, "{:?}", start.elapsed());
+    }
+
+    /// FIX-11, FIX-53: refused for most of the second, it is written within the second all the same.
+    #[test]
+    fn eng_08_a_write_refused_for_most_of_a_second_is_written_within_it() {
+        let start = Instant::now();
+        let (saver, out, heard) = disk(Duration::ZERO, Duration::from_millis(600));
+        saver.send("one".into()).unwrap();
+        assert!(matches!(
+            heard.recv_timeout(SECOND),
+            Ok(Event::Saving(true))
+        ));
+        assert_eq!(out.recv_timeout(SECOND).unwrap(), "one");
+        assert!(start.elapsed() < SECOND, "{:?}", start.elapsed());
+        assert!(matches!(
+            heard.recv_timeout(SECOND),
+            Ok(Event::Saving(false))
+        ));
+    }
 }
