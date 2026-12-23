@@ -11,7 +11,7 @@ use std::time::Duration;
 use cmverse_core::{Layer, Monitor, Outline, Output, Scene, TextBox, TextStyle};
 use cmverse_draw::Painter;
 use cmverse_output::display::{
-    choose, identity_now, lines, monitors, number_scene, Display, Wanted,
+    choose, identity_now, lines, monitors, number_scene, own_space_line, Display, Wanted,
 };
 use cmverse_output::feed::{Feed, Glass, Order};
 use cmverse_output::gpu::Gpu;
@@ -53,12 +53,7 @@ fn list() -> Result<(), String> {
 
 fn describe(displays: &[Display]) -> Vec<String> {
     let mut all = lines(displays);
-    let own = if system::separate_spaces() {
-        "on"
-    } else {
-        "off"
-    };
-    all.push(format!("Each display has its own space: {own}"));
+    all.push(own_space_line(system::separate_spaces()));
     all
 }
 

@@ -236,6 +236,16 @@ pub fn lines(displays: &[Display]) -> Vec<String> {
     out
 }
 
+/// Whether each display has its own space, in words; `None` is a setting that could not be read, not one that is off.
+pub fn own_space_line(own: Option<bool>) -> String {
+    let word = match own {
+        Some(true) => "on",
+        Some(false) => "off",
+        None => "could not be read",
+    };
+    format!("Each display has its own space: {word}")
+}
+
 /// The picture a display shows for the operator to find out which is which.
 pub fn number_scene(n: usize, d: &Monitor) -> Scene {
     let area = |y: f32, h: f32| TextBox {
