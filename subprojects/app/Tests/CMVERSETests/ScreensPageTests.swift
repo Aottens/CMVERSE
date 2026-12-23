@@ -242,4 +242,24 @@ import XCTest
             XCTAssertEqual(page.count(green, in: middle), 0, "not On, day \(day)")
         }
     }
+
+    /// FIX-16, measured: the words of a mirror are there whole, over as many lines as they need, and not cut off after one.
+    func test_out_02_the_note_of_a_mirror_is_not_cut_off() throws {
+        let mirror = copy.merging(["name": "Wide Hall 27", "width": 2560, "height": 1440]) { $1 }
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["displays": [own, mirror], "outputs": [Any]()]))
+        let ui = UIState()
+        ui.page = .screens
+        let zones = Zones(width: 1280), left = Int(zones.rail + zones.service + 2), right = Int(1280 - zones.screens - 1)
+        let page = try picture(of: engine, ui)
+        // Letters this thin never reach the full amber, so any pixel with far more red than blue is one of theirs.
+        let lines = (Int(zones.status) + 1..<400).filter { y in
+            (left..<right).contains { x in
+                let c = page[CGFloat(x), CGFloat(y)]
+                return Int(c >> 16 & 0xFF) - Int(c & 0xFF) > 80
+            }
+        }
+        // One line of this type is at most 14 high.
+        XCTAssertGreaterThan(try XCTUnwrap(lines.last) - XCTUnwrap(lines.first), 20)
+    }
 }

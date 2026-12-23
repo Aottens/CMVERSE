@@ -572,8 +572,10 @@ impl Loop {
         }
     }
 
-    /// Makes the outputs asked for that are not there; the reason one cannot be made is said until it can.
+    /// Makes the outputs asked for that are not there; the reason one cannot be made is said until it can. Asks for the
+    /// test pictures that waited for their display (OUT-08).
     fn retry(&mut self) {
+        let mut opened = vec![];
         for o in self.wanted.clone() {
             if self.open.contains_key(&o.name) {
                 continue;
@@ -592,12 +594,20 @@ impl Loop {
                     });
                     self.refused.remove(&o.name);
                     self.open.insert(o.name.clone(), (o.clone(), orders));
-                    self.resend(&o.name);
+                    opened.push(o.name);
                 }
                 Err(why) => {
                     self.refused.insert(o.name, why);
                 }
             }
+        }
+        if !self.test.is_empty() {
+            let names: Vec<String> = self.test.keys().cloned().collect();
+            self.test_pictures(&names);
+        }
+        // After the test pictures, so a new feed is not given one made for another size.
+        for name in opened {
+            self.resend(&name);
         }
     }
 
@@ -631,8 +641,8 @@ impl Loop {
         }
     }
 
-    /// The outputs in `names` show their test picture: it is asked for when it is not there, and taken away at once from
-    /// the ones that are not in `names` any more (OUT-08).
+    /// The outputs in `names` show their test picture: it is asked for when it is not there and its display is, and
+    /// taken away at once from the ones that are not in `names` any more (OUT-08).
     fn test_pictures(&mut self, names: &[String]) {
         let wanted = self.wanted.clone();
         let off: Vec<String> = (self.test.keys())
@@ -649,6 +659,15 @@ impl Loop {
         for o in wanted.iter().filter(|o| names.contains(&o.name)) {
             let shown = self.outlets.display(&o.name);
             let monitor = shown.and_then(|id| displays.iter().find(|m| m.display == id));
+            // Without its display the size and rate are not known: only note that it is on, `retry` asks again.
+            if !self.open.contains_key(&o.name)
+                || self.outlets.gone(&o.name).is_some()
+                || monitor.is_some_and(|m| m.width == 0 || m.height == 0)
+            {
+                let waiting = (String::new(), (0, 0), None);
+                self.test.entry(o.name.clone()).or_insert(waiting);
+                continue;
+            }
             let size = match (o.width, o.height) {
                 (0, _) | (_, 0) => monitor.map_or((1920, 1080), |m| (m.width, m.height)),
                 declared => declared,
@@ -780,6 +799,7 @@ impl Loop {
     fn answer(&self) -> Answer {
         let mut answer = self.follow.answer();
         let mut outputs = BTreeMap::new();
+        let displays = self.outlets.displays();
         for o in &self.wanted {
             let (state, why) = if let Some(why) = self.refused.get(&o.name) {
                 (State::Waiting, Some(why.clone()))
@@ -793,9 +813,20 @@ impl Loop {
                     "" => "The leading screen".to_string(),
                     name => format!("The output “{name}”"),
                 };
-                let line = format!("The display “{d}” is gone. {who} waits until it is back.");
+                // A display that is there but mirrors another is not gone.
+                let shown = self.outlets.display(&o.name);
+                let mirror = shown
+                    .and_then(|id| displays.iter().find(|m| m.display == id))
+                    .and_then(|m| Some(mirror_line(&m.name, m.mirrors.as_ref()?)));
+                let (state, line) = match mirror {
+                    Some(line) => (State::Waiting, line),
+                    None => (
+                        State::Gone,
+                        format!("The display “{d}” is gone. {who} waits until it is back."),
+                    ),
+                };
                 answer.failed.push(Failed { text: line.clone() });
-                (State::Gone, Some(line))
+                (state, Some(line))
             } else if self.open.contains_key(&o.name) && self.follow.took(&o.name) {
                 (State::On, None)
             } else {
@@ -816,7 +847,7 @@ impl Loop {
                 .values()
                 .map(|text| Failed { text: text.clone() }),
         );
-        answer.displays = self.outlets.displays();
+        answer.displays = displays;
         answer.outputs = outputs;
         answer
     }
@@ -1029,6 +1060,50 @@ mod tests {
                 .count(),
             1
         );
+    }
+
+    /// Output A runs on the display "Hall", which now mirrors "Desk": its window is off, as when a display goes.
+    struct Turned;
+
+    impl Outlets for Turned {
+        fn open(
+            &mut self,
+            _: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            Ok(channel().0)
+        }
+        fn close(&mut self, _: &str) {}
+        fn displays(&self) -> Vec<Monitor> {
+            let mut hall = monitor("id-A", "Hall", (1920, 1080), 60.0);
+            hall.mirrors = Some("Desk".into());
+            vec![monitor("id-1", "Desk", (1512, 982), 120.0), hall]
+        }
+        fn display(&self, _: &str) -> Option<String> {
+            Some("id-A".into())
+        }
+        fn gone(&self, _: &str) -> Option<String> {
+            Some("Hall".into())
+        }
+    }
+
+    /// FIX-16: the display is there, so it is not *Gone*; the words are the mirror's, once, and tell what to do.
+    #[test]
+    fn out_09_an_output_whose_display_turns_into_a_mirror_waits_with_the_mirrors_words() {
+        use cmverse_core::State;
+        let (a, b, c, d) = (channel().0, channel().0, channel().0, channel().0);
+        let mut looping = Loop::new(None, Box::new(Turned), a, b, c, d, None);
+        let route = json!([{"screen": "room", "part": null, "place": null}]);
+        let scenes = json!({"v": 1, "type": "scenes", "leading": "room", "screens": {}, "outputs": [
+            {"name": "A", "display": "id-A", "width": 0, "height": 0, "routes": route}]});
+        looping.on(Event::Heard(scenes.to_string(), 0.0));
+        let answer = looping.answer();
+        let a = answer.outputs.get("A").unwrap();
+        let line = mirror_line("Hall", "Desk");
+        assert_eq!((a.state, a.why.as_ref()), (State::Waiting, Some(&line)));
+        let failed: Vec<&String> = answer.failed.iter().map(|f| &f.text).collect();
+        assert_eq!(failed, [&line]);
     }
 
     #[test]
@@ -1250,5 +1325,128 @@ mod tests {
         looping.on(Event::Heard(scenes.to_string(), 0.0));
         let sizes: Vec<(u32, u32)> = asked.try_iter().map(|a| a.2).collect();
         assert_eq!(sizes, [(1280, 720)]);
+    }
+
+    /// Output B on the display "Side", 1280 × 720 at 60 Hz, whose cable is in or out. It opens only while it is in.
+    #[derive(Clone)]
+    struct Cable(
+        std::sync::Arc<AtomicBool>,
+        std::sync::Arc<std::sync::Mutex<Option<Receiver<Order>>>>,
+    );
+
+    impl Outlets for Cable {
+        fn open(
+            &mut self,
+            _: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            if !self.0.load(Ordering::SeqCst) {
+                return Err("The output “B” waits for its display.".into());
+            }
+            let (orders, from) = channel();
+            *self.1.lock().unwrap() = Some(from);
+            Ok(orders)
+        }
+        fn close(&mut self, _: &str) {}
+        fn displays(&self) -> Vec<Monitor> {
+            let side = monitor("id-B", "Side", (1280, 720), 60.0);
+            let there = self.0.load(Ordering::SeqCst);
+            there.then_some(side).into_iter().collect()
+        }
+        fn display(&self, _: &str) -> Option<String> {
+            self.1.lock().unwrap().is_some().then(|| "id-B".into())
+        }
+        fn gone(&self, _: &str) -> Option<String> {
+            (!self.0.load(Ordering::SeqCst)).then(|| "Side".into())
+        }
+    }
+
+    type Tests = Receiver<(String, Scene, (u32, u32))>;
+
+    /// A loop with output B, its cable in or out, and the test pictures it asks for.
+    fn cabled(plugged: bool) -> (Loop, Cable, Tests) {
+        let cable = Cable(
+            std::sync::Arc::new(AtomicBool::new(plugged)),
+            std::sync::Arc::default(),
+        );
+        let (tests, asked) = channel();
+        let (a, b, c) = (channel().0, channel().0, channel().0);
+        let looping = Loop::new(None, Box::new(cable.clone()), a, b, c, tests, None);
+        (looping, cable, asked)
+    }
+
+    fn testing(test: Value) -> Event {
+        let route = json!([{"screen": "room", "part": null, "place": null}]);
+        let scenes = json!({"v": 1, "type": "scenes", "leading": "room", "screens": {}, "test": test, "outputs": [
+            {"name": "B", "display": "id-B", "width": 0, "height": 0, "routes": route}]});
+        Event::Heard(scenes.to_string(), 0.0)
+    }
+
+    /// The sizes asked since the last look; each picture says its size and the rate of the display.
+    fn sizes(asked: &Tests) -> Vec<(u32, u32)> {
+        let all = asked.try_iter().map(|(_, scene, size)| {
+            let said = texts(&scene).join("\n");
+            assert!(
+                said.contains("1280 × 720") && said.contains("60 Hz"),
+                "{said}"
+            );
+            size
+        });
+        all.collect()
+    }
+
+    /// FIX-18: switched on while the output waits, the picture is made once the display is there, at its size and rate.
+    #[test]
+    fn out_08_a_test_picture_asked_while_the_output_waits_has_the_size_and_rate_of_the_display_that_comes(
+    ) {
+        let (mut looping, cable, asked) = cabled(false);
+        looping.on(testing(json!(["B"])));
+        cable.0.store(true, Ordering::SeqCst);
+        looping.retry();
+        let (key, scene, size) = asked.try_iter().last().unwrap();
+        assert_eq!(size, (1280, 720));
+        assert!(texts(&scene).join("\n").contains("60 Hz"));
+        // It goes to the display, and is not made again as long as nothing changes.
+        let one = Drawing {
+            width: 1,
+            height: 1,
+            pixels: vec![60, 60, 60, 255],
+            problems: vec![],
+        };
+        let gpu = crate::gpu::Gpu::new().unwrap();
+        looping.on(Event::Tested(key, gpu.picture(&one).ok()));
+        looping.retry();
+        assert_eq!(sizes(&asked), []);
+        let orders = cable.1.lock().unwrap();
+        let shown = orders.as_ref().unwrap().try_iter();
+        let tests = shown.filter(|o| matches!(o, Order::Test(Some((_, (1280, 720))))));
+        assert_eq!(tests.count(), 1);
+    }
+
+    /// The same with a cable that was pulled out while the output ran: its window stays, so nothing is opened again.
+    #[test]
+    fn out_08_a_test_picture_asked_while_the_display_is_gone_is_made_when_it_is_back() {
+        let (mut looping, cable, asked) = cabled(true);
+        looping.on(testing(json!([])));
+        cable.0.store(false, Ordering::SeqCst);
+        looping.on(testing(json!(["B"])));
+        looping.retry();
+        cable.0.store(true, Ordering::SeqCst);
+        looping.retry();
+        assert_eq!(sizes(&asked), [(1280, 720)]);
+        // One that was on already stays as it is: out and back asks for nothing.
+        for plugged in [false, true] {
+            cable.0.store(plugged, Ordering::SeqCst);
+            looping.on(testing(json!(["B"])));
+            looping.retry();
+        }
+        assert_eq!(sizes(&asked), []);
+        // Switched off while the display is gone, it does not come back with it.
+        cable.0.store(false, Ordering::SeqCst);
+        looping.on(testing(json!([])));
+        cable.0.store(true, Ordering::SeqCst);
+        looping.retry();
+        assert_eq!(sizes(&asked), []);
     }
 }

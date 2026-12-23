@@ -131,6 +131,16 @@ pub fn known_again(saved: &[Identity], displays: &[Display]) -> Vec<Option<usize
     found
 }
 
+/// The identity that the display of `was` has now: on another cable the system calls it something else, and it is looked
+/// up by that name. `was` itself when it cannot be read or found.
+pub fn identity_now(was: &str, displays: &[Display]) -> String {
+    was.parse::<Identity>()
+        .ok()
+        .and_then(|id| known_again(&[id], displays).first().copied().flatten())
+        .and_then(|at| displays.get(at))
+        .map_or_else(|| was.into(), |d| d.id.to_string())
+}
+
 /// Like `known_again`, but a mirror is no place for an output. The flag says the system must be asked again: some
 /// display has no size or rate yet.
 pub fn follow(saved: &[Identity], now: &[Display]) -> (Vec<Option<usize>>, bool) {
@@ -144,6 +154,21 @@ pub fn follow(saved: &[Identity], now: &[Display]) -> (Vec<Option<usize>>, bool)
         }
     }
     (found, now.iter().any(Display::unread))
+}
+
+/// Keeps the name of each display of `saved` in `names`, place by place, and gives it back while the display mirrors
+/// another: macOS lists no screen, so no name, for a display that does.
+pub fn keep_names(saved: &[Identity], names: &mut [String], now: &mut [Display]) {
+    for d in now {
+        let at = saved.iter().position(|i| *i == d.id);
+        if let Some(name) = at.and_then(|at| names.get_mut(at)) {
+            if d.mirrors.is_some() {
+                d.name.clone_from(name);
+            } else {
+                name.clone_from(&d.name);
+            }
+        }
+    }
 }
 
 pub fn mirror_line(name: &str, other: &str) -> String {

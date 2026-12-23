@@ -9,7 +9,8 @@
 
 use cmverse_draw::Painter;
 use cmverse_output::display::{
-    choose, follow, known_again, lines, monitors, number_scene, Display, Identity,
+    choose, follow, identity_now, keep_names, known_again, lines, monitors, number_scene, Display,
+    Identity,
 };
 
 fn id(system: &str, serial: u32) -> Identity {
@@ -179,4 +180,48 @@ fn out_03_a_display_that_cannot_be_read_for_a_moment_does_not_hold_up_the_others
         follow(&saved, &[desk, mirror]),
         (vec![Some(0), None], false)
     );
+}
+
+/// FIX-16: the system has no name for a display while it mirrors another, so it keeps the one it had.
+#[test]
+fn out_02_a_mirror_keeps_the_name_it_had_before() {
+    let (desk, hall) = (id("AAAA", 1), id("BBBB", 2));
+    let saved = [desk.clone(), hall.clone()];
+    let mut names = ["Desk".to_string(), "Display 2".to_string()];
+    let mut now = [display("Desk", desk.clone()), display("Hall", hall.clone())];
+    keep_names(&saved, &mut names, &mut now);
+    assert_eq!(names, ["Desk", "Hall"], "learned while it has one");
+    let mirror = |name: &str, id: Identity| Display {
+        mirrors: Some("Desk".into()),
+        ..display(name, id)
+    };
+    let mut now = [
+        display("Desk", desk),
+        mirror("Display 2", hall),
+        mirror("Display 3", id("CCCC", 3)),
+    ];
+    keep_names(&saved, &mut names, &mut now);
+    let shown: Vec<&str> = now.iter().map(|d| d.name.as_str()).collect();
+    // One that was never seen by itself has nothing better.
+    assert_eq!(shown, ["Desk", "Hall", "Display 3"]);
+    assert_eq!(names, ["Desk", "Hall"]);
+}
+
+/// FIX-18, the review of #72: a display that comes back on another cable is called something else by the system. Its
+/// output is looked up by what it is called now, or its test picture gets no size and rate.
+#[test]
+fn out_08_the_display_of_an_output_is_found_under_the_name_the_system_has_for_it_now() {
+    let (desk, hall) = (id("AAAA", 1), id("BBBB", 2));
+    let was = hall.to_string();
+    let same = [display("Desk", desk.clone()), display("Hall", hall)];
+    assert_eq!(identity_now(&was, &same), was);
+    let recabled = id("CCCC", 2);
+    let now = [
+        display("Desk", desk.clone()),
+        display("Hall", recabled.clone()),
+    ];
+    assert_eq!(identity_now(&was, &now), recabled.to_string());
+    // Gone, or not an identity: what it was.
+    assert_eq!(identity_now(&was, &[display("Desk", desk)]), was);
+    assert_eq!(identity_now("x", &same), "x");
 }
