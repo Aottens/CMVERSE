@@ -31,8 +31,13 @@ What is true now, for the next build. History is in git.
   result is `Library.breaks`, never stored with the library; the `Air` keeps and saves its own. `Item::slides(&library)` gives a
   `Slide` per piece (`piece`, `part`: the piece with its share of the translations). `fits(&Layer, size)` is `Painter::fits` of
   `../output/cmverse-draw`, the daemon's only use of it; after a panic there a new painter, and the slide counts as fitting.
-- The live place (LIV-09): `Show::place()` for the state, from `here()`: the live slide's last sung line looked up in the same
-  time its part is sung in the slides of now; `gone` when it is not there or stands before a line not sung yet, and Go brings that slide.
+- The live place (LIV-09): `Show::place()` for the state, from `here()`. A song's is found by `found()`: all sung words of the item
+  as it was on and as it is now are aligned (edit distance, only within parts of one label); the live slide ends where that costs
+  least, of equal places where it still stands whole, else the first: rather a word twice than one skipped. `gone` when it was
+  taken out or its slide also holds words not sung yet, and Go brings that slide. A slides item's place is its index. A part that got
+  another label and kept all its words is the same part (`renamed()`); with a word changed in the same edit it is not, and Go brings it
+  from its start. `part()` counts the part of a gone slide as live while it is there, found by its other slides (LIV-02). Time: old
+  words times new words, only for a song that changed.
 - Before the first live command the state's `screens` and `leading` are those of `show.ahead()`, each screen `null`, as
   `output.rs` gives the output (FIX-37); the screen errors in `messages` stay those of the air.
 - Wide pictures (LAY-07): `Layout.zones` (`Zone`, named rectangles) and `LayoutBox.zone`; `scene()` counts a zone box from its zone's

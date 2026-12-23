@@ -13,7 +13,7 @@ mod common;
 use std::path::Path;
 use std::time::Duration;
 
-use common::{fixture, folder, lines, App, Daemon, Output, DISK};
+use common::{fixture, folder, lines, on_disk, App, Daemon, Output, DISK};
 use serde_json::{json, Value};
 
 /// The routes of the computer whose data folder this is.
@@ -300,7 +300,9 @@ fn out_13_a_failed_write_keeps_the_routes_before_and_says_so() {
         "the routes before are not lost"
     );
     // The disk lets it be written again: the line goes and the file is whole.
-    std::fs::remove_dir_all(data.join("routes.json.tmp")).unwrap();
+    on_disk("remove the blocker", || {
+        std::fs::remove_dir_all(data.join("routes.json.tmp"))
+    });
     app.until(DISK, |s| !lines(s).iter().any(|l| l.contains("routes")));
     wait_written(&daemon, &data, &outputs);
 }

@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use common::{fixture, folder, library, lines, Daemon};
+use common::{fixture, folder, library, lines, on_disk, Daemon};
 use serde_json::{json, Value};
 
 fn shared(data: &Path) -> PathBuf {
@@ -107,11 +107,20 @@ fn titles(state: &Value) -> Vec<&str> {
         .collect()
 }
 
-/// The library at its first start, its edits all in the folder.
+/// The library at its first start, its edits all in the folder: the daemon has nothing left to bring there.
 fn started(data: &Path) -> (Daemon, BTreeMap<String, Value>) {
     let daemon = Daemon::start_in(data, Some(&fixture()));
     daemon.app().state();
-    let edits = in_folder(data, "look", "service", |_| true);
+    in_folder(data, "look", "service", |_| true);
+    // They are all in the outbox before the first of them goes to the folder.
+    let edits = within(common::DISK, "every edit in the folder", || {
+        let waiting = edits_in(&outbox(data));
+        let there = edits_in(&shared(data));
+        waiting
+            .keys()
+            .all(|n| there.contains_key(n))
+            .then_some(there)
+    });
     (daemon, edits)
 }
 
@@ -320,7 +329,9 @@ fn lib_04_editing_and_a_service_work_with_the_folder_gone() {
     let mut app = daemon.app();
     app.state();
     let away = data.join("Library away");
-    std::fs::rename(data.join("Library"), &away).unwrap();
+    on_disk("take the folder away", || {
+        std::fs::rename(data.join("Library"), &away)
+    });
 
     // The line may come between two answers: each is waited for by what it shows, not counted.
     let start = Instant::now();
@@ -359,7 +370,9 @@ fn lib_04_editing_and_a_service_work_with_the_folder_gone() {
     );
 
     // The folder is back: the edits go there and the line goes.
-    std::fs::rename(&away, data.join("Library")).unwrap();
+    on_disk("bring the folder back", || {
+        std::fs::rename(&away, data.join("Library"))
+    });
     in_folder(&data, "layout", "full", |e| {
         e["body"]["boxes"][0]["x"] == 100.0
     });
@@ -375,7 +388,9 @@ fn lib_04_editing_and_a_service_work_with_the_folder_gone() {
 fn lib_04_a_start_without_the_folder_works_from_the_own_copy() {
     let data = folder();
     drop(started(&data));
-    std::fs::rename(data.join("Library"), data.join("Library away")).unwrap();
+    on_disk("take the folder away", || {
+        std::fs::rename(data.join("Library"), data.join("Library away"))
+    });
     let start = Instant::now();
     let daemon = Daemon::start_in(&data, None);
     let mut app = daemon.app();

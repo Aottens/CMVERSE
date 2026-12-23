@@ -391,6 +391,78 @@ fn liv_02_a_part_key_goes_to_the_first_slide_of_the_live_part_else_the_next_else
     assert_eq!(index(&show), 5);
 }
 
+/// FIX-70: the live slide is gone, by an edit or a new break, and the key of its part goes to that part where the service
+/// is, not to a later time it is sung.
+#[test]
+fn liv_02_the_key_of_the_live_part_stays_with_it_when_its_slide_is_gone() {
+    let to = |index| Command::ToSlide {
+        item: "a".into(),
+        index,
+    };
+    let sung = |chorus: &str, high_as: u32, order: &str, index: usize| {
+        let parts = json!([{"label": "V1", "text": "v one"}, {"label": "C", "text": chorus},
+            {"label": "V2", "text": "v two"}, {"label": "B", "text": "bridge"}]);
+        let mut show = show_with(&[high(high_as)], look(), song(parts, order));
+        run(&mut show, &mut 0, to(index));
+        show
+    };
+    let goes_to = |show: &Show, label: &str| {
+        let mut show = show.clone();
+        run(&mut show, &mut 9000, part(label));
+        let slide = show.live().slide.clone().unwrap();
+        (slide.index, slide.piece)
+    };
+    // The third of four slides of the first chorus is on, and becomes half a slide.
+    let mut show = sung(&verse(0..8), 2, "V1 C V2 C", 3);
+    make_high(&mut show, 4);
+    assert_eq!(place(&show), (2, true));
+    assert_eq!(goes_to(&show, "C"), (1, 0));
+    assert_eq!(goes_to(&show, "V2"), (3, 0), "another part: the next one");
+    // The same with the chorus twice after each other: the second is the live one.
+    let mut show = sung(&verse(0..8), 2, "V1 C C V2 C", 5);
+    make_high(&mut show, 4);
+    assert_eq!(place(&show), (3, true));
+    assert_eq!(goes_to(&show, "C"), (3, 0));
+    // The last slide of the first chorus is on and goes out: Go brings the verse, the chorus is still there.
+    let mut show = sung("c one\n\nc two", 5, "V1 C V2 C", 2);
+    let mut edited = show.library().songs["a"].clone();
+    edited.parts[1].text = "c one".into();
+    show.apply(0, Command::SetSong(edited)).unwrap();
+    show.break_songs(&mut fits);
+    assert_eq!(place(&show), (2, true));
+    assert_eq!(goes_to(&show, "C"), (1, 0));
+    // The chorus twice after each other, and one of its slides goes out: each time stays with its own.
+    for (chorus, index, edited_to, at, of) in [
+        ("c one\n\nc two", 2, "c one", 2, 1),
+        ("c one\n\nc two", 4, "c one", 3, 2),
+        ("c one\n\nc two", 1, "c two", 1, 1),
+        ("c one\n\nc two", 3, "c two", 2, 2),
+        ("c one\n\nc two\n\nc three", 2, "c one\n\nc three", 2, 1),
+    ] {
+        let mut show = sung(chorus, 5, "V1 C C V2", index);
+        let mut edited = show.library().songs["a"].clone();
+        edited.parts[1].text = edited_to.into();
+        show.apply(0, Command::SetSong(edited)).unwrap();
+        show.break_songs(&mut fits);
+        assert_eq!(place(&show), (at, true), "{index} in {chorus:?}");
+        assert_eq!(goes_to(&show, "C"), (of, 0), "{index} in {chorus:?}");
+    }
+    // The live part went out of the arrangement: the next one, as from any other part.
+    for (before, index, after, key, at) in [
+        ("V1 C V2 C", 1, "V1 V2 C", "C", 2),
+        ("V1 B V2 V1", 1, "V1 V2 V1", "V1", 2),
+        ("V1 B V2", 1, "V1 V2", "V1", 0),
+    ] {
+        let mut show = sung("c one", 5, before, index);
+        let mut edited = show.library().songs["a"].clone();
+        edited.arrangements.insert("Standard".into(), after.into());
+        show.apply(0, Command::SetSong(edited)).unwrap();
+        show.break_songs(&mut fits);
+        assert_eq!(place(&show), (1, true));
+        assert_eq!(goes_to(&show, key), (at, 0), "{key} in {after}");
+    }
+}
+
 #[test]
 fn liv_02_a_part_beside_the_arrangement_is_shown_slide_by_slide() {
     let mut show = show_with(&[room(json!({}))], look(), three_parts());
@@ -760,6 +832,249 @@ fn liv_09_the_same_words_twice_in_a_part_keep_their_own_place() {
         type_verse(&mut show, &twice.replace("sing", "shout"));
         assert_eq!(place(&show), (index, false));
     }
+}
+
+/// FIX-69: a line that was broken between its words has no line of its own in the slide that holds it whole.
+#[test]
+fn liv_09_a_line_broken_between_its_words_that_joins_leaves_no_word_unsung() {
+    let small = |lines: u32| {
+        let mut layout = high(lines);
+        layout["boxes"][0]["style"]["smallest"] = json!(80);
+        layout
+    };
+    let line = LINES.join(" ");
+    let parts = json!([{"label": "V1", "text": line}, {"label": "C", "text": "sing"}]);
+    let at = |lines: u32, index: usize| {
+        let mut show = show_with(&[small(lines)], look(), song(parts.clone(), "V1 C"));
+        let mut now = 0;
+        run(
+            &mut show,
+            &mut now,
+            Command::ToSlide {
+                item: "a".into(),
+                index,
+            },
+        );
+        (show, now)
+    };
+    let other = |show: &mut Show, lines: u32| {
+        show.save_layout(from_value(small(lines)).unwrap()).unwrap();
+        show.break_songs(&mut fits);
+    };
+    let halves = slides(&at(5, 0).0);
+    assert_eq!(halves.len(), 3, "{halves:?}");
+    // The first half is on and the line becomes whole: gone, and Go brings the words not sung yet.
+    let (mut show, now) = at(5, 0);
+    other(&mut show, 9);
+    assert_eq!(slides(&show), [line.clone(), "sing".into()]);
+    assert_eq!(place(&show), (0, true));
+    waits(&show, now, &halves[0], "hello", &line);
+    // The second half is on: every word was sung.
+    let (mut show, now) = at(5, 1);
+    other(&mut show, 9);
+    assert_eq!(place(&show), (0, false));
+    waits(&show, now, &halves[1], "hello", "sing");
+    // The other way round: the whole line is on and it breaks.
+    let (mut show, now) = at(9, 0);
+    other(&mut show, 5);
+    assert_eq!(place(&show), (1, false));
+    waits(&show, now, &line, &halves[0], "sing");
+    // Broken anew in other places: never past a word that was not sung.
+    for from in 1..10 {
+        for to in 1..10 {
+            for index in 0..slides(&at(from, 0).0).len() - 1 {
+                let (mut show, mut now) = at(from, index);
+                let sung = slides(&show)[..=index].join(" ").split(' ').count();
+                other(&mut show, to);
+                let new = slides(&show);
+                run(&mut show, &mut now, Command::Go);
+                let next = show.live().slide.as_ref().unwrap().index;
+                let before = new[..next.min(new.len() - 1)].join(" ");
+                let before = before.split(' ').filter(|w| !w.is_empty()).count();
+                assert!(
+                    before <= sung,
+                    "{from} to {to} at {index}: {sung} sung, Go after {before}"
+                );
+                assert!(new[..=next].join(" ").split(' ').count() > sung);
+            }
+        }
+    }
+}
+
+/// FIX-69: the live slide's last line is typed anew and another slide ends as it did.
+#[test]
+fn liv_09_an_edited_last_line_does_not_jump_to_a_slide_that_ends_the_same() {
+    let text = "one\nhallelujah\n\ntwo\nhallelujah\n\nthree\nhallelujah";
+    for index in 0..3 {
+        let (mut show, now) = on_air(5, text, index);
+        let on = live(&show);
+        let mut slides: Vec<&str> = text.split("\n\n").collect();
+        let edited = on.replace("hallelujah", "glory");
+        slides[index] = &edited;
+        type_verse(&mut show, &slides.join("\n\n"));
+        assert_eq!(place(&show), (index, false), "{index}");
+        let back = if index == 0 {
+            "hello"
+        } else {
+            slides[index - 1]
+        };
+        let go = slides.get(index + 1).copied().unwrap_or("sing");
+        waits(&show, now, &on, back, go);
+    }
+    // Also when that line is the whole slide, and the next slide is what it was.
+    let (mut show, now) = on_air(5, "one\n\nhallelujah\n\nhallelujah\n\ntwo", 1);
+    type_verse(&mut show, "one\n\nglory\n\nhallelujah\n\ntwo");
+    assert_eq!(place(&show), (1, false));
+    waits(&show, now, "hallelujah", "one", "hallelujah");
+}
+
+/// FIX-69: what was on went out of the song or was typed anew, and what follows is not passed by.
+#[test]
+fn liv_09_go_passes_no_words_by_when_the_live_slide_is_taken_out_or_typed_anew() {
+    for (before, index, after, at, go) in [
+        // Taken out from between the others.
+        ("one\n\ntwo\n\nthree", 1, "one\n\nthree", (1, true), "three"),
+        ("one\n\ntwo\n\nthree", 0, "two\n\nthree", (0, true), "two"),
+        // Typed anew, and joined with what was not sung.
+        (
+            "one\n\ntwo\n\nthree",
+            1,
+            "one\n\nzwei\nthree",
+            (1, true),
+            "zwei\nthree",
+        ),
+        (
+            "one\n\ntwo\n\nthree",
+            1,
+            "one\nzwei\n\nthree",
+            (0, false),
+            "three",
+        ),
+        // One of two that are the same is left: it was sung.
+        (
+            "one\n\nsing on\n\nsing on\n\ntwo",
+            1,
+            "one\n\nsing on\n\ntwo",
+            (1, false),
+            "two",
+        ),
+        // Its first words are those of the next slide, which was not sung.
+        (
+            "one\n\nwe dance\n\nwe\n\ntwo",
+            1,
+            "one\n\nwe\n\ntwo",
+            (1, true),
+            "we",
+        ),
+        // Without words, and then with.
+        (
+            "[G] [C]\n\none\n\ntwo",
+            0,
+            "oh\n\none\n\ntwo",
+            (0, false),
+            "one",
+        ),
+    ] {
+        let (mut show, _) = on_air(5, before, index);
+        type_verse(&mut show, after);
+        assert_eq!(place(&show), at, "{before:?} to {after:?}");
+        assert_eq!(
+            run(&mut show, &mut 9000, Command::Go),
+            go,
+            "{before:?} to {after:?}"
+        );
+    }
+}
+
+/// A part that gets another label and keeps its words is the same part, also when the labels after it move up.
+#[test]
+fn liv_09_a_part_with_another_label_keeps_its_place() {
+    let verse = "a one\n\na two\n\na three\n\na four";
+    let parts = |labels: [&str; 3]| json!([{"label": labels[0], "text": "x"}, {"label": labels[1], "text": verse}, {"label": labels[2], "text": "b one\n\nb two"}]);
+    let old = ["V1", "V2", "V3"];
+    for new in [["V1", "B", "V3"], ["V1", "V3", "V4"], ["V1", "V3", "V2"]] {
+        for (index, go) in [(1, "a two"), (3, "a four"), (4, "b one"), (5, "b two")] {
+            let mut show = show_with(&[high(5)], look(), song(parts(old), &old.join(" ")));
+            let to = Command::ToSlide {
+                item: "a".into(),
+                index,
+            };
+            run(&mut show, &mut 0, to);
+            show.apply(0, Command::SetSong(song(parts(new), &new.join(" "))))
+                .unwrap();
+            show.break_songs(&mut fits);
+            assert_eq!(place(&show), (index, false), "{new:?}");
+            assert_eq!(
+                run(&mut show.clone(), &mut 9000, Command::Go),
+                go,
+                "{new:?}"
+            );
+            let key = part(new[if index < 5 { 1 } else { 2 }]);
+            run(&mut show, &mut 9000, key);
+            let at = show.live().slide.as_ref().unwrap().index;
+            assert_eq!(at, if index < 5 { 1 } else { 5 }, "its new key, {new:?}");
+        }
+    }
+}
+
+/// The same for a part from aside: Go still goes over its slides, under its new label.
+#[test]
+fn liv_09_a_part_from_aside_with_another_label_keeps_its_place() {
+    let mut show = show_with(&[room(json!({}))], look(), three_parts());
+    let mut now = 0;
+    let to = Command::ToSlide {
+        item: "a".into(),
+        index: 3,
+    };
+    run(&mut show, &mut now, to);
+    assert_eq!(run(&mut show, &mut now, part("B")), "b one");
+    let mut song = three_parts();
+    song.parts[2].label = serde_json::from_value(json!("B2")).unwrap();
+    show.apply(0, Command::SetSong(song)).unwrap();
+    show.break_songs(&mut fits);
+    let at = show.place().unwrap();
+    assert_eq!((at.slide.index, at.slide.piece, at.gone), (3, 0, false));
+    assert_eq!(at.slide.aside.unwrap().to_string(), "B2");
+    assert_eq!(run(&mut show, &mut now, Command::Go), "b two");
+    assert_eq!(run(&mut show, &mut now, Command::Go), "c three");
+}
+
+/// Another part in the place of the live one is not the live one, however many words they share: Go brings its first slide.
+#[test]
+fn liv_09_another_part_in_its_place_is_not_the_live_part() {
+    let mut show = show_with(&[room(json!({}))], look(), three_parts());
+    let mut now = 0;
+    let to = Command::ToSlide {
+        item: "a".into(),
+        index: 3,
+    };
+    run(&mut show, &mut now, to);
+    let mut song = three_parts();
+    song.arrangements
+        .insert("Standard".into(), "V1 B V1 C".into());
+    show.apply(0, Command::SetSong(song)).unwrap();
+    show.break_songs(&mut fits);
+    assert_eq!(place(&show), (2, true));
+    assert_eq!(run(&mut show, &mut now, Command::Go), "b one");
+}
+
+/// FIX-69: the live chorus goes out of the arrangement and a later one stays: the verse before it is still to come.
+#[test]
+fn liv_09_a_live_part_that_goes_out_of_the_arrangement_is_not_the_next_time_it_is_sung() {
+    let mut show = show_with(&[room(json!({}))], look(), three_parts());
+    let mut now = 0;
+    let to = Command::ToSlide {
+        item: "a".into(),
+        index: 4,
+    };
+    run(&mut show, &mut now, to);
+    let mut song = three_parts();
+    song.arrangements
+        .insert("Standard".into(), "V1 V1 C".into());
+    show.apply(0, Command::SetSong(song)).unwrap();
+    show.break_songs(&mut fits);
+    assert_eq!(place(&show), (2, true));
+    assert_eq!(run(&mut show, &mut now, Command::Go), "v one");
 }
 
 #[test]

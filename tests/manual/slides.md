@@ -23,6 +23,10 @@ arrangement; *Morning Over Water* comes twice, at the end in B♭ in place of G.
       marked *LIVE*, and *NEXT* is the slide with the first line not sung yet.
 - [ ] GO: that slide, two lines of it sung before, none left out; the line goes.
 - [ ] Make the box high again (972) and *Save*: the same the other way, and the room again keeps its slide until GO.
+- [ ] The box one line high (100), the third slide of the first C live, then two lines high (200) and *Save*: `C` goes to the first
+      slide of that same chorus, not to the next chorus.
+- [ ] The box 800 wide, 100 high, smallest size 80: lines break between their words. V1's first slide live, then 1728 wide again and
+      *Save*: the slide is said to be gone, and GO brings the whole line, not the one after it.
 
 ## 4. Chords in the item's key
 - [ ] The first *Morning Over Water* (G): the stage shows `G C Em D`, as typed.

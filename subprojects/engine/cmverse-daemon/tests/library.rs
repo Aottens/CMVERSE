@@ -14,7 +14,7 @@ mod common;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::{changed, fixture, folder, library, lines, Daemon};
+use common::{changed, fixture, folder, library, lines, on_disk, Daemon};
 use serde_json::{json, Value};
 
 /// The library in `data` once `wanted` is true of it.
@@ -81,7 +81,9 @@ fn eng_09_songs_the_service_and_layouts_are_there_after_a_restart_without_the_fi
         });
     }
     // Without the place of ENG-08 too: the service comes from the library alone.
-    std::fs::remove_file(data.join("live.json")).unwrap();
+    on_disk("remove live.json", || {
+        std::fs::remove_file(data.join("live.json"))
+    });
     let daemon = Daemon::start_in(&data, None);
     let state = daemon.app().state();
     assert!(lines(&state).is_empty(), "{state}");

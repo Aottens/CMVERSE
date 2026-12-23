@@ -21,7 +21,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   other, the second with its own type and shrinking with the first. CMVERSE begins with five layouts and the looks
   *Service* and *Two languages*; a service without a look starts with *Service*. Typing them is the editor's, VSA-04f.
 - A part is as many slides as the leading screen's layout needs, or where the user typed a blank line or a `/`. An edit
-  or a new break of what is live moves no screen; the place moves along, and one line says when its slide is gone.
+  or a new break of what is live moves no screen; the place moves along with the words sung, so Go passes none by.
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
   chords typed `[G]` over their letter, in the key of the service item; other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
@@ -38,9 +38,9 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. While the HP is connected: a fix block of FIX-13, FIX-77 and FIX-78 (what the output says of its displays); FIX-84
-   changes the same code. FIX-79 to 83 can wait; FIX-82 first, as it closes VSA-05i.
-2. A fix block of FIX-69, FIX-70 and FIX-75 (#69's review), then VSA-04f, the song editor. FIX-61, 67, 71–74: later.
+1. A fix block of FIX-13, FIX-77 and FIX-78 (what the output says of its displays), then FIX-84 in the next (the same
+   code), before more is built on it; the HP is needed only for a look at the end. FIX-82 on its own: it closes VSA-05i.
+2. VSA-04f, the song editor: nothing in the engine is in its way now. FIX-61, 67, 68, 71 to 74 and 79 to 83: later.
 
 ## Waiting on the owner
 - VSA-05i: one help tag, after FIX-82 (`tests/hardware/vsa-05i.md`; Claude can do it, without the HP).

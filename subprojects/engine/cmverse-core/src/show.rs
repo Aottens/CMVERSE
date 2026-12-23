@@ -148,26 +148,58 @@ pub struct Place {
     pub gone: bool,
 }
 
-/// The sung lines of the one time a part is sung that starts at `start`, each with the number of its slide.
-fn sung_lines(slides: &[Slide], start: usize) -> Vec<(usize, String)> {
-    let Some(first) = slides.get(start) else {
-        return Vec::new();
+/// A sung word of a slide; a slide without words has one empty word, so that it has a place too.
+struct Word {
+    slide: usize,
+    label: Option<PartLabel>,
+    text: String,
+}
+
+impl Word {
+    fn same(&self, other: &Word) -> bool {
+        self.label == other.label && self.text == other.text
+    }
+}
+
+fn words(slides: &[Slide]) -> Vec<Word> {
+    let mut all = Vec::new();
+    for (slide, s) in slides.iter().enumerate() {
+        let text = crate::without_chords(s.text);
+        let mut sung: Vec<&str> = (text.split('\n').filter(|l| !mark(l)))
+            .flat_map(str::split_whitespace)
+            .collect();
+        if sung.is_empty() {
+            sung.push("");
+        }
+        all.extend(sung.into_iter().map(|w| Word {
+            slide,
+            label: s.label,
+            text: w.to_string(),
+        }));
+    }
+    all
+}
+
+/// One row of the edit distance: takes the costs of turning some old words into the first n words of `new`, for
+/// every n, to those of one old `word` more. A word of another part is never the same word or a corrected one.
+fn step<'a>(row: &mut [usize], word: &Word, new: impl Iterator<Item = &'a Word>) {
+    let mut cells = row.iter_mut();
+    let Some(none) = cells.next() else {
+        return;
     };
-    let more = (slides.iter().skip(start.saturating_add(1)))
-        .take_while(|s| s.label == first.label && s.piece > 0);
-    std::iter::once(first)
-        .chain(more)
-        .flat_map(|s| {
-            let text = crate::without_chords(s.text);
-            let lines: Vec<(usize, String)> = text
-                .split('\n')
-                .map(str::trim)
-                .filter(|l| !l.is_empty() && !mark(l))
-                .map(|l| (s.piece, l.to_string()))
-                .collect();
-            lines
-        })
-        .collect()
+    let mut diagonal = *none;
+    *none = diagonal.saturating_add(1);
+    let mut left = *none;
+    for (cell, new) in cells.zip(new) {
+        let up = *cell;
+        let mut cost = up.min(left).saturating_add(1);
+        if word.label == new.label {
+            cost = cost.min(diagonal.saturating_add(usize::from(word.text != new.text)));
+        }
+        *cell = cost;
+        left = cost;
+        diagonal = up;
+    }
 }
 
 /// The slides of the item's parts that its arrangement leaves out.
@@ -187,42 +219,113 @@ fn aside_of<'a>(item: &'a Item, library: &'a Library) -> Vec<Slide<'a>> {
     aside
 }
 
-/// Slide `piece` of the part that starts at `first` in the slides `before`, in the same part now, from `start` in
-/// `slides`: found by its last sung line, of equal lines the nearest; else by its number. `Err` when it is gone: the
-/// slide of the part that Go brings.
-fn moved(
-    before: &[Slide],
-    first: usize,
-    piece: usize,
-    slides: &[Slide],
-    start: usize,
-) -> Result<usize, usize> {
-    let old = sung_lines(before, first);
-    let new = sung_lines(slides, start);
-    let found = old.iter().rposition(|l| l.0 == piece).and_then(|last| {
-        let line = &old.get(last)?.1;
-        let at = (new.iter().enumerate())
-            .filter(|(_, l)| &l.1 == line)
-            .min_by_key(|(n, _)| n.abs_diff(last))?
-            .0;
-        Some((last, at))
-    });
-    let Some((last, at)) = found else {
-        let label = slides.get(start).and_then(|s| s.label);
-        let count = (slides.iter().skip(start.saturating_add(1)))
-            .take_while(|s| s.label == label && s.piece > 0)
-            .count()
-            .saturating_add(1);
-        return if piece < count { Ok(piece) } else { Err(count) };
+/// Whether the slides are the same as they were, so that there is nothing to look for.
+fn unchanged(before: &[Slide], now: &[Slide]) -> bool {
+    before.len() == now.len()
+        && (before.iter().zip(now))
+            .all(|(a, b)| (a.label, a.piece, a.text) == (b.label, b.piece, b.text))
+}
+
+/// The words of part `label` the first time it is sung among `slides`.
+fn part_words(slides: &[Slide], label: PartLabel) -> Vec<String> {
+    let first: Vec<Slide> = (slides.iter().filter(|s| s.label == Some(label)))
+        .enumerate()
+        .take_while(|(n, s)| s.piece == *n)
+        .map(|(_, s)| s.clone())
+        .collect();
+    words(&first).into_iter().map(|w| w.text).collect()
+}
+
+/// What the part called `label` before is called now: a part that got another label and kept all its words is the
+/// same part (LIV-09). A label that had those words already is another part.
+fn name_now(label: PartLabel, before: &[Slide], now: &[Slide]) -> PartLabel {
+    if unchanged(before, now) {
+        return label;
+    }
+    let old = part_words(before, label);
+    if part_words(now, label) == old {
+        return label;
+    }
+    (now.iter().filter_map(|s| s.label))
+        .find(|&m| part_words(now, m) == old && part_words(before, m) != old)
+        .unwrap_or(label)
+}
+
+/// The slides of `before` with their parts called as they are `now`. All are looked up among the old labels, so
+/// that labels may swap or move up.
+fn renamed<'a>(before: Vec<Slide<'a>>, now: &[Slide]) -> Vec<Slide<'a>> {
+    let mut names: Vec<(PartLabel, PartLabel)> = Vec::new();
+    for label in before.iter().filter_map(|s| s.label) {
+        if names.iter().all(|(old, _)| *old != label) {
+            names.push((label, name_now(label, &before, now)));
+        }
+    }
+    let mut all = before;
+    for s in &mut all {
+        if let Some((_, new)) = names.iter().find(|(old, _)| s.label == Some(*old)) {
+            s.label = Some(*new);
+        }
+    }
+    all
+}
+
+/// Slide `index` of `before` among the slides `now`, found by aligning all their words. `Err` when it is gone,
+/// or holds words not sung yet: the slide Go brings, `now.len()` when none.
+// ponytail: the time is old words times new words, for a song that changed; narrow to a window if that is felt.
+fn found(before: &[Slide], index: usize, now: &[Slide]) -> Result<usize, usize> {
+    if unchanged(before, now) {
+        return Ok(index);
+    }
+    let (old, new) = (words(before), words(now));
+    let first = old.iter().take_while(|w| w.slide < index).count();
+    let end = old.iter().take_while(|w| w.slide <= index).count();
+    let live = old.get(first..end).unwrap_or_default();
+    if live.is_empty() {
+        return Err(0);
+    }
+    let mut earlier: Vec<usize> = (0..=new.len()).collect();
+    for word in old.iter().take(first) {
+        step(&mut earlier, word, new.iter());
+    }
+    let mut sung = earlier.clone();
+    for word in live {
+        step(&mut sung, word, new.iter());
+    }
+    let mut rest: Vec<usize> = (0..=new.len()).collect();
+    for word in old.iter().skip(end).rev() {
+        step(&mut rest, word, new.iter().rev());
+    }
+    rest.reverse();
+
+    let whole = |n: usize| {
+        n.checked_sub(live.len())
+            .and_then(|from| new.get(from..n))
+            .is_some_and(|there| there.iter().zip(live).all(|(a, b)| a.same(b)))
     };
-    let q = new.get(at).map_or(0, |l| l.0);
-    let unsung = (new.iter().skip(at.saturating_add(1)))
-        .take_while(|l| l.0 == q)
-        .any(|l| old.iter().skip(last.saturating_add(1)).any(|o| o.1 == l.1));
-    if unsung {
-        Err(q)
-    } else {
-        Ok(q)
+    let costs: Vec<usize> = (sung.iter().zip(&rest))
+        .map(|(a, b)| a.saturating_add(*b))
+        .collect();
+    let least = costs.iter().copied().min().unwrap_or_default();
+    let places = || (0..costs.len()).filter(|n| costs.get(*n) == Some(&least));
+    let n = places()
+        .find(|n| whole(*n))
+        .or_else(|| places().next())
+        .unwrap_or_default();
+
+    let cost = |row: &[usize], n: usize| row.get(n).copied().unwrap_or_default();
+    let taken_out = cost(&sung, n) == cost(&earlier, n).saturating_add(live.len());
+    let at = n.checked_sub(1).and_then(|last| new.get(last));
+    match at {
+        Some(at) if whole(n) || !taken_out => {
+            let q = at.slide;
+            let e = new.iter().take_while(|w| w.slide <= q).count();
+            if cost(&rest, n) < cost(&rest, e).saturating_add(e.saturating_sub(n)) {
+                Err(q)
+            } else {
+                Ok(q)
+            }
+        }
+        _ => Err(new.get(n).map_or(now.len(), |w| w.slide)),
     }
 }
 
@@ -234,6 +337,8 @@ struct Here<'a> {
     slides: Vec<Slide<'a>>,
     /// Like `binary_search`: the slide itself, or the gap where it was.
     place: Result<usize, usize>,
+    /// The item's slides when the live one went on the air, their parts called as they are now.
+    before: Vec<Slide<'a>>,
     /// The part from aside that is live, and which of its slides, likewise.
     aside: Option<(PartLabel, Result<usize, usize>)>,
 }
@@ -858,9 +963,8 @@ impl Show {
         self.live_service().item(&slide.item)
     }
 
-    /// The live slide in its item as it is now, found by its last sung line in the nth time its label is sung (the
-    /// song, arrangement or breaks may have changed), else by its number there. Slides items have no labels, so
-    /// there it is the index. `Err` when it is gone: the slide Go brings.
+    /// The live slide in its item as it is now (the song, arrangement or breaks may have changed): a song's found
+    /// by its words, a slides item's by its index. `Err` when it is gone: the slide Go brings.
     fn here(&self) -> Result<Option<Here<'_>>, CoreError> {
         let Some(live) = &self.air.live.slide else {
             return Ok(None);
@@ -873,41 +977,22 @@ impl Show {
             .find(|(_, i)| i.id == live.item)
             .ok_or(CoreError::NoItem)?;
         let taken = self.air.service.item(&live.item).ok_or(CoreError::NoItem)?;
-        let before = taken.slides(&self.air.library);
-        let was = before.get(live.index).ok_or(CoreError::NoSlide)?;
-        let (label, piece) = (was.label, was.piece);
-        let starts = |s: &Slide| s.label == label && s.piece == 0;
-        let nth = before
-            .iter()
-            .take(live.index.saturating_add(1))
-            .filter(|s| starts(s))
-            .count()
-            .saturating_sub(1);
         let slides = self.slides(item);
-        let start = slides
-            .iter()
-            .enumerate()
-            .filter(|(_, s)| starts(s))
-            .nth(nth);
-        let place = match start {
-            Some((start, _)) => {
-                let first = live.index.saturating_sub(piece);
-                match moved(&before, first, piece, &slides, start) {
-                    Ok(q) => Ok(start.saturating_add(q)),
-                    Err(q) => Err(start.saturating_add(q)),
-                }
-            }
-            None => Err(live.index.min(slides.len())),
+        let before = renamed(taken.slides(&self.air.library), &slides);
+        before.get(live.index).ok_or(CoreError::NoSlide)?;
+        let place = match item.content {
+            Content::Song { .. } => found(&before, live.index, &slides),
+            _ if live.index < slides.len() => Ok(live.index),
+            _ => Err(slides.len()),
         };
         let aside = live.aside.map(|label| {
-            let first = |all: &[Slide]| all.iter().position(|s| s.label == Some(label));
-            let old = aside_of(taken, &self.air.library);
-            let new = self.aside(item);
-            let piece = match (first(&old), first(&new)) {
-                (Some(o), Some(n)) => moved(&old, o, live.piece, &new, n),
-                _ => Err(0),
-            };
-            (label, piece)
+            let mut old = aside_of(taken, &self.air.library);
+            let mut new = self.aside(item);
+            let name = name_now(label, &old, &new);
+            old.retain(|s| s.label == Some(label));
+            old.iter_mut().for_each(|s| s.label = Some(name));
+            new.retain(|s| s.label == Some(name));
+            (name, found(&old, live.piece, &new))
         });
         Ok(Some(Here {
             service,
@@ -915,6 +1000,7 @@ impl Show {
             item,
             slides,
             place,
+            before,
             aside,
         }))
     }
@@ -1004,10 +1090,27 @@ impl Show {
             .ok_or(CoreError::NoSong)?;
         let (Ok(at) | Err(at)) = h.place;
         let is = |s: &Slide| s.label == Some(label) && s.piece == 0;
-        let live = h.place.is_ok() && h.slides.get(at).is_some_and(|s| s.label == Some(label));
-        let found = (h.slides.iter().take(at.saturating_add(1)))
-            .rposition(is)
-            .filter(|_| live)
+        let of = |i: &usize| h.slides.get(*i).is_some_and(|s| s.label == Some(label));
+        // A slide of the live part, when this is its key. When the live one is gone, where another slide of the
+        // same time the part is sung still stands; else at its gap, which may be after the part's last slide.
+        let live = match h.place {
+            Ok(_) => Some(at).filter(of),
+            Err(_) => (self.air.live.slide.as_ref())
+                .and_then(|l| Some((l.index, h.before.get(l.index)?)))
+                .filter(|(_, was)| was.label == Some(label))
+                .and_then(|(index, was)| {
+                    let start = index.saturating_sub(was.piece);
+                    (h.before.iter().skip(start).enumerate())
+                        .take_while(|(n, s)| s.label == Some(label) && s.piece == *n)
+                        .find_map(|(n, _)| {
+                            found(&h.before, start.saturating_add(n), &h.slides).ok()
+                        })
+                        .or_else(|| Some(at).filter(of))
+                        .or_else(|| at.checked_sub(1).filter(of))
+                }),
+        };
+        let found = live
+            .and_then(|i| h.slides.iter().take(i.saturating_add(1)).rposition(is))
             .or_else(|| {
                 let mut all = h.slides.iter().enumerate().skip(at);
                 all.find(|(_, s)| is(s)).map(|(i, _)| i)
