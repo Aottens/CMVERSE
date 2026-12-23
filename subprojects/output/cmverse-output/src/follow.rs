@@ -1,7 +1,7 @@
 //! What the output does with the scenes it is told, as pure decisions: which picture is drawn, which one goes to each
 //! output and what is said back (ENG-04, ENG-06, ENG-12, OUT-01, OUT-12). A picture `P` is whatever the caller draws.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 pub use cmverse_core::Output;
 use cmverse_core::{Answer, Failed, Ready, Route, Scene, Scenes};
@@ -42,6 +42,8 @@ struct Held<P> {
     history: Vec<(String, Vec<String>)>,
     /// The key the display last took, with the screens its routes were for.
     taken: Option<(String, Vec<String>)>,
+    /// The display is not there (infinity), or it came back at this time and has not taken a picture since.
+    off: Option<f64>,
 }
 
 pub struct Follow<P> {
@@ -119,6 +121,7 @@ impl<P: Clone> Follow<P> {
                 pictures: vec![],
                 history: vec![],
                 taken: None,
+                off: None,
             });
             if held.pictures.len() != o.routes.len() {
                 held.given = None;
@@ -148,6 +151,21 @@ impl<P: Clone> Follow<P> {
         self.plan()
     }
 
+    /// The display of `output` is gone or a mirror, or is not any more; it changes only what is said (OUT-12). True when
+    /// it is just back, so that its picture has to be given again.
+    pub fn away(&mut self, output: &str, away: bool, at: f64) -> bool {
+        let Some(held) = self.held.get_mut(output) else {
+            return false;
+        };
+        if away {
+            held.off = Some(f64::INFINITY);
+        } else if held.off == Some(f64::INFINITY) {
+            held.off = Some(at);
+            return true;
+        }
+        false
+    }
+
     /// The display of `output` took a picture at `time`; `key` is the one that came with it, when one did.
     pub fn handed(&mut self, output: &str, time: f64, key: Option<&str>) {
         if let (Some(key), Some(held)) = (key, self.held.get_mut(output)) {
@@ -161,6 +179,10 @@ impl<P: Clone> Follow<P> {
                     .collect(),
             };
             held.taken = Some((key.into(), screens));
+            // A row of before the display was back says nothing of it.
+            if held.off.is_some_and(|off| time > off) {
+                held.off = None;
+            }
         }
         if self.trouble.as_ref().is_some_and(|t| time > t.0) {
             self.trouble = None;
@@ -169,7 +191,9 @@ impl<P: Clone> Follow<P> {
 
     /// Whether the display of `output` has taken a picture.
     pub fn took(&self, output: &str) -> bool {
-        self.held.get(output).is_some_and(|h| h.taken.is_some())
+        self.held
+            .get(output)
+            .is_some_and(|h| h.taken.is_some() && h.off.is_none())
     }
 
     /// The display refuses; said until it takes a picture again.
@@ -182,12 +206,19 @@ impl<P: Clone> Follow<P> {
         self.garbled = true;
     }
 
-    pub fn answer(&self) -> Answer {
+    /// What the displays took last, whether they are there now or not: a cable that is out changes nothing of what is
+    /// kept (ENG-06, UI-11).
+    pub fn kept(&self) -> BTreeMap<String, String> {
+        self.on(true)
+    }
+
+    fn on(&self, kept: bool) -> BTreeMap<String, String> {
         // A screen is on with an id when every route of it, on every output, has that id in the key the output took.
         let mut ids: HashMap<&str, Vec<&str>> = HashMap::new();
         let mut blocked: Vec<&str> = vec![];
         for o in &self.outputs {
-            match self.held.get(&o.name).and_then(|h| h.taken.as_ref()) {
+            let held = self.held.get(&o.name).filter(|h| kept || h.off.is_none());
+            match held.and_then(|h| h.taken.as_ref()) {
                 None => blocked.extend(o.routes.iter().map(|r| r.screen.as_str())),
                 Some((key, screens)) => {
                     let parts = key.split(' ');
@@ -199,8 +230,7 @@ impl<P: Clone> Follow<P> {
                 }
             }
         }
-        let on = ids
-            .into_iter()
+        ids.into_iter()
             .filter(|(screen, _)| !blocked.contains(screen))
             .filter_map(|(screen, ids)| {
                 let id = ids.first().filter(|id| !id.is_empty())?;
@@ -208,7 +238,11 @@ impl<P: Clone> Follow<P> {
                     .all(|i| i == id)
                     .then(|| (screen.into(), (*id).into()))
             })
-            .collect();
+            .collect()
+    }
+
+    pub fn answer(&self) -> Answer {
+        let on = self.on(false);
         let mut ready: Vec<String> = vec![];
         for id in self
             .routed

@@ -484,3 +484,53 @@ fn out_12_an_output_made_again_on_another_display_is_not_on_until_it_shows() {
     d.shown_on("Left", "a");
     assert_eq!(d.on(), [pair("room", "a")]);
 }
+
+/// FIX-77: with the cable out, or as a mirror, the window is off and its feed goes on handing pictures over.
+#[test]
+fn out_12_a_screen_whose_display_is_gone_is_on_again_once_that_display_is_back_and_took_its_picture(
+) {
+    let mut d = Desk::running();
+    assert!(!d.0.away("", true, 2.0));
+    assert_eq!(d.on(), []);
+    assert!(!d.0.took(""));
+    // Go is prepared and given as ever; only what is said of it is another thing.
+    assert_eq!(d.answer().ready, ["b"]);
+    assert_eq!(d.told(scenes("b", "c")), ["show b", "draw c"]);
+    d.0.handed("", 3.0, Some("b"));
+    assert_eq!(d.on(), []);
+    assert_eq!(d.answer().ready, ["c"; 0]);
+    d.drawn("c");
+    assert_eq!(d.answer().ready, ["c"]);
+    // Back: said once, so that its picture is given again. A row of before that comes late does not count.
+    assert!(d.0.away("", false, 4.0));
+    assert!(!d.0.away("", false, 4.1));
+    d.0.handed("", 3.9, Some("b"));
+    assert_eq!(d.on(), []);
+    d.0.handed("", 4.2, Some("b"));
+    assert_eq!(d.on(), [pair("room", "b")]);
+    assert!(d.0.took(""));
+}
+
+#[test]
+fn out_12_a_screen_on_two_outputs_is_not_on_while_the_display_of_one_is_gone() {
+    let mut d = Desk::new();
+    d.told(routed(
+        &[("room", "a", ""), ("stage", "s", "")],
+        vec![
+            output("Left", &["room"]),
+            output("Right", &["room"]),
+            output("Stage", &["stage"]),
+        ],
+    ));
+    d.drawn("a");
+    d.drawn("s");
+    for (name, key) in [("Left", "a"), ("Right", "a"), ("Stage", "s")] {
+        d.shown_on(name, key);
+    }
+    let all = [pair("room", "a"), pair("stage", "s")];
+    assert_eq!(d.on(), all);
+    d.0.away("Right", true, 2.0);
+    assert_eq!(d.on(), [pair("stage", "s")]);
+    // What the outputs hold is as it was (ENG-06, UI-11).
+    assert_eq!(d.0.kept().into_iter().collect::<Vec<_>>(), all);
+}
