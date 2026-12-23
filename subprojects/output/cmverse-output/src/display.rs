@@ -332,8 +332,14 @@ pub struct Wanted {
     pub trial: bool,
 }
 
-/// The display an output goes on and how its window covers it, or the line for the operator.
-pub fn resolve(displays: &[Display], wanted: &Wanted) -> Result<(usize, Cover), String> {
+/// The display an output goes on and how its window covers it, or the line for the operator. `seen` and `names` are the
+/// displays seen since the program started, place by place.
+pub fn resolve(
+    displays: &[Display],
+    wanted: &Wanted,
+    seen: &[Identity],
+    names: &[String],
+) -> Result<(usize, Cover), String> {
     if let Some(id) = &wanted.display {
         let id: Identity = id.parse()?;
         let at = known_again(std::slice::from_ref(&id), displays)
@@ -341,10 +347,17 @@ pub fn resolve(displays: &[Display], wanted: &Wanted) -> Result<(usize, Cover), 
             .copied()
             .flatten();
         let Some(at) = at else {
-            return Err(format!(
-                "The output “{}” waits for its display “{id}”, which is not there.",
-                wanted.name
-            ));
+            let kind = |i: &Identity| (i.vendor, i.model, i.serial);
+            let was = seen
+                .iter()
+                .position(|s| *s == id)
+                .or_else(|| seen.iter().position(|s| kind(s) == kind(&id)))
+                .and_then(|at| names.get(at));
+            let display = was.map_or_else(
+                || "a display that is not connected".into(),
+                |name| format!("its display “{name}”, which is not there"),
+            );
+            return Err(format!("The output “{}” waits for {display}.", wanted.name));
         };
         // A mirror is refused in the words of `choose`.
         return Ok((choose(displays, Some(&(at + 1).to_string()))?, Cover::All));
@@ -400,13 +413,13 @@ mod tests {
                 choice: choice.map(Into::into),
                 trial,
             };
-            resolve(&all, &wanted)
+            resolve(&all, &wanted, &[], &[])
         };
         let id = |i: usize| all[i].id.clone();
         assert_eq!(of(Some(&id(1)), "A", None, false), Ok((1, Cover::All)));
         let gone = Identity { serial: 9, ..id(0) };
         let line = of(Some(&gone), "A", None, false).unwrap_err();
-        assert!(line.contains("“A” waits for its display"), "{line}");
+        assert!(line.contains("“A” waits for a display"), "{line}");
         let line = of(Some(&id(2)), "A", None, false).unwrap_err();
         assert!(line.contains("shows the same picture as “Room”"), "{line}");
         // The default output: `choose` finds the one display that is neither the operator's nor a mirror.
@@ -414,6 +427,36 @@ mod tests {
         assert_eq!(of(None, "", Some("2"), false), Ok((1, Cover::All)));
         assert_eq!(of(None, "", None, true), Ok((0, Cover::Window)));
         assert!(of(None, "A", None, false).is_err());
+    }
+
+    /// FIX-78: an identity is a code that nobody can read, so the line has the name the display had, or none.
+    #[test]
+    fn out_09_an_output_that_waits_names_its_display_in_words_never_by_its_code() {
+        let all = [shown("Own", 1, true, None)];
+        let room = shown("Room", 2, false, None).id;
+        let line = |display: &Identity, seen: &[Identity], names: &[String]| {
+            let wanted = Wanted {
+                name: "A".into(),
+                display: Some(display.to_string()),
+                ..Wanted::default()
+            };
+            resolve(&all, &wanted, seen, names).unwrap_err()
+        };
+        let (seen, names) = (
+            [all[0].id.clone(), room.clone()],
+            ["Own".to_string(), "Room".to_string()],
+        );
+        let named = "The output “A” waits for its display “Room”, which is not there.";
+        assert_eq!(line(&room, &seen, &names), named);
+        // Seen on another cable, where the system called it something else.
+        let recabled = Identity {
+            system: "y".into(),
+            ..room.clone()
+        };
+        assert_eq!(line(&recabled, &seen, &names), named);
+        // Not seen since the program started: its identity has only numbers of its maker and model.
+        let unseen = "The output “A” waits for a display that is not connected.";
+        assert_eq!(line(&room, &seen[..1], &names[..1]), unseen);
     }
 
     /// The answer's `displays`: each display in the system's order, by its identity, with what the Screens page shows.
