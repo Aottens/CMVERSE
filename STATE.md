@@ -38,8 +38,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. A fix block of FIX-13, FIX-77 and FIX-78 with FIX-84 (what the output says of its displays: the same code), before
-   more is built on it; the HP is needed only for a look at the end. FIX-82 beside it or alone, as it closes VSA-05i.
+1. A fix block of FIX-13, FIX-77 and FIX-78 (what the output says of its displays), then FIX-84 in the next (the same code),
+   before more is built on it; the HP is needed only for a look at the end. FIX-82 on its own, as it closes VSA-05i.
 2. VSA-04f, the song editor: nothing in the engine is in its way now. FIX-61, 67, 68, 71 to 74 and 79 to 83: later.
 
 ## Waiting on the owner
