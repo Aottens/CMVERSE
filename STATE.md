@@ -39,7 +39,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 
 ## Next
 1. While the HP is connected: a fix block of FIX-13, FIX-77 and FIX-78 (what the output says of its displays); FIX-84
-   changes the same code. FIX-79 to 83 can wait; FIX-82 first, as it closes VSA-05i. FIX-85 makes CI fail now and then.
+   changes the same code. FIX-79 to 83 can wait; FIX-82 first, as it closes VSA-05i.
 2. A fix block of FIX-69, FIX-70 and FIX-75 (#69's review), then VSA-04f, the song editor. FIX-61, 67, 71–74: later.
 
 ## Waiting on the owner
