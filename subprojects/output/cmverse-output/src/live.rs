@@ -411,6 +411,8 @@ struct Loop {
     sent: Option<String>,
     /// When the last scenes came: the Go that the slides to be shown now belong to.
     asked: f64,
+    /// A new connection that has had no scenes yet.
+    fresh: bool,
     /// The rows that brought a picture, written as they come: `asked,handed,shown` (ENG-03).
     written: Option<File>,
     /// Layouts being edited, to be drawn apart from everything else (LAY-08): layout, id and scene.
@@ -448,6 +450,7 @@ impl Loop {
             writer: None,
             sent: None,
             asked: 0.0,
+            fresh: false,
             written,
             edit: None,
         }
@@ -469,6 +472,7 @@ impl Loop {
                 self.retry();
                 tried = Instant::now();
             }
+            self.look(system::now());
             for each in todo {
                 match each {
                     // The painter gone changes nothing on the screens.
@@ -484,11 +488,23 @@ impl Loop {
         }
     }
 
+    /// Tells the follower which outputs have their display, and gives one that is just back its picture again (OUT-12).
+    fn look(&mut self, at: f64) {
+        let names: Vec<String> = self.open.keys().cloned().collect();
+        for name in names {
+            let away = self.outlets.gone(&name).is_some();
+            if self.follow.away(&name, away, at) {
+                self.resend(&name);
+            }
+        }
+    }
+
     fn on(&mut self, event: Event) -> Vec<Do<Picture>> {
         match event {
             Event::Linked(writer) => {
                 (self.writer, self.sent) = (Some(writer), None);
                 self.pictured.clear();
+                self.fresh = true;
                 vec![]
             }
             Event::Lost => {
@@ -743,6 +759,7 @@ impl Loop {
             (Some(1), Some("scenes")) => match serde_json::from_value::<Scenes>(value) {
                 Ok(scenes) => {
                     self.asked = at;
+                    self.fresh = false;
                     self.preview(&scenes);
                     self.sync(wanted(&scenes, self.told.as_deref()));
                     self.test_pictures(&scenes.test);
@@ -798,6 +815,11 @@ impl Loop {
     /// What the follower says, with the outputs that could not be made and the state of each output (OUT-09).
     fn answer(&self) -> Answer {
         let mut answer = self.follow.answer();
+        // A daemon that starts again compares this first answer with what it saved, and makes every screen black when
+        // they differ (ENG-06): a cable that is out may not change it.
+        if self.fresh {
+            answer.on = self.follow.kept();
+        }
         let mut outputs = BTreeMap::new();
         let displays = self.outlets.displays();
         for o in &self.wanted {
@@ -892,9 +914,9 @@ impl Loop {
             .flat_map(|o| &o.routes)
             .map(|r| &r.screen)
             .collect();
-        let answer = self.follow.answer();
+        let on = self.follow.kept();
         let others = self.now.iter().filter(|(n, _)| !followed.contains(n));
-        let mut todo: Vec<(String, String)> = answer.on.into_iter().collect();
+        let mut todo: Vec<(String, String)> = on.into_iter().collect();
         todo.extend(others.map(|(n, i)| (n.clone(), i.clone())));
         let wanted: HashSet<&String> = todo.iter().map(|t| &t.1).chain(self.now.values()).collect();
         self.previews.retain(|id, _| wanted.contains(id));
@@ -1448,5 +1470,113 @@ mod tests {
         cable.0.store(true, Ordering::SeqCst);
         looping.retry();
         assert_eq!(sizes(&asked), []);
+    }
+
+    /// Output B carries the room, which shows the scene `a`, and its display took that picture.
+    fn showing() -> (Loop, Cable) {
+        let (mut looping, cable, _) = cabled(true);
+        looping.on(room_a());
+        let one = Drawing {
+            width: 1,
+            height: 1,
+            pixels: vec![60, 60, 60, 255],
+            problems: vec![],
+        };
+        let picture = crate::gpu::Gpu::new().unwrap().picture(&one).ok();
+        looping.last.insert("B".into(), ("a".into(), vec![picture]));
+        looping.on(took_a(1.0));
+        looping.look(1.1);
+        (looping, cable)
+    }
+
+    fn room_a() -> Event {
+        let route = json!([{"screen": "room", "part": null, "place": null}]);
+        let now = json!({"id": "a", "scene": {"slide": null}});
+        let scenes = json!({"v": 1, "type": "scenes", "leading": "room",
+            "screens": {"room": {"now": now, "next": null}}, "test": [], "outputs": [
+            {"name": "B", "display": "id-B", "width": 0, "height": 0, "routes": route}]});
+        Event::Heard(scenes.to_string(), 0.0)
+    }
+
+    fn took_a(handed: f64) -> Event {
+        let scene = Some("a".into());
+        let row = Row {
+            scene,
+            handed,
+            ..Row::default()
+        };
+        Event::Row("B".into(), row)
+    }
+
+    /// The scene of the room that the answer says is on.
+    fn room_on(looping: &Loop) -> Option<String> {
+        looping.answer().on.get("room").cloned()
+    }
+
+    /// FIX-77: cable out, a row of the window that is off, cable in.
+    #[test]
+    fn out_12_a_display_that_is_back_is_given_its_picture_again_and_is_on_once_it_took_it() {
+        let (mut looping, cable) = showing();
+        let state = |l: &Loop| l.answer().outputs.get("B").unwrap().state;
+        let given = || {
+            let orders = cable.1.lock().unwrap();
+            let all = orders.as_ref().unwrap().try_iter();
+            all.filter(|o| matches!(o, Order::Routes { scene, .. } if scene == "a"))
+                .count()
+        };
+        assert_eq!(room_on(&looping).as_deref(), Some("a"));
+        given();
+        cable.0.store(false, Ordering::SeqCst);
+        looping.look(2.0);
+        looping.on(took_a(3.0));
+        looping.look(3.1);
+        assert_eq!((room_on(&looping), state(&looping)), (None, State::Gone));
+        assert_eq!(given(), 0, "nothing is drawn anew while it is out");
+        cable.0.store(true, Ordering::SeqCst);
+        looping.look(4.0);
+        looping.look(4.1);
+        assert_eq!(given(), 1);
+        assert_eq!((room_on(&looping), state(&looping)), (None, State::Waiting));
+        looping.on(took_a(4.2));
+        assert_eq!(room_on(&looping).as_deref(), Some("a"));
+        assert_eq!(state(&looping), State::On);
+    }
+
+    /// A connection to nobody, for a loop that wants to write; the other end is kept open by the caller.
+    fn connection() -> (Event, TcpStream) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let ours = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let theirs = listener.accept().unwrap().0;
+        let writer = WebSocket::from_raw_socket(ours, Role::Client, None);
+        (Event::Linked(writer), theirs)
+    }
+
+    /// A daemon that starts again compares the first answer with what it saved, and makes every screen black when they
+    /// differ. A cable that is out at that moment may not do that.
+    #[test]
+    fn eng_06_a_daemon_that_comes_back_first_hears_what_a_display_that_is_gone_still_holds() {
+        let (mut looping, cable) = showing();
+        cable.0.store(false, Ordering::SeqCst);
+        looping.look(2.0);
+        assert_eq!(room_on(&looping), None);
+        let (linked, _theirs) = connection();
+        looping.on(linked);
+        assert_eq!(room_on(&looping).as_deref(), Some("a"));
+        // Its scenes are the answer to that; from then on it hears what is on.
+        looping.on(room_a());
+        assert_eq!(room_on(&looping), None);
+    }
+
+    #[test]
+    fn ui_11_the_app_still_gets_the_picture_of_a_go_while_the_display_is_gone() {
+        let (mut looping, cable) = showing();
+        cable.0.store(false, Ordering::SeqCst);
+        looping.look(2.0);
+        let (linked, _theirs) = connection();
+        looping.on(linked);
+        looping.on(room_a());
+        looping.on(Event::Small("a".into(), Some("png".into())));
+        looping.pictures();
+        assert_eq!(looping.pictured.get("room").map(String::as_str), Some("a"));
     }
 }

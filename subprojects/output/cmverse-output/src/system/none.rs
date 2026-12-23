@@ -35,8 +35,8 @@ pub fn stay_awake() -> Awake {
     Awake
 }
 
-pub fn separate_spaces() -> bool {
-    false
+pub fn separate_spaces() -> Option<bool> {
+    None
 }
 
 pub fn feed_thread(_rate: f64) {}

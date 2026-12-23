@@ -24,7 +24,7 @@ use std::ptr::NonNull;
 
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2_app_kit::NSScreen;
+use objc2_app_kit::{NSApplication, NSScreen};
 use objc2_core_foundation::{CFRetained, CFUUID};
 use objc2_core_graphics::{
     CGDisplayBounds, CGDisplayCopyDisplayMode, CGDisplayMirrorsDisplay, CGDisplayMode,
@@ -139,8 +139,12 @@ pub(super) fn screen_number(screen: &NSScreen) -> Option<u32> {
     Some(number.downcast::<NSNumber>().ok()?.unsignedIntValue())
 }
 
-pub fn separate_spaces() -> bool {
-    MainThreadMarker::new().is_some_and(NSScreen::screensHaveSeparateSpaces)
+/// Whether macOS's "Displays have separate Spaces" is on; `None` when it cannot be read (off the main thread).
+/// NSScreen answers no until the program has its application object, so that is made first.
+pub fn separate_spaces() -> Option<bool> {
+    let mtm = MainThreadMarker::new()?;
+    NSApplication::sharedApplication(mtm);
+    Some(NSScreen::screensHaveSeparateSpaces(mtm))
 }
 
 /// The displays do not go to sleep while this lives.

@@ -13,8 +13,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
   they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
 - A screen goes to any number of outputs, an output carries several routes side by side for a splitter, black where
-  none lies; until a route is set the leading screen goes to the second display. Seen on the HP on 2026-12-22.
-- The routes are set on the Screens page (an output on a display, a screen or a part of it, a place) and kept.
+  none lies, set on the Screens page and kept; without routes the leading screen goes to the second display.
 - A look gives each screen a layout per kind of item and the layers it shows. *Looks* in the status bar chooses another,
   live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06's fades.
 - A part may carry a translation per language; a box shows the first, the second, or both line by line or under each
@@ -32,17 +31,18 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
 - *Lock screens* is the engine's: on when a service goes live, it refuses routes, layouts, *Identify*, the test picture.
-- The Screens page (⌘5) lists each display with its size, rate and what it carries; each output *On*, *Waiting*, *Gone*.
+- The Screens page (⌘5) lists each display and what it carries; each output *On*, *Waiting* or *Gone*, and why.
 - The app shows each screen as the output drew it, before GO too, large on a click; *Quit* asks while an output is on.
 - The app wears the family's mark in Finder, the Dock and *About*, the README its lockup: copies from the brand repo.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. A fix block of FIX-13, FIX-77 and FIX-78 (what the output says of its displays), then FIX-84 in the next (the same
-   code), before more is built on it; the HP is needed only for a look at the end. FIX-82 on its own: it closes VSA-05i.
-2. VSA-04f, the song editor: nothing in the engine is in its way now. FIX-61, 67, 68, 71 to 74 and 79 to 83: later.
+1. A fix block of FIX-86 (a working display goes black when the engine restarts while another output waits), FIX-84
+   (two displays of one kind, the same code) and FIX-82 (a help tag; it closes VSA-05i). No HP needed.
+2. VSA-04f, the song editor: nothing in the engine is in its way. FIX-61, 67, 68, 71 to 74, 79 to 81 and 83: later.
 
 ## Waiting on the owner
+- FIX-77: cable out and in, and a mirror, on the HP: 3 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05i: one help tag, after FIX-82 (`tests/hardware/vsa-05i.md`; Claude can do it, without the HP).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).

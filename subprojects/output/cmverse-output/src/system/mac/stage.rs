@@ -354,7 +354,7 @@ fn open_one(
     identify: bool,
 ) -> Result<Opened, String> {
     let now = displays_now(s)?;
-    let (at, cover) = resolve(&now, wanted)?;
+    let (at, cover) = resolve(&now, wanted, &s.saved, &s.names)?;
     let cover = if identify { Cover::Middle } else { cover };
     let d = now.get(at).ok_or("There is no such display.")?;
     let saved = match s.saved.iter().position(|i| *i == d.id) {

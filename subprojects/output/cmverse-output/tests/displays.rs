@@ -9,8 +9,8 @@
 
 use cmverse_draw::Painter;
 use cmverse_output::display::{
-    choose, follow, identity_now, keep_names, known_again, lines, monitors, number_scene, Display,
-    Identity,
+    choose, follow, identity_now, keep_names, known_again, lines, monitors, number_scene,
+    own_space_line, Display, Identity,
 };
 
 fn id(system: &str, serial: u32) -> Identity {
@@ -180,6 +180,19 @@ fn out_03_a_display_that_cannot_be_read_for_a_moment_does_not_hold_up_the_others
         follow(&saved, &[desk, mirror]),
         (vec![Some(0), None], false)
     );
+}
+
+/// FIX-13: a run says in which of the two settings of the Mac it was made, or that nobody knows.
+#[test]
+fn out_03_a_setting_that_could_not_be_read_is_not_said_to_be_off() {
+    for (own, word) in [
+        (Some(true), "on"),
+        (Some(false), "off"),
+        (None, "could not be read"),
+    ] {
+        let line = format!("Each display has its own space: {word}");
+        assert_eq!(own_space_line(own), line);
+    }
 }
 
 /// FIX-16: the system has no name for a display while it mirrors another, so it keeps the one it had.

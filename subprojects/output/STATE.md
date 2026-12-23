@@ -67,6 +67,12 @@ What is true now, for the next build. History is in git.
 - `tests/live.rs` (FIX-26, FIX-51): a test that needs a port free for a while holds it (`eng_05_…daemon`: its listener closes each
   connection until a daemon is to answer). An app may get a picture before the state that has the output on and ready, when the
   next slide is made ready after the live one is on: `lay_10_…200_ms` keeps what came first, and forces that order with a long slide.
+- What is `on` while a display is away (OUT-12): `Loop::look` tells the follower each round which outputs are away (`gone()`, mirrors
+  too), as the feed of a window that is off goes on handing pictures over. Such an output is not `on`, and once back is given its
+  picture again; the row of that ends it (`Held.off`). `Follow::kept` is the same without that look: what the displays took last. It is
+  for the first answer on a connection, until its `scenes` come (ENG-06), and for the pictures for the apps (UI-11). FIX-86 is there too.
+- `resolve` names a display that is not there by the name the stage knew it by since the start (`s.saved`, `s.names`), else not at all.
+- AppKit answers `screensHaveSeparateSpaces` right only once there is an application object (`system/mac.rs`).
 - A display that turns into a mirror makes its output *Waiting* with `mirror_line` (`Loop::answer`), though the stage still counts it as away and
   its log says *gone*. macOS has no name for a mirror: `display::keep_names` gives it the one it had since the program started.
 - An output's declared size lies as a whole in the middle of its display, in its shape (`Route::of`, `gpu.rs`); the test picture does the same.

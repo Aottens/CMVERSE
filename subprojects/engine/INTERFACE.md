@@ -229,8 +229,11 @@ Also in the app's `screens`. Units are those of the canvas, `width` by `height`;
 
 First thing on every connection, then after every change. All five are always there; a daemon reads an answer without the last two
 as an older output's, which tells no displays and no outputs.
-- `on`: the scene that each screen shows, by its `id`. A screen that shows nothing yet is left out, and so is one that this output has no display for. After a connection was lost it is still what is
-  on, so a daemon that started again can compare it with what it saved and leave the screens alone (ENG-06, VSA-01g).
+- `on`: the scene that each screen shows, by its `id`. A screen that shows nothing yet is left out, and so is one that this output has no display for,
+  or of which one of the displays is gone or mirrors another, until that display is back and took the picture (OUT-12). After a connection
+  was lost it is still what is on, so a daemon that started again can compare it with what it saved and leave the screens alone (ENG-06,
+  VSA-01g). For that reason alone the answers before the first `scenes` of a connection name what each screen's displays took last,
+  also of a display that is gone.
 - `ready`: the ids of the `next`s that can go on without waiting: text drawn, media opened.
 - `failed`: what the output cannot do now, one line each in words for the operator. They are in the app's `messages` for as long as they are here (ENG-12).
   While the display of an output is gone a line names that display and the output (OUT-04).
@@ -238,7 +241,7 @@ as an older output's, which tells no displays and no outputs.
   system gives it, its size in pixels and its rate in Hz, whether it is the main one, and `mirrors`: the name of the display whose picture it
   shows as well, else `null`. Empty where the output cannot list displays (`--memory`, a system without displays yet).
 - `outputs`: each output the scenes ask for, by name (`""` for the one of the leading screen until a route is set), with its `state`
-  (OUT-09): `on` once its display took a picture, `waiting` while it has none or its display is not there or mirrors another, `gone`
+  (OUT-09): `on` once its display took a picture, and again after it was away, `waiting` while it has none or its display is not there or mirrors another, `gone`
   while the display it was on is away (OUT-04). `display`: the identity of the display it is on or waits for, else `null`. `why`: the words for the operator when
   it is not `on`, else `null`.
 
@@ -248,8 +251,8 @@ as an older output's, which tells no displays and no outputs.
 {"v": 1, "type": "picture", "screen": "room", "id": "0f3a…", "png": "iVBORw0KGgo…"}
 ```
 
-For the apps (UI-11). After the answer that says a screen shows the scene `id`, the output sends that scene's picture for the
-screen, drawn by the same painter at 960 × 540, as an RGB PNG in base64; for a screen it has no display for, as soon as it is drawn. Again
+For the apps (UI-11). After the answer that says a screen shows the scene `id`, or, while a display of that screen is gone, once
+the output holds it for when the display is back, the output sends that scene's picture for the screen, drawn by the same painter at 960 × 540, as an RGB PNG in base64; for a screen it has no display for, as soon as it is drawn. Again
 for every screen after the first answer on a new connection. A picture of more than 768 KiB is not sent. Nothing on the thread
 that feeds a display waits for it. The daemon keeps the last one of each screen for as long as that output is connected. A `picture`
 without a `screen` or a `png` gets an `error`, as any message that is no message of this contract.

@@ -9,9 +9,14 @@ use {cmverse_output::system, std::process::Command};
 fn main() {
     #[cfg(target_os = "macos")]
     for (name, test) in [
+        // First: nothing before it may have made the application object, as nothing has in `cmverse-output displays`.
+        (
+            "out_03",
+            out_03_whether_each_display_has_its_own_space_is_what_the_mac_is_set_to as fn(),
+        ),
         (
             "eng_13",
-            eng_13_the_displays_stay_awake_as_long_as_an_output_is_on as fn(),
+            eng_13_the_displays_stay_awake_as_long_as_an_output_is_on,
         ),
         ("out_02", out_02_the_mac_names_its_displays),
         ("med_06", med_06_a_clip_goes_round_without_losing_a_frame),
@@ -20,6 +25,21 @@ fn main() {
         test();
         println!("{name} ok");
     }
+}
+
+/// FIX-13: AppKit says no until the program has its application object. Only read here, never set: macOS keeps the
+/// setting the other way round (`spans-displays`), and without a word there it is on.
+#[cfg(target_os = "macos")]
+fn out_03_whether_each_display_has_its_own_space_is_what_the_mac_is_set_to() {
+    let out = Command::new("defaults")
+        .args(["read", "com.apple.spaces", "spans-displays"])
+        .output()
+        .unwrap();
+    let spans = String::from_utf8_lossy(&out.stdout).trim() == "1";
+    // Off the main thread it cannot be read, and that is not "off".
+    let elsewhere = std::thread::spawn(system::separate_spaces).join().unwrap();
+    assert_eq!(elsewhere, None);
+    assert_eq!(system::separate_spaces(), Some(!spans));
 }
 
 #[cfg(target_os = "macos")]
