@@ -290,6 +290,8 @@ struct Here<'a> {
     slides: Vec<Slide<'a>>,
     /// Like `binary_search`: the slide itself, or the gap where it was.
     place: Result<usize, usize>,
+    /// The label the live slide had when it went on the air.
+    label: Option<PartLabel>,
     /// The part from aside that is live, and which of its slides, likewise.
     aside: Option<(PartLabel, Result<usize, usize>)>,
 }
@@ -929,9 +931,7 @@ impl Show {
             .ok_or(CoreError::NoItem)?;
         let taken = self.air.service.item(&live.item).ok_or(CoreError::NoItem)?;
         let before = taken.slides(&self.air.library);
-        if before.get(live.index).is_none() {
-            return Err(CoreError::NoSlide);
-        }
+        let label = before.get(live.index).ok_or(CoreError::NoSlide)?.label;
         let slides = self.slides(item);
         let place = match item.content {
             Content::Song { .. } => found(&before, live.index, &slides),
@@ -951,6 +951,7 @@ impl Show {
             item,
             slides,
             place,
+            label,
             aside,
         }))
     }
@@ -1040,10 +1041,17 @@ impl Show {
             .ok_or(CoreError::NoSong)?;
         let (Ok(at) | Err(at)) = h.place;
         let is = |s: &Slide| s.label == Some(label) && s.piece == 0;
-        let live = h.place.is_ok() && h.slides.get(at).is_some_and(|s| s.label == Some(label));
-        let found = (h.slides.iter().take(at.saturating_add(1)))
-            .rposition(is)
-            .filter(|_| live)
+        let of = |i: &usize| h.slides.get(*i).is_some_and(|s| s.label == Some(label));
+        // A slide of the live part, when this is its key. A gone slide may have been the last of its part.
+        let live = match h.place {
+            Ok(_) => Some(at).filter(of),
+            Err(_) if h.label == Some(label) => {
+                Some(at).filter(of).or_else(|| at.checked_sub(1).filter(of))
+            }
+            Err(_) => None,
+        };
+        let found = live
+            .and_then(|i| h.slides.iter().take(i.saturating_add(1)).rposition(is))
             .or_else(|| {
                 let mut all = h.slides.iter().enumerate().skip(at);
                 all.find(|(_, s)| is(s)).map(|(i, _)| i)
