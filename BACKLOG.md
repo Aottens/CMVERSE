@@ -11,6 +11,7 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 | SPC-01 | Product requirements, ADR-001, the module specs of all phases and the sketch of the main window, after field research. Owner approves. | all | L | done (2026-12-16, #1) |
 | HAR-02 | Turn the review on: the secret `CLAUDE_CODE_OAUTH_TOKEN` is set (2026-12-16) and #2 is the first PR reviewed; fifteen PRs in shadow are in `tests/manual/runs/2026-12-17-HAR-02.md`. The owner turned `AUTOMERGE` on (2026-12-17). | ARV-16 | S | done (2026-12-17, #16) |
 | HAR-03 | Checks that GitHub cancelled because it had no machine are started again by themselves; a real failure never. The app's and the engine's Mac jobs run on Intel Macs, which GitHub has free. | ARV-20 | S | done (2026-12-22, #70) |
+| HAR-04 | The output's Mac job in CI runs on an Intel Mac too: on #72 it found no machine five times out of six. LAY-10's 200 ms is not measured there, only by the gates before a PR; its picture is. | ARV-20, LAY-10 | S | done (2026-12-22, #73) |
 
 ## Trials
 
