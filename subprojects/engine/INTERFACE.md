@@ -6,7 +6,8 @@ The two contracts of `cmverse-daemon`: with the app, and below it with the outpu
 
 ## The connection
 - WebSocket on `ws://127.0.0.1:7330`, text messages in JSON. `--port <n>` takes another port, 0 a free one. The daemon
-  prints `listening on 127.0.0.1:<port>` on stdout once it listens.
+  prints `listening on 127.0.0.1:<port>` on stdout once it listens and its first state is ready. The port takes connections a
+  little earlier; who comes then waits for that state.
 - It listens on this computer alone and refuses a request with `Origin`, which every browser sends (ENG-11).
 - Several apps may be connected. One that leaves, breaks off or stops reading loses its own connection and nothing else
   changes (ENG-05). It connects again and has the state at once. So does one that sends more than 1 MiB in one message.

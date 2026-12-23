@@ -413,6 +413,9 @@ fn main() -> ExitCode {
     let copying = library::copying_line(&backups);
     let mut routes_failing = false;
     let (mut failing, mut handed) = (false, None::<String>);
+    // Looking up the fonts can take over a second at a first start: it and the breaks come before the line (ENG-05).
+    let mut painter = Painter::new();
+    show.break_songs(&mut |layer, size| fits(&mut painter, layer, size));
     let _ = writeln!(std::io::stdout(), "listening on {addr}");
     let _ = std::io::stdout().flush();
 
@@ -423,7 +426,6 @@ fn main() -> ExitCode {
     // *Lock screens* (OUT-09): the engine's, not saved.
     let (mut locked, mut was_on) = (false, false);
     let mut search = String::new();
-    let mut painter = Painter::new();
     // The outputs that show the test picture (OUT-08): not saved.
     let mut test: BTreeSet<String> = BTreeSet::new();
     // What the watch said about the output, and whether its first answer has decided about ENG-06.

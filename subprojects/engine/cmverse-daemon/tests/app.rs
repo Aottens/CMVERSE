@@ -127,6 +127,19 @@ fn sng_13_the_state_gives_a_songs_slides_and_parts_aside_without_chords() {
     assert_eq!(items[1]["slides"][0]["text"], "Good [morning]");
 }
 
+/// FIX-85: what takes long at a start (looking up the fonts, measuring the breaks) is done when the daemon says that it
+/// listens. So many lines on a slide take seconds to measure; `state` waits one.
+#[test]
+fn eng_05_the_state_is_ready_when_the_daemon_says_that_it_listens() {
+    let file = changed("long.json", |f| {
+        let long = vec!["the harbour is waking in silence"; 400].join("\n");
+        f["library"]["songs"]["morning"]["parts"][0]["text"] = json!(long);
+        f["library"]["layouts"]["full"]["boxes"][0]["style"] = json!({"size": 4});
+    });
+    let daemon = Daemon::start(&file);
+    daemon.app().state();
+}
+
 #[test]
 fn eng_05_every_app_follows_every_command() {
     let daemon = Daemon::start(&fixture());
