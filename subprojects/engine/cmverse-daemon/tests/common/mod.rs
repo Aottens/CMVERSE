@@ -275,6 +275,19 @@ pub fn on(state: &Value, screen: &str) -> String {
 /// ENG-08's and OUT-13's second is tested in `save.rs`, with a disk of the test's own.
 pub const DISK: Duration = Duration::from_secs(20);
 
+/// Does something to a file or folder that the daemon also uses, as soon as the system lets it. Windows refuses to rename,
+/// remove or hold what another program has open, if only for a moment: the daemon at its work, a virus scanner (FIX-75).
+pub fn on_disk<T>(what: &str, mut act: impl FnMut() -> std::io::Result<T>) -> T {
+    let start = Instant::now();
+    loop {
+        match act() {
+            Ok(done) => return done,
+            Err(e) => assert!(start.elapsed() < DISK, "{what}: {e}"),
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 /// Waits until `slide` is the saved place.
 pub fn saved_at(data: &Path, slide: &Value) {
     let saved = || -> Option<Value> {

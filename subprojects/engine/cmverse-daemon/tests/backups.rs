@@ -14,7 +14,7 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use common::{fixture, folder, library, lines, Daemon};
+use common::{fixture, folder, library, lines, on_disk, Daemon};
 
 /// The daily copies in `data`'s `Backups`, by name.
 fn copies(data: &Path) -> Vec<String> {
@@ -143,11 +143,12 @@ fn eng_09_a_damaged_copy_is_passed_for_an_older_good_one() {
     }
     let backups = data.join("Backups");
     let good = copies(&data).pop().unwrap();
-    std::fs::rename(
-        backups.join(&good),
-        backups.join("library 2020-01-01.sqlite"),
-    )
-    .unwrap();
+    on_disk("rename the copy", || {
+        std::fs::rename(
+            backups.join(&good),
+            backups.join("library 2020-01-01.sqlite"),
+        )
+    });
     std::fs::write(backups.join(&good), GARBAGE).unwrap();
     std::fs::write(data.join("library.sqlite"), GARBAGE).unwrap();
     let daemon = Daemon::start_in(&data, None);

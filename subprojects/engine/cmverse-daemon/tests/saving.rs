@@ -12,7 +12,7 @@ mod common;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::{fixture, folder, lines, on, App, Daemon, DISK};
+use common::{fixture, folder, lines, on, on_disk, App, Daemon, DISK};
 use serde_json::{json, Value};
 
 fn saved(data: &Path) -> Option<Value> {
@@ -112,7 +112,7 @@ fn eng_08_a_write_refused_for_a_while_is_saved_all_the_same() {
     let state = app.until(DISK, |s| {
         lines(s).iter().any(|l| l.contains("cannot be saved"))
     });
-    std::fs::remove_dir_all(&blocker).unwrap();
+    on_disk("remove the blocker", || std::fs::remove_dir_all(&blocker));
     saved_at(&daemon, &data, &state["live"]);
 }
 
@@ -129,11 +129,13 @@ fn eng_08_a_file_held_by_another_program_is_saved_once_it_lets_go() {
     app.state();
     let state = song(&mut app, 1);
     saved_at(&daemon, &data, &state["live"]);
-    let held = std::fs::OpenOptions::new()
-        .read(true)
-        .share_mode(FILE_SHARE_READ)
-        .open(data.join("live.json"))
-        .unwrap();
+    // The daemon may still have the file it just renamed, and Windows then lets nobody hold it this way.
+    let held = on_disk("hold live.json", || {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(data.join("live.json"))
+    });
     app.send(json!({"cmd": "slide", "item": "song1", "index": 2}));
     let state = app.until(DISK, |s| {
         lines(s).iter().any(|l| l.contains("cannot be saved"))
@@ -237,7 +239,7 @@ fn eng_08_a_failure_to_save_is_one_line_until_it_is_solved() {
     assert_eq!(on(&after, "room").lines().count(), 2);
     assert_eq!(lines(&after), [line]);
 
-    std::fs::remove_file(&data).unwrap();
+    on_disk("remove what is in the way", || std::fs::remove_file(&data));
     let state = app.until(DISK, |s| lines(s).is_empty());
     assert_eq!(state["saved"], true);
     assert_eq!(state["live"], after["live"]);

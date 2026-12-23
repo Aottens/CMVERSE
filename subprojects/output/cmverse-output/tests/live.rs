@@ -826,7 +826,8 @@ fn eng_05_quit_ends_the_output_also_while_it_cannot_start_the_daemon() {
     let mut daemon = Link::output(&listener);
     assert_eq!(daemon.next(), said(json!({}), json!([])));
     daemon.send(json!({"v": 1, "type": "quit"}));
-    let end = Instant::now() + Duration::from_secs(1);
+    // It ends at once; a loaded Windows machine may need more than a second to clear the process away (FIX-65).
+    let end = Instant::now() + LONG;
     let ended = loop {
         if let Some(status) = output.program.0.try_wait().unwrap() {
             break status;
