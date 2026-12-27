@@ -132,106 +132,23 @@ pub fn known_again(saved: &[Identity], displays: &[Display]) -> Vec<Option<usize
     found
 }
 
-/// The identity each display of `saved` has now, place by place: on another cable the system calls it something else, and
-/// it is looked up by that name. Its own when it cannot be found. All are looked for together, so that two of a kind are
-/// not taken for each other.
-pub fn identities_now(saved: &[Identity], now: &[Display]) -> Vec<Identity> {
-    saved
-        .iter()
-        .zip(known_again(saved, now))
-        .map(|(was, at)| at.and_then(|at| now.get(at)).map_or(was, |d| &d.id).clone())
-        .collect()
-}
-
-/// Like `known_again`, but a mirror is no place for an output. The flag says the system must be asked again: some
-/// display has no size or rate yet.
-pub fn follow(saved: &[Identity], now: &[Display]) -> (Vec<Option<usize>>, bool) {
-    let mut found = known_again(saved, now);
-    for at in &mut found {
-        if at
-            .and_then(|i| now.get(i))
-            .is_some_and(|d| d.mirrors.is_some())
-        {
-            *at = None;
-        }
-    }
-    (found, now.iter().any(Display::unread))
-}
-
-/// Keeps the name of each display of `saved` in `names`, place by place, and gives it back while the display mirrors
-/// another: macOS lists no screen, so no name, for a display that does.
-pub fn keep_names(saved: &[Identity], names: &mut [String], now: &mut [Display]) {
-    // Looked for by `known_again`: on another cable it is still the same place.
-    let found = known_again(saved, now);
-    for (i, d) in now.iter_mut().enumerate() {
-        let at = found.iter().position(|f| *f == Some(i));
-        if let Some(name) = at.and_then(|at| names.get_mut(at)) {
-            if d.mirrors.is_some() {
-                d.name.clone_from(name);
-            } else {
-                name.clone_from(&d.name);
-            }
-        }
-    }
-}
-
-/// Where a window is: the place of its display in the list of those seen, what the system called it then, and what its
-/// output asks for.
+/// Where a window is, by identity; what that display is called is in `Places::seen`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Spot {
-    pub saved: usize,
-    pub opened: Identity,
-    /// None for *Identify*, the default output and the windows the stage opened itself.
-    pub asks: Option<Identity>,
+    /// The display it is on now, or was on while that is gone.
+    pub on: Identity,
+    /// What its output asks for; without an output, the display it was opened on.
+    home: Identity,
+    /// It is the window of an output, not of *Identify* or one the stage opened itself.
+    output: bool,
+    /// Another output's window was in front of it when it closed, or came on its display since.
+    under: bool,
 }
 
-/// The spot for a window on `d`, one of `now`: the place with its very identity, else the place that is known again as
-/// it (another cable), else a new one. One display never gets a second place: `follow` would give it to the new one and
-/// take the window of the old one away.
-pub fn place(
-    saved: &mut Vec<Identity>,
-    names: &mut Vec<String>,
-    now: &[Display],
-    d: &Display,
-) -> Spot {
-    let exact = saved.iter().position(|i| *i == d.id);
-    let known = || {
-        let at = now.iter().position(|x| x.id == d.id)?;
-        known_again(saved, now).iter().position(|f| *f == Some(at))
-    };
-    let at = exact.or_else(known).unwrap_or_else(|| {
-        saved.push(d.id.clone());
-        names.push(d.name.clone());
-        saved.len() - 1
-    });
-    Spot {
-        saved: at,
-        opened: d.id.clone(),
-        asks: None,
-    }
-}
-
-/// Places again every window whose display is there under the very identity it was opened on, or else under the one its
-/// output asks for. What looked like the display on another cable may turn out to be its twin once both are there: a
-/// window stays on the very display it was opened on, and that display then has a place of its own.
-pub fn settle<'a>(
-    saved: &mut Vec<Identity>,
-    names: &mut Vec<String>,
-    spots: impl Iterator<Item = &'a mut Spot>,
-    now: &[Display],
-) {
-    for spot in spots {
-        let ids = [Some(&spot.opened), spot.asks.as_ref()];
-        let there = |id: &Identity| now.iter().find(|d| d.id == *id);
-        let found = ids.into_iter().flatten().find_map(there);
-        if let Some(d) = found {
-            let asks = spot.asks.take();
-            *spot = Spot {
-                asks,
-                ..place(saved, names, now, d)
-            };
-        }
-    }
+/// The display of `now` that the window at `spot` is on; a mirror is no place for an output.
+pub fn at(spot: &Spot, now: &[Display]) -> Option<usize> {
+    now.iter()
+        .position(|d| d.id == spot.on && d.mirrors.is_none())
 }
 
 pub fn mirror_line(name: &str, other: &str) -> String {
@@ -395,28 +312,33 @@ pub struct Wanted {
     pub trial: bool,
 }
 
+/// What displays of one kind have in common; only what the system calls them tells them apart.
+fn kind(i: &Identity) -> (u32, u32, u32) {
+    (i.vendor, i.model, i.serial)
+}
+
 /// What the stage remembers between two looks at the displays.
 #[derive(Debug, Default)]
 pub struct Places {
-    /// Every display seen since the program started, place by place, and the name of each.
-    pub saved: Vec<Identity>,
-    pub names: Vec<String>,
+    /// One entry per display seen since the program started: its identity now, or last, and its name.
+    pub seen: Vec<(Identity, String)>,
     /// The displays the outputs ask for, there or not.
     asked: Vec<Identity>,
-    /// Where the window of an output was when it was closed last, by the display it asks for (`Spot::asks`), which no
-    /// other output does: an edit closes a window and opens another in its place (FIX-91). It stays until nobody asks
-    /// for that display, as a window cannot always be made at the first try.
+    /// Where the window of an output was when it was closed last, by the display it asks for, which no other output
+    /// does: an edit closes a window and opens another in its place (FIX-91). It stays until that output has a window
+    /// again or nobody asks for that display, as a window cannot always be made at the first try.
     left: HashMap<Identity, Spot>,
-    /// The displays of the last look.
-    there: Vec<Identity>,
+    /// The displays of `seen` that are gone and have no window: the next of their kind takes such an entry over.
+    loose: Vec<Identity>,
 }
 
 impl Places {
     pub fn new(displays: &[Display]) -> Places {
         Places {
-            saved: displays.iter().map(|d| d.id.clone()).collect(),
-            names: displays.iter().map(|d| d.name.clone()).collect(),
-            there: displays.iter().map(|d| d.id.clone()).collect(),
+            seen: displays
+                .iter()
+                .map(|d| (d.id.clone(), d.name.clone()))
+                .collect(),
             ..Places::default()
         }
     }
@@ -427,62 +349,204 @@ impl Places {
         self.asked = displays;
     }
 
-    /// Every look at the displays, before anything else uses them.
-    pub fn look(&mut self, now: &mut [Display]) {
-        // A display that an output asks for gets its own place as it comes, so that no other output takes it by its kind
-        // (FIX-90). One that was there already may have an output that came by another cable: that one keeps it.
-        for d in now.iter() {
-            let new = !self.saved.contains(&d.id) && !self.there.contains(&d.id);
-            if new && self.asked.contains(&d.id) {
-                self.saved.push(d.id.clone());
-                self.names.push(d.name.clone());
-            }
-        }
-        keep_names(&self.saved, &mut self.names, now);
-        self.there = now.iter().map(|d| d.id.clone()).collect();
+    /// The name of the display of `spot`.
+    pub fn name(&self, spot: &Spot) -> String {
+        let entry = self.seen.iter().find(|s| s.0 == spot.on);
+        entry.map(|s| s.1.clone()).unwrap_or_default()
     }
 
-    /// The display a window for `wanted` goes on, of `now`, how it covers it, and its spot.
-    pub fn open(
+    fn has(&self, id: &Identity) -> bool {
+        self.seen.iter().any(|s| s.0 == *id)
+    }
+
+    /// An entry for `d`, if it has none: the one of a loose display of its kind, else a new one.
+    fn add(&mut self, d: &Display) {
+        if self.has(&d.id) {
+            return;
+        }
+        let loose = self.loose.iter().position(|i| kind(i) == kind(&d.id));
+        let old = loose.map(|at| self.loose.remove(at));
+        match self.seen.iter_mut().find(|s| Some(&s.0) == old.as_ref()) {
+            Some(entry) => entry.0 = d.id.clone(),
+            None => self.seen.push((d.id.clone(), d.name.clone())),
+        }
+    }
+
+    /// Every look at the displays, before anything else uses them. `windows` are the open ones.
+    pub fn look<'a>(&mut self, now: &mut [Display], windows: impl Iterator<Item = &'a mut Spot>) {
+        let mut left = std::mem::take(&mut self.left);
+        let mut spots: Vec<&mut Spot> = windows.collect();
+        // An output that has a window again needs nothing kept.
+        left.retain(|home, _| !spots.iter().any(|s| s.output && s.home == *home));
+        spots.extend(left.values_mut());
+        let there = |id: &Identity| now.iter().any(|d| d.id == *id);
+
+        // A window whose own display is there goes to it (FIX-94).
+        let mut left_behind = Vec::new();
+        for i in 0..spots.len() {
+            let Some(spot) = spots.get(i) else { continue };
+            let (home, was) = (spot.home.clone(), spot.on.clone());
+            let Some(d) = now.iter().find(|d| d.id == home && d.mirrors.is_none()) else {
+                continue;
+            };
+            if was == home {
+                continue;
+            }
+            let new = !self.has(&home);
+            if new && !there(&was) {
+                // The same display on another cable: one entry, and every window on it goes along.
+                if let Some(entry) = self.seen.iter_mut().find(|s| s.0 == was) {
+                    entry.0 = home.clone();
+                }
+                for s in spots.iter_mut().filter(|s| s.on == was) {
+                    s.on = home.clone();
+                }
+                continue;
+            }
+            if new {
+                self.seen.push((home.clone(), d.name.clone()));
+            }
+            if let Some(s) = spots.get_mut(i) {
+                s.on = home;
+            }
+            left_behind.push(was);
+        }
+        // A display that lost its last window here may be the twin of one that is gone: its entry stands aside, so that
+        // the other can be found as it.
+        let mut aside = Vec::new();
+        for was in left_behind {
+            if there(&was) && !spots.iter().any(|s| s.on == was) {
+                if let Some(at) = self.seen.iter().position(|s| s.0 == was) {
+                    aside.push(self.seen.remove(at));
+                }
+            }
+        }
+
+        // A display that an output waits for gets its entry before another is looked for by its kind (FIX-90).
+        let loose = |seen: &[(Identity, String)], spots: &[&mut Spot]| -> Vec<Identity> {
+            seen.iter()
+                .map(|s| &s.0)
+                .filter(|id| !there(id) && !spots.iter().any(|s| s.on == **id))
+                .cloned()
+                .collect()
+        };
+        self.loose = loose(&self.seen, &spots);
+        for d in now.iter() {
+            if self.asked.contains(&d.id) && !spots.iter().any(|s| s.home == d.id) {
+                self.add(d);
+            }
+        }
+
+        // What is left is looked for by its kind: another cable.
+        let ids: Vec<Identity> = self.seen.iter().map(|s| s.0.clone()).collect();
+        let mut moves = Vec::new();
+        for (entry, at) in self.seen.iter_mut().zip(known_again(&ids, now)) {
+            if let Some(d) = at.and_then(|at| now.get(at)).filter(|d| d.id != entry.0) {
+                let old = std::mem::replace(&mut entry.0, d.id.clone());
+                moves.push((old, d.id.clone()));
+            }
+        }
+        for spot in spots.iter_mut() {
+            if let Some((_, new)) = moves.iter().find(|m| m.0 == spot.on) {
+                spot.on = new.clone();
+            }
+        }
+
+        for entry in aside {
+            if !self.has(&entry.0) {
+                self.seen.push(entry);
+            }
+        }
+        self.loose = loose(&self.seen, &spots);
+        // macOS lists no screen, so no name, for a display that mirrors another: it keeps the one it had (FIX-16).
+        for d in now.iter_mut() {
+            if let Some(entry) = self.seen.iter_mut().find(|s| s.0 == d.id) {
+                if d.mirrors.is_some() {
+                    d.name.clone_from(&entry.1);
+                } else {
+                    entry.1.clone_from(&d.name);
+                }
+            }
+        }
+        self.left = left;
+    }
+
+    /// The spot for a window on `d`; `asks` is what its output asks for, none without an output.
+    pub fn spot(&mut self, d: &Display, asks: Option<Identity>) -> Spot {
+        self.add(d);
+        Spot {
+            on: d.id.clone(),
+            output: asks.is_some(),
+            home: asks.unwrap_or_else(|| d.id.clone()),
+            under: false,
+        }
+    }
+
+    /// The display a window for `wanted` goes on, of `now`, how it covers it, and its spot. Called right after `look`;
+    /// `others` are the open windows.
+    pub fn open<'a>(
         &mut self,
         now: &[Display],
         wanted: &Wanted,
+        others: impl Iterator<Item = &'a Spot>,
     ) -> Result<(usize, Cover, Spot), String> {
         let id: Option<Identity> = wanted.display.as_ref().and_then(|d| d.parse().ok());
-        if let Some(mut spot) = id.as_ref().and_then(|id| self.left.get(id).cloned()) {
-            let one = std::iter::once(&mut spot);
-            settle(&mut self.saved, &mut self.names, one, now);
-            let found = known_again(&self.saved, now);
-            if let Some(at) = found.get(spot.saved).copied().flatten() {
+        let others: Vec<&Spot> = others.collect();
+        if let Some(spot) = id.as_ref().and_then(|id| self.left.get(id)) {
+            // One that was behind another output's window does not come over it (FIX-95).
+            let covered = spot.under && others.iter().any(|o| o.output && o.on == spot.on);
+            let found = now.iter().position(|d| d.id == spot.on);
+            if let Some(at) = found.filter(|_| !covered) {
                 // A mirror is refused in the words of `choose`.
                 let at = choose(now, Some(&(at + 1).to_string()))?;
+                let spot = Spot {
+                    under: false,
+                    ..spot.clone()
+                };
                 return Ok((at, Cover::All, spot));
             }
         }
-        let (at, cover) = resolve(now, wanted, &self.asked, &self.saved, &self.names)?;
+        // The other outputs count with where they are now.
+        let asked: Vec<Identity> = self
+            .asked
+            .iter()
+            .filter(|a| Some(*a) != id.as_ref())
+            .map(|a| {
+                let window = others.iter().copied().find(|o| o.output && o.home == *a);
+                let spot = window.or_else(|| self.left.get(a));
+                spot.map_or(a, |s| &s.on).clone()
+            })
+            .collect();
+        let (at, cover) = resolve(now, wanted, &asked, &self.seen)?;
         let d = now.get(at).ok_or("There is no such display.")?;
-        let mut spot = place(&mut self.saved, &mut self.names, now, d);
-        spot.asks = id;
+        let spot = self.spot(d, id);
+        if spot.output {
+            for other in self.left.values_mut() {
+                if other.home != spot.home && other.on == spot.on {
+                    other.under = true;
+                }
+            }
+        }
         Ok((at, cover, spot))
     }
 
-    /// A window is closed.
-    pub fn close(&mut self, spot: Spot) {
-        if let Some(asks) = spot.asks.clone() {
-            self.left.insert(asks, spot);
+    /// A window is closed; `above` are those that were in front of it.
+    pub fn close<'a>(&mut self, mut spot: Spot, mut above: impl Iterator<Item = &'a Spot>) {
+        if spot.output {
+            spot.under = above.any(|o| o.output && o.on == spot.on);
+            self.left.insert(spot.home.clone(), spot);
         }
     }
 }
 
 /// The display an output goes on and how its window covers it, or the line for the operator. `asked` are the displays of
-/// all outputs, its own among them or not: it never goes on another's. `seen` and `names` are the displays seen since
-/// the program started, place by place.
+/// all outputs, its own among them or not: it never goes on another's. `seen` are the displays seen since the program
+/// started, with their names.
 pub fn resolve(
     displays: &[Display],
     wanted: &Wanted,
     asked: &[Identity],
-    seen: &[Identity],
-    names: &[String],
+    seen: &[(Identity, String)],
 ) -> Result<(usize, Cover), String> {
     if let Some(id) = &wanted.display {
         let id: Identity = id.parse()?;
@@ -496,15 +560,13 @@ pub fn resolve(
         }
         let at = known_again(&all, displays).first().copied().flatten();
         let Some(at) = at else {
-            let kind = |i: &Identity| (i.vendor, i.model, i.serial);
             let was = seen
                 .iter()
-                .position(|s| *s == id)
-                .or_else(|| seen.iter().position(|s| kind(s) == kind(&id)))
-                .and_then(|at| names.get(at));
+                .find(|s| s.0 == id)
+                .or_else(|| seen.iter().find(|s| kind(&s.0) == kind(&id)));
             let display = was.map_or_else(
                 || "a display that is not connected".into(),
-                |name| format!("its display “{name}”, which is not there"),
+                |(_, name)| format!("its display “{name}”, which is not there"),
             );
             return Err(format!("The output “{}” waits for {display}.", wanted.name));
         };
@@ -562,7 +624,7 @@ mod tests {
                 choice: choice.map(Into::into),
                 trial,
             };
-            resolve(&all, &wanted, &[], &[], &[])
+            resolve(&all, &wanted, &[], &[])
         };
         let id = |i: usize| all[i].id.clone();
         assert_eq!(of(Some(&id(1)), "A", None, false), Ok((1, Cover::All)));
@@ -583,29 +645,29 @@ mod tests {
     fn out_09_an_output_that_waits_names_its_display_in_words_never_by_its_code() {
         let all = [shown("Own", 1, true, None)];
         let room = shown("Room", 2, false, None).id;
-        let line = |display: &Identity, seen: &[Identity], names: &[String]| {
+        let line = |display: &Identity, seen: &[(Identity, String)]| {
             let wanted = Wanted {
                 name: "A".into(),
                 display: Some(display.to_string()),
                 ..Wanted::default()
             };
-            resolve(&all, &wanted, &[], seen, names).unwrap_err()
+            resolve(&all, &wanted, &[], seen).unwrap_err()
         };
-        let (seen, names) = (
-            [all[0].id.clone(), room.clone()],
-            ["Own".to_string(), "Room".to_string()],
-        );
+        let seen = [
+            (all[0].id.clone(), "Own".to_string()),
+            (room.clone(), "Room".to_string()),
+        ];
         let named = "The output “A” waits for its display “Room”, which is not there.";
-        assert_eq!(line(&room, &seen, &names), named);
+        assert_eq!(line(&room, &seen), named);
         // Seen on another cable, where the system called it something else.
         let recabled = Identity {
             system: "y".into(),
             ..room.clone()
         };
-        assert_eq!(line(&recabled, &seen, &names), named);
+        assert_eq!(line(&recabled, &seen), named);
         // Not seen since the program started: its identity has only numbers of its maker and model.
         let unseen = "The output “A” waits for a display that is not connected.";
-        assert_eq!(line(&room, &seen[..1], &names[..1]), unseen);
+        assert_eq!(line(&room, &seen[..1]), unseen);
     }
 
     /// FIX-88: two of a kind, each with an output. The output of the one that is out waits; it does not go on the twin.
@@ -624,7 +686,7 @@ mod tests {
                 ..Wanted::default()
             };
             let asked: Vec<Identity> = others.iter().map(|o| on(o).id).collect();
-            resolve(now, &wanted, &asked, &[], &[]).map(|(at, _)| at)
+            resolve(now, &wanted, &asked, &[]).map(|(at, _)| at)
         };
         let one = [own.clone(), on("a")];
         assert_eq!(of(&one, "a", &["b"]), Ok(1));
@@ -644,7 +706,7 @@ mod tests {
             ..Wanted::default()
         };
         assert_eq!(
-            resolve(&moved, &wanted, std::slice::from_ref(&own.id), &[], &[]),
+            resolve(&moved, &wanted, std::slice::from_ref(&own.id), &[]),
             Ok((1, Cover::All))
         );
         // Two outputs on one display of a pair do not make the other one unknown.

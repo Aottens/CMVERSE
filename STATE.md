@@ -32,18 +32,17 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
 - *Lock screens* is the engine's: on when a service goes live, it refuses routes, layouts, *Identify*, the test picture.
 - The Screens page (⌘5) lists each display and what it carries; each output *On*, *Waiting* or *Gone*, and why. An
-  output keeps its display on another cable and when it is renamed; of two of a kind it leaves the other output's alone.
+  output keeps its display on every cable and when it is renamed; of two of a kind it leaves the other output's alone.
 - The app shows each screen as the output drew it, before GO too, large on a click; *Quit* asks while an output is on.
 - The app wears the family's mark in Finder, the Dock and *About*, the README its lockup: copies from the brand repo.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
 1. VSA-04f, the song editor: nothing in the engine is in its way.
-2. FIX-93, a blocker with two displays of one kind: the one on another port goes dark when the other is pulled out.
-3. FIX-61, 67, 68, 71 to 74, 79 to 81 and 83: later.
+2. FIX-61, 67, 68, 71 to 74, 79 to 81 and 83: later.
 
 ## Waiting on the owner
-- FIX-77, FIX-87: the cable and a mirror on the HP, 4 minutes, with Claude (`tests/hardware/fix-77.md`).
+- FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac; before sharing, not before VSA-04.

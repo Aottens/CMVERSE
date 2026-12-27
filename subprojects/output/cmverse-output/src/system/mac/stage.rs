@@ -36,10 +36,7 @@ use objc2_quartz_core::CAMetalLayer;
 
 use super::glass::SystemGlass;
 use super::{every_display, online_ids, screen_number};
-use crate::display::{
-    follow, identities_now, place, pointer_home, resolve, settle, Display, Identity, Places, Seen,
-    Spot, Wanted,
-};
+use crate::display::{at, pointer_home, resolve, Display, Identity, Places, Seen, Spot, Wanted};
 use crate::feed::Order;
 use crate::gpu::{Area, Gpu};
 use crate::measure::Over;
@@ -50,7 +47,7 @@ struct Win {
     id: u64,
     window: Retained<NSWindow>,
     layer: Retained<CAMetalLayer>,
-    /// The place of its display in the list of those seen, the identity it was opened on and what its output asks for.
+    /// The display it is on and what its output asks for.
     spot: Spot,
     cover: Cover,
     orders: Sender<Order>,
@@ -355,7 +352,8 @@ fn serve(s: &mut Inner) {
 /// Every display now, a mirror under the name it had before.
 fn displays_now(s: &mut Inner) -> Result<Vec<Display>, String> {
     let mut now = every_display()?;
-    s.places.look(&mut now);
+    s.places
+        .look(&mut now, s.wins.iter_mut().map(|w| &mut w.spot));
     Ok(now)
 }
 
@@ -368,13 +366,12 @@ fn open_one(
     let now = displays_now(s)?;
     // *Identify* asks for the very display it names, and takes nothing an output left.
     let (at, cover, spot) = if identify {
-        let p = &mut s.places;
-        let (at, _) = resolve(&now, wanted, &[], &p.saved, &p.names)?;
+        let (at, _) = resolve(&now, wanted, &[], &s.places.seen)?;
         let d = now.get(at).ok_or("There is no such display.")?;
-        let spot = place(&mut p.saved, &mut p.names, &now, d);
-        (at, Cover::Middle, spot)
+        (at, Cover::Middle, s.places.spot(d, None))
     } else {
-        s.places.open(&now, wanted)?
+        s.places
+            .open(&now, wanted, s.wins.iter().map(|w| &w.spot))?
     };
     let d = now.get(at).ok_or("There is no such display.")?;
     let (mut win, glass) = make_window(&s.maker, d, spot, cover, orders)?;
@@ -405,7 +402,8 @@ fn close_one(s: &mut Inner, id: u64) {
         }
         w.window.orderOut(None);
         w.window.close();
-        s.places.close(w.spot);
+        s.places
+            .close(w.spot, s.wins.iter().skip(at).map(|w| &w.spot));
     }
 }
 
@@ -436,13 +434,10 @@ impl Stage {
         // Without windows to begin with, they come later by `Requests`, and the pointer is watched for them.
         let later = on_displays.is_empty();
         let (mut wins, mut glasses) = (Vec::new(), Vec::new());
-        for (saved, cover, orders) in on_displays {
-            let d = all.get(saved).ok_or("There is no such display.")?;
-            let spot = Spot {
-                saved,
-                opened: d.id.clone(),
-                asks: None,
-            };
+        let mut places = Places::new(all);
+        for (at, cover, orders) in on_displays {
+            let d = all.get(at).ok_or("There is no such display.")?;
+            let spot = places.spot(d, None);
             let (win, glass) = make_window(&maker, d, spot, cover, orders)?;
             glasses.push(glass);
             wins.push(win);
@@ -459,7 +454,7 @@ impl Stage {
             requests,
             next: 0,
             wins,
-            places: Places::new(all),
+            places,
             over: over.clone(),
             seen: seen.clone(),
             say,
@@ -566,23 +561,11 @@ fn screens_changed(s: &mut Inner) {
         s.again = true;
         return;
     };
-    let spots = s.wins.iter_mut().map(|w| &mut w.spot);
-    settle(&mut s.places.saved, &mut s.places.names, spots, &now);
-    let (found, unread) = follow(&s.places.saved, &now);
-    s.again = unread;
+    s.again = now.iter().any(Display::unread);
     let mut away = HashMap::new();
     for w in &mut s.wins {
-        let display = found
-            .get(w.spot.saved)
-            .copied()
-            .flatten()
-            .and_then(|i| now.get(i));
-        let name = s
-            .places
-            .names
-            .get(w.spot.saved)
-            .cloned()
-            .unwrap_or_default();
+        let display = at(&w.spot, &now).and_then(|i| now.get(i));
+        let name = s.places.name(&w.spot);
         match display.and_then(|d| Some((d, frame_of(s.mtm, d.handle, w.cover)?))) {
             Some((d, (frame, scale))) => {
                 w.handle = d.handle;
@@ -620,11 +603,10 @@ fn screens_changed(s: &mut Inner) {
             }
         }
     }
-    let ids = identities_now(&s.places.saved, &now);
     let on = s
         .wins
         .iter()
-        .filter_map(|w| Some((w.id, ids.get(w.spot.saved)?.to_string())))
+        .map(|w| (w.id, w.spot.on.to_string()))
         .collect();
     if let Ok(mut seen) = s.seen.lock() {
         seen.displays = now;

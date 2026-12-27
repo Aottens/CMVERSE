@@ -121,3 +121,7 @@ Parley, vello_cpu, vello_common, skrifa, wgpu and pollster: Apache-2.0 or MIT. o
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
+- What the stage remembers of the displays (OUT-02, OUT-04) is `display::Places`, without a window in it: one entry in `seen` per display,
+  whose identity goes along with the cable (`look`, called at every look at the displays), and a `Spot` per window. An entry that is gone
+  is found again by its kind only when no other can be meant. Two outputs that each ask for a display of one kind, one of which never had
+  one: a display on a third cable is not guessed. The tests in `live.rs` run the output's own loop on it, with random rows of changes too.

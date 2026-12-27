@@ -9,8 +9,8 @@
 
 use cmverse_draw::Painter;
 use cmverse_output::display::{
-    choose, follow, identities_now, keep_names, known_again, lines, monitors, number_scene,
-    own_space_line, place, settle, Display, Identity, Spot,
+    at, choose, known_again, lines, monitors, number_scene, own_space_line, Display, Identity,
+    Places, Spot,
 };
 
 fn id(system: &str, serial: u32) -> Identity {
@@ -32,6 +32,51 @@ fn display(name: &str, id: Identity) -> Display {
         main: false,
         mirrors: None,
         handle: 0,
+    }
+}
+
+/// What the stage does with the displays: its windows, and every change of the displays that they follow.
+struct Room {
+    places: Places,
+    windows: Vec<Spot>,
+}
+
+impl Room {
+    fn start(now: &[Display]) -> Room {
+        Room {
+            places: Places::new(now),
+            windows: vec![],
+        }
+    }
+
+    /// The same with a window on every display.
+    fn full(now: &[Display]) -> Room {
+        let mut room = Room::start(now);
+        (0..now.len()).for_each(|i| room.open(now, i));
+        room
+    }
+
+    /// An output or *Identify* on the display `now[at]`.
+    fn open(&mut self, now: &[Display], at: usize) {
+        let spot = self.places.spot(&now[at], None);
+        self.windows.push(spot);
+    }
+
+    /// The display that each window is on after a change, by its place in `now`; none has its window taken away.
+    fn change(&mut self, now: &[Display]) -> Vec<Option<usize>> {
+        let mut now = now.to_vec();
+        self.places.look(&mut now, self.windows.iter_mut());
+        self.windows.iter().map(|w| at(w, &now)).collect()
+    }
+
+    /// What is said of each window after a change: the identity of the display it is on, or was.
+    fn told(&mut self, now: &[Display]) -> Vec<Identity> {
+        self.change(now);
+        self.windows.iter().map(|w| w.on.clone()).collect()
+    }
+
+    fn names(&self) -> Vec<&str> {
+        self.places.seen.iter().map(|s| s.1.as_str()).collect()
     }
 }
 
@@ -147,11 +192,10 @@ fn out_03_a_display_that_cannot_be_read_for_a_moment_does_not_hold_up_the_others
     let mut desk = display("Desk", id("AAAA", 1));
     desk.main = true;
     let hall = display("Hall", id("BBBB", 2));
-    let saved = [desk.id.clone(), hall.id.clone()];
-    assert_eq!(
-        follow(&saved, &[desk.clone(), hall.clone()]),
-        (vec![Some(0), Some(1)], false)
-    );
+    let mut room = Room::full(&[desk.clone(), hall.clone()]);
+    let both = [desk.clone(), hall.clone()];
+    assert_eq!(room.change(&both), [Some(0), Some(1)]);
+    assert!(!both.iter().any(Display::unread));
     // The hall is pulled out while the system cannot say yet how large or how fast the desk is. The hall's window has
     // to go now: its picture may not land on the desk. And the system is asked again.
     for (width, rate) in [(0, 60.0), (1920, 0.0)] {
@@ -160,26 +204,22 @@ fn out_03_a_display_that_cannot_be_read_for_a_moment_does_not_hold_up_the_others
             rate,
             ..desk.clone()
         };
-        assert_eq!(follow(&saved, &[unread]), (vec![Some(0), None], true));
+        assert!(unread.unread());
+        assert_eq!(room.change(&[unread]), [Some(0), None]);
     }
     // The hall itself cannot be read: it is still there, so its picture stays, and the system is asked again.
     let unread = Display {
         height: 0,
         ..hall.clone()
     };
-    assert_eq!(
-        follow(&saved, &[desk.clone(), unread]),
-        (vec![Some(0), Some(1)], true)
-    );
+    assert!(unread.unread());
+    assert_eq!(room.change(&[desk.clone(), unread]), [Some(0), Some(1)]);
     // A mirror shows somebody else's picture, so it is no place for an output.
     let mirror = Display {
         mirrors: Some("Desk".into()),
         ..hall
     };
-    assert_eq!(
-        follow(&saved, &[desk, mirror]),
-        (vec![Some(0), None], false)
-    );
+    assert_eq!(room.change(&[desk, mirror]), [Some(0), None]);
 }
 
 /// FIX-13: a run says in which of the two settings of the Mac it was made, or that nobody knows.
@@ -199,11 +239,13 @@ fn out_03_a_setting_that_could_not_be_read_is_not_said_to_be_off() {
 #[test]
 fn out_02_a_mirror_keeps_the_name_it_had_before() {
     let (desk, hall) = (id("AAAA", 1), id("BBBB", 2));
-    let saved = [desk.clone(), hall.clone()];
-    let mut names = ["Desk".to_string(), "Display 2".to_string()];
-    let mut now = [display("Desk", desk.clone()), display("Hall", hall.clone())];
-    keep_names(&saved, &mut names, &mut now);
-    assert_eq!(names, ["Desk", "Hall"], "learned while it has one");
+    let start = [
+        display("Desk", desk.clone()),
+        display("Display 2", hall.clone()),
+    ];
+    let mut room = Room::start(&start);
+    room.change(&[display("Desk", desk.clone()), display("Hall", hall.clone())]);
+    assert_eq!(room.names(), ["Desk", "Hall"], "learned while it has one");
     let mirror = |name: &str, id: Identity| Display {
         mirrors: Some("Desk".into()),
         ..display(name, id)
@@ -213,11 +255,11 @@ fn out_02_a_mirror_keeps_the_name_it_had_before() {
         mirror("Display 2", hall),
         mirror("Display 3", id("CCCC", 3)),
     ];
-    keep_names(&saved, &mut names, &mut now);
+    room.places.look(&mut now, std::iter::empty());
     let shown: Vec<&str> = now.iter().map(|d| d.name.as_str()).collect();
     // One that was never seen by itself has nothing better.
     assert_eq!(shown, ["Desk", "Hall", "Display 3"]);
-    assert_eq!(names, ["Desk", "Hall"]);
+    assert_eq!(room.names(), ["Desk", "Hall"]);
 }
 
 /// FIX-18, FIX-84: a display that comes back on another cable is called something else by the system. Its output is
@@ -226,12 +268,12 @@ fn out_02_a_mirror_keeps_the_name_it_had_before() {
 fn out_08_the_display_of_an_output_is_found_under_the_name_the_system_has_for_it_now() {
     let saved = [id("AAAA", 1), id("BBBB", 2)];
     let same = saved.clone().map(|i| display("D", i));
-    assert_eq!(identities_now(&saved, &same), saved);
+    assert_eq!(Room::full(&same).told(&same), saved);
     let recabled = [same[0].clone(), display("Hall", id("CCCC", 2))];
-    let now = identities_now(&saved, &recabled);
+    let now = Room::full(&same).told(&recabled);
     assert_eq!(now, [id("AAAA", 1), id("CCCC", 2)]);
     // Gone: what it was.
-    assert_eq!(identities_now(&saved, &same[..1]), saved);
+    assert_eq!(Room::full(&same).told(&same[..1]), saved);
 }
 
 /// FIX-84: two of a kind, on two outputs. Neither is taken for the other in what is said of their outputs.
@@ -240,59 +282,24 @@ fn out_09_an_output_is_never_said_to_be_on_the_twin_of_its_display() {
     let saved = [id("DESK", 9), id("AAAA", 0), id("BBBB", 0)];
     let desk = || display("Desk", saved[0].clone());
     let twin = |system: &str| display("Twin", id(system, 0));
+    let told = |now: &[Display]| Room::full(&[desk(), twin("AAAA"), twin("BBBB")]).told(now);
     // The cable of one is out, whichever: its output is on what it was, not on the other.
-    assert_eq!(identities_now(&saved, &[desk(), twin("BBBB")]), saved);
-    assert_eq!(identities_now(&saved, &[desk(), twin("AAAA")]), saved);
+    assert_eq!(told(&[desk(), twin("BBBB")]), saved);
+    assert_eq!(told(&[desk(), twin("AAAA")]), saved);
     // The other mirrors the desk: that says nothing of this one, and the mirror is still itself.
     let mirror = Display {
         mirrors: Some("Desk".into()),
         ..twin("BBBB")
     };
-    assert_eq!(identities_now(&saved, &[desk(), mirror]), saved);
+    assert_eq!(told(&[desk(), mirror]), saved);
     // It comes back under another id: it is the only one left over, so that is where its output is.
-    let back = identities_now(&saved, &[desk(), twin("BBBB"), twin("CCCC")]);
+    let back = told(&[desk(), twin("BBBB"), twin("CCCC")]);
     assert_eq!(back, [id("DESK", 9), id("CCCC", 0), id("BBBB", 0)]);
-    let back = identities_now(&saved, &[desk(), twin("CCCC"), twin("AAAA")]);
+    let back = told(&[desk(), twin("CCCC"), twin("AAAA")]);
     assert_eq!(back, [id("DESK", 9), id("AAAA", 0), id("CCCC", 0)]);
     // Both under other ids: nobody can tell, so nobody guesses.
-    let both = identities_now(&saved, &[desk(), twin("CCCC"), twin("DDDD")]);
+    let both = told(&[desk(), twin("CCCC"), twin("DDDD")]);
     assert_eq!(both, saved);
-}
-
-/// What the stage does with the displays: its windows, and every change of the displays that they follow.
-#[derive(Default)]
-struct Room {
-    saved: Vec<Identity>,
-    names: Vec<String>,
-    windows: Vec<Spot>,
-}
-
-impl Room {
-    fn start(now: &[Display]) -> Room {
-        Room {
-            saved: now.iter().map(|d| d.id.clone()).collect(),
-            names: now.iter().map(|d| d.name.clone()).collect(),
-            windows: vec![],
-        }
-    }
-
-    /// An output or *Identify* on the display `now[at]`.
-    fn open(&mut self, now: &[Display], at: usize) {
-        let spot = place(&mut self.saved, &mut self.names, now, &now[at]);
-        self.windows.push(spot);
-    }
-
-    /// The display that each window is on after a change, by its place in `now`; none has its window taken away.
-    fn change(&mut self, now: &[Display]) -> Vec<Option<usize>> {
-        settle(
-            &mut self.saved,
-            &mut self.names,
-            self.windows.iter_mut(),
-            now,
-        );
-        let (found, _) = follow(&self.saved, now);
-        self.windows.iter().map(|w| found[w.saved]).collect()
-    }
 }
 
 /// FIX-87: the hall comes back on another cable, and then gets a second window: *Identify*, or an output made anew.
@@ -319,7 +326,7 @@ fn out_04_an_output_keeps_a_display_that_came_back_on_another_cable_and_was_used
         assert_eq!(room.change(&back), vec![Some(1); 3], "{system}");
         room.windows.pop();
     }
-    assert_eq!(room.names, ["Desk", "Hall"], "one display, one place");
+    assert_eq!(room.names(), ["Desk", "Hall"], "one display, one place");
 }
 
 /// FIX-87: what looks like the hall on another cable was its twin. Once both are there, each keeps its own window, and
@@ -354,21 +361,20 @@ fn out_02_a_new_display_gets_a_place_of_its_own() {
     room.open(&now, 1);
     room.open(&now, 1);
     room.open(&now, 0);
-    let places: Vec<usize> = room.windows.iter().map(|w| w.saved).collect();
-    assert_eq!(places, [1, 1, 0]);
-    assert_eq!(room.names, ["Desk", "Hall"]);
+    assert_eq!(room.change(&now), [Some(1), Some(1), Some(0)]);
+    assert_eq!(room.names(), ["Desk", "Hall"]);
 }
 
 /// FIX-87, FIX-16: a display on another cable keeps its one place, so its name is found there too when it mirrors.
 #[test]
 fn out_02_a_mirror_on_another_cable_keeps_the_name_it_had_before() {
-    let saved = [id("DESK", 9), id("AAAA", 2)];
-    let mut names = ["Desk".to_string(), "Hall".to_string()];
+    let desk = || display("Desk", id("DESK", 9));
+    let mut room = Room::start(&[desk(), display("Hall", id("AAAA", 2))]);
     let mirror = Display {
         mirrors: Some("Desk".into()),
         ..display("Display 2", id("BBBB", 2))
     };
-    let mut now = [display("Desk", id("DESK", 9)), mirror];
-    keep_names(&saved, &mut names, &mut now);
+    let mut now = [desk(), mirror];
+    room.places.look(&mut now, std::iter::empty());
     assert_eq!(now[1].name, "Hall");
 }
