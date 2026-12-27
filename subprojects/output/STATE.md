@@ -76,11 +76,15 @@ What is true now, for the next build. History is in git.
 - Which display a window is on, for what is said (OUT-09, OUT-08): `Seen.on`, by the window's id, which the stage fills from all it saved
   (`display::identities_now`), beside `displays` and `gone`. A mirror is still that display. `Here` keeps no identity of its own.
 - `resolve` names a display that is not there by the name the stage knew it by since the start (`s.saved`, `s.names`), else not at all.
-- One display, one place in `s.saved` (OUT-02, OUT-04): only `display::place` adds to it, and finds a display on another cable by
-  `known_again`. A window remembers its place and the identity it was opened on (`Spot`); at each change `settle` places it again when
-  that very identity is there, so of two of a kind each window keeps its own. `follow` does not know what the other outputs wait for (FIX-90).
-- `resolve` looks for a display with those of all other outputs beside it (`Wanted.others`, told by `Outlets::asked` before any is opened):
-  a twin is not taken. Of a pair with one out and the other on another cable at the start, both outputs wait and the operator chooses.
+- What the stage remembers of the displays is `display::Places`, without a window in it, so the tests in `live.rs` run the loop on it with
+  displays that are made up (`Hall`). One display, one place in `saved` (OUT-02, OUT-04): `place` finds a display on another cable by
+  `known_again`. A window has a `Spot`: its place, the identity it was opened on and the one its output asks for; at each change `settle`
+  places it again when one of these is there, so of two of a kind each window keeps its own. A place keeps
+  the identity it was first seen under: of two of a kind, the one on another cable is lost when the other is pulled out (FIX-93).
+- `Places.asked` are the displays of all outputs (`Outlets::asked`, told before any is opened). One of them that comes gets its own place
+  at once (`look`), so no other output takes it. `left` is where the window of an output was when an edit closed it: the output that
+  asks for the same display opens there again, whatever `resolve` would say.
+- `resolve` looks for a display with those of all other outputs beside it: a twin is not taken. Of a pair with one out and the other on another cable at the start, both outputs wait and the operator chooses.
 - AppKit answers `screensHaveSeparateSpaces` right only once there is an application object (`system/mac.rs`).
 - A display that turns into a mirror makes its output *Waiting* with `mirror_line` (`Loop::answer`), though the stage still counts it as away and
   its log says *gone*. macOS has no name for a mirror: `display::keep_names` gives it the one it had since the program started.

@@ -37,8 +37,8 @@ use objc2_quartz_core::CAMetalLayer;
 use super::glass::SystemGlass;
 use super::{every_display, online_ids, screen_number};
 use crate::display::{
-    follow, identities_now, keep_names, place, pointer_home, resolve, settle, Display, Identity,
-    Seen, Spot, Wanted,
+    follow, identities_now, place, pointer_home, resolve, settle, Display, Identity, Places, Seen,
+    Spot, Wanted,
 };
 use crate::feed::Order;
 use crate::gpu::{Area, Gpu};
@@ -50,7 +50,7 @@ struct Win {
     id: u64,
     window: Retained<NSWindow>,
     layer: Retained<CAMetalLayer>,
-    /// The place of its display in the list of those seen, and the identity it was opened on.
+    /// The place of its display in the list of those seen, the identity it was opened on and what its output asks for.
     spot: Spot,
     cover: Cover,
     orders: Sender<Order>,
@@ -79,6 +79,8 @@ pub enum Request {
         reply: Sender<Result<Opened, String>>,
     },
     Close(u64),
+    /// The displays all outputs ask for.
+    Asked(Vec<Identity>),
 }
 
 /// A window that was opened: its number for `Close`, the glass to feed it and its display's rate.
@@ -126,6 +128,10 @@ impl Requests {
         let _ = self.0.send(Request::Close(id));
     }
 
+    pub fn asked(&self, displays: Vec<Identity>) {
+        let _ = self.0.send(Request::Asked(displays));
+    }
+
     /// Every display as the stage saw it last; none when the lock is poisoned.
     pub fn displays(&self) -> Vec<Display> {
         self.1
@@ -151,8 +157,7 @@ struct Inner {
     requests: Receiver<Request>,
     next: u64,
     wins: Vec<Win>,
-    saved: Vec<Identity>,
-    names: Vec<String>,
+    places: Places,
     over: Arc<Mutex<Over>>,
     seen: Arc<Mutex<Seen>>,
     say: Sender<String>,
@@ -342,6 +347,7 @@ fn serve(s: &mut Inner) {
                 }
             }
             Request::Close(id) => close_one(s, id),
+            Request::Asked(displays) => s.places.asked(displays),
         }
     }
 }
@@ -349,7 +355,7 @@ fn serve(s: &mut Inner) {
 /// Every display now, a mirror under the name it had before.
 fn displays_now(s: &mut Inner) -> Result<Vec<Display>, String> {
     let mut now = every_display()?;
-    keep_names(&s.saved, &mut s.names, &mut now);
+    s.places.look(&mut now);
     Ok(now)
 }
 
@@ -360,10 +366,17 @@ fn open_one(
     identify: bool,
 ) -> Result<Opened, String> {
     let now = displays_now(s)?;
-    let (at, cover) = resolve(&now, wanted, &s.saved, &s.names)?;
-    let cover = if identify { Cover::Middle } else { cover };
+    // *Identify* asks for the very display it names, and takes nothing an output left.
+    let (at, cover, spot) = if identify {
+        let p = &mut s.places;
+        let (at, _) = resolve(&now, wanted, &[], &p.saved, &p.names)?;
+        let d = now.get(at).ok_or("There is no such display.")?;
+        let spot = place(&mut p.saved, &mut p.names, &now, d);
+        (at, Cover::Middle, spot)
+    } else {
+        s.places.open(&now, wanted)?
+    };
     let d = now.get(at).ok_or("There is no such display.")?;
-    let spot = place(&mut s.saved, &mut s.names, &now, d);
     let (mut win, glass) = make_window(&s.maker, d, spot, cover, orders)?;
     s.next += 1;
     win.id = s.next;
@@ -392,6 +405,7 @@ fn close_one(s: &mut Inner, id: u64) {
         }
         w.window.orderOut(None);
         w.window.close();
+        s.places.close(w.spot);
     }
 }
 
@@ -427,6 +441,7 @@ impl Stage {
             let spot = Spot {
                 saved,
                 opened: d.id.clone(),
+                asks: None,
             };
             let (win, glass) = make_window(&maker, d, spot, cover, orders)?;
             glasses.push(glass);
@@ -444,8 +459,7 @@ impl Stage {
             requests,
             next: 0,
             wins,
-            saved: all.iter().map(|d| d.id.clone()).collect(),
-            names: all.iter().map(|d| d.name.clone()).collect(),
+            places: Places::new(all),
             over: over.clone(),
             seen: seen.clone(),
             say,
@@ -553,8 +567,8 @@ fn screens_changed(s: &mut Inner) {
         return;
     };
     let spots = s.wins.iter_mut().map(|w| &mut w.spot);
-    settle(&mut s.saved, &mut s.names, spots, &now);
-    let (found, unread) = follow(&s.saved, &now);
+    settle(&mut s.places.saved, &mut s.places.names, spots, &now);
+    let (found, unread) = follow(&s.places.saved, &now);
     s.again = unread;
     let mut away = HashMap::new();
     for w in &mut s.wins {
@@ -563,7 +577,12 @@ fn screens_changed(s: &mut Inner) {
             .copied()
             .flatten()
             .and_then(|i| now.get(i));
-        let name = s.names.get(w.spot.saved).cloned().unwrap_or_default();
+        let name = s
+            .places
+            .names
+            .get(w.spot.saved)
+            .cloned()
+            .unwrap_or_default();
         match display.and_then(|d| Some((d, frame_of(s.mtm, d.handle, w.cover)?))) {
             Some((d, (frame, scale))) => {
                 w.handle = d.handle;
@@ -601,7 +620,7 @@ fn screens_changed(s: &mut Inner) {
             }
         }
     }
-    let ids = identities_now(&s.saved, &now);
+    let ids = identities_now(&s.places.saved, &now);
     let on = s
         .wins
         .iter()

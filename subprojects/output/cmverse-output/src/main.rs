@@ -514,8 +514,6 @@ struct Here {
     /// For the default output only: `--display` and `--window`.
     display: Option<String>,
     window: bool,
-    /// Every output asked for: each one is opened knowing what displays the others have.
-    asked: Vec<Output>,
     /// The window of each output, and whether it covers its display.
     open: HashMap<String, (u64, bool)>,
     /// The feeds of the numbers that *Identify* shows, by the id of their windows.
@@ -525,7 +523,13 @@ struct Here {
 
 impl Outlets for Here {
     fn asked(&mut self, outputs: &[Output]) {
-        self.asked = outputs.to_vec();
+        // Each output is opened knowing what displays the others have.
+        if let Some(windows) = &self.windows {
+            let displays = outputs
+                .iter()
+                .filter_map(|o| o.display.as_ref()?.parse().ok());
+            windows.asked(displays.collect());
+        }
     }
 
     fn open(
@@ -555,12 +559,6 @@ impl Outlets for Here {
         let wanted = Wanted {
             name: o.name.clone(),
             display: o.display.clone(),
-            others: self
-                .asked
-                .iter()
-                .filter(|other| other.name != o.name)
-                .filter_map(|other| other.display.clone())
-                .collect(),
             choice: self.display.clone(),
             trial: self.window,
         };
@@ -676,7 +674,6 @@ fn live(args: &[String]) -> Result<(), String> {
         windows,
         display: o.display.clone(),
         window: o.window,
-        asked: vec![],
         open: HashMap::new(),
         numbers: HashMap::new(),
         awake: None,

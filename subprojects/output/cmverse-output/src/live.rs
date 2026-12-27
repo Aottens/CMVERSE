@@ -944,6 +944,7 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
     use super::*;
+    use crate::display::{follow, settle, Display, Identity, Places, Spot, Wanted};
 
     #[test]
     fn eng_06_the_daemon_comes_back_on_the_port_of_the_output_and_its_words_do_not_grow() {
@@ -1208,6 +1209,259 @@ mod tests {
         };
         looping.sync(vec![output("A"), output("B")]);
         assert_eq!(*told.lock().unwrap(), ["A: A B", "B: A B"]);
+    }
+
+    /// Outlets with the stage's own memory of the displays, and displays that are made up: what the stage does, without
+    /// its windows.
+    #[derive(Default)]
+    struct Hall {
+        now: Vec<Display>,
+        places: Places,
+        windows: HashMap<String, Spot>,
+        /// The next window that has a display cannot be made.
+        fails: bool,
+    }
+
+    /// A display of one kind, all without a number: only what the system calls it tells it from the others.
+    fn twin(system: &str) -> Display {
+        Display {
+            id: Identity {
+                vendor: 1,
+                model: 2,
+                serial: 0,
+                system: system.into(),
+            },
+            name: "Twin".into(),
+            width: 1920,
+            height: 1080,
+            rate: 60.0,
+            main: false,
+            mirrors: None,
+            handle: 0,
+        }
+    }
+
+    impl Hall {
+        /// The displays there are from now on, by what the system calls them.
+        fn plug(&mut self, systems: &[&str]) {
+            self.now = systems.iter().map(|s| twin(s)).collect();
+            self.places.look(&mut self.now);
+            let spots = self.windows.values_mut();
+            let places = &mut self.places;
+            settle(&mut places.saved, &mut places.names, spots, &self.now);
+        }
+
+        /// The display that the window of `name` is on; none without a window, or when its display is gone.
+        fn on(&self, name: &str) -> Option<String> {
+            let place = self.windows.get(name)?.saved;
+            let at = follow(&self.places.saved, &self.now)
+                .0
+                .get(place)
+                .copied()??;
+            Some(self.now[at].id.system.clone())
+        }
+    }
+
+    impl Outlets for std::sync::Arc<std::sync::Mutex<Hall>> {
+        fn asked(&mut self, outputs: &[Output]) {
+            let displays = outputs
+                .iter()
+                .filter_map(|o| o.display.as_ref()?.parse().ok());
+            self.lock().unwrap().places.asked(displays.collect());
+        }
+        fn open(
+            &mut self,
+            o: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            let hall = &mut *self.lock().unwrap();
+            let wanted = Wanted {
+                name: o.name.clone(),
+                display: o.display.clone(),
+                ..Wanted::default()
+            };
+            hall.places.look(&mut hall.now);
+            let (_, _, spot) = hall.places.open(&hall.now, &wanted)?;
+            if std::mem::take(&mut hall.fails) {
+                return Err("The system has no screen for it.".into());
+            }
+            hall.windows.insert(o.name.clone(), spot);
+            Ok(channel().0)
+        }
+        fn close(&mut self, name: &str) {
+            let hall = &mut *self.lock().unwrap();
+            if let Some(spot) = hall.windows.remove(name) {
+                hall.places.close(spot);
+            }
+        }
+    }
+
+    type Shared = std::sync::Arc<std::sync::Mutex<Hall>>;
+
+    /// A loop in a hall with these displays at the start.
+    fn hall(systems: &[&str]) -> (Loop, Shared) {
+        let hall = Shared::default();
+        {
+            let mut h = hall.lock().unwrap();
+            let at_start: Vec<Display> = systems.iter().map(|s| twin(s)).collect();
+            h.places = Places::new(&at_start);
+            h.plug(systems);
+        }
+        let (a, b, c, d) = (channel().0, channel().0, channel().0, channel().0);
+        let looping = Loop::new(None, Box::new(hall.clone()), a, b, c, d, None);
+        (looping, hall)
+    }
+
+    /// An output on the display that the system called `system` when the operator chose it.
+    fn output_on(name: &str, system: &str, width: u32) -> Output {
+        Output {
+            name: name.into(),
+            display: Some(twin(system).id.to_string()),
+            width,
+            height: 1080,
+            routes: vec![],
+        }
+    }
+
+    /// FIX-91: two of a kind, B out since the start, and A back on another cable. What the operator changes of an output
+    /// that is not its display leaves it on the display it is on, however often, also while a cable is out.
+    #[test]
+    fn out_02_an_edit_of_an_output_does_not_lose_the_display_it_is_on() {
+        let (mut looping, hall) = hall(&["A"]);
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        let right = || output_on("Right", "B", 1920);
+        looping.sync(vec![output_on("Left", "A", 1920), right()]);
+        assert_eq!((on("Left").as_deref(), on("Right")), (Some("A"), None));
+        hall.lock().unwrap().plug(&[]);
+        hall.lock().unwrap().plug(&["C"]);
+        assert_eq!(on("Left").as_deref(), Some("C"));
+        // Its name, and its size.
+        looping.sync(vec![output_on("Wall", "A", 1920), right()]);
+        assert_eq!(on("Wall").as_deref(), Some("C"), "a new name");
+        looping.sync(vec![output_on("Wall", "A", 1280), right()]);
+        assert_eq!(on("Wall").as_deref(), Some("C"), "a new size");
+        // Made, but the system had no window for it at the first try.
+        hall.lock().unwrap().fails = true;
+        looping.sync(vec![output_on("Wall", "A", 1920), right()]);
+        assert_eq!(on("Wall"), None, "no window yet");
+        looping.retry();
+        assert_eq!(on("Wall").as_deref(), Some("C"), "at the second try");
+        // Its name while its cable is out: it comes back on a third port.
+        hall.lock().unwrap().plug(&[]);
+        looping.sync(vec![output_on("Hall", "A", 1280), right()]);
+        assert_eq!(on("Hall"), None);
+        hall.lock().unwrap().plug(&["D"]);
+        looping.retry();
+        assert_eq!(on("Hall").as_deref(), Some("D"), "renamed while it was out");
+        // Its own display after all: it goes there as if nothing was edited, and the one that is left is the other's.
+        hall.lock().unwrap().plug(&["D", "A"]);
+        looping.retry();
+        assert_eq!(on("Hall").as_deref(), Some("A"));
+        assert_eq!(on("Right").as_deref(), Some("D"));
+    }
+
+    /// FIX-91: the same for an output that was put on the only one of its kind at the start, though the system called that
+    /// something else by then: its own identity was never seen.
+    #[test]
+    fn out_02_an_edit_keeps_an_output_on_a_display_that_was_on_another_cable_since_the_start() {
+        let (mut looping, hall) = hall(&["C"]);
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        looping.sync(vec![output_on("Left", "A", 1920)]);
+        assert_eq!(on("Left").as_deref(), Some("C"));
+        hall.lock().unwrap().plug(&["C", "B"]);
+        let right = || output_on("Right", "B", 1920);
+        looping.sync(vec![output_on("Left", "A", 1920), right()]);
+        assert_eq!(on("Right").as_deref(), Some("B"));
+        hall.lock().unwrap().plug(&["C"]);
+        looping.sync(vec![output_on("Wall", "A", 1920), right()]);
+        assert_eq!(on("Wall").as_deref(), Some("C"));
+        assert_eq!(on("Right"), None, "gone, not on the twin");
+    }
+
+    /// FIX-91: what an edit remembers ends with the output: one made later on that display goes where the operator put it.
+    #[test]
+    fn out_02_a_removed_output_leaves_nothing_behind_for_the_next_one() {
+        let (mut looping, hall) = hall(&["A"]);
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        looping.sync(vec![output_on("Left", "A", 1920)]);
+        hall.lock().unwrap().plug(&["C"]);
+        assert_eq!(on("Left").as_deref(), Some("C"));
+        looping.sync(vec![output_on("Other", "C", 1920)]);
+        assert_eq!((on("Left"), on("Other").as_deref()), (None, Some("C")));
+        hall.lock().unwrap().plug(&["C", "A"]);
+        looping.sync(vec![
+            output_on("Other", "C", 1920),
+            output_on("New", "A", 1920),
+        ]);
+        assert_eq!(on("Other").as_deref(), Some("C"));
+        assert_eq!(on("New").as_deref(), Some("A"));
+    }
+
+    /// FIX-90: two of a kind, B out since the start. A is pulled out and B plugged in: that is the display the other
+    /// output waits for, so A's output does not go there, whether its window or the other output hears of it first.
+    #[test]
+    fn out_04_an_output_does_not_go_on_the_display_that_another_one_waits_for() {
+        for asks_first in [false, true] {
+            let (mut looping, hall) = hall(&["A"]);
+            let on = |name: &str| hall.lock().unwrap().on(name);
+            looping.sync(vec![
+                output_on("Left", "A", 1920),
+                output_on("Right", "B", 1920),
+            ]);
+            assert_eq!((on("Left").as_deref(), on("Right")), (Some("A"), None));
+            if asks_first {
+                hall.lock().unwrap().now = vec![twin("B")];
+                looping.retry();
+            }
+            hall.lock().unwrap().plug(&["B"]);
+            assert_eq!(on("Left"), None, "asked first: {asks_first}");
+            looping.retry();
+            assert_eq!((on("Left"), on("Right").as_deref()), (None, Some("B")));
+            // Its own is back, on another cable: the only one left over.
+            hall.lock().unwrap().plug(&["B", "C"]);
+            assert_eq!(on("Left").as_deref(), Some("C"));
+            assert_eq!(on("Right").as_deref(), Some("B"));
+        }
+    }
+
+    /// FIX-90: the display that an output waits for may be the one it is on, back on the cable it was chosen on: its
+    /// window goes on there, whatever cable it was on when the program started.
+    #[test]
+    fn out_04_an_output_goes_on_when_its_display_is_back_on_the_cable_it_was_chosen_on() {
+        let (mut looping, hall) = hall(&["C"]);
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        looping.sync(vec![output_on("Left", "A", 1920)]);
+        assert_eq!(on("Left").as_deref(), Some("C"));
+        // Another output waits for a twin that never comes: that changes nothing for this one.
+        looping.sync(vec![
+            output_on("Left", "A", 1920),
+            output_on("Right", "B", 1920),
+        ]);
+        hall.lock().unwrap().plug(&[]);
+        assert_eq!(on("Left"), None);
+        hall.lock().unwrap().plug(&["A"]);
+        assert_eq!(on("Left").as_deref(), Some("A"));
+        // The first one comes beside it: it stays where it is.
+        hall.lock().unwrap().plug(&["A", "C"]);
+        assert_eq!(on("Left").as_deref(), Some("A"));
+    }
+
+    /// FIX-90: the page offers a display that came on another cable, though an output is on it. One made there comes over
+    /// the first, which keeps its place: when the new one is removed the display is not left empty.
+    #[test]
+    fn out_04_an_output_made_on_the_display_of_another_does_not_take_it_away() {
+        let (mut looping, hall) = hall(&["A"]);
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        let left = || output_on("Left", "A", 1920);
+        looping.sync(vec![left()]);
+        hall.lock().unwrap().plug(&["C"]);
+        looping.sync(vec![left(), output_on("New", "C", 1920)]);
+        hall.lock().unwrap().plug(&["C"]);
+        assert_eq!(on("New").as_deref(), Some("C"));
+        looping.sync(vec![left()]);
+        hall.lock().unwrap().plug(&["C"]);
+        assert_eq!(on("Left").as_deref(), Some("C"));
     }
 
     fn monitor(display: &str, name: &str, (width, height): (u32, u32), rate: f64) -> Monitor {
