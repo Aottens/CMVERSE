@@ -56,16 +56,16 @@ impl Room {
         room
     }
 
-    /// An output or *Identify* on the display `now[at]`.
+    /// An output on the display `now[at]`, chosen as it is called now.
     fn open(&mut self, now: &[Display], at: usize) {
-        let spot = self.places.spot(&now[at], None);
+        let spot = self.places.spot(&now[at], Some(now[at].id.clone()));
         self.windows.push(spot);
     }
 
     /// The display that each window is on after a change, by its place in `now`; none has its window taken away.
     fn change(&mut self, now: &[Display]) -> Vec<Option<usize>> {
         let mut now = now.to_vec();
-        self.places.look(&mut now, self.windows.iter_mut());
+        let _ = self.places.look(&mut now, self.windows.iter_mut());
         self.windows.iter().map(|w| at(w, &now)).collect()
     }
 
@@ -255,7 +255,7 @@ fn out_02_a_mirror_keeps_the_name_it_had_before() {
         mirror("Display 2", hall),
         mirror("Display 3", id("CCCC", 3)),
     ];
-    room.places.look(&mut now, std::iter::empty());
+    let _ = room.places.look(&mut now, std::iter::empty());
     let shown: Vec<&str> = now.iter().map(|d| d.name.as_str()).collect();
     // One that was never seen by itself has nothing better.
     assert_eq!(shown, ["Desk", "Hall", "Display 3"]);
@@ -302,7 +302,7 @@ fn out_09_an_output_is_never_said_to_be_on_the_twin_of_its_display() {
     assert_eq!(both, saved);
 }
 
-/// FIX-87: the hall comes back on another cable, and then gets a second window: *Identify*, or an output made anew.
+/// FIX-87: the hall comes back on another cable, and then gets a second window: an output made anew.
 /// Its output stays on it at every change after that, whichever cable it is on.
 #[test]
 fn out_04_an_output_keeps_a_display_that_came_back_on_another_cable_and_was_used_again() {
@@ -375,6 +375,6 @@ fn out_02_a_mirror_on_another_cable_keeps_the_name_it_had_before() {
         ..display("Display 2", id("BBBB", 2))
     };
     let mut now = [desk(), mirror];
-    room.places.look(&mut now, std::iter::empty());
+    let _ = room.places.look(&mut now, std::iter::empty());
     assert_eq!(now[1].name, "Hall");
 }

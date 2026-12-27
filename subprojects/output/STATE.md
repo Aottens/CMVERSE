@@ -73,21 +73,25 @@ What is true now, for the next build. History is in git.
   picture again; the row of that ends it (`Held.off`). `Follow::kept` is the same without that look: what the displays took last. It is
   for the first answer on a connection, until its `scenes` come (ENG-06), and for the pictures for the apps (UI-11). There an output that
   never took a picture says nothing of its screens; in `on` it keeps them off. In `tests/live.rs` an output with a `/` in its name waits.
-- Which display a window is on, for what is said (OUT-09, OUT-08): `Seen.on`, by the window's id, which the stage fills from all it saved
-  (`display::identities_now`), beside `displays` and `gone`. A mirror is still that display. `Here` keeps no identity of its own.
-- `resolve` names a display that is not there by the name the stage knew it by since the start (`s.saved`, `s.names`), else not at all.
+- Which display a window is on, for what is said (OUT-09, OUT-08): `Seen.on`, by the window's id, which the stage fills from the spots of
+  its windows (`Spot.on`), beside `displays` and `gone`. A mirror is still that display. `Here` keeps no identity of its own.
+- `resolve` names a display that is not there by the name the stage knew it by since the start (`Places.seen`), else not at all.
 - What the stage remembers of the displays is `display::Places`, without a window in it, so the tests in `live.rs` run the loop on it with
-  displays that are made up (`Hall`). One display, one place in `saved` (OUT-02, OUT-04): `place` finds a display on another cable by
-  `known_again`. A window has a `Spot`: its place, the identity it was opened on and the one its output asks for; at each change `settle`
-  places it again when one of these is there, so of two of a kind each window keeps its own. A place keeps
-  the identity it was first seen under: of two of a kind, the one on another cable is lost when the other is pulled out (FIX-93).
-- `Places.asked` are the displays of all outputs (`Outlets::asked`, told before any is opened). One of them that comes gets its own place
-  at once (`look`), so no other output takes it. `left` is where the window of an output was when an edit closed it: the output that
-  asks for the same display opens there again, whatever `resolve` would say.
+  displays that are made up (`Hall`), random rows of changes too. `seen` has one entry per display, whose identity goes along with the
+  cable; every window has a `Spot`: the display it is `on` and the one its output asks for (`home`). `look` is called at every look at
+  the displays and is the only one that moves a window (OUT-02, OUT-04):
+  - A window whose display is connected stays there, also when `home` comes. Only one that is behind another output's goes to `home` as that comes.
+  - A window whose display is gone goes to `home` at the moment that comes (`last`), else to the only one of its kind that can be meant.
+    `stood` are the displays that once stood beside the others: they are other displays, so no picture goes to one by itself, also when
+    it comes back first. A display put into the very port where such a twin once was cannot be told from it, and its output waits.
+  - Of two that may both be meant neither is taken: the operator chooses. *Identify* changes nothing in `Places`.
+  - `look` says when a window has to be shown elsewhere; the stage then does so within a second (`Inner.again`).
+- `Places.asked` are the displays of all outputs (`Outlets::asked`, told before any is opened). `left` is where the window of an output was
+  when an edit closed it: the output that asks for the same display opens there again, or waits for it.
 - `resolve` looks for a display with those of all other outputs beside it: a twin is not taken. Of a pair with one out and the other on another cable at the start, both outputs wait and the operator chooses.
 - AppKit answers `screensHaveSeparateSpaces` right only once there is an application object (`system/mac.rs`).
 - A display that turns into a mirror makes its output *Waiting* with `mirror_line` (`Loop::answer`), though the stage still counts it as away and
-  its log says *gone*. macOS has no name for a mirror: `display::keep_names` gives it the one it had since the program started.
+  its log says *gone*. macOS has no name for a mirror: `Places::look` gives it the one it had since the program started.
 - An output's declared size lies as a whole in the middle of its display, in its shape (`Route::of`, `gpu.rs`); the test picture does the same.
 - A test picture is made only while its display is there, at its size and rate: `retry` asks again each second (`Loop::test_pictures`).
 - *Identify* (OUT-02): the message `identify` opens a window with `Cover::Middle` on that display (`Requests::identify`, the main one
@@ -121,7 +125,3 @@ Parley, vello_cpu, vello_common, skrifa, wgpu and pollster: Apache-2.0 or MIT. o
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
-- What the stage remembers of the displays (OUT-02, OUT-04) is `display::Places`, without a window in it: one entry in `seen` per display,
-  whose identity goes along with the cable (`look`, called at every look at the displays), and a `Spot` per window. An entry that is gone
-  is found again by its kind only when no other can be meant. Two outputs that each ask for a display of one kind, one of which never had
-  one: a display on a third cable is not guessed. The tests in `live.rs` run the output's own loop on it, with random rows of changes too.

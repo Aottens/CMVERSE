@@ -1218,9 +1218,18 @@ mod tests {
         now: Vec<Display>,
         places: Places,
         /// In the order they were opened, so the last one is in front.
-        windows: Vec<(String, Spot)>,
+        windows: Vec<Window>,
+        /// The stage shows its windows anew within a second.
+        again: bool,
         /// The next window that has a display cannot be made.
         fails: bool,
+    }
+
+    struct Window {
+        name: String,
+        spot: Spot,
+        /// The display it is shown on, which is not where its spot is until the stage has shown it there.
+        shown: Option<String>,
     }
 
     /// A display of one kind, all without a number: only what the system calls it tells it from the others.
@@ -1246,14 +1255,47 @@ mod tests {
         /// The displays there are from now on, by what the system calls them.
         fn plug(&mut self, systems: &[&str]) {
             self.now = systems.iter().map(|s| twin(s)).collect();
-            let spots = self.windows.iter_mut().map(|w| &mut w.1);
-            self.places.look(&mut self.now, spots);
+            self.changed();
         }
 
-        /// The display that the window of `name` is on; none without a window, or when its display is gone.
+        /// As the stage does at every look at the displays.
+        fn look(&mut self) {
+            let spots = self.windows.iter_mut().map(|w| &mut w.spot);
+            self.again |= self.places.look(&mut self.now, spots);
+        }
+
+        /// As `screens_changed`: every window is shown on its display.
+        fn changed(&mut self) {
+            self.look();
+            self.again = false;
+            for w in &mut self.windows {
+                w.shown = at(&w.spot, &self.now).map(|i| self.now[i].id.system.clone());
+            }
+        }
+
+        /// A second goes by.
+        fn second(&mut self) {
+            if self.again {
+                self.changed();
+            }
+        }
+
+        /// The display that the window of `name` is shown on; none without a window, or when its display is gone.
         fn on(&self, name: &str) -> Option<String> {
-            let (_, spot) = self.windows.iter().find(|w| w.0 == name)?;
-            Some(self.now[at(spot, &self.now)?].id.system.clone())
+            self.windows.iter().find(|w| w.name == name)?.shown.clone()
+        }
+
+        /// The output whose picture is seen on a display.
+        fn seen_on(&self, system: &str) -> Option<String> {
+            let mut front = self.windows.iter().rev();
+            let window = front.find(|w| w.shown.as_deref() == Some(system))?;
+            Some(window.name.clone())
+        }
+
+        /// *Identify* on a display, and its 5 s are over.
+        fn identify(&mut self, system: &str) {
+            self.look();
+            let _ = self.places.spot(&twin(system), None);
         }
     }
 
@@ -1276,22 +1318,25 @@ mod tests {
                 display: o.display.clone(),
                 ..Wanted::default()
             };
-            let spots = hall.windows.iter_mut().map(|w| &mut w.1);
-            hall.places.look(&mut hall.now, spots);
-            let others = hall.windows.iter().map(|w| &w.1);
-            let (_, _, spot) = hall.places.open(&hall.now, &wanted, others)?;
+            hall.look();
+            let others = hall.windows.iter().map(|w| &w.spot);
+            let (at, _, spot) = hall.places.open(&hall.now, &wanted, others)?;
             if std::mem::take(&mut hall.fails) {
                 return Err("The system has no screen for it.".into());
             }
-            hall.windows.push((o.name.clone(), spot));
+            hall.windows.push(Window {
+                name: o.name.clone(),
+                spot,
+                shown: Some(hall.now[at].id.system.clone()),
+            });
             Ok(channel().0)
         }
         fn close(&mut self, name: &str) {
             let hall = &mut *self.lock().unwrap();
-            if let Some(at) = hall.windows.iter().position(|w| w.0 == name) {
-                let (_, spot) = hall.windows.remove(at);
+            if let Some(at) = hall.windows.iter().position(|w| w.name == name) {
+                let spot = hall.windows.remove(at).spot;
                 hall.places
-                    .close(spot, hall.windows[at..].iter().map(|w| &w.1));
+                    .close(spot, hall.windows[at..].iter().map(|w| &w.spot));
             }
         }
     }
@@ -1353,11 +1398,12 @@ mod tests {
         hall.lock().unwrap().plug(&["D"]);
         looping.retry();
         assert_eq!(on("Hall").as_deref(), Some("D"), "renamed while it was out");
-        // Its own display after all: it goes there as if nothing was edited, and the one that is left is the other's.
+        // A second display comes, on the cable the first was chosen on: the first keeps its picture (FIX-97), and the new
+        // one is the other output's.
         hall.lock().unwrap().plug(&["D", "A"]);
         looping.retry();
-        assert_eq!(on("Hall").as_deref(), Some("A"));
-        assert_eq!(on("Right").as_deref(), Some("D"));
+        assert_eq!(on("Hall").as_deref(), Some("D"));
+        assert_eq!(on("Right").as_deref(), Some("A"));
     }
 
     /// FIX-91: the same for an output that was put on the only one of its kind at the start, though the system called that
@@ -1536,7 +1582,7 @@ mod tests {
         let on = |name: &str| hall.lock().unwrap().on(name);
         assert_eq!(on("Left").as_deref(), Some("D"));
         assert_eq!(on("Newer").as_deref(), Some("D"));
-        assert_eq!(hall.lock().unwrap().windows.last().unwrap().0, "Newer");
+        assert_eq!(hall.lock().unwrap().windows.last().unwrap().name, "Newer");
     }
 
     /// FIX-93: a display that is new to the program and that the operator chose is not one more of its kind for ever:
@@ -1630,51 +1676,284 @@ mod tests {
         assert_eq!(on("Right").as_deref(), Some("B"));
     }
 
-    /// FIX-90, FIX-93, FIX-94: two of a kind, each with an output. The two are never on one display, a display that is not
-    /// touched keeps a picture, and a new name changes nothing.
+    /// FIX-97: the output was chosen on A and is on another cable. A twin plugged into A does not take its picture away,
+    /// nor when it is pulled out, nor when the cable of the output's own display is out while the twin is there.
     #[test]
-    fn out_04_of_two_displays_the_one_not_touched_keeps_a_picture_whatever_is_done() {
-        for seed in 0..400 {
-            let mut dice = Dice(seed);
-            let mut cables = [Some("A"), Some("B")];
-            let (mut looping, hall) = hall(&["A", "B"]);
+    fn out_04_a_twin_on_the_cable_an_output_was_chosen_on_does_not_take_its_picture() {
+        let (mut looping, hall) = hall(&["C"]);
+        looping.sync(vec![output_on("Left", "A", 1920)]);
+        let rows = [
+            (&["C", "A"][..], Some("C")),
+            (&["C"], Some("C")),
+            (&["C", "A"], Some("C")),
+            // Its own cable: the twin that stood beside it is another display, whatever it is called.
+            (&["A"], None),
+            (&["A", "C"], Some("C")),
+            (&["A"], None),
+            (&["A", "D"], Some("D")),
+            // The twin is put away, and the display goes from port to port as before.
+            (&["D"], Some("D")),
+            (&["E"], Some("E")),
+            (&[], None),
+            (&["A"], Some("A")),
+        ];
+        for (now, on) in rows {
+            hall.lock().unwrap().plug(now);
+            looping.retry();
+            hall.lock().unwrap().second();
+            assert_eq!(hall.lock().unwrap().on("Left").as_deref(), on, "{now:?}");
+        }
+    }
+
+    /// FIX-97: the same with a second output: its display goes to the cable the first was chosen on. Neither picture goes to
+    /// the display that nobody touched.
+    #[test]
+    fn out_04_a_display_goes_with_its_output_to_the_cable_another_was_chosen_on() {
+        let (mut looping, hall) = hall(&["C", "B"]);
+        let two = |left: &str| vec![output_on(left, "A", 1920), output_on("Right", "B", 1920)];
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        looping.sync(two("Left"));
+        assert_eq!(
+            (on("Left").as_deref(), on("Right").as_deref()),
+            (Some("C"), Some("B"))
+        );
+        for now in [&["C"][..], &["C", "A"]] {
+            hall.lock().unwrap().plug(now);
+            looping.retry();
+            assert_eq!(on("Left").as_deref(), Some("C"), "{now:?}");
+        }
+        assert_eq!(on("Right").as_deref(), Some("A"));
+        // The first one's cable is out: it does not come over the second, also not with a new name.
+        hall.lock().unwrap().plug(&["A"]);
+        assert_eq!((on("Left"), on("Right").as_deref()), (None, Some("A")));
+        looping.sync(two("Wall"));
+        looping.retry();
+        assert_eq!((on("Wall"), on("Right").as_deref()), (None, Some("A")));
+        hall.lock().unwrap().plug(&["A", "C"]);
+        looping.retry();
+        assert_eq!(
+            (on("Wall").as_deref(), on("Right").as_deref()),
+            (Some("C"), Some("A"))
+        );
+    }
+
+    /// FIX-97: a second display that nobody has an output for shows none when the first is pulled out, also not when the
+    /// output gets a new name meanwhile.
+    #[test]
+    fn out_04_a_picture_does_not_go_to_a_twin_that_stands_beside_its_display() {
+        for start in [&["A"][..], &["A", "B"]] {
+            let (mut looping, hall) = hall(start);
             let on = |name: &str| hall.lock().unwrap().on(name);
-            let mut name = "Left".to_string();
-            let mut done = vec![];
-            looping.sync(vec![
+            looping.sync(vec![output_on("Left", "A", 1920)]);
+            hall.lock().unwrap().plug(&["A", "B"]);
+            hall.lock().unwrap().plug(&["B"]);
+            assert_eq!(on("Left"), None, "{start:?}");
+            looping.sync(vec![output_on("Wall", "A", 1920)]);
+            looping.retry();
+            assert_eq!(on("Wall"), None, "{start:?}");
+            hall.lock().unwrap().plug(&["B", "C"]);
+            looping.retry();
+            assert_eq!(on("Wall").as_deref(), Some("C"), "{start:?}");
+        }
+    }
+
+    /// FIX-97: the displays go to sleep and come back one by one, the one without an output first. It was there before, so
+    /// it is known: the picture waits for its own display, whichever cable that is on.
+    #[test]
+    fn out_04_a_twin_that_wakes_first_does_not_get_the_picture() {
+        let (mut looping, hall) = hall(&["A"]);
+        let on = || hall.lock().unwrap().on("Left");
+        looping.sync(vec![output_on("Left", "A", 1920)]);
+        hall.lock().unwrap().plug(&["A", "B"]);
+        for own in ["A", "C", "D", "C", "A"] {
+            hall.lock().unwrap().plug(&["B"]);
+            hall.lock().unwrap().plug(&["B", own]);
+            assert_eq!(on().as_deref(), Some(own));
+            hall.lock().unwrap().plug(&[]);
+            hall.lock().unwrap().plug(&["B"]);
+            assert_eq!(on(), None, "own display on {own}");
+            hall.lock().unwrap().plug(&["B", own]);
+            assert_eq!(on().as_deref(), Some(own));
+        }
+    }
+
+    /// FIX-97: a second output is made over the first and removed again. A twin stands beside it on the cable the first was
+    /// chosen on: the first is not sent there, so its own display has its picture back. A twin that comes while the first
+    /// is covered does get it.
+    #[test]
+    fn out_04_an_output_that_is_covered_keeps_its_display_while_a_twin_stands_beside_it() {
+        let (mut looping, hall) = hall(&["C"]);
+        let left = || output_on("Left", "A", 1920);
+        let new = || output_on("New", "C", 1920);
+        let seen_on = |system: &str| hall.lock().unwrap().seen_on(system);
+        looping.sync(vec![left()]);
+        assert_eq!(seen_on("C").as_deref(), Some("Left"));
+        hall.lock().unwrap().plug(&["C", "A"]);
+        looping.sync(vec![left(), new()]);
+        hall.lock().unwrap().plug(&["C", "A"]);
+        assert_eq!((seen_on("C").as_deref(), seen_on("A")), (Some("New"), None));
+        looping.sync(vec![left()]);
+        hall.lock().unwrap().plug(&["C", "A"]);
+        assert_eq!(
+            (seen_on("C").as_deref(), seen_on("A")),
+            (Some("Left"), None)
+        );
+        hall.lock().unwrap().plug(&["C"]);
+        looping.sync(vec![left(), new()]);
+        hall.lock().unwrap().plug(&["C", "A"]);
+        assert_eq!(seen_on("C").as_deref(), Some("New"));
+        assert_eq!(seen_on("A").as_deref(), Some("Left"));
+    }
+
+    /// FIX-98: two of a kind on other cables, and one output. *Identify* is how the operator finds out which is which: it
+    /// decides nothing.
+    #[test]
+    fn out_02_identify_does_not_make_an_output_guess() {
+        for shown in ["C", "D"] {
+            let (mut looping, hall) = hall(&["A", "B"]);
+            looping.sync(vec![output_on("Left", "A", 1920)]);
+            hall.lock().unwrap().plug(&[]);
+            hall.lock().unwrap().plug(&["C", "D"]);
+            assert_eq!(hall.lock().unwrap().on("Left"), None);
+            hall.lock().unwrap().identify(shown);
+            hall.lock().unwrap().plug(&["C", "D"]);
+            assert_eq!(hall.lock().unwrap().on("Left"), None, "after {shown}");
+        }
+    }
+
+    /// FIX-99: both displays are back on other cables. The operator says which is the one, and so the other is known too:
+    /// its window is shown there within a second, not at some later change of the displays.
+    #[test]
+    fn out_04_a_window_that_got_its_display_by_what_was_done_to_another_is_shown_there() {
+        let (mut looping, hall) = hall(&["A", "B"]);
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        let two = |right: &str| {
+            vec![
                 output_on("Left", "A", 1920),
-                output_on("Right", "B", 1920),
-            ]);
+                output_on("Right", right, 1920),
+            ]
+        };
+        looping.sync(two("B"));
+        hall.lock().unwrap().plug(&[]);
+        hall.lock().unwrap().plug(&["C", "D"]);
+        assert_eq!((on("Left"), on("Right")), (None, None));
+        looping.sync(two("C"));
+        looping.retry();
+        hall.lock().unwrap().second();
+        assert_eq!(
+            (on("Left").as_deref(), on("Right").as_deref()),
+            (Some("D"), Some("C"))
+        );
+    }
+
+    /// FIX-93 to FIX-99: two displays of one kind, on any cable at the start or not there yet, for two outputs, for one, and
+    /// with a third made over another. Whatever is done: a display that is not touched keeps the very picture it has, a
+    /// cable out and in again changes nothing, and *Identify* decides nothing.
+    #[test]
+    fn out_04_what_is_not_touched_keeps_its_picture_whatever_is_done() {
+        for seed in 0..1200 {
+            let mut dice = Dice(seed);
+            let one = dice.cable(&[]);
+            let mut cables = [one, dice.cable(&[one])];
+            if dice.throw(4) == 0 {
+                cables[1] = None;
+            }
+            let start: Vec<&str> = cables.iter().flatten().copied().collect();
+            // The second hall gets the same, and *Identify* besides.
+            let mut rooms = [hall(&start), hall(&start)];
+            let mut pair = dice.throw(3) > 0;
+            let (mut left, mut right) = ("Left".to_string(), "Right".to_string());
+            // Whether the operator made the second output, over the first or not.
+            let (mut new, mut made) = (None, false);
+            let mut done = vec![format!("start {start:?}, pair {pair}")];
             for step in 0..40 {
-                let was = [on(&name), on("Right")];
-                let touched = dice.throw(3);
-                match touched {
-                    // Now and then the system has no window for it at the first try.
-                    2 => {
-                        name = format!("Left {step}");
-                        hall.lock().unwrap().fails = dice.throw(2) == 0;
+                let was = cables;
+                // The display that is touched, and whether the third output is.
+                let (mut touched, mut third, mut fails) = (None, false, false);
+                match dice.throw(if step == 0 { 1 } else { 9 }) {
+                    0 if step == 0 => {}
+                    // Out, in on any cable, or out and in again on the same.
+                    0..=3 => {
+                        let i = dice.throw(2);
+                        if dice.throw(3) > 0 {
+                            touched = Some(i);
+                            cables[i] = if dice.throw(2) == 0 {
+                                None
+                            } else {
+                                dice.cable(&cables)
+                            };
+                        } else if cables[i].is_some() {
+                            for (_, hall) in &rooms {
+                                let rest: Vec<&str> = cables[1 - i].into_iter().collect();
+                                hall.lock().unwrap().plug(&rest);
+                            }
+                            done.push(format!("{:?} out and in", cables[i]));
+                        }
                     }
-                    i if dice.throw(2) == 0 => cables[i] = None,
-                    i => cables[i] = dice.cable(&cables),
+                    4 => left = format!("Left {step}"),
+                    5 => right = format!("Right {step}"),
+                    // The app offers a display that no output asks for.
+                    6 => {
+                        third = true;
+                        let free = cables.iter().flatten().copied();
+                        let mut free = free.filter(|c| *c != "A" && (!pair || *c != "B"));
+                        new = if new.is_some() { None } else { free.next() };
+                    }
+                    // The second output is removed, or made on the display that was B.
+                    7 if new != Some("B") => (pair, third, made) = (!pair, true, true),
+                    _ => {}
                 }
-                done.push(format!("{cables:?} {name}"));
+                if touched.is_none() && !third {
+                    fails = dice.throw(4) == 0;
+                }
+                done.push(format!(
+                    "{cables:?} {left} {right} {pair} {new:?} fails {fails}"
+                ));
                 let there: Vec<&str> = cables.iter().flatten().copied().collect();
-                hall.lock().unwrap().plug(&there);
-                looping.sync(vec![
-                    output_on(&name, "A", 1920),
-                    output_on("Right", "B", 1920),
-                ]);
-                looping.retry();
-                let now = [on(&name), on("Right")];
-                assert!(now[0].is_none() || now[0] != now[1], "{now:?} {done:#?}");
-                let kept = cables.iter().enumerate().filter(|(i, _)| *i != touched);
-                for cable in kept.filter_map(|(_, c)| c.map(String::from)).map(Some) {
-                    assert!(
-                        !was.contains(&cable) || now.contains(&cable),
-                        "{was:?} {now:?} {done:#?}"
-                    );
+                let mut after = vec![];
+                for (n, (looping, hall)) in rooms.iter_mut().enumerate() {
+                    let picture = |system: &str| {
+                        let name = hall.lock().unwrap().seen_on(system);
+                        // Without the number of a new name.
+                        name.map(|n| n.split(' ').next().unwrap().to_string())
+                    };
+                    let before: Vec<_> = was.iter().map(|c| c.and_then(picture)).collect();
+                    hall.lock().unwrap().plug(&there);
+                    if n == 1 && !there.is_empty() {
+                        hall.lock().unwrap().identify(there[step % there.len()]);
+                    }
+                    let mut outputs = vec![output_on(&left, "A", 1920)];
+                    outputs.extend(pair.then(|| output_on(&right, "B", 1920)));
+                    outputs.extend(new.map(|c| output_on("New", c, 1920)));
+                    hall.lock().unwrap().fails = fails;
+                    looping.sync(outputs);
+                    looping.retry();
+                    hall.lock().unwrap().second();
+                    let now: Vec<_> = cables.iter().map(|c| c.and_then(picture)).collect();
+                    for i in (0..2).filter(|i| touched != Some(*i)) {
+                        let kept = before[i].is_none() || before[i] == now[i];
+                        // Only what an output that is made or removed covers, or gives free, may change with it.
+                        let its = [&before[i], &now[i]].into_iter().flatten();
+                        let its = its.into_iter().any(|n| n != "Left");
+                        assert!(
+                            kept || (third && its),
+                            "{before:?} {now:?} {seed} {done:#?}"
+                        );
+                    }
+                    let l = hall.lock().unwrap().on(&left);
+                    let r = hall.lock().unwrap().on(&right);
+                    assert!(made || l.is_none() || l != r, "{l:?} {seed} {done:#?}");
+                    // One more look changes nothing.
+                    let shown = |h: &Hall| -> Vec<_> {
+                        h.windows.iter().map(|w| w.shown.clone()).collect()
+                    };
+                    let mut h = hall.lock().unwrap();
+                    let first = shown(&h);
+                    h.changed();
+                    assert_eq!(first, shown(&h), "{seed} {done:#?}");
+                    after.push(first);
                 }
-                assert!(touched != 2 || now == was, "{was:?} {now:?} {done:#?}");
+                assert_eq!(after[0], after[1], "after Identify {seed} {done:#?}");
             }
         }
     }
