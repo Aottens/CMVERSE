@@ -36,7 +36,9 @@ use objc2_quartz_core::CAMetalLayer;
 
 use super::glass::SystemGlass;
 use super::{every_display, online_ids, screen_number};
-use crate::display::{follow, keep_names, pointer_home, resolve, Display, Identity, Seen, Wanted};
+use crate::display::{
+    follow, identities_now, keep_names, pointer_home, resolve, Display, Identity, Seen, Wanted,
+};
 use crate::feed::Order;
 use crate::gpu::{Area, Gpu};
 use crate::measure::Over;
@@ -86,8 +88,6 @@ pub struct Opened {
     /// For the line "Using display …".
     pub number: usize,
     pub name: String,
-    /// The identity of the display.
-    pub display: String,
     pub cover: Cover,
 }
 
@@ -136,6 +136,11 @@ impl Requests {
     /// The name of the display of window `id`, while that display is gone.
     pub fn gone(&self, id: u64) -> Option<String> {
         self.1.lock().ok()?.gone.get(&id).cloned()
+    }
+
+    /// The identity of the display window `id` is on now.
+    pub fn display(&self, id: u64) -> Option<String> {
+        self.1.lock().ok()?.on.get(&id).cloned()
     }
 }
 
@@ -374,11 +379,11 @@ fn open_one(
         rate: d.rate,
         number: at + 1,
         name: d.name.clone(),
-        display: d.id.to_string(),
         cover,
     };
     if let Ok(mut seen) = s.seen.lock() {
         seen.displays = now.clone();
+        seen.on.insert(win.id, d.id.to_string());
     }
     s.wins.push(win);
     Ok(opened)
@@ -389,6 +394,7 @@ fn close_one(s: &mut Inner, id: u64) {
         let w = s.wins.remove(at);
         if let Ok(mut seen) = s.seen.lock() {
             seen.gone.remove(&id);
+            seen.on.remove(&id);
         }
         w.window.orderOut(None);
         w.window.close();
@@ -595,9 +601,16 @@ fn screens_changed(s: &mut Inner) {
             }
         }
     }
+    let ids = identities_now(&s.saved, &now);
+    let on = s
+        .wins
+        .iter()
+        .filter_map(|w| Some((w.id, ids.get(w.saved)?.to_string())))
+        .collect();
     if let Ok(mut seen) = s.seen.lock() {
         seen.displays = now;
         seen.gone = away;
+        seen.on = on;
     }
 }
 

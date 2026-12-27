@@ -9,7 +9,7 @@
 
 use cmverse_draw::Painter;
 use cmverse_output::display::{
-    choose, follow, identity_now, keep_names, known_again, lines, monitors, number_scene,
+    choose, follow, identities_now, keep_names, known_again, lines, monitors, number_scene,
     own_space_line, Display, Identity,
 };
 
@@ -220,21 +220,41 @@ fn out_02_a_mirror_keeps_the_name_it_had_before() {
     assert_eq!(names, ["Desk", "Hall"]);
 }
 
-/// FIX-18, the review of #72: a display that comes back on another cable is called something else by the system. Its
-/// output is looked up by what it is called now, or its test picture gets no size and rate.
+/// FIX-18, FIX-84: a display that comes back on another cable is called something else by the system. Its output is
+/// looked up by what it is called now, or its test picture gets no size and rate.
 #[test]
 fn out_08_the_display_of_an_output_is_found_under_the_name_the_system_has_for_it_now() {
-    let (desk, hall) = (id("AAAA", 1), id("BBBB", 2));
-    let was = hall.to_string();
-    let same = [display("Desk", desk.clone()), display("Hall", hall)];
-    assert_eq!(identity_now(&was, &same), was);
-    let recabled = id("CCCC", 2);
-    let now = [
-        display("Desk", desk.clone()),
-        display("Hall", recabled.clone()),
-    ];
-    assert_eq!(identity_now(&was, &now), recabled.to_string());
-    // Gone, or not an identity: what it was.
-    assert_eq!(identity_now(&was, &[display("Desk", desk)]), was);
-    assert_eq!(identity_now("x", &same), "x");
+    let saved = [id("AAAA", 1), id("BBBB", 2)];
+    let same = saved.clone().map(|i| display("D", i));
+    assert_eq!(identities_now(&saved, &same), saved);
+    let recabled = [same[0].clone(), display("Hall", id("CCCC", 2))];
+    let now = identities_now(&saved, &recabled);
+    assert_eq!(now, [id("AAAA", 1), id("CCCC", 2)]);
+    // Gone: what it was.
+    assert_eq!(identities_now(&saved, &same[..1]), saved);
+}
+
+/// FIX-84: two of a kind, on two outputs. Neither is taken for the other in what is said of their outputs.
+#[test]
+fn out_09_an_output_is_never_said_to_be_on_the_twin_of_its_display() {
+    let saved = [id("DESK", 9), id("AAAA", 0), id("BBBB", 0)];
+    let desk = || display("Desk", saved[0].clone());
+    let twin = |system: &str| display("Twin", id(system, 0));
+    // The cable of one is out, whichever: its output is on what it was, not on the other.
+    assert_eq!(identities_now(&saved, &[desk(), twin("BBBB")]), saved);
+    assert_eq!(identities_now(&saved, &[desk(), twin("AAAA")]), saved);
+    // The other mirrors the desk: that says nothing of this one, and the mirror is still itself.
+    let mirror = Display {
+        mirrors: Some("Desk".into()),
+        ..twin("BBBB")
+    };
+    assert_eq!(identities_now(&saved, &[desk(), mirror]), saved);
+    // It comes back under another id: it is the only one left over, so that is where its output is.
+    let back = identities_now(&saved, &[desk(), twin("BBBB"), twin("CCCC")]);
+    assert_eq!(back, [id("DESK", 9), id("CCCC", 0), id("BBBB", 0)]);
+    let back = identities_now(&saved, &[desk(), twin("CCCC"), twin("AAAA")]);
+    assert_eq!(back, [id("DESK", 9), id("AAAA", 0), id("CCCC", 0)]);
+    // Both under other ids: nobody can tell, so nobody guesses.
+    let both = identities_now(&saved, &[desk(), twin("CCCC"), twin("DDDD")]);
+    assert_eq!(both, saved);
 }

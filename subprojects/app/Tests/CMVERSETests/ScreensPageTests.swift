@@ -262,4 +262,24 @@ import XCTest
         // One line of this type is at most 14 high.
         XCTAssertGreaterThan(try XCTUnwrap(lines.last) - XCTUnwrap(lines.first), 20)
     }
+
+    /// FIX-82: a help tag on the whole row took the place of the switch's in it, also when it was empty (UI-13).
+    func test_out_09_the_test_pictures_switch_says_the_lock_in_its_help_tag_whatever_the_output_says() throws {
+        let zones = Zones(width: 1280), left = zones.rail + zones.service + 2
+        let middle = CGRect(x: left, y: zones.status + 1, width: 1280 - zones.screens - 1 - left, height: 200)
+        let waits = "The output “Side” waits for its display."
+        for (state, why) in [("on", nil), ("waiting", waits)] as [(String, String?)] {
+            let engine = EngineClient(port: 0)
+            engine.receive(try changed(["displays": [own, projector], "locked": true,
+                                        "outputs": [output("Side", projectorID, ["room"], state, why, test: false)]]))
+            let ui = UIState()
+            ui.page = .screens
+            let desk = Desk(engine, ui)
+            defer { desk.close() }
+            let tags = try desk.helpTags(in: middle)
+            XCTAssertTrue(tags.contains(Words.lockedTest), "\(state): \(tags)")
+            XCTAssertTrue(tags.contains(Words.lockedIdentify), "\(state): \(tags)")
+            XCTAssertEqual(tags.contains(waits), why != nil, "the output's own reason, \(state): \(tags)")
+        }
+    }
 }

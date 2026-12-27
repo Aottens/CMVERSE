@@ -233,7 +233,7 @@ as an older output's, which tells no displays and no outputs.
   or of which one of the displays is gone or mirrors another, until that display is back and took the picture (OUT-12). After a connection
   was lost it is still what is on, so a daemon that started again can compare it with what it saved and leave the screens alone (ENG-06,
   VSA-01g). For that reason alone the answers before the first `scenes` of a connection name what each screen's displays took last,
-  also of a display that is gone.
+  also of a display that is gone; an output that never took a picture is left out of that.
 - `ready`: the ids of the `next`s that can go on without waiting: text drawn, media opened.
 - `failed`: what the output cannot do now, one line each in words for the operator. They are in the app's `messages` for as long as they are here (ENG-12).
   While the display of an output is gone a line names that display and the output (OUT-04).
@@ -253,7 +253,7 @@ as an older output's, which tells no displays and no outputs.
 
 For the apps (UI-11). After the answer that says a screen shows the scene `id`, or, while a display of that screen is gone, once
 the output holds it for when the display is back, the output sends that scene's picture for the screen, drawn by the same painter at 960 × 540, as an RGB PNG in base64; for a screen it has no display for, as soon as it is drawn. Again
-for every screen after the first answer on a new connection. A picture of more than 768 KiB is not sent. Nothing on the thread
+for every screen after the first answer on a new connection. A display that never took a picture is not waited for. A picture of more than 768 KiB is not sent. Nothing on the thread
 that feeds a display waits for it. The daemon keeps the last one of each screen for as long as that output is connected. A `picture`
 without a `screen` or a `png` gets an `error`, as any message that is no message of this contract.
 

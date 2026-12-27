@@ -11,7 +11,7 @@ use std::time::Duration;
 use cmverse_core::{Layer, Monitor, Outline, Output, Scene, TextBox, TextStyle};
 use cmverse_draw::Painter;
 use cmverse_output::display::{
-    choose, identity_now, lines, monitors, number_scene, own_space_line, Display, Wanted,
+    choose, lines, monitors, number_scene, own_space_line, Display, Wanted,
 };
 use cmverse_output::feed::{Feed, Glass, Order};
 use cmverse_output::gpu::Gpu;
@@ -516,8 +516,6 @@ struct Here {
     window: bool,
     /// The window of each output, and whether it covers its display.
     open: HashMap<String, (u64, bool)>,
-    /// The identity of the display of each output's window.
-    shown: HashMap<String, String>,
     /// The feeds of the numbers that *Identify* shows, by the id of their windows.
     numbers: HashMap<u64, Sender<Order>>,
     awake: Option<system::Awake>,
@@ -564,13 +562,11 @@ impl Outlets for Here {
         feed_live(&self.gpu, opened.glass, rate, from, say, log);
         self.open
             .insert(o.name.clone(), (opened.id, opened.cover == Cover::All));
-        self.shown.insert(o.name.clone(), opened.display.clone());
         self.awake();
         Ok(orders)
     }
 
     fn close(&mut self, name: &str) {
-        self.shown.remove(name);
         if let (Some((id, _)), Some(windows)) = (self.open.remove(name), &self.windows) {
             windows.close(id);
         }
@@ -585,11 +581,8 @@ impl Outlets for Here {
     }
 
     fn display(&self, name: &str) -> Option<String> {
-        let was = self.shown.get(name)?;
-        Some(match &self.windows {
-            Some(w) => identity_now(was, &w.displays()),
-            None => was.clone(),
-        })
+        let (id, _) = self.open.get(name)?;
+        self.windows.as_ref()?.display(*id)
     }
 
     fn gone(&self, name: &str) -> Option<String> {
@@ -672,7 +665,6 @@ fn live(args: &[String]) -> Result<(), String> {
         display: o.display.clone(),
         window: o.window,
         open: HashMap::new(),
-        shown: HashMap::new(),
         numbers: HashMap::new(),
         awake: None,
     };

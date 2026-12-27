@@ -70,12 +70,13 @@ impl Display {
     }
 }
 
-/// What the main thread saw of the displays, for the threads that cannot ask the system: every display, and the name of
-/// the display of each window (by its id) that is gone.
+/// What the main thread saw of the displays, for the threads that cannot ask the system: every display, and for each
+/// window (by its id) the identity of the display it is on now, and the name of that display while it is gone.
 #[derive(Default)]
 pub struct Seen {
     pub displays: Vec<Display>,
     pub gone: HashMap<u64, String>,
+    pub on: HashMap<u64, String>,
 }
 
 /// What the answer tells of the displays (OUT-02), in the system's order.
@@ -131,14 +132,15 @@ pub fn known_again(saved: &[Identity], displays: &[Display]) -> Vec<Option<usize
     found
 }
 
-/// The identity that the display of `was` has now: on another cable the system calls it something else, and it is looked
-/// up by that name. `was` itself when it cannot be read or found.
-pub fn identity_now(was: &str, displays: &[Display]) -> String {
-    was.parse::<Identity>()
-        .ok()
-        .and_then(|id| known_again(&[id], displays).first().copied().flatten())
-        .and_then(|at| displays.get(at))
-        .map_or_else(|| was.into(), |d| d.id.to_string())
+/// The identity each display of `saved` has now, place by place: on another cable the system calls it something else, and
+/// it is looked up by that name. Its own when it cannot be found. All are looked for together, so that two of a kind are
+/// not taken for each other.
+pub fn identities_now(saved: &[Identity], now: &[Display]) -> Vec<Identity> {
+    saved
+        .iter()
+        .zip(known_again(saved, now))
+        .map(|(was, at)| at.and_then(|at| now.get(at)).map_or(was, |d| &d.id).clone())
+        .collect()
 }
 
 /// Like `known_again`, but a mirror is no place for an output. The flag says the system must be asked again: some

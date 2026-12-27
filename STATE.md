@@ -6,7 +6,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Now
 - The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
   words what is wrong. It saves where the service is, and after a power cut opens there with black screens. Engine and
-  output start each other again within 2 and 3 s, and the picture stays.
+  output start each other again within 2 and 3 s, and the picture stays, also while another output waits.
 - GO in the Mac app changes the picture full screen on a second display; the next slide is drawn ahead and the picture
   stays when the engine stops; 60 ms or less from command to picture, 95 of 100. Try it: `scripts/try.sh`.
 - The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
@@ -37,13 +37,13 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. A fix block of FIX-86 (a working display goes black when the engine restarts while another output waits), FIX-84
-   (two displays of one kind, the same code) and FIX-82 (a help tag; it closes VSA-05i). No HP needed.
-2. VSA-04f, the song editor: nothing in the engine is in its way. FIX-61, 67, 68, 71 to 74, 79 to 81 and 83: later.
+1. VSA-04f, the song editor: nothing in the engine is in its way.
+2. FIX-87, before a service: after another cable and *Identify*, an output can lose its display when the displays
+   change again. With it FIX-88 (two of one kind, one out at the start) and FIX-89 (a test). No HP needed.
+3. FIX-61, 67, 68, 71 to 74, 79 to 81 and 83: later.
 
 ## Waiting on the owner
 - FIX-77: cable out and in, and a mirror, on the HP: 3 minutes, with Claude (`tests/hardware/fix-77.md`).
-- VSA-05i: one help tag, after FIX-82 (`tests/hardware/vsa-05i.md`; Claude can do it, without the HP).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
 - SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac; before sharing, not before VSA-04.
