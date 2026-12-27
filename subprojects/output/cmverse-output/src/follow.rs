@@ -207,7 +207,7 @@ impl<P: Clone> Follow<P> {
     }
 
     /// What the displays took last, whether they are there now or not: a cable that is out changes nothing of what is
-    /// kept (ENG-06, UI-11).
+    /// kept (ENG-06, UI-11). An output that never took one says nothing of its screens here.
     pub fn kept(&self) -> BTreeMap<String, String> {
         self.on(true)
     }
@@ -219,6 +219,7 @@ impl<P: Clone> Follow<P> {
         for o in &self.outputs {
             let held = self.held.get(&o.name).filter(|h| kept || h.off.is_none());
             match held.and_then(|h| h.taken.as_ref()) {
+                None if kept => {}
                 None => blocked.extend(o.routes.iter().map(|r| r.screen.as_str())),
                 Some((key, screens)) => {
                     let parts = key.split(' ');

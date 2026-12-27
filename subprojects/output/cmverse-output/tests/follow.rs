@@ -534,3 +534,24 @@ fn out_12_a_screen_on_two_outputs_is_not_on_while_the_display_of_one_is_gone() {
     // What the outputs hold is as it was (ENG-06, UI-11).
     assert_eq!(d.0.kept().into_iter().collect::<Vec<_>>(), all);
 }
+
+/// FIX-86: an empty first answer makes a daemon that starts again black on the display that works.
+#[test]
+fn eng_06_an_output_that_never_had_a_picture_takes_nothing_from_what_the_others_hold() {
+    let mut d = Desk::new();
+    d.told(routed(
+        &[("room", "a", ""), ("stage", "s", "")],
+        vec![
+            output("Left", &["room"]),
+            output("Waits", &["room", "stage"]),
+        ],
+    ));
+    d.drawn("a");
+    d.drawn("s");
+    d.shown_on("Left", "a");
+    let kept: Vec<_> = d.0.kept().into_iter().collect();
+    // The stage is nowhere but on the output that waits, so nothing is known of it.
+    assert_eq!(kept, [pair("room", "a")]);
+    // The room still counts on both (OUT-12, FIX-77).
+    assert_eq!(d.on(), []);
+}

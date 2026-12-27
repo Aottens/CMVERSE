@@ -560,6 +560,53 @@ fn eng_06_a_daemon_that_comes_back_leaves_the_picture_alone() {
     }
 }
 
+/// FIX-86: the room on two outputs, of which one waits for its display since the start. A name that is no file name
+/// cannot be made here, so that output waits as one without its display does.
+#[test]
+fn eng_06_a_daemon_that_comes_back_leaves_the_picture_alone_while_another_output_waits() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let whole = |name: &str, n: u32| {
+        json!({"name": name, "display": format!("0610-a050-0000000{n}-1"), "width": SIZE.0, "height": SIZE.1,
+               "routes": [{"screen": "room", "part": null, "place": null}]})
+    };
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let routes = json!({"outputs": [whole("Wall", 1), whole("Side/wall", 2)]}).to_string();
+    std::fs::write(dir.join("data/routes.json"), routes).unwrap();
+    let (first, port) = daemon(0, &dir);
+    let _output = output(port, &dir, &[]);
+    let wall = dir.join("Wall.ppm");
+    let mut app = Link::app(port);
+    app.until(|s| s["output"].is_object());
+    app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
+    let before = app.until(|s| s["live"]["index"] == 1 && s["outputs"][0]["state"] == "on");
+    assert_eq!(before["outputs"][1]["state"], "waiting", "{before}");
+    file_shows(&wall, &before["screens"]["room"]);
+    saved(&dir, &before["live"]);
+    drop(first);
+    let on = std::fs::read(&wall).unwrap();
+
+    let (_second, _) = daemon(port, &dir);
+    let mut app = Link::app(port);
+    let back = app.until(|s| s["output"].is_object());
+    // Not a frame of black, and the app has the room's real picture again (UI-11).
+    let end = Instant::now() + Duration::from_secs(1);
+    while Instant::now() < end {
+        assert!(std::fs::read(&wall).unwrap() == on, "the picture changed");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(back["black"], false);
+    assert_eq!(back["screens"], before["screens"]);
+    // In any order: the picture, and, once the first answer did its work, that the room is not on (OUT-12).
+    let room = small(&before["screens"]["room"]);
+    let (mut pictured, mut off) = (false, false);
+    while !(pictured && off) {
+        let m = app.message();
+        pictured |= m["type"] == "picture" && m["screen"] == "room" && unpacked(&m) == room;
+        off |= m["type"] == "state" && m["output"]["on"] == false;
+    }
+}
+
 /// A process that the daemon started, ended when the test is: it outlives the daemon (ENG-06).
 struct Started(u32);
 
