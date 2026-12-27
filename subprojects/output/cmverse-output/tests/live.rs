@@ -599,7 +599,7 @@ fn eng_06_a_daemon_that_comes_back_leaves_the_picture_alone_while_another_output
     assert_eq!(back["screens"], before["screens"]);
     // In any order: the picture, and, once the first answer did its work, that the room is not on (OUT-12).
     let room = small(&before["screens"]["room"]);
-    let (mut pictured, mut off) = (false, false);
+    let (mut pictured, mut off) = (false, back["output"]["on"] == false);
     while !(pictured && off) {
         let m = app.message();
         pictured |= m["type"] == "picture" && m["screen"] == "room" && unpacked(&m) == room;
