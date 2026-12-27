@@ -97,7 +97,6 @@ pub struct Opened {
     pub rate: f64,
     pub number: usize,
     pub name: String,
-    pub display: String,
     pub cover: Cover,
 }
 
@@ -122,6 +121,10 @@ impl Requests {
     }
 
     pub fn gone(&self, _: u64) -> Option<String> {
+        None
+    }
+
+    pub fn display(&self, _: u64) -> Option<String> {
         None
     }
 }
