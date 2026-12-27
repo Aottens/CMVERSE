@@ -380,17 +380,77 @@ pub fn pointer_home(at: (f64, f64), outputs: &[Area], others: &[Area]) -> Option
 pub struct Wanted {
     pub name: String,
     pub display: Option<String>,
-    /// The displays that the other outputs have, by their identity: this one never goes on one of those.
-    pub others: Vec<String>,
     pub choice: Option<String>,
     pub trial: bool,
 }
 
-/// The display an output goes on and how its window covers it, or the line for the operator. `seen` and `names` are the
-/// displays seen since the program started, place by place.
+/// What the stage remembers between two looks at the displays.
+#[derive(Debug, Default)]
+pub struct Places {
+    /// Every display seen since the program started, place by place, and the name of each.
+    pub saved: Vec<Identity>,
+    pub names: Vec<String>,
+    /// The displays the outputs ask for, there or not.
+    asked: Vec<Identity>,
+    /// Where the window of an output was when it was closed last, by the display that output asks for, which no other
+    /// output does: an edit closes a window and opens another in its place (FIX-91). It stays until nobody asks for that
+    /// display, as a window cannot always be made at the first try.
+    left: HashMap<Identity, Spot>,
+}
+
+impl Places {
+    pub fn new(displays: &[Display]) -> Places {
+        Places {
+            saved: displays.iter().map(|d| d.id.clone()).collect(),
+            names: displays.iter().map(|d| d.name.clone()).collect(),
+            ..Places::default()
+        }
+    }
+
+    pub fn asked(&mut self, displays: Vec<Identity>) {
+        // A removed output leaves nothing behind.
+        self.left.retain(|id, _| displays.contains(id));
+        self.asked = displays;
+    }
+
+    /// The display a window for `wanted` goes on, of `now`, how it covers it, and its spot.
+    pub fn open(
+        &mut self,
+        now: &[Display],
+        wanted: &Wanted,
+    ) -> Result<(usize, Cover, Spot), String> {
+        let id: Option<Identity> = wanted.display.as_ref().and_then(|d| d.parse().ok());
+        if let Some(mut spot) = id.and_then(|id| self.left.get(&id).cloned()) {
+            let one = std::iter::once(&mut spot);
+            settle(&mut self.saved, &mut self.names, one, now);
+            let found = known_again(&self.saved, now);
+            if let Some(at) = found.get(spot.saved).copied().flatten() {
+                // A mirror is refused in the words of `choose`.
+                let at = choose(now, Some(&(at + 1).to_string()))?;
+                return Ok((at, Cover::All, spot));
+            }
+        }
+        let (at, cover) = resolve(now, wanted, &self.asked, &self.saved, &self.names)?;
+        let d = now.get(at).ok_or("There is no such display.")?;
+        let spot = place(&mut self.saved, &mut self.names, now, d);
+        Ok((at, cover, spot))
+    }
+
+    /// A window is closed; `display` is what its output asks for.
+    pub fn close(&mut self, display: Option<Identity>, spot: Spot) {
+        if let Some(display) = display {
+            self.left.insert(display, spot);
+        }
+    }
+}
+
+/// The display an output goes on and how its window covers it, or the line for the operator. `asked` are the displays of
+/// all outputs, its own among them or not: it never goes on another's. `seen` and `names` are the displays seen since
+/// the program started, place by place.
 pub fn resolve(
     displays: &[Display],
     wanted: &Wanted,
+    asked: &[Identity],
     seen: &[Identity],
     names: &[String],
 ) -> Result<(usize, Cover), String> {
@@ -399,9 +459,9 @@ pub fn resolve(
         // Looked for with the displays of the other outputs, so that a twin of another output's display is not taken
         // for this one (FIX-88). An equal identity is the same display, not a rival.
         let mut all = vec![id.clone()];
-        for other in wanted.others.iter().filter_map(|o| o.parse().ok()) {
-            if !all.contains(&other) {
-                all.push(other);
+        for other in asked {
+            if !all.contains(other) {
+                all.push(other.clone());
             }
         }
         let at = known_again(&all, displays).first().copied().flatten();
@@ -469,11 +529,10 @@ mod tests {
             let wanted = Wanted {
                 name: name.into(),
                 display: display.map(ToString::to_string),
-                others: vec![],
                 choice: choice.map(Into::into),
                 trial,
             };
-            resolve(&all, &wanted, &[], &[])
+            resolve(&all, &wanted, &[], &[], &[])
         };
         let id = |i: usize| all[i].id.clone();
         assert_eq!(of(Some(&id(1)), "A", None, false), Ok((1, Cover::All)));
@@ -500,7 +559,7 @@ mod tests {
                 display: Some(display.to_string()),
                 ..Wanted::default()
             };
-            resolve(&all, &wanted, seen, names).unwrap_err()
+            resolve(&all, &wanted, &[], seen, names).unwrap_err()
         };
         let (seen, names) = (
             [all[0].id.clone(), room.clone()],
@@ -532,10 +591,10 @@ mod tests {
             let wanted = Wanted {
                 name: "A".into(),
                 display: Some(on(display).id.to_string()),
-                others: others.iter().map(|o| on(o).id.to_string()).collect(),
                 ..Wanted::default()
             };
-            resolve(now, &wanted, &[], &[]).map(|(at, _)| at)
+            let asked: Vec<Identity> = others.iter().map(|o| on(o).id).collect();
+            resolve(now, &wanted, &asked, &[], &[]).map(|(at, _)| at)
         };
         let one = [own.clone(), on("a")];
         assert_eq!(of(&one, "a", &["b"]), Ok(1));
@@ -552,10 +611,12 @@ mod tests {
         let wanted = Wanted {
             name: "A".into(),
             display: Some(on("a").id.to_string()),
-            others: vec![own.id.to_string(), "nonsense".into()],
             ..Wanted::default()
         };
-        assert_eq!(resolve(&moved, &wanted, &[], &[]), Ok((1, Cover::All)));
+        assert_eq!(
+            resolve(&moved, &wanted, std::slice::from_ref(&own.id), &[], &[]),
+            Ok((1, Cover::All))
+        );
         // Two outputs on one display of a pair do not make the other one unknown.
         let pair = [own, on("b"), on("c")];
         assert_eq!(of(&pair, "a", &["b", "b"]), Ok(2));

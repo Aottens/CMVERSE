@@ -5,7 +5,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
-use crate::display::{Display, Wanted};
+use crate::display::{Display, Identity, Wanted};
 use crate::feed::{Glass, Order, Video};
 use crate::gpu::Gpu;
 use crate::measure::Over;
@@ -115,6 +115,8 @@ impl Requests {
     }
 
     pub fn close(&self, _: u64) {}
+
+    pub fn asked(&self, _: Vec<Identity>) {}
 
     pub fn displays(&self) -> Vec<Display> {
         vec![]
