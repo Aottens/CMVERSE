@@ -303,11 +303,9 @@ impl Daemon {
         self.ready = now + wait;
         match command.spawn() {
             Ok(mut child) => {
-                let _ = writeln!(
-                    std::io::stderr(),
-                    "the daemon runs as process {}",
-                    child.id()
-                );
+                // In one write: the new daemon writes into the same log, and `writeln!` writes in pieces.
+                let line = format!("the daemon runs as process {}\n", child.id());
+                let _ = std::io::stderr().write_all(line.as_bytes());
                 self.running.store(true, Ordering::SeqCst);
                 let running = self.running.clone();
                 std::thread::spawn(move || {
