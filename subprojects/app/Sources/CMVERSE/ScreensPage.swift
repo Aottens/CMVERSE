@@ -43,12 +43,16 @@ struct ScreensPage: View {
             if outputs.isEmpty { Empty(text: Words.noOutputs) }
             ForEach(Array(outputs.enumerated()), id: \.offset) { i, o in
                 HStack(spacing: 10) {
-                    Dot(color: o.standing == .on ? t.green : t.amber, label: o.word).fixedSize()
-                        .foregroundStyle(o.standing == .on ? t.green : t.amber)
-                    Text(o.name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).lineLimit(1)
-                    Text(o.display).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1)
-                    Spacer(minLength: 0)
-                    Text(o.screens.joined(separator: ", ")).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1)
+                    // Its own stack: a help tag on the whole row, even an empty one, wins from the switch's own.
+                    HStack(spacing: 10) {
+                        Dot(color: o.standing == .on ? t.green : t.amber, label: o.word).fixedSize()
+                            .foregroundStyle(o.standing == .on ? t.green : t.amber)
+                        Text(o.name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).lineLimit(1)
+                        Text(o.display).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text(o.screens.joined(separator: ", ")).font(Typo.legend()).foregroundStyle(t.fg2).lineLimit(1)
+                    }
+                    .help(o.why ?? "")
                     if let state = engine.state, let info = state.outputs?[safe: i] {
                         Button(Words.testPicture) { engine.send(state.testSwitch(info.name)) }
                             .buttonStyle(FlatButton()).foregroundStyle(info.test == true ? t.amber : t.fg)
@@ -56,7 +60,6 @@ struct ScreensPage: View {
                     }
                 }
                 .padding(.horizontal, 10).frame(height: 28)
-                .help(o.why ?? "")
                 .accessibilityElement(children: .combine)
                 .accessibilityHint(o.why ?? "")
                 HLine()

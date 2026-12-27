@@ -91,12 +91,7 @@ func near(_ a: UInt32, _ b: UInt32) -> Bool {
 
     /// A click at (x, y) from the top left. AppKit gives clicks only to a window that is there, so it is put far outside every display.
     func click(_ x: CGFloat, _ y: CGFloat) throws {
-        if !window.isVisible {
-            window.alphaValue = 0
-            window.setFrameOrigin(CGPoint(x: -9000, y: -9000))
-            window.orderBack(nil)
-            wait()
-        }
+        beThere()
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             NSApplication.shared.sendEvent(try XCTUnwrap(NSEvent.mouseEvent(
                 with: type, location: CGPoint(x: x, y: view.frame.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -104,6 +99,34 @@ func near(_ a: UInt32, _ b: UInt32) -> Bool {
             wait(0.02)
         }
         wait(0.1)
+    }
+
+    private func beThere() {
+        guard !window.isVisible else { return }
+        window.alphaValue = 0
+        window.setFrameOrigin(CGPoint(x: -9000, y: -9000))
+        window.orderBack(nil)
+        wait()
+    }
+
+    /// Every help tag in `rect` (from the top left): what SwiftUI answers when AppKit asks for the tag under a pointer that rests,
+    /// at each 4 points. AppKit's name for that question is not public, so a macOS that asks in another way skips the test.
+    func helpTags(in rect: CGRect) throws -> Set<String> {
+        beThere()
+        let ask = NSSelectorFromString("dynamicToolTipStringAtPoint:trackingRect:")
+        guard let tags = view.trackingAreas.compactMap({ $0.owner as? NSObject }).first(where: { $0.responds(to: ask) }) else {
+            throw XCTSkip("this macOS asks for a help tag in another way")
+        }
+        typealias Ask = @convention(c) (NSObject, Selector, CGPoint, UnsafeMutablePointer<CGRect>) -> NSString?
+        let answer = unsafeBitCast(tags.method(for: ask), to: Ask.self)
+        var found = Set<String>(), area = CGRect.zero
+        for y in stride(from: rect.minY, to: rect.maxY, by: 4) {
+            for x in stride(from: rect.minX, to: rect.maxX, by: 4) {
+                let at = CGPoint(x: x, y: view.isFlipped ? y : view.frame.height - y)
+                if let tag = answer(tags, ask, at, &area) { found.insert(tag as String) }
+            }
+        }
+        return found
     }
 
     /// The middle of slide `n`, from 1. `under` is what there is above the cells besides the title.
