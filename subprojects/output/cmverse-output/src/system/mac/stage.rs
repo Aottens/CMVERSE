@@ -352,8 +352,10 @@ fn serve(s: &mut Inner) {
 /// Every display now, a mirror under the name it had before.
 fn displays_now(s: &mut Inner) -> Result<Vec<Display>, String> {
     let mut now = every_display()?;
-    s.places
-        .look(&mut now, s.wins.iter_mut().map(|w| &mut w.spot));
+    // The windows of *Identify* are not followed: they are gone in 5 s (FIX-98).
+    let windows = s.wins.iter_mut().filter(|w| w.cover != Cover::Middle);
+    // A window that got another display is shown there within a second (FIX-99).
+    s.again |= s.places.look(&mut now, windows.map(|w| &mut w.spot));
     Ok(now)
 }
 
@@ -584,7 +586,8 @@ fn screens_changed(s: &mut Inner) {
                     w.rate = d.rate;
                     let _ = w.orders.send(Order::Rate(d.rate));
                 }
-                if std::mem::take(&mut w.gone) {
+                // *Identify* has no output to speak of.
+                if std::mem::take(&mut w.gone) && w.cover != Cover::Middle {
                     let _ = s
                         .say
                         .send(format!("The display “{name}” is back. Its output goes on."));
@@ -595,7 +598,7 @@ fn screens_changed(s: &mut Inner) {
                 s.again |= display.is_some();
                 w.window.orderOut(None);
                 away.insert(w.id, name.clone());
-                if !std::mem::replace(&mut w.gone, true) {
+                if !std::mem::replace(&mut w.gone, true) && w.cover != Cover::Middle {
                     let _ = s.say.send(format!(
                         "The display “{name}” is gone. Its output waits until it is back."
                     ));

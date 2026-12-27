@@ -32,7 +32,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
 - *Lock screens* is the engine's: on when a service goes live, it refuses routes, layouts, *Identify*, the test picture.
 - The Screens page (⌘5) lists each display and what it carries; each output *On*, *Waiting* or *Gone*, and why. An
-  output keeps its display on every cable and when it is renamed; of two of a kind it leaves the other output's alone.
+  output keeps its display on every cable and when it is renamed; a picture never leaves a display that is connected,
+  and of two of a kind it does not go to the other by itself.
 - The app shows each screen as the output drew it, before GO too, large on a click; *Quit* asks while an output is on.
 - The app wears the family's mark in Finder, the Dock and *About*, the README its lockup: copies from the brand repo.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
