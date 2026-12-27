@@ -143,6 +143,8 @@ pub struct Spot {
     output: bool,
     /// Another output's window was in front of it when it closed, or came on its display since.
     under: bool,
+    /// A display stood on `home` beside its own, so that one is another: the window never goes there by itself.
+    twin: bool,
 }
 
 /// The display of `now` that the window at `spot` is on; a mirror is no place for an output.
@@ -330,8 +332,6 @@ pub struct Places {
     left: HashMap<Identity, Spot>,
     /// The displays of `seen` that are gone and have no window: the next of their kind takes such an entry over.
     loose: Vec<Identity>,
-    /// The displays there were at the last look, without mirrors: one that is not among them has just come.
-    last: Vec<Identity>,
     /// What the system calls the displays that stood there once and were none of the others: no window goes to one by
     /// its kind, whatever happens to the others (OUT-04).
     stood: HashSet<Identity>,
@@ -402,8 +402,14 @@ impl Places {
             let Some(d) = now.iter().find(|d| d.id == home && d.mirrors.is_none()) else {
                 continue;
             };
-            let taken = spots.iter().any(|s| s.on == home);
-            if taken || self.last.contains(&home) {
+            if was == home {
+                continue;
+            }
+            // Taken by another window, it was there all the same.
+            if spot.twin || spots.iter().any(|s| s.on == home) {
+                if let Some(s) = spots.get_mut(i) {
+                    s.twin = true;
+                }
                 continue;
             }
             // One that is closed for an edit was behind another, or not; the open ones are in their order.
@@ -413,6 +419,9 @@ impl Places {
                 (i < before.len() || spot.under) && above.any(|o| o.output && o.on == was);
             if there(&was) {
                 if !covered {
+                    if let Some(s) = spots.get_mut(i) {
+                        s.twin = true;
+                    }
                     continue;
                 }
                 if !self.has(&home) {
@@ -424,8 +433,12 @@ impl Places {
                     entry.0 = home.clone();
                 }
                 self.stood.remove(&was);
-                for s in spots.iter_mut().filter(|s| s.on == was) {
-                    s.on = home.clone();
+                for s in spots.iter_mut() {
+                    // Its old cable is free, as below.
+                    s.twin &= s.home != was;
+                    if s.on == was {
+                        s.on = home.clone();
+                    }
                 }
                 continue;
             }
@@ -468,6 +481,8 @@ impl Places {
             self.stood.remove(old);
         }
         for spot in spots.iter_mut() {
+            // The twin went to another cable: what comes on `home` now may be its own.
+            spot.twin &= !moves.iter().any(|m| m.0 == spot.home);
             if let Some((_, new)) = moves.iter().find(|m| m.0 == spot.on) {
                 spot.on = new.clone();
             }
@@ -496,8 +511,6 @@ impl Places {
                 self.stood.insert(d.id.clone());
             }
         }
-        let seen = now.iter().filter(|d| d.mirrors.is_none());
-        self.last = seen.map(|d| d.id.clone()).collect();
         let moved = spots.iter().zip(&before).any(|(s, was)| s.on != *was);
         self.left = left;
         moved
@@ -514,6 +527,7 @@ impl Places {
             output: asks.is_some(),
             home: asks.unwrap_or_else(|| d.id.clone()),
             under: false,
+            twin: false,
         }
     }
 

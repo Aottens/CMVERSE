@@ -1232,11 +1232,12 @@ mod tests {
         shown: Option<String>,
     }
 
-    /// A display of one kind, all without a number: only what the system calls it tells it from the others.
+    /// A display of one kind, all without a number: only what the system calls it tells it from the others. "Mac" is of
+    /// another kind, as the screen of a laptop is.
     fn twin(system: &str) -> Display {
         Display {
             id: Identity {
-                vendor: 1,
+                vendor: if system == "Mac" { 9 } else { 1 },
                 model: 2,
                 serial: 0,
                 system: system.into(),
@@ -1695,7 +1696,9 @@ mod tests {
             (&["D"], Some("D")),
             (&["E"], Some("E")),
             (&[], None),
-            (&["A"], Some("A")),
+            // It, or the twin that is back: not known, so not guessed (OUT-02, FIX-101).
+            (&["A"], None),
+            (&["E"], Some("E")),
         ];
         for (now, on) in rows {
             hall.lock().unwrap().plug(now);
@@ -1777,9 +1780,40 @@ mod tests {
         }
     }
 
+    /// FIX-101: the output was chosen on A, its display is on C now, and a twin stands on A. They go to sleep, at once or one
+    /// by one, with or without a screen that stays on, and the twin wakes first: it gets no picture, and C has its own back.
+    #[test]
+    fn out_04_a_twin_that_wakes_first_on_the_cable_an_output_was_chosen_on_does_not_get_the_picture(
+    ) {
+        for mac in [&[][..], &["Mac"]] {
+            for asleep in [&[&[][..]][..], &[&["C"], &[]], &[&["A"], &[]]] {
+                let start = [mac, &["C"]].concat();
+                let (mut looping, hall) = hall(&start);
+                looping.sync(vec![output_on("Left", "A", 1920)]);
+                let mut plug = |now: &[&str]| {
+                    hall.lock().unwrap().plug(&[mac, now].concat());
+                    looping.retry();
+                    hall.lock().unwrap().second();
+                    let on = hall.lock().unwrap().on("Left");
+                    on
+                };
+                assert_eq!(plug(&["C", "A"]).as_deref(), Some("C"));
+                for now in asleep {
+                    plug(now);
+                }
+                assert_eq!(plug(&["A"]), None, "{mac:?} {asleep:?}");
+                assert_eq!(
+                    plug(&["A", "C"]).as_deref(),
+                    Some("C"),
+                    "{mac:?} {asleep:?}"
+                );
+                assert_eq!(plug(&["C"]).as_deref(), Some("C"), "{mac:?} {asleep:?}");
+            }
+        }
+    }
+
     /// FIX-97: a second output is made over the first and removed again. A twin stands beside it on the cable the first was
-    /// chosen on: the first is not sent there, so its own display has its picture back. A twin that comes while the first
-    /// is covered does get it.
+    /// chosen on: the first is not sent there, so its own display has its picture back.
     #[test]
     fn out_04_an_output_that_is_covered_keeps_its_display_while_a_twin_stands_beside_it() {
         let (mut looping, hall) = hall(&["C"]);
@@ -1798,11 +1832,47 @@ mod tests {
             (seen_on("C").as_deref(), seen_on("A")),
             (Some("Left"), None)
         );
+        // Also when it comes back while the first is covered (FIX-101).
         hall.lock().unwrap().plug(&["C"]);
         looping.sync(vec![left(), new()]);
         hall.lock().unwrap().plug(&["C", "A"]);
-        assert_eq!(seen_on("C").as_deref(), Some("New"));
-        assert_eq!(seen_on("A").as_deref(), Some("Left"));
+        assert_eq!((seen_on("C").as_deref(), seen_on("A")), (Some("New"), None));
+    }
+
+    /// FIX-101: the display that stood on the cable of the second output was the first one's, and went back to its own cable:
+    /// what comes on the free one goes to the second at once, as before.
+    #[test]
+    fn out_04_a_cable_another_display_has_left_is_its_outputs_again() {
+        let (mut looping, hall) = hall(&["A", "C"]);
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        looping.sync(vec![
+            output_on("Left", "A", 1920),
+            output_on("Right", "B", 1920),
+        ]);
+        hall.lock().unwrap().plug(&["B", "C"]);
+        assert_eq!(
+            (on("Left").as_deref(), on("Right").as_deref()),
+            (Some("B"), Some("C"))
+        );
+        hall.lock().unwrap().plug(&[]);
+        hall.lock().unwrap().plug(&["A"]);
+        assert_eq!((on("Left").as_deref(), on("Right")), (Some("A"), None));
+        hall.lock().unwrap().plug(&["B"]);
+        assert_eq!((on("Left"), on("Right").as_deref()), (None, Some("B")));
+    }
+
+    /// The same, but nothing ever stood on the cable the first was chosen on: the display that comes there is its own.
+    #[test]
+    fn out_04_an_output_that_is_covered_goes_to_the_display_that_comes_where_it_was_chosen() {
+        let (mut looping, hall) = hall(&["C"]);
+        let new = output_on("New", "C", 1920);
+        let left = || output_on("Left", "A", 1920);
+        looping.sync(vec![left()]);
+        looping.sync(vec![left(), new]);
+        assert_eq!(hall.lock().unwrap().seen_on("C").as_deref(), Some("New"));
+        hall.lock().unwrap().plug(&["C", "A"]);
+        assert_eq!(hall.lock().unwrap().seen_on("C").as_deref(), Some("New"));
+        assert_eq!(hall.lock().unwrap().seen_on("A").as_deref(), Some("Left"));
     }
 
     /// FIX-98: two of a kind on other cables, and one output. *Identify* is how the operator finds out which is which: it
@@ -1870,8 +1940,50 @@ mod tests {
                 let was = cables;
                 // The display that is touched, and whether the third output is.
                 let (mut touched, mut third, mut fails) = (None, false, false);
-                match dice.throw(if step == 0 { 1 } else { 9 }) {
+                match dice.throw(if step == 0 { 1 } else { 10 }) {
                     0 if step == 0 => {}
+                    // All to sleep, at once or one by one, and awake one by one, in any order (FIX-101). Meanwhile no
+                    // output is on another display than it was.
+                    9 => {
+                        let there: Vec<&str> = cables.iter().flatten().copied().collect();
+                        let mut rows = vec![vec![]];
+                        if let [a, b] = there[..] {
+                            let mut one = || vec![[a, b][dice.throw(2)]];
+                            rows = vec![one(), vec![], one()];
+                            if dice.throw(2) == 0 {
+                                rows.remove(0);
+                            }
+                        }
+                        if dice.throw(2) == 0 {
+                            rows.iter_mut().for_each(|r| r.push("Mac"));
+                        }
+                        done.push(format!("sleep {rows:?}"));
+                        for (looping, hall) in &mut rooms {
+                            let had: Vec<_> = {
+                                let h = hall.lock().unwrap();
+                                let its = |w: &Window| (w.name.clone(), w.shown.clone());
+                                h.windows.iter().map(its).collect()
+                            };
+                            for row in &rows {
+                                hall.lock().unwrap().plug(row);
+                                looping.retry();
+                                hall.lock().unwrap().second();
+                                for w in &hall.lock().unwrap().windows {
+                                    // An output that waited may get a display (FIX-102).
+                                    let had = had.iter().find(|h| h.0 == w.name);
+                                    let had = had.and_then(|h| h.1.as_ref());
+                                    assert!(
+                                        had.is_none()
+                                            || w.shown.is_none()
+                                            || had == w.shown.as_ref(),
+                                        "{} {had:?} {:?} {seed} {done:#?}",
+                                        w.name,
+                                        w.shown
+                                    );
+                                }
+                            }
+                        }
+                    }
                     // Out, in on any cable, or out and in again on the same.
                     0..=3 => {
                         let i = dice.throw(2);

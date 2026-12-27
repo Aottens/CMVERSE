@@ -80,10 +80,11 @@ What is true now, for the next build. History is in git.
   displays that are made up (`Hall`), random rows of changes too. `seen` has one entry per display, whose identity goes along with the
   cable; every window has a `Spot`: the display it is `on` and the one its output asks for (`home`). `look` is called at every look at
   the displays and is the only one that moves a window (OUT-02, OUT-04):
-  - A window whose display is connected stays there, also when `home` comes. Only one that is behind another output's goes to `home` as that comes.
-  - A window whose display is gone goes to `home` at the moment that comes (`last`), else to the only one of its kind that can be meant.
-    `stood` are the displays that once stood beside the others: they are other displays, so no picture goes to one by itself, also when
-    it comes back first. A display put into the very port where such a twin once was cannot be told from it, and its output waits.
+  - A window whose display is connected stays there, also when `home` comes. Only one that is behind another output's goes to `home`, by the same rule.
+  - A window whose display is gone goes to `home` when that comes, else to the only one of its kind that can be meant. Not to a display
+    that once stood beside its own: that is another, also when it wakes first. On `home` the window remembers it (`Spot.twin`, until
+    that display is known on another cable), on other cables `stood` does. A display put into the very port where such a twin once was
+    cannot be told from it, and its output waits.
   - Of two that may both be meant neither is taken: the operator chooses. *Identify* changes nothing in `Places`.
   - `look` says when a window has to be shown elsewhere; the stage then does so within a second (`Inner.again`).
 - `Places.asked` are the displays of all outputs (`Outlets::asked`, told before any is opened). `left` is where the window of an output was
