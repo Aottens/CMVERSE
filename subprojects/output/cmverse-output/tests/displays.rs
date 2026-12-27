@@ -10,7 +10,7 @@
 use cmverse_draw::Painter;
 use cmverse_output::display::{
     choose, follow, identities_now, keep_names, known_again, lines, monitors, number_scene,
-    own_space_line, Display, Identity,
+    own_space_line, place, settle, Display, Identity, Spot,
 };
 
 fn id(system: &str, serial: u32) -> Identity {
@@ -257,4 +257,118 @@ fn out_09_an_output_is_never_said_to_be_on_the_twin_of_its_display() {
     // Both under other ids: nobody can tell, so nobody guesses.
     let both = identities_now(&saved, &[desk(), twin("CCCC"), twin("DDDD")]);
     assert_eq!(both, saved);
+}
+
+/// What the stage does with the displays: its windows, and every change of the displays that they follow.
+#[derive(Default)]
+struct Room {
+    saved: Vec<Identity>,
+    names: Vec<String>,
+    windows: Vec<Spot>,
+}
+
+impl Room {
+    fn start(now: &[Display]) -> Room {
+        Room {
+            saved: now.iter().map(|d| d.id.clone()).collect(),
+            names: now.iter().map(|d| d.name.clone()).collect(),
+            windows: vec![],
+        }
+    }
+
+    /// An output or *Identify* on the display `now[at]`.
+    fn open(&mut self, now: &[Display], at: usize) {
+        let spot = place(&mut self.saved, &mut self.names, now, &now[at]);
+        self.windows.push(spot);
+    }
+
+    /// The display that each window is on after a change, by its place in `now`; none has its window taken away.
+    fn change(&mut self, now: &[Display]) -> Vec<Option<usize>> {
+        settle(
+            &mut self.saved,
+            &mut self.names,
+            self.windows.iter_mut(),
+            now,
+        );
+        let (found, _) = follow(&self.saved, now);
+        self.windows.iter().map(|w| found[w.saved]).collect()
+    }
+}
+
+/// FIX-87: the hall comes back on another cable, and then gets a second window: *Identify*, or an output made anew.
+/// Its output stays on it at every change after that, whichever cable it is on.
+#[test]
+fn out_04_an_output_keeps_a_display_that_came_back_on_another_cable_and_was_used_again() {
+    let desk = || display("Desk", id("DESK", 9));
+    let hall = |system: &str| display("Hall", id(system, 0));
+    let mut room = Room::start(&[desk(), hall("AAAA")]);
+    room.open(&[desk(), hall("AAAA")], 1);
+    assert_eq!(room.change(&[desk()]), [None]);
+    let recabled = [desk(), hall("BBBB")];
+    assert_eq!(room.change(&recabled), [Some(1)]);
+    room.open(&recabled, 1);
+    // Any change at all, a rate or another display.
+    assert_eq!(room.change(&recabled), [Some(1); 2]);
+    assert_eq!(room.change(&recabled), [Some(1); 2]);
+    // Out, and in again: on this cable, on the first one, on a third.
+    for system in ["BBBB", "AAAA", "CCCC", "BBBB"] {
+        assert_eq!(room.change(&[desk()]), [None; 2], "{system}");
+        let back = [desk(), hall(system)];
+        assert_eq!(room.change(&back), [Some(1); 2], "{system}");
+        room.open(&back, 1);
+        assert_eq!(room.change(&back), vec![Some(1); 3], "{system}");
+        room.windows.pop();
+    }
+    assert_eq!(room.names, ["Desk", "Hall"], "one display, one place");
+}
+
+/// FIX-87: what looks like the hall on another cable was its twin. Once both are there, each keeps its own window, and
+/// neither window goes to the other display when its own is pulled out.
+#[test]
+fn out_04_a_window_opened_on_a_twin_stays_there_when_the_first_one_is_back() {
+    let desk = || display("Desk", id("DESK", 9));
+    let twin = |system: &str| display("Twin", id(system, 0));
+    let mut room = Room::start(&[desk(), twin("AAAA")]);
+    room.open(&[desk(), twin("AAAA")], 1);
+    room.change(&[desk()]);
+    let other = [desk(), twin("BBBB")];
+    room.change(&other);
+    room.open(&other, 1);
+    let both = [desk(), twin("BBBB"), twin("AAAA")];
+    assert_eq!(room.change(&both), [Some(2), Some(1)]);
+    assert_eq!(room.change(&both[..2]), [None, Some(1)]);
+    assert_eq!(
+        room.change(&[desk(), twin("AAAA")]),
+        [Some(1), None],
+        "the second display is out"
+    );
+}
+
+/// FIX-87: a display seen for the first time after the start gets a place of its own, once.
+#[test]
+fn out_02_a_new_display_gets_a_place_of_its_own() {
+    let desk = display("Desk", id("DESK", 9));
+    let hall = display("Hall", id("AAAA", 1));
+    let mut room = Room::start(std::slice::from_ref(&desk));
+    let now = [desk, hall];
+    room.open(&now, 1);
+    room.open(&now, 1);
+    room.open(&now, 0);
+    let places: Vec<usize> = room.windows.iter().map(|w| w.saved).collect();
+    assert_eq!(places, [1, 1, 0]);
+    assert_eq!(room.names, ["Desk", "Hall"]);
+}
+
+/// FIX-87, FIX-16: a display on another cable keeps its one place, so its name is found there too when it mirrors.
+#[test]
+fn out_02_a_mirror_on_another_cable_keeps_the_name_it_had_before() {
+    let saved = [id("DESK", 9), id("AAAA", 2)];
+    let mut names = ["Desk".to_string(), "Hall".to_string()];
+    let mirror = Display {
+        mirrors: Some("Desk".into()),
+        ..display("Display 2", id("BBBB", 2))
+    };
+    let mut now = [display("Desk", id("DESK", 9)), mirror];
+    keep_names(&saved, &mut names, &mut now);
+    assert_eq!(now[1].name, "Hall");
 }

@@ -49,6 +49,9 @@ const IDENTIFY: f64 = 5.0;
 /// and its lines go back to the loop through `log` and `say`. The loop calls it from its own thread, and only for a
 /// setup step: nothing in a feed waits for it.
 pub trait Outlets: Send {
+    /// Every output the scenes ask for, told before any of them is opened: two displays of one kind are only told
+    /// apart by who knows what all outputs have (OUT-02).
+    fn asked(&mut self, _outputs: &[Output]) {}
     /// The orders of the new output's feed, or why it cannot be made, in words for the operator.
     fn open(
         &mut self,
@@ -300,11 +303,9 @@ impl Daemon {
         self.ready = now + wait;
         match command.spawn() {
             Ok(mut child) => {
-                let _ = writeln!(
-                    std::io::stderr(),
-                    "the daemon runs as process {}",
-                    child.id()
-                );
+                // In one write: the new daemon writes into the same log, and `writeln!` writes in pieces.
+                let line = format!("the daemon runs as process {}\n", child.id());
+                let _ = std::io::stderr().write_all(line.as_bytes());
                 self.running.store(true, Ordering::SeqCst);
                 let running = self.running.clone();
                 std::thread::spawn(move || {
@@ -581,6 +582,8 @@ impl Loop {
                 moved.push(name.clone());
             }
         }
+        // Told first: opening an output needs the displays of all the others (OUT-02).
+        self.outlets.asked(&wanted);
         self.wanted = wanted;
         self.retry();
         for name in moved {
@@ -1160,6 +1163,51 @@ mod tests {
             asked.lock().unwrap().iter().filter(|n| *n == "B").count(),
             2
         );
+    }
+
+    /// Outlets that write down which outputs they were told of when each one is opened.
+    struct Told(Vec<String>, std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+    impl Outlets for Told {
+        fn asked(&mut self, outputs: &[Output]) {
+            self.0 = outputs.iter().map(|o| o.name.clone()).collect();
+        }
+        fn open(
+            &mut self,
+            o: &Output,
+            _: Sender<Row>,
+            _: Sender<String>,
+        ) -> Result<Sender<Order>, String> {
+            let line = format!("{}: {}", o.name, self.0.join(" "));
+            self.1.lock().unwrap().push(line);
+            Err("no".into())
+        }
+        fn close(&mut self, _: &str) {}
+    }
+
+    /// FIX-88: to tell two displays of a kind apart, whoever opens an output knows what the others have, from the first.
+    #[test]
+    fn out_02_every_output_is_told_before_the_first_is_opened() {
+        let told = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let outlets = Box::new(Told(vec![], told.clone()));
+        let mut looping = Loop::new(
+            None,
+            outlets,
+            channel().0,
+            channel().0,
+            channel().0,
+            channel().0,
+            None,
+        );
+        let output = |name: &str| Output {
+            name: name.into(),
+            display: None,
+            width: 0,
+            height: 0,
+            routes: vec![],
+        };
+        looping.sync(vec![output("A"), output("B")]);
+        assert_eq!(*told.lock().unwrap(), ["A: A B", "B: A B"]);
     }
 
     fn monitor(display: &str, name: &str, (width, height): (u32, u32), rate: f64) -> Monitor {

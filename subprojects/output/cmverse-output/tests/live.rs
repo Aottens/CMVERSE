@@ -9,6 +9,7 @@
     clippy::indexing_slicing
 )]
 
+use std::cell::RefCell;
 use std::io::{BufRead, BufReader};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -607,15 +608,6 @@ fn eng_06_a_daemon_that_comes_back_leaves_the_picture_alone_while_another_output
     }
 }
 
-/// A process that the daemon started, ended when the test is: it outlives the daemon (ENG-06).
-struct Started(u32);
-
-impl Drop for Started {
-    fn drop(&mut self) {
-        end(self.0); // it may be gone already
-    }
-}
-
 /// Ends a process at once, as a crash does.
 fn kill(pid: u32) {
     assert!(end(pid), "process {pid} could not be killed");
@@ -642,6 +634,9 @@ struct Watched {
     picture: PathBuf,
     /// Every line it says on stderr.
     said: Receiver<String>,
+    dir: PathBuf,
+    /// The outputs it has said it started, as far as `started` has read.
+    outputs: RefCell<Vec<u32>>,
 }
 
 fn watched(dir: &Path) -> Watched {
@@ -676,6 +671,8 @@ fn watched(dir: &Path) -> Watched {
         port,
         picture,
         said,
+        dir: dir.to_path_buf(),
+        outputs: RefCell::default(),
     }
 }
 
@@ -684,8 +681,9 @@ impl Watched {
     fn started(&self) -> u32 {
         loop {
             let line = self.said.recv_timeout(LONG).unwrap();
-            if let Some(pid) = line.split("the output runs as process ").nth(1) {
-                return pid.trim().parse().unwrap();
+            if let Some(pid) = output_pid(&line) {
+                self.outputs.borrow_mut().push(pid);
+                return pid;
             }
         }
     }
@@ -704,6 +702,33 @@ impl Watched {
     }
 }
 
+/// The process id in a line in which a daemon says it started an output.
+fn output_pid(line: &str) -> Option<u32> {
+    let pid = line.split("the output runs as process ").nth(1)?;
+    pid.trim().parse().ok()
+}
+
+/// Ends all that ran for the test, also when it fails: the daemon and the output start each other again (ENG-06).
+impl Drop for Watched {
+    fn drop(&mut self) {
+        // In this order none starts another. Its own daemon first, so no output comes back.
+        let _ = self.daemon.0.kill();
+        let _ = self.daemon.0.wait();
+        // Then its outputs, also those not yet read. Not for ever: on Windows the pipe may stay open.
+        let mut outputs = self.outputs.take();
+        while let Ok(line) = self.said.recv_timeout(Duration::from_millis(200)) {
+            outputs.extend(output_pid(&line));
+        }
+        for pid in outputs {
+            end(pid); // it may be gone already
+        }
+        // Last the daemons that an output started: they wait more than a second before they start one.
+        for pid in daemons(&self.dir) {
+            end(pid);
+        }
+    }
+}
+
 /// What the output started by the daemon said: its words go to `output.log` in the data folder.
 fn output_log(dir: &Path) -> String {
     std::fs::read_to_string(dir.join("data").join("output.log")).unwrap_or_default()
@@ -711,11 +736,26 @@ fn output_log(dir: &Path) -> String {
 
 /// The daemons that the output says it started.
 fn daemons(dir: &Path) -> Vec<u32> {
-    output_log(dir)
+    let log = output_log(dir);
+    // Whole lines only: the last one may still be written.
+    let whole = &log[..log.rfind('\n').map_or(0, |end| end + 1)];
+    whole
         .lines()
         .filter_map(|l| l.split("the daemon runs as process ").nth(1))
-        .map(|pid| pid.trim().parse().unwrap())
+        .filter_map(|pid| pid.trim().parse().ok())
         .collect()
+}
+
+/// The first daemon that the output says it started, once the whole line is there.
+fn first_daemon(dir: &Path) -> u32 {
+    let end = Instant::now() + LONG;
+    loop {
+        if let Some(&pid) = daemons(dir).first() {
+            return pid;
+        }
+        assert!(Instant::now() < end, "{}", output_log(dir));
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 /// Waits until something listens on `port`, and says how long that took.
@@ -742,7 +782,6 @@ fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
     watched.shows(&state["screens"]["room"]);
 
     let pid = watched.started();
-    let _first = Started(pid);
     kill(pid);
     let since = Instant::now();
     std::fs::remove_file(&watched.picture).unwrap();
@@ -752,8 +791,8 @@ fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
         "{:?}",
         since.elapsed()
     );
-    let again = Started(watched.started());
-    assert_ne!(again.0, pid);
+    let again = watched.started();
+    assert_ne!(again, pid);
     app.until(|s| lines(s) == ["The output stopped and was started again."] && in_step(s));
 }
 
@@ -762,7 +801,7 @@ fn eng_06_the_output_starts_a_killed_daemon_again_within_2_s_and_the_picture_sta
     let dir = folder();
     service(&dir, |_| {});
     let watched = watched(&dir);
-    let _output = Started(watched.started());
+    watched.started();
     let mut app = Link::app(watched.port);
     app.until(in_step);
     app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": 1}));
@@ -780,9 +819,8 @@ fn eng_06_the_output_starts_a_killed_daemon_again_within_2_s_and_the_picture_sta
     let unchanged = || assert!(watched.seen() == on, "the picture changed");
     let took = listening(watched.port, since, unchanged);
     assert!(took < Duration::from_secs(2), "{took:?}");
-    let started = daemons(&dir);
-    assert_eq!(started.len(), 1, "{}", output_log(&dir));
-    let _again = Started(started[0]);
+    first_daemon(&dir);
+    assert_eq!(daemons(&dir).len(), 1, "{}", output_log(&dir));
 
     let mut app = Link::app(watched.port);
     let back = app.until(|s| s["black"] == false && in_step(s));
@@ -805,7 +843,7 @@ fn eng_06_a_daemon_that_comes_back_by_itself_is_not_started_twice() {
     let dir = folder();
     service(&dir, |_| {});
     let mut watched = watched(&dir);
-    let _output = Started(watched.started());
+    watched.started();
     let mut app = Link::app(watched.port);
     app.until(in_step);
     drop(app);
@@ -824,7 +862,7 @@ fn eng_05_quit_ends_the_output_by_itself_and_nothing_starts_again() {
     let dir = folder();
     service(&dir, |_| {});
     let mut watched = watched(&dir);
-    let _output = Started(watched.started());
+    watched.started();
     let mut app = Link::app(watched.port);
     app.until(in_step);
     app.send(json!({"v": 1, "cmd": "quit"}));
@@ -1467,4 +1505,41 @@ fn lay_08_of_layouts_asked_quickly_the_newest_is_drawn_last() {
         .collect();
     assert!(numbers.windows(2).all(|p| p[0] < p[1]), "{numbers:?}");
     daemon.silent(Duration::from_millis(300));
+}
+
+/// FIX-89: the log is read while it is written, and a line goes into it in pieces.
+#[test]
+fn eng_06_a_line_of_the_log_that_is_half_written_is_not_read() {
+    let dir = folder();
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let log = |text: &str| std::fs::write(dir.join("data/output.log"), text).unwrap();
+    for half in [
+        "the daemon runs as process ",
+        "the daemon runs as process 12",
+    ] {
+        log(half);
+        assert_eq!(daemons(&dir), [0; 0], "{half}");
+    }
+    log("the daemon runs as process 123\nthe daemon runs as process 4");
+    assert_eq!(daemons(&dir), [123]);
+}
+
+/// FIX-89: what a failing test does, which ends wherever it is: all that ran for it stops, also the daemon that the
+/// output started, and nothing starts again.
+#[test]
+fn eng_06_a_test_that_fails_leaves_no_program_running() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let mut watched = watched(&dir);
+    let output = watched.started();
+    watched.daemon.0.kill().unwrap();
+    watched.daemon.0.wait().unwrap();
+    let again = first_daemon(&dir);
+    drop(watched);
+    std::thread::sleep(Duration::from_millis(2500));
+    let left: Vec<u32> = [output, again].into_iter().filter(|&p| end(p)).collect();
+    assert!(left.is_empty(), "{left:?} of {output} and {again}");
+    let log = output_log(&dir);
+    assert_eq!(daemons(&dir), [again], "{log}");
+    assert!(!log.contains("the output runs as process"), "{log}");
 }

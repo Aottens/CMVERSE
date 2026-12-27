@@ -161,14 +161,64 @@ pub fn follow(saved: &[Identity], now: &[Display]) -> (Vec<Option<usize>>, bool)
 /// Keeps the name of each display of `saved` in `names`, place by place, and gives it back while the display mirrors
 /// another: macOS lists no screen, so no name, for a display that does.
 pub fn keep_names(saved: &[Identity], names: &mut [String], now: &mut [Display]) {
-    for d in now {
-        let at = saved.iter().position(|i| *i == d.id);
+    // Looked for by `known_again`: on another cable it is still the same place.
+    let found = known_again(saved, now);
+    for (i, d) in now.iter_mut().enumerate() {
+        let at = found.iter().position(|f| *f == Some(i));
         if let Some(name) = at.and_then(|at| names.get_mut(at)) {
             if d.mirrors.is_some() {
                 d.name.clone_from(name);
             } else {
                 name.clone_from(&d.name);
             }
+        }
+    }
+}
+
+/// Where a window is: the place of its display in the list of those seen, and what the system called it then.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Spot {
+    pub saved: usize,
+    pub opened: Identity,
+}
+
+/// The spot for a window on `d`, one of `now`: the place with its very identity, else the place that is known again as
+/// it (another cable), else a new one. One display never gets a second place: `follow` would give it to the new one and
+/// take the window of the old one away.
+pub fn place(
+    saved: &mut Vec<Identity>,
+    names: &mut Vec<String>,
+    now: &[Display],
+    d: &Display,
+) -> Spot {
+    let exact = saved.iter().position(|i| *i == d.id);
+    let known = || {
+        let at = now.iter().position(|x| x.id == d.id)?;
+        known_again(saved, now).iter().position(|f| *f == Some(at))
+    };
+    let at = exact.or_else(known).unwrap_or_else(|| {
+        saved.push(d.id.clone());
+        names.push(d.name.clone());
+        saved.len() - 1
+    });
+    Spot {
+        saved: at,
+        opened: d.id.clone(),
+    }
+}
+
+/// Places again every window whose display is there under the very identity it was opened on. What looked like the
+/// display on another cable may turn out to be its twin once both are there: a window stays on the very display it was
+/// opened on, and that display then has a place of its own.
+pub fn settle<'a>(
+    saved: &mut Vec<Identity>,
+    names: &mut Vec<String>,
+    spots: impl Iterator<Item = &'a mut Spot>,
+    now: &[Display],
+) {
+    for spot in spots {
+        if let Some(d) = now.iter().find(|d| d.id == spot.opened) {
+            *spot = place(saved, names, now, d);
         }
     }
 }
@@ -330,6 +380,8 @@ pub fn pointer_home(at: (f64, f64), outputs: &[Area], others: &[Area]) -> Option
 pub struct Wanted {
     pub name: String,
     pub display: Option<String>,
+    /// The displays that the other outputs have, by their identity: this one never goes on one of those.
+    pub others: Vec<String>,
     pub choice: Option<String>,
     pub trial: bool,
 }
@@ -344,10 +396,15 @@ pub fn resolve(
 ) -> Result<(usize, Cover), String> {
     if let Some(id) = &wanted.display {
         let id: Identity = id.parse()?;
-        let at = known_again(std::slice::from_ref(&id), displays)
-            .first()
-            .copied()
-            .flatten();
+        // Looked for with the displays of the other outputs, so that a twin of another output's display is not taken
+        // for this one (FIX-88). An equal identity is the same display, not a rival.
+        let mut all = vec![id.clone()];
+        for other in wanted.others.iter().filter_map(|o| o.parse().ok()) {
+            if !all.contains(&other) {
+                all.push(other);
+            }
+        }
+        let at = known_again(&all, displays).first().copied().flatten();
         let Some(at) = at else {
             let kind = |i: &Identity| (i.vendor, i.model, i.serial);
             let was = seen
@@ -412,6 +469,7 @@ mod tests {
             let wanted = Wanted {
                 name: name.into(),
                 display: display.map(ToString::to_string),
+                others: vec![],
                 choice: choice.map(Into::into),
                 trial,
             };
@@ -459,6 +517,48 @@ mod tests {
         // Not seen since the program started: its identity has only numbers of its maker and model.
         let unseen = "The output “A” waits for a display that is not connected.";
         assert_eq!(line(&room, &seen[..1], &names[..1]), unseen);
+    }
+
+    /// FIX-88: two of a kind, each with an output. The output of the one that is out waits; it does not go on the twin.
+    #[test]
+    fn out_02_an_output_never_goes_on_the_display_of_another_output() {
+        let own = shown("Own", 1, true, None);
+        let on = |system: &str| {
+            let mut twin = shown("Twin", 0, false, None);
+            twin.id.system = system.into();
+            twin
+        };
+        let of = |now: &[Display], display: &str, others: &[&str]| {
+            let wanted = Wanted {
+                name: "A".into(),
+                display: Some(on(display).id.to_string()),
+                others: others.iter().map(|o| on(o).id.to_string()).collect(),
+                ..Wanted::default()
+            };
+            resolve(now, &wanted, &[], &[]).map(|(at, _)| at)
+        };
+        let one = [own.clone(), on("a")];
+        assert_eq!(of(&one, "a", &["b"]), Ok(1));
+        let line = of(&one, "b", &["a"]).unwrap_err();
+        assert!(line.contains("“A” waits for"), "{line}");
+        // It comes on another cable: the only one left over, so it is told apart.
+        assert_eq!(of(&[own.clone(), on("a"), on("c")], "b", &["a"]), Ok(2));
+        // One of them, and on another cable: it may be either, so neither output guesses.
+        let moved = [own.clone(), on("c")];
+        assert!(of(&moved, "a", &["b"]).is_err());
+        // A single display on another cable is known again, whatever else the outputs have.
+        assert_eq!(of(&moved, "a", &[]), Ok(1));
+        assert_eq!(of(&moved, "a", &["a", "a"]), Ok(1), "its own, not a rival");
+        let wanted = Wanted {
+            name: "A".into(),
+            display: Some(on("a").id.to_string()),
+            others: vec![own.id.to_string(), "nonsense".into()],
+            ..Wanted::default()
+        };
+        assert_eq!(resolve(&moved, &wanted, &[], &[]), Ok((1, Cover::All)));
+        // Two outputs on one display of a pair do not make the other one unknown.
+        let pair = [own, on("b"), on("c")];
+        assert_eq!(of(&pair, "a", &["b", "b"]), Ok(2));
     }
 
     /// The answer's `displays`: each display in the system's order, by its identity, with what the Screens page shows.
