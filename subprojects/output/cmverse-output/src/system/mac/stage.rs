@@ -37,8 +37,8 @@ use objc2_quartz_core::CAMetalLayer;
 use super::glass::SystemGlass;
 use super::{every_display, online_ids, screen_number};
 use crate::display::{
-    follow, identities_now, keep_names, place, pointer_home, resolve, settle, Display, Identity,
-    Places, Seen, Spot, Wanted,
+    follow, identities_now, place, pointer_home, resolve, settle, Display, Identity, Places, Seen,
+    Spot, Wanted,
 };
 use crate::feed::Order;
 use crate::gpu::{Area, Gpu};
@@ -50,10 +50,8 @@ struct Win {
     id: u64,
     window: Retained<NSWindow>,
     layer: Retained<CAMetalLayer>,
-    /// The place of its display in the list of those seen, and the identity it was opened on.
+    /// The place of its display in the list of those seen, the identity it was opened on and what its output asks for.
     spot: Spot,
-    /// The display its output asks for; none for *Identify*, the default output and what the stage opened itself.
-    wanted: Option<Identity>,
     cover: Cover,
     orders: Sender<Order>,
     handle: u32,
@@ -321,7 +319,6 @@ fn make_window(
         window,
         layer,
         spot,
-        wanted: None,
         cover,
         orders,
         handle: d.handle,
@@ -358,7 +355,7 @@ fn serve(s: &mut Inner) {
 /// Every display now, a mirror under the name it had before.
 fn displays_now(s: &mut Inner) -> Result<Vec<Display>, String> {
     let mut now = every_display()?;
-    keep_names(&s.places.saved, &mut s.places.names, &mut now);
+    s.places.look(&mut now);
     Ok(now)
 }
 
@@ -381,9 +378,6 @@ fn open_one(
     };
     let d = now.get(at).ok_or("There is no such display.")?;
     let (mut win, glass) = make_window(&s.maker, d, spot, cover, orders)?;
-    if !identify {
-        win.wanted = wanted.display.as_ref().and_then(|d| d.parse().ok());
-    }
     s.next += 1;
     win.id = s.next;
     let opened = Opened {
@@ -411,7 +405,7 @@ fn close_one(s: &mut Inner, id: u64) {
         }
         w.window.orderOut(None);
         w.window.close();
-        s.places.close(w.wanted, w.spot);
+        s.places.close(w.spot);
     }
 }
 
@@ -447,6 +441,7 @@ impl Stage {
             let spot = Spot {
                 saved,
                 opened: d.id.clone(),
+                asks: None,
             };
             let (win, glass) = make_window(&maker, d, spot, cover, orders)?;
             glasses.push(glass);

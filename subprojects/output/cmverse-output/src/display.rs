@@ -175,11 +175,14 @@ pub fn keep_names(saved: &[Identity], names: &mut [String], now: &mut [Display])
     }
 }
 
-/// Where a window is: the place of its display in the list of those seen, and what the system called it then.
+/// Where a window is: the place of its display in the list of those seen, what the system called it then, and what its
+/// output asks for.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Spot {
     pub saved: usize,
     pub opened: Identity,
+    /// None for *Identify*, the default output and the windows the stage opened itself.
+    pub asks: Option<Identity>,
 }
 
 /// The spot for a window on `d`, one of `now`: the place with its very identity, else the place that is known again as
@@ -204,12 +207,13 @@ pub fn place(
     Spot {
         saved: at,
         opened: d.id.clone(),
+        asks: None,
     }
 }
 
-/// Places again every window whose display is there under the very identity it was opened on. What looked like the
-/// display on another cable may turn out to be its twin once both are there: a window stays on the very display it was
-/// opened on, and that display then has a place of its own.
+/// Places again every window whose display is there under the very identity it was opened on, or else under the one its
+/// output asks for. What looked like the display on another cable may turn out to be its twin once both are there: a
+/// window stays on the very display it was opened on, and that display then has a place of its own.
 pub fn settle<'a>(
     saved: &mut Vec<Identity>,
     names: &mut Vec<String>,
@@ -217,8 +221,15 @@ pub fn settle<'a>(
     now: &[Display],
 ) {
     for spot in spots {
-        if let Some(d) = now.iter().find(|d| d.id == spot.opened) {
-            *spot = place(saved, names, now, d);
+        let ids = [Some(&spot.opened), spot.asks.as_ref()];
+        let there = |id: &Identity| now.iter().find(|d| d.id == *id);
+        let found = ids.into_iter().flatten().find_map(there);
+        if let Some(d) = found {
+            let asks = spot.asks.take();
+            *spot = Spot {
+                asks,
+                ..place(saved, names, now, d)
+            };
         }
     }
 }
@@ -392,10 +403,12 @@ pub struct Places {
     pub names: Vec<String>,
     /// The displays the outputs ask for, there or not.
     asked: Vec<Identity>,
-    /// Where the window of an output was when it was closed last, by the display that output asks for, which no other
-    /// output does: an edit closes a window and opens another in its place (FIX-91). It stays until nobody asks for that
-    /// display, as a window cannot always be made at the first try.
+    /// Where the window of an output was when it was closed last, by the display it asks for (`Spot::asks`), which no
+    /// other output does: an edit closes a window and opens another in its place (FIX-91). It stays until nobody asks
+    /// for that display, as a window cannot always be made at the first try.
     left: HashMap<Identity, Spot>,
+    /// The displays of the last look.
+    there: Vec<Identity>,
 }
 
 impl Places {
@@ -403,6 +416,7 @@ impl Places {
         Places {
             saved: displays.iter().map(|d| d.id.clone()).collect(),
             names: displays.iter().map(|d| d.name.clone()).collect(),
+            there: displays.iter().map(|d| d.id.clone()).collect(),
             ..Places::default()
         }
     }
@@ -413,6 +427,21 @@ impl Places {
         self.asked = displays;
     }
 
+    /// Every look at the displays, before anything else uses them.
+    pub fn look(&mut self, now: &mut [Display]) {
+        // A display that an output asks for gets its own place as it comes, so that no other output takes it by its kind
+        // (FIX-90). One that was there already may have an output that came by another cable: that one keeps it.
+        for d in now.iter() {
+            let new = !self.saved.contains(&d.id) && !self.there.contains(&d.id);
+            if new && self.asked.contains(&d.id) {
+                self.saved.push(d.id.clone());
+                self.names.push(d.name.clone());
+            }
+        }
+        keep_names(&self.saved, &mut self.names, now);
+        self.there = now.iter().map(|d| d.id.clone()).collect();
+    }
+
     /// The display a window for `wanted` goes on, of `now`, how it covers it, and its spot.
     pub fn open(
         &mut self,
@@ -420,7 +449,7 @@ impl Places {
         wanted: &Wanted,
     ) -> Result<(usize, Cover, Spot), String> {
         let id: Option<Identity> = wanted.display.as_ref().and_then(|d| d.parse().ok());
-        if let Some(mut spot) = id.and_then(|id| self.left.get(&id).cloned()) {
+        if let Some(mut spot) = id.as_ref().and_then(|id| self.left.get(id).cloned()) {
             let one = std::iter::once(&mut spot);
             settle(&mut self.saved, &mut self.names, one, now);
             let found = known_again(&self.saved, now);
@@ -432,14 +461,15 @@ impl Places {
         }
         let (at, cover) = resolve(now, wanted, &self.asked, &self.saved, &self.names)?;
         let d = now.get(at).ok_or("There is no such display.")?;
-        let spot = place(&mut self.saved, &mut self.names, now, d);
+        let mut spot = place(&mut self.saved, &mut self.names, now, d);
+        spot.asks = id;
         Ok((at, cover, spot))
     }
 
-    /// A window is closed; `display` is what its output asks for.
-    pub fn close(&mut self, display: Option<Identity>, spot: Spot) {
-        if let Some(display) = display {
-            self.left.insert(display, spot);
+    /// A window is closed.
+    pub fn close(&mut self, spot: Spot) {
+        if let Some(asks) = spot.asks.clone() {
+            self.left.insert(asks, spot);
         }
     }
 }

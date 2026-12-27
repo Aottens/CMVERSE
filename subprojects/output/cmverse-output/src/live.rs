@@ -1217,7 +1217,7 @@ mod tests {
     struct Hall {
         now: Vec<Display>,
         places: Places,
-        windows: HashMap<String, (Option<Identity>, Spot)>,
+        windows: HashMap<String, Spot>,
         /// The next window that has a display cannot be made.
         fails: bool,
     }
@@ -1245,14 +1245,15 @@ mod tests {
         /// The displays there are from now on, by what the system calls them.
         fn plug(&mut self, systems: &[&str]) {
             self.now = systems.iter().map(|s| twin(s)).collect();
-            let spots = self.windows.values_mut().map(|w| &mut w.1);
+            self.places.look(&mut self.now);
+            let spots = self.windows.values_mut();
             let places = &mut self.places;
             settle(&mut places.saved, &mut places.names, spots, &self.now);
         }
 
         /// The display that the window of `name` is on; none without a window, or when its display is gone.
         fn on(&self, name: &str) -> Option<String> {
-            let place = self.windows.get(name)?.1.saved;
+            let place = self.windows.get(name)?.saved;
             let at = follow(&self.places.saved, &self.now)
                 .0
                 .get(place)
@@ -1280,18 +1281,18 @@ mod tests {
                 display: o.display.clone(),
                 ..Wanted::default()
             };
+            hall.places.look(&mut hall.now);
             let (_, _, spot) = hall.places.open(&hall.now, &wanted)?;
             if std::mem::take(&mut hall.fails) {
                 return Err("The system has no screen for it.".into());
             }
-            let asked = o.display.as_ref().and_then(|d| d.parse().ok());
-            hall.windows.insert(o.name.clone(), (asked, spot));
+            hall.windows.insert(o.name.clone(), spot);
             Ok(channel().0)
         }
         fn close(&mut self, name: &str) {
             let hall = &mut *self.lock().unwrap();
-            if let Some((asked, spot)) = hall.windows.remove(name) {
-                hall.places.close(asked, spot);
+            if let Some(spot) = hall.windows.remove(name) {
+                hall.places.close(spot);
             }
         }
     }
@@ -1395,6 +1396,72 @@ mod tests {
         ]);
         assert_eq!(on("Other").as_deref(), Some("C"));
         assert_eq!(on("New").as_deref(), Some("A"));
+    }
+
+    /// FIX-90: two of a kind, B out since the start. A is pulled out and B plugged in: that is the display the other
+    /// output waits for, so A's output does not go there, whether its window or the other output hears of it first.
+    #[test]
+    fn out_04_an_output_does_not_go_on_the_display_that_another_one_waits_for() {
+        for asks_first in [false, true] {
+            let (mut looping, hall) = hall(&["A"]);
+            let on = |name: &str| hall.lock().unwrap().on(name);
+            looping.sync(vec![
+                output_on("Left", "A", 1920),
+                output_on("Right", "B", 1920),
+            ]);
+            assert_eq!((on("Left").as_deref(), on("Right")), (Some("A"), None));
+            if asks_first {
+                hall.lock().unwrap().now = vec![twin("B")];
+                looping.retry();
+            }
+            hall.lock().unwrap().plug(&["B"]);
+            assert_eq!(on("Left"), None, "asked first: {asks_first}");
+            looping.retry();
+            assert_eq!((on("Left"), on("Right").as_deref()), (None, Some("B")));
+            // Its own is back, on another cable: the only one left over.
+            hall.lock().unwrap().plug(&["B", "C"]);
+            assert_eq!(on("Left").as_deref(), Some("C"));
+            assert_eq!(on("Right").as_deref(), Some("B"));
+        }
+    }
+
+    /// FIX-90: the display that an output waits for may be the one it is on, back on the cable it was chosen on: its
+    /// window goes on there, whatever cable it was on when the program started.
+    #[test]
+    fn out_04_an_output_goes_on_when_its_display_is_back_on_the_cable_it_was_chosen_on() {
+        let (mut looping, hall) = hall(&["C"]);
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        looping.sync(vec![output_on("Left", "A", 1920)]);
+        assert_eq!(on("Left").as_deref(), Some("C"));
+        // Another output waits for a twin that never comes: that changes nothing for this one.
+        looping.sync(vec![
+            output_on("Left", "A", 1920),
+            output_on("Right", "B", 1920),
+        ]);
+        hall.lock().unwrap().plug(&[]);
+        assert_eq!(on("Left"), None);
+        hall.lock().unwrap().plug(&["A"]);
+        assert_eq!(on("Left").as_deref(), Some("A"));
+        // The first one comes beside it: it stays where it is.
+        hall.lock().unwrap().plug(&["A", "C"]);
+        assert_eq!(on("Left").as_deref(), Some("A"));
+    }
+
+    /// FIX-90: the page offers a display that came on another cable, though an output is on it. One made there comes over
+    /// the first, which keeps its place: when the new one is removed the display is not left empty.
+    #[test]
+    fn out_04_an_output_made_on_the_display_of_another_does_not_take_it_away() {
+        let (mut looping, hall) = hall(&["A"]);
+        let on = |name: &str| hall.lock().unwrap().on(name);
+        let left = || output_on("Left", "A", 1920);
+        looping.sync(vec![left()]);
+        hall.lock().unwrap().plug(&["C"]);
+        looping.sync(vec![left(), output_on("New", "C", 1920)]);
+        hall.lock().unwrap().plug(&["C"]);
+        assert_eq!(on("New").as_deref(), Some("C"));
+        looping.sync(vec![left()]);
+        hall.lock().unwrap().plug(&["C"]);
+        assert_eq!(on("Left").as_deref(), Some("C"));
     }
 
     fn monitor(display: &str, name: &str, (width, height): (u32, u32), rate: f64) -> Monitor {
