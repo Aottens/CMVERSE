@@ -64,6 +64,7 @@ What is true now, for the next build. History is in git.
 - The answer tells every display (`displays`, OUT-02) and each output's state (`outputs`, OUT-09): `Loop::answer()`. *Gone* comes from the
   stage's `Seen` (`display.rs`), which the main thread fills where it follows the displays; the line of a gone display is in `failed` while
   it lasts (OUT-04). `tests/live.rs` compares answers without those two keys; the unit tests in `live.rs` hold them.
+- `tests/live.rs`: `Watched` ends all that ran for its test when it is dropped; ids come from whole lines of `output.log`.
 - `tests/live.rs` (FIX-26, FIX-51): a test that needs a port free for a while holds it (`eng_05_…daemon`: its listener closes each
   connection until a daemon is to answer). An app may get a picture before the state that has the output on and ready, when the
   next slide is made ready after the live one is on: `lay_10_…200_ms` keeps what came first, and forces that order with a long slide.
@@ -75,6 +76,11 @@ What is true now, for the next build. History is in git.
 - Which display a window is on, for what is said (OUT-09, OUT-08): `Seen.on`, by the window's id, which the stage fills from all it saved
   (`display::identities_now`), beside `displays` and `gone`. A mirror is still that display. `Here` keeps no identity of its own.
 - `resolve` names a display that is not there by the name the stage knew it by since the start (`s.saved`, `s.names`), else not at all.
+- One display, one place in `s.saved` (OUT-02, OUT-04): only `display::place` adds to it, and finds a display on another cable by
+  `known_again`. A window remembers its place and the identity it was opened on (`Spot`); at each change `settle` places it again when
+  that very identity is there, so of two of a kind each window keeps its own. `follow` does not know what the other outputs wait for (FIX-90).
+- `resolve` looks for a display with those of all other outputs beside it (`Wanted.others`, told by `Outlets::asked` before any is opened):
+  a twin is not taken. Of a pair with one out and the other on another cable at the start, both outputs wait and the operator chooses.
 - AppKit answers `screensHaveSeparateSpaces` right only once there is an application object (`system/mac.rs`).
 - A display that turns into a mirror makes its output *Waiting* with `mirror_line` (`Loop::answer`), though the stage still counts it as away and
   its log says *gone*. macOS has no name for a mirror: `display::keep_names` gives it the one it had since the program started.
