@@ -161,14 +161,64 @@ pub fn follow(saved: &[Identity], now: &[Display]) -> (Vec<Option<usize>>, bool)
 /// Keeps the name of each display of `saved` in `names`, place by place, and gives it back while the display mirrors
 /// another: macOS lists no screen, so no name, for a display that does.
 pub fn keep_names(saved: &[Identity], names: &mut [String], now: &mut [Display]) {
-    for d in now {
-        let at = saved.iter().position(|i| *i == d.id);
+    // Looked for by `known_again`: on another cable it is still the same place.
+    let found = known_again(saved, now);
+    for (i, d) in now.iter_mut().enumerate() {
+        let at = found.iter().position(|f| *f == Some(i));
         if let Some(name) = at.and_then(|at| names.get_mut(at)) {
             if d.mirrors.is_some() {
                 d.name.clone_from(name);
             } else {
                 name.clone_from(&d.name);
             }
+        }
+    }
+}
+
+/// Where a window is: the place of its display in the list of those seen, and what the system called it then.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Spot {
+    pub saved: usize,
+    pub opened: Identity,
+}
+
+/// The spot for a window on `d`, one of `now`: the place with its very identity, else the place that is known again as
+/// it (another cable), else a new one. One display never gets a second place: `follow` would give it to the new one and
+/// take the window of the old one away.
+pub fn place(
+    saved: &mut Vec<Identity>,
+    names: &mut Vec<String>,
+    now: &[Display],
+    d: &Display,
+) -> Spot {
+    let exact = saved.iter().position(|i| *i == d.id);
+    let known = || {
+        let at = now.iter().position(|x| x.id == d.id)?;
+        known_again(saved, now).iter().position(|f| *f == Some(at))
+    };
+    let at = exact.or_else(known).unwrap_or_else(|| {
+        saved.push(d.id.clone());
+        names.push(d.name.clone());
+        saved.len() - 1
+    });
+    Spot {
+        saved: at,
+        opened: d.id.clone(),
+    }
+}
+
+/// Places again every window whose display is there under the very identity it was opened on. What looked like the
+/// display on another cable may turn out to be its twin once both are there: a window stays on the very display it was
+/// opened on, and that display then has a place of its own.
+pub fn settle<'a>(
+    saved: &mut Vec<Identity>,
+    names: &mut Vec<String>,
+    spots: impl Iterator<Item = &'a mut Spot>,
+    now: &[Display],
+) {
+    for spot in spots {
+        if let Some(d) = now.iter().find(|d| d.id == spot.opened) {
+            *spot = place(saved, names, now, d);
         }
     }
 }
