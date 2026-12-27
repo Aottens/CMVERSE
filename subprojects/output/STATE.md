@@ -70,7 +70,10 @@ What is true now, for the next build. History is in git.
 - What is `on` while a display is away (OUT-12): `Loop::look` tells the follower each round which outputs are away (`gone()`, mirrors
   too), as the feed of a window that is off goes on handing pictures over. Such an output is not `on`, and once back is given its
   picture again; the row of that ends it (`Held.off`). `Follow::kept` is the same without that look: what the displays took last. It is
-  for the first answer on a connection, until its `scenes` come (ENG-06), and for the pictures for the apps (UI-11). FIX-86 is there too.
+  for the first answer on a connection, until its `scenes` come (ENG-06), and for the pictures for the apps (UI-11). There an output that
+  never took a picture says nothing of its screens; in `on` it keeps them off. In `tests/live.rs` an output with a `/` in its name waits.
+- Which display a window is on, for what is said (OUT-09, OUT-08): `Seen.on`, by the window's id, which the stage fills from all it saved
+  (`display::identities_now`), beside `displays` and `gone`. A mirror is still that display. `Here` keeps no identity of its own.
 - `resolve` names a display that is not there by the name the stage knew it by since the start (`s.saved`, `s.names`), else not at all.
 - AppKit answers `screensHaveSeparateSpaces` right only once there is an application object (`system/mac.rs`).
 - A display that turns into a mirror makes its output *Waiting* with `mirror_line` (`Loop::answer`), though the stage still counts it as away and

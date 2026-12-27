@@ -80,6 +80,8 @@ What is true now, for the next build. History is in git.
   the service is a tap, not a `Button`: on the Mac a button keeps a drag from starting, which only that try showed.
 - *Identify* on every display row and *Test picture* on every output row (OUT-02, OUT-08), off with `identifyOff` and `testOff`;
   `Standing.test` says *Test picture* in amber unless the output is worse. Clicked with the HP on 2026-12-22.
+- A `.help` on a view takes the place of that of every view in it, also when it is empty (FIX-82): never on a row with a control that can be
+  `off`. `Desk.helpTags(in:)` reads the tags as AppKit asks for them, without the pointer.
 - The editor's menus and number fields were seen in a picture of the tests, not clicked: `Desk` cannot open a menu. They were clicked
   by hand on 2026-12-22 (`tests/hardware/runs/2026-12-22-VSA-05h.md`).
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).
