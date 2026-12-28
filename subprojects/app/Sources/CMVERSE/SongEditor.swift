@@ -19,6 +19,8 @@ struct SongEditor: View {
     /// The name of a new arrangement being asked for.
     @State private var naming = false
     @State private var newName = ""
+    @State private var namingLanguage = false
+    @State private var newLanguage = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,24 +38,100 @@ struct SongEditor: View {
             arrangements.padding(.horizontal, 8).padding(.vertical, 4)
             HLine()
             HStack(spacing: 0) {
-                TextEditor(text: Binding(get: { draft.text }, set: { new in type { $0.text = new } }))
-                    .font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
-                    .scrollContentBackground(.hidden).autocorrectionDisabled()
-                    .focused(inText)
-                    .padding(4).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(t.field)
-                    .accessibilityLabel(Words.songText)
+                text
                 VLine()
                 slides.frame(width: 190)
             }
             .frame(maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // A tab chosen or added has the keys in its text (FIX-41).
+        .onChange(of: draft.tab) { keysInText() }
+        .alert(Words.newLanguageTitle, isPresented: $namingLanguage) {
+            TextField(Words.languageName, text: $newLanguage)
+            Button(Words.add) {
+                let name = newLanguage
+                let headings = engine.broken.flatMap { $0.song == draft.id ? $0.headings : nil } ?? ""
+                type { $0.addLanguage(name, headings) }
+            }
+            Button(Words.cancel, role: .cancel) {}
+        }
         .alert(Words.newArrangementTitle, isPresented: $naming) {
             TextField(Words.arrangementName, text: $newName)
             Button(Words.add) { let name = newName; type { $0.addArrangement(name) } }
             Button(Words.cancel, role: .cancel) {}
         }
+    }
+
+    /// The next turn of the run loop, as the tab's text view is a new one.
+    private func keysInText() {
+        let inText = inText
+        inText.wrappedValue = false
+        RunLoop.main.perform { MainActor.assumeIsolated { inText.wrappedValue = true } }
+    }
+
+    /// SNG-02: the tabs, the text of the open one and, in a language's, what the engine finds wrong.
+    private var text: some View {
+        let tab = draft.tab
+        let notes = engine.languageNotes(draft).joined(separator: " ")
+        return VStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    tabButton(ownName, nil)
+                    ForEach(draft.languages, id: \.self) { tabButton($0, $0) }
+                    Button { newLanguage = ""; namingLanguage = true } label: {
+                        Text(Words.addTab).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
+                            .padding(.horizontal, 10).frame(height: 24).contentShape(Rectangle())
+                    }
+                    .buttonStyle(FlatButton())
+                    .help(Words.addLanguage)
+                    .accessibilityLabel(Words.addLanguage)
+                }
+            }
+            .frame(height: 24)
+            HLine()
+            TextEditor(text: Binding(get: { draft.typed }, set: { new in type { if $0.tab == tab { $0.typed = new } } }))
+                .font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
+                .scrollContentBackground(.hidden).autocorrectionDisabled()
+                .focused(inText)
+                .padding(4).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(t.field)
+                .accessibilityLabel(Words.songText)
+                // One per tab, so that ⌘Z never carries text from one into another.
+                .id(tab)
+            if tab != nil {
+                Text(notes).font(Typo.legend(Typo.small)).foregroundStyle(t.amber).lineLimit(1)
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16, alignment: .leading)
+                    .help(notes)
+                    .accessibilityHidden(notes.isEmpty)
+            }
+        }
+    }
+
+    private var ownName: String {
+        let name = draft[.language].trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? Words.textTab : name
+    }
+
+    private func tabButton(_ name: String, _ tab: String?) -> some View {
+        let open = draft.tab == tab
+        // A part renamed in the song's text leaves its translation behind: that is seen without opening the tab.
+        let notes = tab.map { engine.languageNotes(draft, of: $0).joined(separator: " ") } ?? ""
+        return Button {
+            type { $0.tab = tab }
+            keysInText()
+        } label: {
+            Text(name).font(Typo.legend(Typo.body, open ? .semibold : .regular)).foregroundStyle(!notes.isEmpty ? t.amber : open ? t.fg : t.fg2).lineLimit(1)
+                .padding(.horizontal, 10).frame(height: 24)
+                .background(open ? t.surf2 : t.bg)
+                .overlay(alignment: .bottom) { if open { Rectangle().fill(t.blue).frame(height: 2) } }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatButton())
+        .help(notes)
+        .accessibilityHint(notes)
+        .accessibilityAddTraits(open ? .isSelected : [])
     }
 
     private func type(_ change: (inout SongDraft) -> Void) { ui.type(in: draft.id, change) }
@@ -205,6 +283,9 @@ struct SongEditor: View {
                         VStack(alignment: .leading, spacing: 2) {
                             if let label = slide.label { Text(label).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg) }
                             Text(slide.text).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg2)
+                            if let second = draft.tab.flatMap({ slide.translations?[$0] }) {
+                                Text(second).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
+                            }
                         }
                         .padding(6).frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)

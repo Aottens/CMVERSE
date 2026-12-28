@@ -20,6 +20,11 @@ pub struct Typed {
 impl Typed {
     /// The song that is typed; parts sent beside the text count for nothing.
     pub fn song(self) -> Song {
+        self.read().0
+    }
+
+    /// The same song, and what is wrong with its languages (SNG-02): each with the language, as `set_translation_text` says it.
+    pub fn read(self) -> (Song, Vec<(String, CoreError)>) {
         let mut song = self.song;
         song.parts.clear();
         // The editor's empty one is no change: the order of the text either way (SNG-03).
@@ -31,10 +36,12 @@ impl Typed {
             song.arrangements.remove(STANDARD);
         }
         song.set_text(&self.text);
+        let mut wrong = Vec::new();
         for (language, text) in &self.translations {
-            song.set_translation_text(language, text);
+            let found = song.set_translation_text(language, text);
+            wrong.extend(found.into_iter().map(|e| (language.clone(), e)));
         }
-        song
+        (song, wrong)
     }
 }
 

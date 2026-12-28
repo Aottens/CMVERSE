@@ -10,12 +10,15 @@ struct SongDraft: Equatable {
     /// The song as it was saved last.
     private var base: [String: JSON]
     /// The fields typed in, as typed: a list is split only when it is sent.
-    private var typed: [Field: String] = [:]
+    private var fields: [Field: String] = [:]
     var layout: String?
     var text: String
     /// The arrangements once one was typed in, added or removed (SNG-03); nil is as saved.
     private var arranged: [String: String]?
     private var looked = SongDraft.standard
+    /// The languages once one was typed in or added (SNG-02); nil is as saved.
+    private var translated: [String: String]?
+    private var open: String?
     /// What the last Save sent, until the engine answers.
     private var sent: [String: JSON]?
 
@@ -64,8 +67,48 @@ struct SongDraft: Equatable {
     }
 
     subscript(field: Field) -> String {
-        get { typed[field] ?? Self.shown(base[Self.name(field)]) }
-        set { typed[field] = field == .tempo ? String(newValue.filter { $0.isASCII && $0.isNumber }.prefix(3)) : newValue }
+        get { fields[field] ?? Self.shown(base[Self.name(field)]) }
+        set { fields[field] = field == .tempo ? String(newValue.filter { $0.isASCII && $0.isNumber }.prefix(3)) : newValue }
+    }
+
+    // MARK: Languages (SNG-02)
+
+    private var savedTranslations: [String: String] {
+        guard case .object(let o)? = base["translations"] else { return [:] }
+        return o.compactMapValues(Self.string)
+    }
+
+    private var translations: [String: String] { translated ?? savedTranslations }
+
+    var languages: [String] { translations.keys.sorted() }
+
+    /// The language whose text is open; nil is the song's own. Looking is no change.
+    var tab: String? {
+        get { open.flatMap { translations[$0] == nil ? nil : $0 } }
+        set { open = newValue }
+    }
+
+    /// The text of the open tab.
+    var typed: String {
+        get { tab.flatMap { translations[$0] } ?? text }
+        set {
+            guard let tab else { text = newValue; return }
+            var all = translations
+            all[tab] = newValue
+            translated = all
+        }
+    }
+
+    /// A new language begins with the song's headings, as the engine gives them.
+    @discardableResult mutating func addLanguage(_ name: String, _ headings: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        let taken = languages + [self[.language].trimmingCharacters(in: .whitespaces)]
+        if name.isEmpty || taken.contains(where: { $0.lowercased() == name.lowercased() }) { return false }
+        var all = translations
+        all[name] = headings
+        translated = all
+        open = name
+        return true
     }
 
     // MARK: Arrangements (SNG-03)
@@ -148,10 +191,11 @@ struct SongDraft: Equatable {
     private var whole: [String: JSON] {
         var o = base
         func put(_ key: String, _ value: JSON) { if value != .null || o[key] != nil { o[key] = value } }
-        for (field, text) in typed where text != Self.shown(base[Self.name(field)]) { put(Self.name(field), Self.value(field, text)) }
+        for (field, text) in fields where text != Self.shown(base[Self.name(field)]) { put(Self.name(field), Self.value(field, text)) }
         if layout != Self.string(base["layout"]) { put("layout", layout.map(JSON.string) ?? .null) }
         o["text"] = .string(text)
         if let arranged, arranged != savedLines { o["arrangements"] = .object(arranged.mapValues(JSON.string)) }
+        if let translated, translated != savedTranslations { o["translations"] = .object(translated.mapValues(JSON.string)) }
         return o
     }
 
@@ -174,8 +218,10 @@ struct SongDraft: Equatable {
     }
 
     mutating func revert() {
-        typed = [:]
+        fields = [:]
         arranged = nil
+        translated = nil
+        open = nil
         layout = Self.string(base["layout"])
         text = Self.string(base["text"]) ?? ""
     }

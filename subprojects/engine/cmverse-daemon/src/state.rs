@@ -1,8 +1,8 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
 use cmverse_core::{
-    without_chords, Air, Command, Content, Item, Layout, LiveSlide, Monitor, Output, Part,
-    PartLabel, Show, Song, Typed,
+    without_chords, Air, Command, Content, CoreError, Item, Layout, LiveSlide, Monitor, Output,
+    Part, PartLabel, Show, Song, Typed,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -147,12 +147,28 @@ pub fn song(song: &Song) -> String {
 }
 
 /// The slides of a song being typed, without chord marks, and why it cannot be saved (SNG-05); its parts and what is
-/// wrong with its arrangements (SNG-03).
-pub fn broken(song: &Song, parts: Vec<Vec<Part>>, refused: Option<String>) -> String {
+/// wrong with its arrangements (SNG-03) and its languages (SNG-02).
+pub fn broken(
+    song: &Song,
+    wrong: &[(String, CoreError)],
+    parts: Vec<Vec<Part>>,
+    refused: Option<String>,
+) -> String {
     let slides: Vec<Value> = parts
         .iter()
         .flatten()
-        .map(|p| json!({"label": p.label, "text": without_chords(&p.text)}))
+        .map(|p| {
+            let translations: serde_json::Map<String, Value> = p
+                .translations
+                .iter()
+                .map(|(language, text)| (language.clone(), json!(without_chords(text))))
+                .collect();
+            let mut slide = json!({"label": p.label, "text": without_chords(&p.text)});
+            if let (Some(slide), false) = (slide.as_object_mut(), translations.is_empty()) {
+                slide.insert("translations".into(), translations.into());
+            }
+            slide
+        })
         .collect();
     let mut labels = Vec::new();
     for part in &song.parts {
@@ -160,7 +176,7 @@ pub fn broken(song: &Song, parts: Vec<Vec<Part>>, refused: Option<String>) -> St
             labels.push(part.label);
         }
     }
-    let notes: Vec<Value> = song
+    let mut notes: Vec<Value> = song
         .arrangements
         .iter()
         .flat_map(|(name, line)| {
@@ -168,8 +184,17 @@ pub fn broken(song: &Song, parts: Vec<Vec<Part>>, refused: Option<String>) -> St
             found.map(move |e| json!({"text": e.to_string(), "arrangement": name}))
         })
         .collect();
+    notes.extend(wrong.iter().map(|(language, e)| {
+        let text = match e {
+            CoreError::NoPart(label) => {
+                format!("This song has no {label}: what is under it in {language} is not saved.")
+            }
+            e => e.to_string(),
+        };
+        json!({"text": text, "language": language})
+    }));
     json!({"v": VERSION, "type": "broken", "song": song.id, "slides": slides, "refused": refused,
-        "labels": labels, "notes": notes})
+        "labels": labels, "notes": notes, "headings": song.translation_text("")})
     .to_string()
 }
 
@@ -231,7 +256,7 @@ pub enum Asked {
     /// A song of the library for its editor (SNG-05).
     OpenSong(String),
     /// A song being typed, to break into slides (SNG-05): nothing live or saved changes.
-    BreakSong(Song),
+    BreakSong(Song, Vec<(String, CoreError)>),
     /// A song saved in the editor (SNG-01): what is on waits (LIV-09).
     Song(Song),
     /// Stop the outputs and the daemon (ENG-05).
@@ -285,7 +310,10 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Identify { display } => return Ok(Asked::Identify(display)),
         Cmd::DrawLayout(d) => return Ok(Asked::DrawLayout(d.layout, d.slide)),
         Cmd::OpenSong { song } => return Ok(Asked::OpenSong(song)),
-        Cmd::BreakSong { song } => return Ok(Asked::BreakSong(song.song())),
+        Cmd::BreakSong { song } => {
+            let (song, wrong) = song.read();
+            return Ok(Asked::BreakSong(song, wrong));
+        }
         Cmd::Song { song } => return Ok(Asked::Song(song.song())),
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,

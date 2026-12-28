@@ -392,3 +392,57 @@ fn sng_03_an_unknown_label_and_a_part_never_sung_are_named_and_saved_all_the_sam
         "every line as it was typed"
     );
 }
+
+/// SNG-02: a language is typed beside the song's text. Its lines go with the slides as the engine pairs them, and a label
+/// that the song lacks is named and stops nothing.
+#[test]
+fn sng_02_a_language_being_typed_goes_with_the_slides_and_names_a_label_the_song_lacks() {
+    let daemon = Daemon::start(&fixture());
+    let mut app = daemon.app();
+    app.state();
+    let mut song = opened(&mut app);
+    let answer = broken(&mut app, &song);
+    assert_eq!(
+        answer["headings"], "[Verse 1]\n\n[Chorus]\n\n[Verse 2]\n\n[Bridge]",
+        "what a new language begins with"
+    );
+    assert!(answer["slides"][0].get("translations").is_none());
+    song["text"] = json!("[Verse 1]\nThe morning\n\nover the water\n\n[Chorus]\nSing");
+    song["translations"] = json!({
+        "Dutch": "[Couplet 1]\nDe [G]morgen\n\nover het water\n\n[Verse 3]\nWeg",
+        "Frisian": "[Chorus]\nSjong"
+    });
+    let answer = broken(&mut app, &song);
+    assert_eq!(
+        answer["slides"],
+        json!([
+            {"label": "V1", "text": "The morning", "translations": {"Dutch": "De morgen"}},
+            {"label": "V1", "text": "over the water", "translations": {"Dutch": "over het water"}},
+            {"label": "C", "text": "Sing", "translations": {"Frisian": "Sjong"}}
+        ])
+    );
+    let notes: Vec<&Value> = answer["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|n| n.get("language").is_some())
+        .collect();
+    assert_eq!(
+        notes,
+        [
+            &json!({"text": "This song has no V3: what is under it in Dutch is not saved.", "language": "Dutch"})
+        ]
+    );
+    assert_eq!(answer["refused"], Value::Null);
+    let state = saved(&mut app, &song);
+    assert!(lines(&state).is_empty(), "{state}");
+    assert_eq!(
+        opened(&mut app)["translations"],
+        json!({"Dutch": "[Verse 1]\nDe [G]morgen\n\nover het water\n\n[Chorus]", "Frisian": "[Verse 1]\n\n[Chorus]\nSjong"})
+    );
+    // A language left empty is no language of the song.
+    song["translations"] = json!({"Dutch": "[Verse 1]\n\n[Chorus]"});
+    app.send(json!({"cmd": "song", "song": song}));
+    assert_eq!(app.next()["type"], "song"); // and no state: nothing in it changed
+    assert!(opened(&mut app).get("translations").is_none());
+}

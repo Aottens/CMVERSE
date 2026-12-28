@@ -588,11 +588,11 @@ fn main() -> ExitCode {
                             None => Some(format!("There is no song “{song}”.")),
                         },
                         // A song being typed is only broken: nothing changes.
-                        Ok(Asked::BreakSong(song)) => {
+                        Ok(Asked::BreakSong(song, wrong)) => {
                             let parts = show
                                 .broken(&song, &mut |layer, size| fits(&mut painter, layer, size));
                             let why = show.check_song(&song).err().map(|e| e.to_string());
-                            let answer = state::broken(&song, parts, why);
+                            let answer = state::broken(&song, &wrong, parts, why);
                             tell(&mut clients, |c| {
                                 (c.id == id).then(|| Message::text(answer.clone()))
                             });

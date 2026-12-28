@@ -157,27 +157,36 @@ enum Command: Equatable {
         return broken.notes.filter { $0.arrangement == draft.arrangement }.map(\.text)
     }
 
+    /// What the engine names of a language of the draft, the open one when none is given (SNG-02).
+    func languageNotes(_ draft: SongDraft, of language: String? = nil) -> [String] {
+        guard let broken, broken.song == draft.id, let tab = language ?? draft.tab else { return [] }
+        return broken.notes.filter { $0.language == tab }.map(\.text)
+    }
+
     // MARK: Receiving
 
     struct Broken: Decodable, Equatable {
-        /// What is wrong with an arrangement, in the engine's words (SNG-03).
-        struct Note: Decodable, Equatable { let text: String; let arrangement: String }
+        /// What is wrong with an arrangement (SNG-03) or a language (SNG-02), in the engine's words.
+        struct Note: Decodable, Equatable { let text: String; let arrangement: String?; let language: String? }
         let song: String
         let slides: [EngineState.Slide]
         let refused: String?
         /// The song's parts in the order of the text.
         let labels: [String]
         let notes: [Note]
+        /// The text a new language begins with (SNG-02).
+        let headings: String
 
-        private enum Key: String, CodingKey { case song, slides, refused, labels, notes }
+        private enum Key: String, CodingKey { case song, slides, refused, labels, notes, headings }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
             song = try c.decode(String.self, forKey: .song)
             slides = try c.decode([EngineState.Slide].self, forKey: .slides)
             refused = try c.decodeIfPresent(String.self, forKey: .refused)
-            // An older engine sends neither.
+            // An older engine sends none of these.
             labels = try c.decodeIfPresent([String].self, forKey: .labels) ?? []
             notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
+            headings = try c.decodeIfPresent(String.self, forKey: .headings) ?? ""
         }
     }
     private struct SongMessage: Decodable { let song: EngineState.JSON }

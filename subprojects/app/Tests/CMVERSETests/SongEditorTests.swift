@@ -375,4 +375,63 @@ import XCTest
         XCTAssertEqual(engine.orderNotes(draft), ["V1 is not sung in this arrangement."])
         XCTAssertEqual(engine.orderNotes(try Self.draft(["id": "dawn", "title": "Dawn", "text": ""])), [], "another song")
     }
+
+    // MARK: Languages (SNG-02)
+
+    func test_sng_02_each_language_has_a_tab_beside_the_songs_text() throws {
+        var draft = try Self.draft()
+        XCTAssertEqual(draft.languages, ["Dutch"])
+        XCTAssertNil(draft.tab, "the song's own text first")
+        draft.tab = "Dutch"
+        XCTAssertEqual(draft.typed, "[Verse 1]\nDe morgen komt\n\n[Chorus]")
+        XCTAssertFalse(draft.changed, "only looked at")
+        draft.typed += "\nZing"
+        XCTAssertTrue(draft.changed)
+        XCTAssertEqual(draft.text, try Self.draft().text, "the song's own text stays")
+        let headings = "[Verse 1]\n\n[Chorus]"
+        for taken in [" ", "dutch", "English"] { XCTAssertFalse(draft.addLanguage(taken, headings), taken) }
+        XCTAssertTrue(draft.addLanguage(" Frisian ", headings))
+        XCTAssertEqual(draft.tab, "Frisian")
+        XCTAssertEqual(draft.typed, headings)
+        XCTAssertEqual(draft.languages, ["Dutch", "Frisian"])
+        XCTAssertEqual(try Self.song(draft.breaking)["translations"] as? [String: String],
+                       ["Dutch": "[Verse 1]\nDe morgen komt\n\n[Chorus]\nZing", "Frisian": headings])
+        draft.revert()
+        XCTAssertNil(draft.tab, "the tab that was open is gone")
+        XCTAssertEqual(draft.languages, ["Dutch"])
+        draft.typed = "V1:\nNew"
+        XCTAssertEqual(draft.text, "V1:\nNew")
+    }
+
+    /// Only the open tab's: a label the song lacks, in the engine's words; and each slide's lines in that language.
+    func test_sng_02_the_open_tab_shows_its_notes_and_its_lines() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["songs": songs]))
+        var draft = try Self.draft()
+        let message: [String: Any] = [
+            "v": 1, "type": "broken", "song": "morning", "refused": NSNull(), "labels": ["V1"], "headings": "[Verse 1]",
+            "slides": [["label": "V1", "text": "The morning comes", "translations": ["Dutch": "De morgen komt"]]],
+            "notes": [["text": "C is not sung in this arrangement.", "arrangement": "Standard"], ["text": "This song has no V3.", "language": "Dutch"]]]
+        engine.receive(String(decoding: try JSONSerialization.data(withJSONObject: message), as: UTF8.self))
+        XCTAssertEqual(engine.broken?.headings, "[Verse 1]")
+        XCTAssertEqual(engine.broken?.slides.first?.translations?["Dutch"], "De morgen komt")
+        XCTAssertEqual(engine.languageNotes(draft), [])
+        XCTAssertEqual(engine.languageNotes(draft, of: "Dutch"), ["This song has no V3."], "its tab says so while another is open")
+        draft.tab = "Dutch"
+        XCTAssertEqual(engine.languageNotes(draft), ["This song has no V3."])
+        XCTAssertEqual(engine.orderNotes(draft), ["C is not sung in this arrangement."])
+    }
+
+    /// A tab that is chosen has the keys in its text: a letter typed next is text and no part made live (FIX-41).
+    func test_sng_02_a_chosen_tab_has_the_keys_in_its_text() async throws {
+        let (fake, engine, ui, desk, run) = try await open()
+        defer { run.cancel(); fake.stop(); desk.close() }
+        desk.wait { (try? self.textView(desk)) != nil }
+        desk.window.makeFirstResponder(nil)
+        ui.songDraft?.tab = "Dutch"
+        desk.wait { desk.window.firstResponder === (try? self.textView(desk)) }
+        XCTAssertTrue(desk.window.firstResponder === (try textView(desk)))
+        XCTAssertEqual(try textView(desk).string, ui.songDraft?.typed)
+        XCTAssertNotNil(engine.state)
+    }
 }

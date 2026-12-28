@@ -8,7 +8,7 @@ extension Array {
 struct EngineState: Decodable, Equatable {
     struct Service: Decodable, Equatable { let id, name, look: String; let items: [Item] }
     struct Item: Decodable, Equatable { let id, kind, title: String; let key: String?; let slides: [Slide]; let aside: [Slide]? }
-    struct Slide: Decodable, Equatable { let label: String?; let text: String }
+    struct Slide: Decodable, Equatable { let label: String?; let text: String; var translations: [String: String]? = nil }
     /// `piece`: which slide of a part from aside; `gone`: the live slide was edited away (LIV-09).
     struct Place: Decodable, Equatable { let item: String; let index: Int; let aside: String?; var piece: Int? = nil; var gone: Bool? = nil }
     struct Scene: Decodable, Equatable { let slide: Picture? }
