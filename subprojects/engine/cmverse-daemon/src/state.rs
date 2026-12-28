@@ -170,6 +170,7 @@ pub fn broken(
             slide
         })
         .collect();
+    let order: Vec<_> = song.parts.iter().map(|part| part.label).collect();
     let mut labels = Vec::new();
     for part in &song.parts {
         if !labels.contains(&part.label) {
@@ -194,7 +195,7 @@ pub fn broken(
         json!({"text": text, "language": language})
     }));
     json!({"v": VERSION, "type": "broken", "song": song.id, "slides": slides, "refused": refused,
-        "labels": labels, "notes": notes, "headings": song.translation_text("")})
+        "labels": labels, "order": order, "notes": notes, "headings": song.translation_text("")})
     .to_string()
 }
 

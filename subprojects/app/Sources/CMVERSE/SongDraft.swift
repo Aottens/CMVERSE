@@ -159,7 +159,7 @@ struct SongDraft: Equatable {
         looked = Self.standard
     }
 
-    /// The words of the line; an empty line is the order of the text, `parts`.
+    /// The words of the line; an empty line is the order of the text, `parts`, where a part may come twice.
     func ordered(_ parts: [String]) -> [String] {
         let words = order.split(whereSeparator: \.isWhitespace).map(String.init)
         return words.isEmpty ? parts : words

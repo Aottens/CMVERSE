@@ -171,13 +171,15 @@ enum Command: Equatable {
         let song: String
         let slides: [EngineState.Slide]
         let refused: String?
-        /// The song's parts in the order of the text.
+        /// The song's parts without repeats, in the order of the text.
         let labels: [String]
+        /// Every part in the order of the text, repeats included (SNG-03).
+        let order: [String]
         let notes: [Note]
         /// The text a new language begins with (SNG-02).
         let headings: String
 
-        private enum Key: String, CodingKey { case song, slides, refused, labels, notes, headings }
+        private enum Key: String, CodingKey { case song, slides, refused, labels, order, notes, headings }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
             song = try c.decode(String.self, forKey: .song)
@@ -185,6 +187,7 @@ enum Command: Equatable {
             refused = try c.decodeIfPresent(String.self, forKey: .refused)
             // An older engine sends none of these.
             labels = try c.decodeIfPresent([String].self, forKey: .labels) ?? []
+            order = try c.decodeIfPresent([String].self, forKey: .order) ?? labels
             notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
             headings = try c.decodeIfPresent(String.self, forKey: .headings) ?? ""
         }

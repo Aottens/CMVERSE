@@ -191,8 +191,9 @@ struct SongEditor: View {
 
     /// SNG-03: the arrangement, its line, the line as chips, the parts to drag from and what the engine finds wrong.
     private var arrangements: some View {
-        let parts = engine.broken.flatMap { $0.song == draft.id ? $0.labels : nil } ?? []
-        let words = draft.ordered(parts)
+        let broken = engine.broken.flatMap { $0.song == draft.id ? $0 : nil }
+        let parts = broken?.labels ?? [], textOrder = broken?.order ?? []
+        let words = draft.ordered(textOrder)
         let asText = draft.order.trimmingCharacters(in: .whitespaces).isEmpty
         let notes = engine.orderNotes(draft).joined(separator: " ")
         return VStack(alignment: .leading, spacing: 2) {
@@ -221,22 +222,22 @@ struct SongEditor: View {
                     ForEach(Array(words.enumerated()), id: \.offset) { i, word in
                         chip(word, asText ? t.fg2 : t.fg)
                             .draggable(SongDraft.Chip.placed(i))
-                            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: i, parts) }
-                            .contextMenu { Button(Words.takeOut) { type { $0.takeOut(i, parts) } } }
+                            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: i, textOrder) }
+                            .contextMenu { Button(Words.takeOut) { type { $0.takeOut(i, textOrder) } } }
                             .accessibilityLabel(word)
-                            .accessibilityAction(named: Text(Words.takeOut)) { type { $0.takeOut(i, parts) } }
+                            .accessibilityAction(named: Text(Words.takeOut)) { type { $0.takeOut(i, textOrder) } }
                     }
                 }
             }
             .frame(height: 18)
             .contentShape(Rectangle())
-            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: words.count, parts) }
+            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: words.count, textOrder) }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Words.order)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(parts, id: \.self) { part in
-                        let add = { type { $0.drop(.part(part), at: $0.ordered(parts).count, parts) } }
+                        let add = { type { $0.drop(.part(part), at: $0.ordered(textOrder).count, textOrder) } }
                         // A tap, not a Button: on the Mac a button keeps a drag from starting.
                         chip(part, t.fg)
                             .onTapGesture(perform: add)
@@ -267,9 +268,9 @@ struct SongEditor: View {
             .contentShape(Rectangle())
     }
 
-    private func drop(_ dragged: [SongDraft.Chip], at: Int, _ parts: [String]) -> Bool {
+    private func drop(_ dragged: [SongDraft.Chip], at: Int, _ textOrder: [String]) -> Bool {
         guard let chip = dragged.first else { return false }
-        type { $0.drop(chip, at: at, parts) }
+        type { $0.drop(chip, at: at, textOrder) }
         return true
     }
 

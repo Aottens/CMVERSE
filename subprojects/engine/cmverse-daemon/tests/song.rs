@@ -393,6 +393,21 @@ fn sng_03_an_unknown_label_and_a_part_never_sung_are_named_and_saved_all_the_sam
     );
 }
 
+/// FIX-107: a part that comes twice is one part to drag, and two places in the order of the text.
+#[test]
+fn sng_03_a_part_that_comes_twice_is_twice_in_the_order_of_the_text() {
+    let daemon = Daemon::start(&fixture());
+    let mut app = daemon.app();
+    app.state();
+    let mut song = opened(&mut app);
+    song["text"] = json!(
+        "[Verse 1]\nThe morning\n\n[Chorus]\nSing\n\n[Verse 2]\nThe harbour\n\n[Refrein]\nSing"
+    );
+    let answer = broken(&mut app, &song);
+    assert_eq!(answer["labels"], json!(["V1", "C", "V2"]));
+    assert_eq!(answer["order"], json!(["V1", "C", "V2", "C"]));
+}
+
 /// SNG-02: a language is typed beside the song's text. Its lines go with the slides as the engine pairs them, and a label
 /// that the song lacks is named and stops nothing.
 #[test]
