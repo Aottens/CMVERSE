@@ -52,7 +52,7 @@ fn sng_05_a_typed_song_has_every_field_and_its_parts_as_text() {
 #[test]
 fn sng_05_a_typed_song_read_again_is_the_same_song() {
     let sent: Typed = from_value(to_value(song().typed()).unwrap()).unwrap();
-    assert_eq!(sent.song(), song());
+    assert_eq!(sent.read(&Library::default()).0, song());
 }
 
 /// SNG-02: what is kept under a label that is gone stands in its language's text, also when the language has nothing else.
@@ -65,7 +65,9 @@ fn sng_02_a_typed_song_has_what_is_kept_in_its_languages_and_read_again_is_the_s
         typed["translations"],
         json!({"Dutch": "[Verse 1]\nDe morgen komt\n\n[Chorus]\nZing", "Frisian": "[Verse 1]\n\n[Chorus]\nSjong"})
     );
-    let (again, named) = from_value::<Typed>(typed.clone()).unwrap().read();
+    let (again, named) = from_value::<Typed>(typed.clone())
+        .unwrap()
+        .read(&Library::default());
     assert_eq!(again, song);
     let c = CoreError::NoPart("C".parse().unwrap());
     assert_eq!(
@@ -75,11 +77,66 @@ fn sng_02_a_typed_song_has_what_is_kept_in_its_languages_and_read_again_is_the_s
     // The texts are the one place it comes from: a language taken out of them keeps nothing.
     let mut sent = to_value(&song).unwrap();
     sent["text"] = typed["text"].clone();
-    let without = from_value::<Typed>(sent).unwrap().song();
+    let without = from_value::<Typed>(sent)
+        .unwrap()
+        .read(&Library::default())
+        .0;
     assert!(to_value(without.typed())
         .unwrap()
         .get("translations")
         .is_none());
+}
+
+/// The review of #84: a part that is taken out leaves its translation behind, named, and never to the part that is left; not
+/// when that one has none, nor in a song that was never saved, nor for a part that was never saved.
+#[test]
+fn sng_02_the_translation_of_a_part_taken_out_never_goes_to_another_with_its_label() {
+    let chorus = |text: &str, dutch: &str| json!({"label": "C", "text": text, "translations": {"Dutch": dutch}});
+    let one = json!({"label": "C", "text": "Sing"});
+    let dutch = "[Chorus]\n\n[Chorus]\nZing weer";
+    let c = CoreError::NoPart("C".parse().unwrap());
+    for parts in [
+        Some(json!([one, chorus("Sing again", "Zing weer")])),
+        Some(json!([one])),
+        None,
+    ] {
+        let mut library = Library::default();
+        if let Some(parts) = &parts {
+            let song = json!({"id": "s", "title": "Morning", "parts": parts});
+            library.add_song(from_value(song).unwrap()).unwrap();
+        }
+        let read = |library: &Library, dutch: &str| {
+            let sent = json!({"id": "s", "title": "Morning", "text": "[Chorus]\nSing", "translations": {"Dutch": dutch}});
+            from_value::<Typed>(sent).unwrap().read(library)
+        };
+        let (song, named) = read(&library, dutch);
+        assert!(song.parts[0].translations.is_empty(), "{parts:?}");
+        assert_eq!(named, [("Dutch".to_string(), c.clone())], "{parts:?}");
+        assert_eq!(song.translation_text("Dutch"), dutch);
+        // Saved, and its words changed after that: still nobody's.
+        library.songs.insert("s".into(), song);
+        let (song, named) = read(&library, &dutch.replace("weer", "nog eens"));
+        assert!(song.parts[0].translations.is_empty(), "{parts:?}");
+        assert_eq!(named.len(), 1);
+    }
+}
+
+/// The other way: a kept translation given the part's label is that part's, and stays it while the text is typed on after *Save*.
+#[test]
+fn sng_02_a_kept_translation_given_another_label_stays_that_parts_after_save() {
+    let mut library = Library::default();
+    let mut song = song();
+    song.set_text("[Verse 1]\nThe morning\n\n[Bridge]\nSing");
+    library.add_song(song).unwrap();
+    for words in ["Zing", "Zing", "Zing nu"] {
+        let sent = json!({"id": "morning", "title": "Morning", "text": "[Verse 1]\nThe morning\n\n[Bridge]\nSing",
+            "translations": {"Dutch": format!("[Verse 1]\nDe morgen\n\n[Bridge]\n\n[Bridge]\n{words}")}});
+        let (song, named) = from_value::<Typed>(sent).unwrap().read(&library);
+        assert!(named.is_empty(), "{named:?}");
+        assert_eq!(song.parts[1].translations["Dutch"], words);
+        assert_eq!(song.kept.len(), 0, "Frisian was taken out");
+        library.songs.insert("morning".into(), song);
+    }
 }
 
 #[test]
@@ -87,7 +144,7 @@ fn sng_05_only_a_title_an_id_and_a_text_make_a_typed_song() {
     let typed: Typed =
         from_value(json!({"id": "s", "title": "Short", "text": "V1:\nOne line\nC:\nSing"}))
             .unwrap();
-    let song = typed.song();
+    let song = typed.read(&Library::default()).0;
     let parts: Vec<(String, &str)> = song
         .parts
         .iter()
@@ -106,7 +163,7 @@ fn sng_05_parts_sent_beside_the_text_count_for_nothing() {
     let mut sent = to_value(song().typed()).unwrap();
     sent["parts"] = json!([{"label": "C", "text": "Old", "translations": {"Greek": "Old"}}]);
     let typed: Typed = from_value(sent).unwrap();
-    assert_eq!(typed.song(), song());
+    assert_eq!(typed.read(&Library::default()).0, song());
 }
 
 fn show() -> Show {
@@ -161,7 +218,11 @@ fn sng_03_every_typed_song_has_a_standard_arrangement() {
         json!({"Standard": ""}),
         "empty: the order of the text"
     );
-    assert_eq!(typed.song(), plain, "opened and saved is no change");
+    assert_eq!(
+        typed.read(&Library::default()).0,
+        plain,
+        "opened and saved is no change"
+    );
     let mut short = song();
     short.arrangements.remove("Standard");
     let typed = to_value(short.typed()).unwrap();
@@ -177,7 +238,7 @@ fn sng_15_a_new_song_is_in_the_library_after_save() {
     let mut show = show();
     let new: Typed =
         from_value(json!({"id": "new", "title": "Quiet Harbour", "text": ""})).unwrap();
-    let new = new.song();
+    let new = new.read(&Library::default()).0;
     assert_eq!(show.check_song(&new), Ok(()));
     assert_eq!(show.library().songs.len(), 1, "not before Save");
     show.save_song(new.clone()).unwrap();

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{CoreError, Part, PartLabel, Song};
+use crate::{CoreError, Library, Part, PartLabel, Song};
 
 /// A song as the editor has it (SNG-05): every field, its parts as one text and each language as another.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -18,17 +18,14 @@ pub struct Typed {
 }
 
 impl Typed {
-    /// The song that is typed; parts sent beside the text count for nothing.
-    pub fn song(self) -> Song {
-        self.read().0
-    }
-
-    /// The same song, and what is wrong with its languages (SNG-02): each with the language, as `set_translation_text` says it.
-    pub fn read(self) -> (Song, Vec<(String, CoreError)>) {
+    /// The song that is typed, and what is wrong with its languages (SNG-02): each with the language, as
+    /// `set_translation_text` says it. Parts sent beside the text count for nothing. The song as the library has it tells
+    /// whose a translation was.
+    pub fn read(self, library: &Library) -> (Song, Vec<(String, CoreError)>) {
         let mut song = self.song;
-        song.parts.clear();
-        // What is kept comes from the texts too.
-        song.kept.clear();
+        let was = library.songs.get(&song.id);
+        song.parts = was.map(|s| s.parts.clone()).unwrap_or_default();
+        song.kept = was.map(|s| s.kept.clone()).unwrap_or_default();
         // The editor's empty one is no change: the order of the text either way (SNG-03).
         if song
             .arrangements
@@ -38,6 +35,12 @@ impl Typed {
             song.arrangements.remove(STANDARD);
         }
         song.set_text(&self.text);
+        // A language that is no longer sent was taken out.
+        let sent = |language: &String| self.translations.contains_key(language);
+        song.kept.retain(|l, _| sent(l));
+        for part in &mut song.parts {
+            part.translations.retain(|l, _| sent(l));
+        }
         let mut wrong = Vec::new();
         for (language, text) in &self.translations {
             let found = song.set_translation_text(language, text);
@@ -229,27 +232,38 @@ impl Song {
         }
     }
 
-    /// Sets one language from a text: the text under a label is the translation of the n-th part with it. With no n-th
-    /// part it goes to the last with that label, if that one has none yet. Else the label is returned, once, and its text
-    /// is kept (SNG-02).
+    /// Sets one language from a text: the text under a label is the translation of the n-th part with it. Else the label is
+    /// returned, once, and its text is kept (SNG-02). Only a kept translation that is given the label of a part goes to that
+    /// part though its own empty label stands there too: a kept label is gone from the text, or the part had it that way
+    /// already. A part taken out leaves the same text behind, but its label was there before: that is nobody's.
     pub fn set_translation_text(&mut self, language: &str, text: &str) -> Vec<CoreError> {
-        for part in &mut self.parts {
-            part.translations.remove(language);
-        }
-        self.kept.remove(language);
+        let typed = read(text);
+        let kept = self.kept.remove(language).unwrap_or_default();
+        let given = kept
+            .iter()
+            .any(|(old, _)| typed.iter().all(|(label, _)| label != old));
+        let had: Vec<bool> = self
+            .parts
+            .iter_mut()
+            .map(|p| p.translations.remove(language).is_some())
+            .collect();
         let mut missing: Vec<CoreError> = Vec::new();
         let mut seen: Vec<PartLabel> = Vec::new();
         let mut left = Vec::new();
-        for (label, text) in read(text) {
+        for (label, text) in typed {
             let n = seen.iter().filter(|l| **l == label).count();
             seen.push(label);
-            let count = self.parts.iter().filter(|p| p.label == label).count();
-            let part = self
-                .parts
-                .iter_mut()
-                .filter(|p| p.label == label)
-                .nth(n.min(count.saturating_sub(1)))
-                .filter(|p| n < count || !p.translations.contains_key(language));
+            let there = kept.iter().filter(|(l, _)| *l == label).count();
+            let of_label = self.parts.iter().enumerate();
+            let own: Vec<usize> = of_label
+                .filter(|(_, p)| p.label == label)
+                .map(|(i, _)| i)
+                .collect();
+            let moved = own.last().filter(|i| {
+                n >= own.len() + there && (given || had.get(**i).is_some_and(|had| *had))
+            });
+            let part = own.get(n).or(moved).and_then(|i| self.parts.get_mut(*i));
+            let part = part.filter(|p| !p.translations.contains_key(language));
             match part {
                 Some(part) => {
                     if !text.is_empty() {

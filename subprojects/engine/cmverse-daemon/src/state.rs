@@ -258,9 +258,9 @@ pub enum Asked {
     /// A song of the library for its editor (SNG-05).
     OpenSong(String),
     /// A song being typed, to break into slides (SNG-05): nothing live or saved changes.
-    BreakSong(Song, Vec<(String, CoreError)>),
+    BreakSong(Typed),
     /// A song saved in the editor (SNG-01): what is on waits (LIV-09).
-    Song(Song),
+    Song(Typed),
     /// Stop the outputs and the daemon (ENG-05).
     Quit,
 }
@@ -312,11 +312,8 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Identify { display } => return Ok(Asked::Identify(display)),
         Cmd::DrawLayout(d) => return Ok(Asked::DrawLayout(d.layout, d.slide)),
         Cmd::OpenSong { song } => return Ok(Asked::OpenSong(song)),
-        Cmd::BreakSong { song } => {
-            let (song, wrong) = song.read();
-            return Ok(Asked::BreakSong(song, wrong));
-        }
-        Cmd::Song { song } => return Ok(Asked::Song(song.song())),
+        Cmd::BreakSong { song } => return Ok(Asked::BreakSong(song)),
+        Cmd::Song { song } => return Ok(Asked::Song(song)),
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },

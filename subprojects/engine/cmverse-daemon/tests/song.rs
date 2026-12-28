@@ -498,6 +498,17 @@ fn sng_02_a_renamed_parts_translation_is_kept_over_a_start_and_shown_nowhere() {
     song["text"] = json!("[Verse 1]\nThe morning\n\n[Verse 2]\nThe harbour");
     let answer = broken(&mut app, &song);
     assert_eq!(answer["slides"][1]["translations"]["Dutch"], "De haven");
+    // Or given the part's new label, with that one's empty line still there: by the song as saved, to look at and to save.
+    song["text"] = json!("[Verse 1]\nThe morning\n\n[Bridge]\nThe harbour");
+    song["translations"]["Dutch"] = json!("[Verse 1]\nDe morgen\n\n[Bridge]\n\n[Bridge]\nDe haven");
+    let answer = broken(&mut app, &song);
+    assert_eq!(answer["slides"][1]["translations"]["Dutch"], "De haven");
+    app.send(json!({"cmd": "song", "song": song}));
+    assert_eq!(app.next()["type"], "song"); // and no state: nothing in it changed
+    assert_eq!(
+        opened(&mut app)["translations"]["Dutch"],
+        "[Verse 1]\nDe morgen\n\n[Bridge]\nDe haven"
+    );
 }
 
 /// SNG-15: a new song is only broken until *Save*; then it is in the library, for every app and after a start, in no service.
