@@ -1,7 +1,8 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
 use cmverse_core::{
-    Air, Command, Content, Item, Layout, LiveSlide, Monitor, Output, PartLabel, Show,
+    without_chords, Air, Command, Content, Item, Layout, LiveSlide, Monitor, Output, Part,
+    PartLabel, Show, Song, Typed,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -140,6 +141,22 @@ pub fn error(message: &str) -> String {
     json!({"v": VERSION, "type": "error", "message": message}).to_string()
 }
 
+/// The song for its editor (SNG-05).
+pub fn song(song: &Song) -> String {
+    json!({"v": VERSION, "type": "song", "song": song.typed()}).to_string()
+}
+
+/// The slides of a song being typed, without chord marks, and why it cannot be saved (SNG-05).
+pub fn broken(song: &str, parts: Vec<Vec<Part>>, refused: Option<String>) -> String {
+    let slides: Vec<Value> = parts
+        .iter()
+        .flatten()
+        .map(|p| json!({"label": p.label, "text": without_chords(&p.text)}))
+        .collect();
+    json!({"v": VERSION, "type": "broken", "song": song, "slides": slides, "refused": refused})
+        .to_string()
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
 enum Cmd {
@@ -159,6 +176,9 @@ enum Cmd {
     Test { output: String, on: bool },
     Identify { display: String },
     DrawLayout(Drawn),
+    OpenSong { song: String },
+    BreakSong { song: Typed },
+    Song { song: Typed },
     Quit,
 }
 
@@ -192,6 +212,12 @@ pub enum Asked {
     Identify(String),
     /// A layout being edited, for the output to draw (LAY-08): nothing live or saved changes.
     DrawLayout(Layout, Option<LiveSlide>),
+    /// A song of the library for its editor (SNG-05).
+    OpenSong(String),
+    /// A song being typed, to break into slides (SNG-05): nothing live or saved changes.
+    BreakSong(Song),
+    /// A song saved in the editor (SNG-01): what is on waits (LIV-09).
+    Song(Song),
     /// Stop the outputs and the daemon (ENG-05).
     Quit,
 }
@@ -242,6 +268,9 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Test { output, on } => return Ok(Asked::Test { output, on }),
         Cmd::Identify { display } => return Ok(Asked::Identify(display)),
         Cmd::DrawLayout(d) => return Ok(Asked::DrawLayout(d.layout, d.slide)),
+        Cmd::OpenSong { song } => return Ok(Asked::OpenSong(song)),
+        Cmd::BreakSong { song } => return Ok(Asked::BreakSong(song.song())),
+        Cmd::Song { song } => return Ok(Asked::Song(song.song())),
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },

@@ -122,6 +122,26 @@ that comes later has none until it asks again.
 - `layout`: the id of the layout being edited, as `draw_layout` gave it. `id`: the scene drawn, as in *Scenes*.
 - `png`: the layout at its real proportion, as large as fits in 1920 × 1080, as an RGB PNG in base64.
 
+## A song being edited, from the daemon
+Two answers for the song editor (SNG-05), each to the app that asked alone; they are no state and nothing on a screen changes for them.
+
+```json
+{"v": 1, "type": "song", "song": {"id": "morning", "title": "Morning Over Water", "authors": ["A. Maker"], "key": "G", "tempo": 72,
+  "arrangements": {"Standard": "V1 C V2 C"}, "text": "[Verse 1]\nThe [G]morning …\n\n[Chorus]\nSing …",
+  "translations": {"Dutch": "[Verse 1]\nDe morgen …\n\n[Chorus]\nZing …"}}}
+```
+
+- The answer to `open_song`, and to a `song` that was saved. A typed song: every field of SNG-01, those that are empty left out, with its
+  parts as one `text` (a line `[Verse 1]` before each) and as a text per language in `translations`. Send it back with what changed
+  and every key you do not know; the engine reads the parts from the text.
+
+```json
+{"v": 1, "type": "broken", "song": "morning", "slides": [{"label": "V1", "text": "The morning …"}], "refused": null}
+```
+
+- The answer to `break_song`. `song`: its id. `slides`: the slides of every part in the order of the text, as the leading screen breaks
+  them now (SNG-06), without chord marks, each with its part's `label`. `refused`: why the song cannot be saved as it is, in words for the operator, else `null`.
+
 ## Commands, from the app
 
 | Command | What it does |
@@ -142,6 +162,9 @@ that comes later has none until it asks again.
 | `{"v": 1, "cmd": "test", "output": "Wall", "on": true}` | Puts the test picture on an output of `outputs` in place of its routes, or takes it away (OUT-08); `""` is the one output until a route is set. Go goes on underneath. An output that is not there changes nothing; one that goes from the routes loses its test picture. Not saved: after a start every test picture is off. Changes nothing that is live. |
 | `{"v": 1, "cmd": "identify", "display": "0610-a050-00000001-1"}` | Puts the number of a display of `displays`, with its name, size and rate, in the middle of it for 5 s (OUT-02): passed on to every output as `identify`. Changes no state, so it is not answered. |
 | `{"v": 1, "cmd": "search", "text": "morn"}` | Finds songs (SNG-04): the state's `found` becomes the ids of what matches `text`, its `search` that text; `songs` stays every song. Title, other titles, authors, CCLI number and the text of the parts (without chord marks) and their translations; capitals, accents and punctuation do not count, nor the order of the words; the last word may be unfinished, the others are whole. Order: a title (or other title) that starts with it, one that holds it, the first line of the first part, then the rest; the same place goes by title, then id. Text without words is every song. Changes nothing on the screens and nothing that is saved. Answered by the state when `found` or `search` changes. |
+| `{"v": 1, "cmd": "open_song", "song": "morning"}` | Asks for a song of the library, to edit it (SNG-05): answered by a `song` to this app alone. An id that is not in the library is a fault of the app. Changes nothing. |
+| `{"v": 1, "cmd": "break_song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Has a song being typed broken into slides (SNG-05), whole as in the `song` message: answered by a `broken` to this app alone. Send it at every change; the answers come in the order asked, so the last one is the newest. The song is not checked, saved or put in the library, and nothing on a screen changes. A malformed song is a fault of the app. |
+| `{"v": 1, "cmd": "song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Saves a whole song from the editor (SNG-01, SNG-05) in place of the one of that id, as one edit: answered by a `song` to this app and the state to every app. It counts in every service (SNG-07). A song without a title, or one the library does not have, is a line in `messages`: nothing is saved and no `song` comes. Not refused while *Lock screens* is on. A malformed song is a fault of the app. Changes nothing that is live: the screens keep their slide, `live` moves along with its words, and Go takes the new text (LIV-09). Goes to the library (ENG-09) within a second. |
 | `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (UI-18). |
 
 A command that changes something is answered by the new state, to every app; one that changes nothing is not answered. One that is
@@ -150,8 +173,8 @@ message that is no command of this contract is a fault of the app and not for th
 `{"v": 1, "type": "error", "message": "…"}`, and the connection stays.
 
 `add`, `move` and `remove` edit the service: they change no screen and no `live`, only what comes next (ENG-02, SVC-03). They are no live
-command, so the line of an output that was started again stays. They change no item's slides. `layout` can: it
-breaks the songs anew (SNG-06), and an edit of a song will (VSA-04f); `live.index` then follows the live words (LIV-09).
+command, so the line of an output that was started again stays. They change no item's slides. `layout` and `song` can: a
+layout breaks the songs anew (SNG-06), a song has other words; `live.index` then follows the live words (LIV-09).
 
 # The contract with the output
 

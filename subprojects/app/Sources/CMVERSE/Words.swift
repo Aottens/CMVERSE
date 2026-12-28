@@ -140,6 +140,28 @@ enum Words {
     static let noSongs = "The library has no songs."
     static let songsPage = "Songs page"
     static let songList = "Songs of the library"
+
+    // The song editor (SNG-05)
+    static func songField(_ field: SongDraft.Field) -> String {
+        switch field {
+        case .title: return "Title"
+        case .otherTitles: return "Other titles"
+        case .authors: return "Authors"
+        case .copyright: return "Copyright"
+        case .ccli: return "CCLI"
+        case .language: return "Language"
+        case .key: return "Key"
+        case .tempo: return "Tempo"
+        case .tags: return "Tags"
+        case .notes: return "Notes"
+        }
+    }
+    static let separate = "Separate with ;"
+    static let songLayout = "Layout"
+    static let noSongLayout = "None"
+    static let songText = "Text of the song"
+    static let songSlides = "Slides of the song"
+    static let songLeaveLine = "The changes of this song are lost."
     static let black = "Black"
     static let noPicture = "No picture"
     static let openLarge = "Open large"

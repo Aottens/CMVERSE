@@ -467,6 +467,23 @@ impl Show {
         self.library.layouts.values()
     }
 
+    /// Whether the editor's *Save* would take this song (SNG-01): it has a title and is still in the library.
+    pub fn check_song(&self, song: &Song) -> Result<(), CoreError> {
+        if song.title.trim().is_empty() {
+            return Err(CoreError::NoTitle);
+        }
+        if !self.library.songs.contains_key(&song.id) {
+            return Err(CoreError::SongGone);
+        }
+        Ok(())
+    }
+
+    /// Saves a song from the editor in place of the one with its id; the air stays (LIV-09).
+    pub fn save_song(&mut self, song: Song) -> Result<(), CoreError> {
+        self.check_song(&song)?;
+        self.apply(0, Command::SetSong(song))
+    }
+
     /// Saves a layout from the editor (LAY-08) when it is whole; the air stays, so the screens change at the next
     /// live command (ENG-02).
     pub fn save_layout(&mut self, layout: Layout) -> Result<(), CoreError> {

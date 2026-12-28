@@ -7,10 +7,42 @@ struct SongsPage: View {
     @EnvironmentObject private var ui: UIState
     @State private var text = ""
     @FocusState private var focused: Bool
+    @FocusState private var inText: Bool
+
+    private func open() { if let id = ui.song, id != ui.songDraft?.id { engine.send(.openSong(id)) } }
+    private func ask() { if let draft = ui.songDraft { engine.send(draft.breaking) } }
 
     var body: some View {
+        HStack(spacing: 0) {
+            // The list keeps its place in the tree, so that the field keeps its text and keys when a song opens.
+            list.frame(width: ui.songDraft == nil ? nil : 160)
+            if let draft = ui.songDraft {
+                VLine()
+                SongEditor(draft: draft, inText: $inText).id(draft.id)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(t.bg)
+        .clipped()
+        .onAppear { text = engine.state?.search ?? ""; focused = true; open(); ask() }
+        .onReceive(engine.songOpened) { ui.took($0) }
+        .onChange(of: ui.song) { _, _ in open() }
+        .onChange(of: ui.songDraft?.breaking) { _, new in if let new { engine.send(new) } }
+        .onChange(of: engine.link) { _, new in if new == .online { open(); ask() } }
+        // Another look or layout breaks the songs anew.
+        .onChange(of: engine.state?.look) { _, _ in ask() }
+        .onChange(of: engine.state?.layouts) { _, _ in ask() }
+        .alert(Words.leaveQuestion, isPresented: $ui.askingShown) {
+            Button(Words.stay, role: .cancel) { ui.stay() }
+            Button(Words.leave, role: .destructive) { ui.leave() }
+        } message: { Text(Words.songLeaveLine) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Words.songsPage)
+    }
+
+    private var list: some View {
         let state = engine.state
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             TextField(Words.findSong, text: $text)
                 .textFieldStyle(.plain).focused($focused).focusEffectDisabled()
                 .font(Typo.legend()).foregroundStyle(t.fg)
@@ -21,13 +53,14 @@ struct SongsPage: View {
                 .onKeyPress(.downArrow) { move(1) }
                 .onKeyPress(.upArrow) { move(-1) }
                 .onKeyPress(.escape) { text = ""; return .handled }
+                .onSubmit { inText = true }
                 .accessibilityLabel(Words.findSong)
             HLine()
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(state?.found ?? [], id: \.id) { song in
-                            let on = ui.song == song.id
+                            let on = ui.openSong == song.id
                             HStack(spacing: 10) {
                                 Text(song.title).font(Typo.legend(Typo.body, on ? .semibold : .regular))
                                     .foregroundStyle(on ? t.fg : t.fg2).lineLimit(1)
@@ -38,7 +71,7 @@ struct SongsPage: View {
                             .background(on ? t.surf2 : t.bg)
                             .overlay(alignment: .leading) { if on { Rectangle().fill(t.blue).frame(width: 3) } }
                             .contentShape(Rectangle())
-                            .onTapGesture { ui.song = song.id }
+                            .onTapGesture { ui.go(.song(song.id)) }
                             .accessibilityElement(children: .combine)
                             .accessibilityLabel(song.key.map { "\(song.title), \($0)" } ?? song.title)
                             .accessibilityAddTraits(on ? .isSelected : [])
@@ -54,15 +87,10 @@ struct SongsPage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(t.bg)
-        .clipped()
-        .onAppear { text = engine.state?.search ?? ""; focused = true }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Words.songsPage)
     }
 
     private func move(_ step: Int) -> KeyPress.Result {
-        if let state = engine.state { ui.song = state.picking(ui.song, step) }
+        if let id = engine.state?.picking(ui.song, step) { ui.go(.song(id)) }
         return .handled
     }
 }

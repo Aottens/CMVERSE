@@ -1,0 +1,302 @@
+import AppKit
+import XCTest
+@testable import CMVERSE
+
+/// SNG-05, SNG-01: the song editor on the *Songs* page. The engine reads the text, breaks it and saves it; the app holds what is
+/// typed and shows what the engine answers. Every song here is made up.
+@MainActor final class SongEditorTests: XCTestCase {
+    nonisolated(unsafe) static let morning: [String: Any] = [
+        "id": "morning", "title": "Morning Over Water", "other_titles": ["Over Water", "Morning; again"], "authors": ["A. Maker", "B. Writer"],
+        "copyright": "© 2026 A. Maker", "ccli": "7000001", "language": "English", "key": "G", "tempo": 72, "tags": ["quiet"],
+        "notes": "Begin softly.\nNo drums.", "layout": "full", "arrangements": ["Standard": "V1 C"], "later": ["a": 1],
+        "text": "[Verse 1]\nThe morning comes\n\n[Chorus]\nSing", "translations": ["Dutch": "[Verse 1]\nDe morgen komt\n\n[Chorus]"]]
+
+    static func message(_ song: [String: Any] = morning) throws -> String {
+        String(decoding: try JSONSerialization.data(withJSONObject: ["v": 1, "type": "song", "song": song]), as: UTF8.self)
+    }
+    static func broken(_ slides: [(String, String)], song: String = "morning", refused: String? = nil) throws -> String {
+        let all = slides.map { ["label": $0.0, "text": $0.1] }
+        return String(decoding: try JSONSerialization.data(withJSONObject:
+            ["v": 1, "type": "broken", "song": song, "slides": all, "refused": refused ?? NSNull()] as [String: Any]), as: UTF8.self)
+    }
+    static func draft(_ song: [String: Any] = morning) throws -> SongDraft {
+        let json = try JSONDecoder().decode(EngineState.JSON.self, from: JSONSerialization.data(withJSONObject: song))
+        return try XCTUnwrap(SongDraft(json))
+    }
+    /// The song in a command, as the engine reads it.
+    static func song(_ command: Command) throws -> NSDictionary {
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(command.text.utf8)) as? NSDictionary)
+        return try XCTUnwrap(sent["song"] as? NSDictionary)
+    }
+    private let songs: [[String: Any]] = [["id": "morning", "title": "Morning Over Water", "key": "G"], ["id": "dawn", "title": "Dawn Chorus", "key": NSNull()]]
+
+    // MARK: What is typed
+
+    func test_sng_05_the_commands_of_the_editor() throws {
+        let open = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(Command.openSong("morning").text.utf8)) as? NSDictionary)
+        XCTAssertEqual(open, ["v": 1, "cmd": "open_song", "song": "morning"])
+        var draft = try Self.draft()
+        for (command, name) in [(draft.breaking, "break_song"), (draft.save(), "song")] {
+            let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(command.text.utf8)) as? NSDictionary)
+            XCTAssertEqual(sent["cmd"] as? String, name)
+            XCTAssertEqual(sent["song"] as? NSDictionary, Self.morning as NSDictionary, "as it came, also what this app does not know")
+        }
+    }
+
+    func test_sng_01_every_field_is_typed() throws {
+        var draft = try Self.draft()
+        XCTAssertEqual(SongDraft.Field.allCases.map { draft[$0] }, [
+            "Morning Over Water", "Over Water; Morning; again", "A. Maker; B. Writer", "© 2026 A. Maker", "7000001", "English", "G", "72", "quiet",
+            "Begin softly.\nNo drums."])
+        XCTAssertFalse(draft.changed)
+        draft[.title] = "Evening"
+        draft[.otherTitles] = "Over Water; At Sea;  "
+        draft[.authors] = "C. Example"
+        draft[.key] = "F#m"
+        draft[.tempo] = "9x0"
+        draft[.tags] = "easter; quiet"
+        draft[.notes] = ""
+        draft.layout = "lower"
+        draft.text = "V1:\nThe evening"
+        XCTAssertTrue(draft.changed)
+        XCTAssertEqual(draft[.tempo], "90", "digits only")
+        XCTAssertEqual(draft[.otherTitles], "Over Water; At Sea;  ", "as typed, or a space could never be typed")
+        let song = try Self.song(draft.breaking)
+        var expected = Self.morning
+        expected.merge(["title": "Evening", "other_titles": ["Over Water", "At Sea"], "authors": ["C. Example"], "key": "F#m", "tempo": 90,
+                        "tags": ["easter", "quiet"], "notes": "", "layout": "lower", "text": "V1:\nThe evening"]) { $1 }
+        XCTAssertEqual(song, expected as NSDictionary)
+    }
+
+    func test_sng_01_an_empty_key_tempo_and_layout_are_none() throws {
+        var draft = try Self.draft()
+        draft[.key] = " "
+        draft[.tempo] = ""
+        draft.layout = nil
+        let song = try Self.song(draft.breaking)
+        for key in ["key", "tempo", "layout"] { XCTAssertEqual(song[key] as? NSNull, NSNull(), key) }
+        // A song with only its title and a text, as the engine sends one without fields.
+        let short = try Self.draft(["id": "s", "title": "Short", "text": ""])
+        XCTAssertEqual(short[.key], "")
+        XCTAssertNil(short.layout)
+        XCTAssertNil(SongDraft(.object(["id": .string("s")])), "no song")
+    }
+
+    /// A save is done when the engine says so: until then, and when it refuses, the changes count as not saved.
+    func test_sng_05_a_draft_is_saved_when_the_engine_says_so() throws {
+        var draft = try Self.draft()
+        draft.text += "\nmore"
+        _ = draft.save()
+        XCTAssertTrue(draft.changed, "sent, not saved yet")
+        draft.saved()
+        XCTAssertFalse(draft.changed)
+        draft.text += "\nand more"
+        _ = draft.save()
+        draft.text += "\nand still more"
+        draft.saved()
+        XCTAssertTrue(draft.changed, "typed after the save")
+        draft.revert()
+        XCTAssertEqual(draft.text, "[Verse 1]\nThe morning comes\n\n[Chorus]\nSing\nmore\nand more", "back to what was saved last")
+        XCTAssertFalse(draft.changed)
+        // Back to before a Save that is still on its way: the engine has the other text, so this one is not saved.
+        let before = draft.text
+        draft.text = "V1:\nSent"
+        _ = draft.save()
+        draft.revert()
+        draft.saved()
+        XCTAssertEqual(draft.text, before)
+        XCTAssertTrue(draft.changed)
+    }
+
+    // MARK: Which song is open
+
+    func test_sng_05_the_song_chosen_opens_when_the_engine_gives_it() throws {
+        let ui = UIState()
+        ui.go(.page(.songs))
+        ui.go(.song("morning"))
+        XCTAssertEqual(ui.song, "morning")
+        XCTAssertNil(ui.songDraft, "not before the engine gave it")
+        ui.took(try Self.draft(["id": "dawn", "title": "Dawn Chorus", "text": ""]))
+        XCTAssertNil(ui.songDraft, "another one than the one chosen")
+        ui.took(try Self.draft())
+        XCTAssertEqual(ui.songDraft?.id, "morning")
+        // The answer to a save confirms it and leaves what is typed as it is.
+        ui.songDraft?.text = "V1:\nTyped"
+        _ = ui.songDraft?.save()
+        ui.took(try Self.draft(Self.morning.merging(["text": "[Verse 1]\nTyped"]) { $1 }))
+        XCTAssertEqual(ui.songDraft?.text, "V1:\nTyped")
+        XCTAssertEqual(ui.songDraft?.changed, false)
+    }
+
+    func test_sng_05_another_song_or_page_asks_before_it_drops_what_was_typed() throws {
+        let ui = UIState()
+        ui.go(.page(.songs))
+        ui.go(.song("morning"))
+        ui.took(try Self.draft())
+        ui.go(.song("dawn"))
+        XCTAssertNil(ui.asking, "nothing typed")
+        XCTAssertEqual(ui.song, "dawn")
+        ui.go(.song("morning"))
+        ui.songDraft?.text = "V1:\nTyped"
+        for away in [UIState.Away.song("dawn"), .page(.service)] {
+            ui.go(away)
+            XCTAssertEqual(ui.asking, away)
+            XCTAssertEqual(ui.song, "morning", "nothing moved yet")
+            ui.stay()
+            XCTAssertEqual(ui.songDraft?.text, "V1:\nTyped")
+        }
+        ui.go(.song("morning"))
+        XCTAssertNil(ui.asking, "the song that is open")
+        ui.go(.song("dawn"))
+        ui.leave()
+        XCTAssertEqual(ui.song, "dawn")
+        XCTAssertNotEqual(ui.songDraft?.changed, true, "what was typed is gone")
+        ui.took(try Self.draft(["id": "dawn", "title": "Dawn Chorus", "text": ""]))
+        XCTAssertEqual(ui.songDraft?.id, "dawn")
+        ui.songDraft?.text = "V1:\nTyped"
+        ui.go(.page(.service))
+        ui.leave()
+        XCTAssertEqual(ui.page, .service)
+        XCTAssertNil(ui.songDraft)
+    }
+
+    /// The one that is left stays in sight until the engine gives the next, however long that takes: it takes no typing that would be lost.
+    func test_sng_05_a_song_that_is_left_takes_no_typing() throws {
+        let ui = UIState()
+        ui.go(.page(.songs))
+        ui.go(.song("morning"))
+        ui.took(try Self.draft())
+        ui.type(in: "morning") { $0.text = "V1:\nTyped" }
+        XCTAssertEqual(ui.songDraft?.text, "V1:\nTyped")
+        ui.go(.song("dawn"))
+        ui.leave()
+        ui.type(in: "morning") { $0.text = "V1:\nToo late" }
+        XCTAssertEqual(ui.songDraft?.changed, false)
+        ui.took(try Self.draft(["id": "dawn", "title": "Dawn Chorus", "text": ""]))
+        ui.type(in: "morning") { $0.text = "V1:\nToo late" }
+        XCTAssertEqual(ui.songDraft?.text, "")
+    }
+
+    /// SNG-04: a search that no longer finds the open song takes its row away, never what is typed.
+    func test_sng_05_a_search_leaves_the_open_song_open() throws {
+        let ui = UIState()
+        ui.go(.page(.songs))
+        ui.go(.song("morning"))
+        ui.took(try Self.draft())
+        ui.songDraft?.text = "V1:\nTyped"
+        let all = try decoded(changed(["songs": songs]))
+        ui.follow(from: all, to: try decoded(changed(["songs": songs, "search": "dawn", "found": ["dawn"]])))
+        XCTAssertEqual(ui.songDraft?.text, "V1:\nTyped")
+        XCTAssertEqual(ui.openSong, "morning", "its row is still the open one when the list has it again")
+        ui.type(in: "morning") { $0.text = "V1:\nTyped on" }
+        XCTAssertEqual(ui.songDraft?.text, "V1:\nTyped on")
+        ui.go(.song("dawn"))
+        XCTAssertEqual(ui.asking, .song("dawn"))
+    }
+
+    // MARK: The page
+
+    /// The page with the song open on a connection that lives.
+    private func open() async throws -> (FakeEngine, EngineClient, UIState, Desk, Task<Void, Never>) {
+        let fake = try FakeEngine(greeting: try changed(["songs": songs, "search": ""]))
+        let engine = EngineClient(port: fake.port, retry: 0.05)
+        let run = Task { await engine.run() }
+        await eventually("a state") { engine.state != nil }
+        let ui = UIState()
+        ui.go(.page(.songs))
+        let desk = Desk(engine, ui)
+        ui.go(.song("morning"))
+        await eventually("the page asks for the song") { fake.heard.contains(Command.openSong("morning").text) }
+        fake.say(try Self.message())
+        await eventually("the song is open") { ui.songDraft != nil }
+        return (fake, engine, ui, desk, run)
+    }
+
+    private func textView(_ desk: Desk) throws -> NSTextView {
+        var views: [NSView] = [desk.window.contentView].compactMap { $0 }
+        while let v = views.popLast() {
+            if let text = v as? NSTextView, text.isEditable, !text.isFieldEditor { return text }
+            views += v.subviews
+        }
+        throw XCTSkip("no text view")
+    }
+
+    private static func breaks(_ fake: FakeEngine) -> [String] {
+        fake.heard.compactMap { heard in
+            let sent = (try? JSONSerialization.jsonObject(with: Data(heard.utf8))) as? [String: Any]
+            return sent?["cmd"] as? String == "break_song" ? (sent?["song"] as? [String: Any])?["text"] as? String : nil
+        }
+    }
+
+    func test_sng_05_every_change_of_the_text_asks_for_its_slides() async throws {
+        let (fake, _, ui, desk, run) = try await open()
+        defer { run.cancel(); fake.stop(); desk.close() }
+        desk.wait { Self.breaks(fake).count == 1 }
+        XCTAssertEqual(Self.breaks(fake), [try Self.draft().text], "as soon as it is open")
+        desk.wait { (try? self.textView(desk)) != nil }
+        let text = try textView(desk)
+        XCTAssertEqual(text.string, try Self.draft().text)
+        XCTAssertTrue(desk.window.makeFirstResponder(text))
+        text.setSelectedRange(NSRange(location: (text.string as NSString).length, length: 0))
+        for typed in ["a", "b"] { text.insertText(typed, replacementRange: text.selectedRange()); desk.wait(0.05) }
+        let now = try Self.draft().text + "ab"
+        desk.wait { Self.breaks(fake).last == now }
+        XCTAssertEqual(ui.songDraft?.text, now)
+        XCTAssertEqual(Self.breaks(fake).last, now)
+    }
+
+    /// The live keys leave the text alone: Space, the arrows, the letters of the parts and Enter with *Prepare* on (FIX-41).
+    func test_sng_05_typing_in_the_text_is_no_live_key() async throws {
+        let (fake, engine, ui, desk, run) = try await open()
+        defer { run.cancel(); fake.stop(); desk.close() }
+        desk.wait { (try? self.textView(desk)) != nil }
+        XCTAssertTrue(desk.window.makeFirstResponder(try textView(desk)))
+        ui.prepare = true
+        var sent: [Command] = []
+        let keys = LiveKeys(ui: ui) { sent.append($0) }
+        for (characters, code) in [(" ", 49), ("\u{F703}", 124), ("\u{F702}", 123), ("v", 9), ("1", 18), ("c", 8), ("\r", 36)] as [(String, UInt16)] {
+            let event = try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: desk.window.windowNumber,
+                context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
+            XCTAssertFalse(keys.handle(event, in: desk.window, state: engine.state), "\(code) is the text's")
+        }
+        XCTAssertEqual(sent, [])
+    }
+
+    /// The slides stand beside the text as the engine broke them; those of another song never do.
+    func test_sng_05_the_slides_stand_beside_the_text() async throws {
+        let (fake, engine, _, desk, run) = try await open()
+        defer { run.cancel(); fake.stop(); desk.close() }
+        let zones = Zones(width: 1280)
+        let right = 1280 - zones.screens - 1
+        let beside = CGRect(x: right - 188, y: 300, width: 183, height: 300)
+        func words() throws -> Int {
+            let seen = try desk.picture()   // the labels and the words, in the colours of the service's slides
+            return seen.count(0xD8DADC, in: beside) + seen.count(0x8A8E93, in: beside)
+        }
+        desk.wait { (try? words()) != nil }
+        let none = try words()
+        fake.say(try Self.broken([("V1", "Not these words")], song: "dawn"))
+        await eventually("another song's slides") { engine.broken?.song == "dawn" }
+        desk.wait()
+        XCTAssertEqual(try words(), none, "another song's")
+        fake.say(try Self.broken((1...8).map { ("V\($0)", "The morning comes\nand every window") }))
+        await eventually("the slides") { engine.broken?.song == "morning" }
+        desk.wait { ((try? words()) ?? 0) > none + 30 }
+        XCTAssertGreaterThan(try words(), none + 30)
+    }
+
+    /// *Save* is off with the reason: nothing changed, or what the engine says it would refuse.
+    func test_sng_01_save_is_off_with_the_reason() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["songs": songs]))
+        var draft = try Self.draft()
+        XCTAssertEqual(engine.saveOff(draft), Words.nothingToSave)
+        draft.text += "x"
+        XCTAssertNil(engine.saveOff(draft))
+        engine.receive(try Self.broken([], refused: "A song needs a title."))
+        XCTAssertEqual(engine.saveOff(draft), "A song needs a title.")
+        engine.receive(try Self.broken([], song: "dawn", refused: "A song needs a title."))
+        XCTAssertNil(engine.saveOff(draft), "that was another song")
+    }
+}
