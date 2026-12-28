@@ -40,7 +40,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 
 ## Next
 1. VSA-04f, the song editor: nothing in the engine is in its way.
-2. FIX-61, 67, 68, 71 to 74, 79 to 81, 83 and 102: later.
+2. Before the first service: FIX-104 (a blocker) with FIX-102, in one block; only with two displays of one kind.
+3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83 and 105: later.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -67,4 +68,3 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.
-- The repo is public: no song texts under copyright, names or details of a venue's network.
