@@ -412,21 +412,17 @@ import XCTest
     }
 
     /// FIX-107: with an empty line the order is the whole text's, a part that comes twice also twice; each part is one chip to add.
-    func test_sng_03_a_part_that_comes_twice_stays_in_the_order_when_a_chip_is_added() async throws {
-        let (fake, engine, ui, desk, run) = try await open()
-        defer { run.cancel(); fake.stop(); desk.close() }
-        ui.songDraft?.order = ""
-        let message: [String: Any] = [
-            "v": 1, "type": "broken", "song": "morning", "refused": NSNull(), "slides": [], "notes": [],
-            "labels": ["V1", "C", "V2"], "order": ["V1", "C", "V2", "C"]]
-        fake.say(String(decoding: try JSONSerialization.data(withJSONObject: message), as: UTF8.self))
-        await eventually("the parts") { engine.broken != nil }
-        desk.wait()
-        // Down the page over the first chip of each row: a click on the order does nothing, one on the parts adds.
-        let zones = Zones(width: 1280), x = zones.rail + zones.service + 2 + 160 + 1 + 8 + 8
-        var y = zones.status + 150
-        while ui.songDraft?.order == "", y < 400 { try desk.click(x, y); y += 6 }
-        XCTAssertEqual(ui.songDraft?.order, "V1 C V2 C V1")
+    /// What a click on a part does, without the click: a chip can be dragged, and AppKit then holds a mouse down until it comes up.
+    func test_sng_03_a_part_that_comes_twice_stays_in_the_order_when_a_chip_is_added() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(#"{"v":1,"type":"broken","song":"morning","slides":[],"refused":null,"notes":[],"labels":["V1","C","V2"],"order":["V1","C","V2","C"]}"#)
+        let broken = try XCTUnwrap(engine.broken)
+        XCTAssertEqual(broken.labels, ["V1", "C", "V2"])
+        var draft = try Self.draft()
+        draft.order = ""
+        XCTAssertEqual(draft.ordered(broken.order), ["V1", "C", "V2", "C"])
+        draft.drop(.part("V1"), at: draft.ordered(broken.order).count, broken.order)
+        XCTAssertEqual(draft.order, "V1 C V2 C V1")
     }
 
     /// An engine from before this one sends no order: its parts are.
