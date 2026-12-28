@@ -18,15 +18,15 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06's fades.
 - A part may carry a translation per language; a box shows the first, the second, or both line by line or under each
   other, the second with its own type and shrinking with the first. CMVERSE begins with five layouts and the looks
-  *Service* and *Two languages*; a service without a look starts with *Service*. Typing them is the editor's, VSA-04f.
+  *Service* and *Two languages*; a service without a look starts with *Service*.
 - A part is as many slides as the leading screen's layout needs, or where the user typed a blank line or a `/`. An edit
   or a new break of what is live moves no screen; the place moves along with the words sung, so Go passes none by.
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
   chords typed `[G]` over their letter, in the key of the service item; other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The library is SQLite, copied daily, each edit also a file in `Library/Edits`; a damaged one gives way to a copy.
-  The *Songs* page (⌘2) searches it as one types: 10 000 songs within 12 ms, and no screen changes. The core reads and
-  writes a song as text (`[Verse 1]`, `V1:`, `[Refrein]`, chords kept), a language too, and checks an arrangement.
+  The *Songs* page (⌘2) searches it as one types: 10 000 songs within 12 ms. A song is typed there as one text, chords
+  too, a tab per language, its order typed or dragged, the slides beside; *Save* is for every service; what is on waits.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
@@ -39,9 +39,9 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. VSA-04f, the song editor: nothing in the engine is in its way.
+1. VSA-04g, pictures of slides that are not on, for the slides zone and the song editor.
 2. Before the first service: FIX-104 (a blocker) with FIX-102, in one block; only with two displays of one kind.
-3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83 and 105: later.
+3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 105 and 106: later.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -57,8 +57,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Owner to decide
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
-- Making, listing and opening services has no criterion (the engine opens the last): SVC in VSA-12? LIB-05's two edits
-  side by side need a second computer: in the app with VSA-04k, or with sharing in phase 2?
+- No criterion for making a new song: a line at SNG-05, built in VSA-04i? Nor for making, listing and opening services:
+  SVC in VSA-12? LIB-05's two edits side by side need a second computer: with VSA-04k, or with sharing in phase 2?
 - IDEA-03, editing looks in the app: its phase, and on which page (`IDEAS.md`).
 - IDEA-05: *Fill the box*, one size per item, opacity and radius in the editor; does LAY-08 name them (`IDEAS.md`).
 - Price of the family (`BACKLOG.md`); a contributor agreement before outside code, for paid builds (`DECISIONS.md`).
