@@ -84,13 +84,18 @@ import XCTest
     func test_sng_15_the_note_of_a_title_that_is_there_stops_no_save() throws {
         let engine = EngineClient(port: 0)
         engine.receive(try changed(["songs": songs]))
-        let draft = SongDraft.new(title: "Dawn Chorus")
+        var draft = SongDraft.new(title: "Dawn Chorus")
         let line = "The library already has “Dawn Chorus”."
         engine.receive(try broken(draft.id, notes: [["text": line, "field": "title"], ["text": "This song has no V9.", "arrangement": "Standard"]]))
         XCTAssertEqual(engine.titleNotes(draft), [line])
         XCTAssertEqual(engine.orderNotes(draft), ["This song has no V9."])
         XCTAssertNil(engine.saveOff(draft))
         XCTAssertEqual(engine.titleNotes(try SongEditorTests.draft()), [])
+        // Saved: a song like any other, though the engine breaks it no further (the review of #84).
+        _ = draft.save()
+        draft.saved()
+        XCTAssertEqual(engine.titleNotes(draft), [])
+        XCTAssertEqual(engine.orderNotes(draft), ["This song has no V9."])
     }
 
     /// A click on *New song*: the empty song is there, its title has the keys with the cursor after what was searched, and nothing

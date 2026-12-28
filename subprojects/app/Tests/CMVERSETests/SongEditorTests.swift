@@ -423,6 +423,13 @@ import XCTest
         XCTAssertEqual(draft.ordered(broken.order), ["V1", "C", "V2", "C"])
         draft.drop(.part("V1"), at: draft.ordered(broken.order).count, broken.order)
         XCTAssertEqual(draft.order, "V1 C V2 C V1")
+        // Dragged along the empty line, and taken out of it: the other chorus stays as well.
+        draft.order = ""
+        draft.drop(.placed(3), at: 0, broken.order)
+        XCTAssertEqual(draft.order, "C V1 C V2")
+        draft.order = ""
+        draft.takeOut(1, broken.order)
+        XCTAssertEqual(draft.order, "V1 V2 C")
     }
 
     /// An engine from before this one sends no order: its parts are.

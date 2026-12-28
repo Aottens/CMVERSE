@@ -157,9 +157,9 @@ enum Command: Equatable {
         return broken.notes.filter { $0.arrangement == draft.arrangement }.map(\.text)
     }
 
-    /// What the engine names of the draft's title (SNG-15).
+    /// What the engine names of a new song's title (SNG-15); once saved, its last answer about it is old news.
     func titleNotes(_ draft: SongDraft) -> [String] {
-        guard let broken, broken.song == draft.id else { return [] }
+        guard draft.isNew, let broken, broken.song == draft.id else { return [] }
         return broken.notes.filter { $0.field == "title" }.map(\.text)
     }
 
