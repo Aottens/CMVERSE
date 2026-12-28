@@ -90,7 +90,7 @@ struct SongEditor: View {
             }
             .frame(height: 24)
             HLine()
-            TextEditor(text: Binding(get: { draft.typed }, set: { new in type { if $0.tab == tab { $0.typed = new } } }))
+            TextEditor(text: Binding(get: { now.tab == tab ? now.typed : draft.typed }, set: { new in type { if $0.tab == tab { $0.typed = new } } }))
                 .font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
                 .scrollContentBackground(.hidden).autocorrectionDisabled()
                 .focused(inText)
@@ -134,10 +134,14 @@ struct SongEditor: View {
         .accessibilityAddTraits(open ? .isSelected : [])
     }
 
+    /// The song as it is typed this moment. A field reads itself back right after a key, before this view is made anew: with
+    /// `draft` it got the text without that key, was filled again and lost its cursor.
+    private var now: SongDraft { ui.songDraft.flatMap { $0.id == draft.id ? $0 : nil } ?? draft }
+
     private func type(_ change: (inout SongDraft) -> Void) { ui.type(in: draft.id, change) }
 
     private func typed(_ field: SongDraft.Field) -> Binding<String> {
-        Binding(get: { draft[field] }, set: { new in type { $0[field] = new } })
+        Binding(get: { now[field] }, set: { new in type { $0[field] = new } })
     }
 
     private var fields: some View {
@@ -161,7 +165,9 @@ struct SongEditor: View {
             Text(name).font(Typo.legend(Typo.small)).foregroundStyle(t.fg2).lineLimit(1)
             Group {
                 if field == .notes {
-                    TextField(name, text: typed(field), axis: .vertical).lineLimit(2, reservesSpace: true)
+                    // Not a TextField: there Return takes the whole note in hand, and the next letter replaces it.
+                    TextEditor(text: typed(field)).scrollContentBackground(.hidden).autocorrectionDisabled()
+                        .padding(.horizontal, -5).frame(height: 30)
                 } else {
                     TextField(name, text: typed(field), prompt: Text(prompt))
                 }
@@ -206,7 +212,7 @@ struct SongEditor: View {
                 .frame(width: 110, height: 21, alignment: .leading)
                 .accessibilityLabel(Words.arrangement)
                 .accessibilityValue(draft.arrangement)
-                TextField(Words.orderLine, text: Binding(get: { draft.order }, set: { new in type { $0.order = new } }), prompt: Text(Words.orderPrompt))
+                TextField(Words.orderLine, text: Binding(get: { now.order }, set: { new in type { $0.order = new } }), prompt: Text(Words.orderPrompt))
                     .textFieldStyle(.plain).focusEffectDisabled().autocorrectionDisabled()
                     .font(Typo.mono()).foregroundStyle(t.fg)
                     .padding(.horizontal, 6).padding(.vertical, 3)

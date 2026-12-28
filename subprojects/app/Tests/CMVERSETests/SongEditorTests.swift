@@ -212,13 +212,17 @@ import XCTest
         return (fake, engine, ui, desk, run)
     }
 
-    private func textView(_ desk: Desk) throws -> NSTextView {
-        var views: [NSView] = [desk.window.contentView].compactMap { $0 }
+    private struct NoTextView: Error {}
+    /// The song's text; `small` is the notes. A plain error: a test may ask again.
+    private func textView(_ desk: Desk, small: Bool = false) throws -> NSTextView {
+        var views: [NSView] = [desk.window.contentView].compactMap { $0 }, found: [NSTextView] = []
         while let v = views.popLast() {
-            if let text = v as? NSTextView, text.isEditable, !text.isFieldEditor { return text }
+            if let text = v as? NSTextView, text.isEditable, !text.isFieldEditor { found.append(text) }
             views += v.subviews
         }
-        throw XCTSkip("no text view")
+        found.sort { $0.visibleRect.height > $1.visibleRect.height }
+        guard let text = small ? (found.count > 1 ? found.last : nil) : found.first else { throw NoTextView() }
+        return text
     }
 
     private static func breaks(_ fake: FakeEngine) -> [String] {
@@ -243,6 +247,37 @@ import XCTest
         desk.wait { Self.breaks(fake).last == now }
         XCTAssertEqual(ui.songDraft?.text, now)
         XCTAssertEqual(Self.breaks(fake).last, now)
+    }
+
+    /// Notes have lines: Return makes one, and the letter after it does not replace the whole note.
+    func test_sng_01_return_makes_a_new_line_in_the_notes() async throws {
+        let (fake, _, ui, desk, run) = try await open()
+        defer { run.cancel(); fake.stop(); desk.close() }
+        desk.wait { (try? self.textView(desk, small: true)) != nil }
+        let notes = try textView(desk, small: true)
+        XCTAssertTrue(desk.window.makeFirstResponder(notes))
+        notes.setSelectedRange(NSRange(location: 13, length: 0))
+        notes.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        desk.wait(0.05)
+        notes.insertText("x", replacementRange: NSRange(location: NSNotFound, length: 0))
+        desk.wait(0.05)
+        XCTAssertEqual(ui.songDraft?[.notes], "Begin softly.\nx\nNo drums.")
+    }
+
+    /// In the middle of the text each letter stands after the one before it: the cursor never jumps.
+    func test_sng_05_typing_in_the_middle_keeps_the_cursor() async throws {
+        let (fake, _, ui, desk, run) = try await open()
+        defer { run.cancel(); fake.stop(); desk.close() }
+        desk.wait { (try? self.textView(desk)) != nil }
+        let text = try textView(desk)
+        XCTAssertTrue(desk.window.makeFirstResponder(text))
+        text.setSelectedRange(NSRange(location: 9, length: 0))
+        for typed in ["a", "b", "\n", "c"] {
+            text.insertText(typed, replacementRange: NSRange(location: NSNotFound, length: 0))
+            desk.wait(0.05)
+        }
+        XCTAssertEqual(ui.songDraft?.text, "[Verse 1]ab\nc\nThe morning comes\n\n[Chorus]\nSing")
+        XCTAssertEqual(text.selectedRange(), NSRange(location: 13, length: 0))
     }
 
     /// The live keys leave the text alone: Space, the arrows, the letters of the parts and Enter with *Prepare* on (FIX-41).
