@@ -469,4 +469,21 @@ import XCTest
         XCTAssertEqual(try textView(desk).string, ui.songDraft?.typed)
         XCTAssertNotNil(engine.state)
     }
+
+    /// Return in the search puts the keys in the open song's text; opening a song leaves them in the search.
+    func test_sng_05_return_in_the_search_puts_the_keys_in_the_text() async throws {
+        let (fake, _, _, desk, run) = try await open()
+        defer { run.cancel(); fake.stop(); desk.close() }
+        desk.wait { (try? self.textView(desk)) != nil }
+        XCTAssertFalse(desk.window.firstResponder === (try textView(desk)), "opening takes no keys")
+        var views: [NSView] = [desk.window.contentView].compactMap { $0 }, search: NSTextField?
+        while let v = views.popLast() {
+            if let field = v as? NSTextField, field.placeholderString == Words.findSong || field.placeholderAttributedString?.string == Words.findSong { search = field }
+            views += v.subviews
+        }
+        XCTAssertTrue(desk.window.makeFirstResponder(try XCTUnwrap(search)))
+        try XCTUnwrap(search?.currentEditor() as? NSTextView).doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        desk.wait { desk.window.firstResponder === (try? self.textView(desk)) }
+        XCTAssertTrue(desk.window.firstResponder === (try textView(desk)))
+    }
 }

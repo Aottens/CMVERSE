@@ -63,7 +63,8 @@ What is true now, for the next build. History is in git.
   on a text field puts nothing there. *Quit* does not ask about what was typed, as on the *Layouts* page.
   A field here reads `now`, not the `draft` the page was drawn with: one key behind, a `TextEditor` refills and its cursor jumps to the
   end. Notes are a `TextEditor` too, as Return in a `TextField` selects it all. Tried by hand: `tests/manual/runs/2026-12-28-VSA-04f.md`.
-  About 20 ms from a key to the slides (SNG-05).
+  About 20 ms from a key to the slides (SNG-05). The keys go to the text by AppKit (`KeysInText`): `@FocusState` did not reach a text view
+  that is new in the same turn on CI's macOS 15, where the next key could have been GO (FIX-41).
 - `Desk` cannot drag, open a menu, an alert or the colour panel: what needs those is in `tests/manual/layouts-page.md`.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.

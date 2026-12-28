@@ -15,12 +15,14 @@ struct SongEditor: View {
     @EnvironmentObject private var engine: EngineClient
     @EnvironmentObject private var ui: UIState
     let draft: SongDraft
-    let inText: FocusState<Bool>.Binding
+    let toText: Int
     /// The name of a new arrangement being asked for.
     @State private var naming = false
     @State private var newName = ""
     @State private var namingLanguage = false
     @State private var newLanguage = ""
+    /// How often a tab was clicked: the open one too gives its text the keys.
+    @State private var taps = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -45,8 +47,6 @@ struct SongEditor: View {
             .frame(maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        // A tab chosen or added has the keys in its text (FIX-41).
-        .onChange(of: draft.tab) { keysInText() }
         .alert(Words.newLanguageTitle, isPresented: $namingLanguage) {
             TextField(Words.languageName, text: $newLanguage)
             Button(Words.add) {
@@ -61,13 +61,6 @@ struct SongEditor: View {
             Button(Words.add) { let name = newName; type { $0.addArrangement(name) } }
             Button(Words.cancel, role: .cancel) {}
         }
-    }
-
-    /// The next turn of the run loop, as the tab's text view is a new one.
-    private func keysInText() {
-        let inText = inText
-        inText.wrappedValue = false
-        RunLoop.main.perform { MainActor.assumeIsolated { inText.wrappedValue = true } }
     }
 
     /// SNG-02: the tabs, the text of the open one and, in a language's, what the engine finds wrong.
@@ -93,7 +86,6 @@ struct SongEditor: View {
             TextEditor(text: Binding(get: { now.tab == tab ? now.typed : draft.typed }, set: { new in type { if $0.tab == tab { $0.typed = new } } }))
                 .font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
                 .scrollContentBackground(.hidden).autocorrectionDisabled()
-                .focused(inText)
                 .padding(4).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(t.field)
                 .accessibilityLabel(Words.songText)
@@ -107,6 +99,8 @@ struct SongEditor: View {
                     .accessibilityHidden(notes.isEmpty)
             }
         }
+        // A tab chosen or added has the keys in its text (FIX-41). Not behind the editor itself, which is a new one per tab.
+        .background(KeysInText(asked: [tab ?? "", String(toText), String(taps)]))
     }
 
     private var ownName: String {
@@ -120,7 +114,7 @@ struct SongEditor: View {
         let notes = tab.map { engine.languageNotes(draft, of: $0).joined(separator: " ") } ?? ""
         return Button {
             type { $0.tab = tab }
-            keysInText()
+            taps += 1
         } label: {
             Text(name).font(Typo.legend(Typo.body, open ? .semibold : .regular)).foregroundStyle(!notes.isEmpty ? t.amber : open ? t.fg : t.fg2).lineLimit(1)
                 .padding(.horizontal, 10).frame(height: 24)
@@ -302,5 +296,36 @@ struct SongEditor: View {
         }
         .frame(maxHeight: .infinity)
         .accessibilityLabel(Words.songSlides)
+    }
+}
+
+/// Behind the song's text: gives it the keys when `asked` changes, never when it first appears. By AppKit, as SwiftUI's `@FocusState`
+/// did not reach a text view that is new in the same turn on macOS 15.
+private struct KeysInText: NSViewRepresentable {
+    let asked: [String]
+
+    final class Coordinator { var asked: [String]? }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        let before = context.coordinator.asked
+        context.coordinator.asked = asked
+        guard let before, before != asked else { return }
+        // The next turn of the run loop, when the new text view is in the window.
+        RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view) } }
+    }
+
+    private static func take(_ view: NSView) {
+        guard let window = view.window else { return }
+        let here = view.convert(view.bounds, to: nil)
+        var views = [window.contentView].compactMap { $0 }
+        while let v = views.popLast() {
+            if let text = v as? NSTextView, text.isEditable, !text.isFieldEditor, here.intersects(text.convert(text.visibleRect, to: nil)) {
+                window.makeFirstResponder(text)
+                return
+            }
+            views += v.subviews
+        }
     }
 }

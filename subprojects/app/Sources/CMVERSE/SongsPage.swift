@@ -7,7 +7,8 @@ struct SongsPage: View {
     @EnvironmentObject private var ui: UIState
     @State private var text = ""
     @FocusState private var focused: Bool
-    @FocusState private var inText: Bool
+    /// How often Return in the search asked for the keys to go to the open song's text.
+    @State private var toText = 0
 
     private func open() { if let id = ui.song, id != ui.songDraft?.id { engine.send(.openSong(id)) } }
     private func ask() { if let draft = ui.songDraft { engine.send(draft.breaking) } }
@@ -18,7 +19,7 @@ struct SongsPage: View {
             list.frame(width: ui.songDraft == nil ? nil : 160)
             if let draft = ui.songDraft {
                 VLine()
-                SongEditor(draft: draft, inText: $inText).id(draft.id)
+                SongEditor(draft: draft, toText: toText).id(draft.id)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -53,7 +54,7 @@ struct SongsPage: View {
                 .onKeyPress(.downArrow) { move(1) }
                 .onKeyPress(.upArrow) { move(-1) }
                 .onKeyPress(.escape) { text = ""; return .handled }
-                .onSubmit { inText = true }
+                .onSubmit { toText += 1 }
                 .accessibilityLabel(Words.findSong)
             HLine()
             ScrollViewReader { proxy in
