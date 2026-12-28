@@ -132,15 +132,19 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
 ```
 
 - The answer to `open_song`, and to a `song` that was saved. A typed song: every field of SNG-01, those that are empty left out, with its
-  parts as one `text` (a line `[Verse 1]` before each) and as a text per language in `translations`. Send it back with what changed
+  parts as one `text` (a line `[Verse 1]` before each) and as a text per language in `translations`. `arrangements` always has a
+  `Standard`, empty when the song has none: that is the order of the text (SNG-03). Send it back with what changed
   and every key you do not know; the engine reads the parts from the text.
 
 ```json
-{"v": 1, "type": "broken", "song": "morning", "slides": [{"label": "V1", "text": "The morning …"}], "refused": null}
+{"v": 1, "type": "broken", "song": "morning", "slides": [{"label": "V1", "text": "The morning …"}], "refused": null,
+  "labels": ["V1", "C", "V2"], "notes": [{"text": "This song has no V9.", "arrangement": "Standard"}]}
 ```
 
 - The answer to `break_song`. `song`: its id. `slides`: the slides of every part in the order of the text, as the leading screen breaks
   them now (SNG-06), without chord marks, each with its part's `label`. `refused`: why the song cannot be saved as it is, in words for the operator, else `null`.
+  `labels`: its parts in the order of the text, to make an arrangement of. `notes`: what is wrong with an arrangement (SNG-03), by name of
+  the arrangement and then in the order of its line: a word that is no label, a label without a part, a part never sung. They stop no save.
 
 ## Commands, from the app
 

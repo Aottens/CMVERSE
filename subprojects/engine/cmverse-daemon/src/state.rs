@@ -146,15 +146,31 @@ pub fn song(song: &Song) -> String {
     json!({"v": VERSION, "type": "song", "song": song.typed()}).to_string()
 }
 
-/// The slides of a song being typed, without chord marks, and why it cannot be saved (SNG-05).
-pub fn broken(song: &str, parts: Vec<Vec<Part>>, refused: Option<String>) -> String {
+/// The slides of a song being typed, without chord marks, and why it cannot be saved (SNG-05); its parts and what is
+/// wrong with its arrangements (SNG-03).
+pub fn broken(song: &Song, parts: Vec<Vec<Part>>, refused: Option<String>) -> String {
     let slides: Vec<Value> = parts
         .iter()
         .flatten()
         .map(|p| json!({"label": p.label, "text": without_chords(&p.text)}))
         .collect();
-    json!({"v": VERSION, "type": "broken", "song": song, "slides": slides, "refused": refused})
-        .to_string()
+    let mut labels = Vec::new();
+    for part in &song.parts {
+        if !labels.contains(&part.label) {
+            labels.push(part.label);
+        }
+    }
+    let notes: Vec<Value> = song
+        .arrangements
+        .iter()
+        .flat_map(|(name, line)| {
+            let found = song.check_arrangement(line).into_iter();
+            found.map(move |e| json!({"text": e.to_string(), "arrangement": name}))
+        })
+        .collect();
+    json!({"v": VERSION, "type": "broken", "song": song.id, "slides": slides, "refused": refused,
+        "labels": labels, "notes": notes})
+    .to_string()
 }
 
 #[derive(Deserialize)]

@@ -299,4 +299,80 @@ import XCTest
         engine.receive(try Self.broken([], song: "dawn", refused: "A song needs a title."))
         XCTAssertNil(engine.saveOff(draft), "that was another song")
     }
+
+    // MARK: Arrangements (SNG-03)
+
+    func test_sng_03_arrangements_are_typed_with_standard_first() throws {
+        var draft = try Self.draft(Self.morning.merging(["arrangements": ["Standard": "V1 C", "Short": "C"]]) { $1 })
+        XCTAssertEqual(draft.arrangements, ["Standard", "Short"])
+        XCTAssertEqual(draft.arrangement, "Standard")
+        XCTAssertEqual(draft.order, "V1 C")
+        draft.arrangement = "Short"
+        XCTAssertFalse(draft.changed, "only looked at")
+        draft.order = "C  V1 "
+        XCTAssertTrue(draft.changed)
+        XCTAssertFalse(draft.addArrangement(" "), "no name")
+        XCTAssertFalse(draft.addArrangement("short"), "taken")
+        XCTAssertTrue(draft.addArrangement(" Advent "))
+        XCTAssertEqual(draft.arrangement, "Advent")
+        XCTAssertEqual(draft.order, "")
+        XCTAssertEqual(draft.arrangements, ["Standard", "Advent", "Short"])
+        XCTAssertEqual(try Self.song(draft.breaking)["arrangements"] as? [String: String], ["Standard": "V1 C", "Short": "C  V1 ", "Advent": ""])
+        draft.removeArrangement()
+        XCTAssertEqual(draft.arrangement, "Standard")
+        XCTAssertEqual(draft.arrangements, ["Standard", "Short"])
+        draft.removeArrangement()
+        XCTAssertEqual(draft.arrangements, ["Standard", "Short"], "Standard is every song's")
+        draft.arrangement = "Short"
+        draft.addArrangement("Advent")
+        draft.revert()
+        XCTAssertEqual(draft.arrangement, "Standard", "the one looked at is gone")
+        // An older engine names no Standard: every song has one.
+        XCTAssertEqual(try Self.draft(["id": "s", "title": "Short", "text": ""]).arrangements, ["Standard"])
+    }
+
+    /// The parts are dragged into the order, along it and out of it; an empty line is the order of the text, so a drag begins with that.
+    func test_sng_03_arrangements_are_dragged() throws {
+        var draft = try Self.draft()
+        let parts = ["V1", "C", "B"]
+        XCTAssertEqual(draft.ordered(parts), ["V1", "C"])
+        draft.drop(.part("B"), at: 1, parts)
+        XCTAssertEqual(draft.order, "V1 B C")
+        draft.drop(.part("C"), at: 3, parts)
+        XCTAssertEqual(draft.order, "V1 B C C", "at the end")
+        draft.drop(.placed(0), at: 3, parts)
+        XCTAssertEqual(draft.order, "B C V1 C", "before the one it is dropped on")
+        draft.drop(.placed(3), at: 0, parts)
+        XCTAssertEqual(draft.order, "C B C V1")
+        draft.drop(.placed(0), at: 4, parts)
+        XCTAssertEqual(draft.order, "B C V1 C")
+        for (what, at) in [(SongDraft.Chip.placed(9), 0), (.placed(1), 1), (.placed(1), 2), (.part("V1"), 9)] {
+            draft.drop(what, at: at, parts)
+            XCTAssertEqual(draft.order, "B C V1 C", "\(what) at \(at) moves nothing")
+        }
+        draft.takeOut(1, parts)
+        XCTAssertEqual(draft.order, "B V1 C")
+        draft.order = "  "
+        XCTAssertEqual(draft.ordered(parts), parts)
+        draft.drop(.placed(2), at: 0, parts)
+        XCTAssertEqual(draft.order, "B V1 C")
+    }
+
+    /// What the engine names of the arrangement that is open, in its words.
+    func test_sng_03_the_notes_are_those_of_the_open_arrangement() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(try changed(["songs": songs]))
+        var draft = try Self.draft(Self.morning.merging(["arrangements": ["Standard": "V1 V9", "Short": "C"]]) { $1 })
+        draft.text += "x"
+        let notes = [["text": "This song has no V9.", "arrangement": "Standard"], ["text": "C is not sung in this arrangement.", "arrangement": "Standard"],
+                     ["text": "V1 is not sung in this arrangement.", "arrangement": "Short"]]
+        let message: [String: Any] = ["v": 1, "type": "broken", "song": "morning", "slides": [], "refused": NSNull(), "labels": ["V1", "C"], "notes": notes]
+        engine.receive(String(decoding: try JSONSerialization.data(withJSONObject: message), as: UTF8.self))
+        XCTAssertEqual(engine.broken?.labels, ["V1", "C"])
+        XCTAssertEqual(engine.orderNotes(draft), ["This song has no V9.", "C is not sung in this arrangement."])
+        XCTAssertNil(engine.saveOff(draft), "neither stops Save")
+        draft.arrangement = "Short"
+        XCTAssertEqual(engine.orderNotes(draft), ["V1 is not sung in this arrangement."])
+        XCTAssertEqual(engine.orderNotes(try Self.draft(["id": "dawn", "title": "Dawn", "text": ""])), [], "another song")
+    }
 }

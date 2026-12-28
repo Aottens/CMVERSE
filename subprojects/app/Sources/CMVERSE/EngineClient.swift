@@ -151,9 +151,35 @@ enum Command: Equatable {
         commandsOff ?? (!draft.changed ? Words.nothingToSave : broken?.song == draft.id ? broken?.refused : nil)
     }
 
+    /// What the engine names of the draft's open arrangement (SNG-03).
+    func orderNotes(_ draft: SongDraft) -> [String] {
+        guard let broken, broken.song == draft.id else { return [] }
+        return broken.notes.filter { $0.arrangement == draft.arrangement }.map(\.text)
+    }
+
     // MARK: Receiving
 
-    struct Broken: Decodable, Equatable { let song: String; let slides: [EngineState.Slide]; let refused: String? }
+    struct Broken: Decodable, Equatable {
+        /// What is wrong with an arrangement, in the engine's words (SNG-03).
+        struct Note: Decodable, Equatable { let text: String; let arrangement: String }
+        let song: String
+        let slides: [EngineState.Slide]
+        let refused: String?
+        /// The song's parts in the order of the text.
+        let labels: [String]
+        let notes: [Note]
+
+        private enum Key: String, CodingKey { case song, slides, refused, labels, notes }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Key.self)
+            song = try c.decode(String.self, forKey: .song)
+            slides = try c.decode([EngineState.Slide].self, forKey: .slides)
+            refused = try c.decodeIfPresent(String.self, forKey: .refused)
+            // An older engine sends neither.
+            labels = try c.decodeIfPresent([String].self, forKey: .labels) ?? []
+            notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
+        }
+    }
     private struct SongMessage: Decodable { let song: EngineState.JSON }
 
     private struct Head: Decodable { let type: String?; let v: Int? }

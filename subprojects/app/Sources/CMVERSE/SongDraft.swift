@@ -13,6 +13,9 @@ struct SongDraft: Equatable {
     private var typed: [Field: String] = [:]
     var layout: String?
     var text: String
+    /// The arrangements once one was typed in, added or removed (SNG-03); nil is as saved.
+    private var arranged: [String: String]?
+    private var looked = SongDraft.standard
     /// What the last Save sent, until the engine answers.
     private var sent: [String: JSON]?
 
@@ -65,6 +68,82 @@ struct SongDraft: Equatable {
         set { typed[field] = field == .tempo ? String(newValue.filter { $0.isASCII && $0.isNumber }.prefix(3)) : newValue }
     }
 
+    // MARK: Arrangements (SNG-03)
+
+    static let standard = "Standard"
+    /// One chip of an order: a part to put in it, or the one at a place in it.
+    enum Chip: Equatable, Codable { case part(String), placed(Int) }
+
+    private var savedLines: [String: String] {
+        var lines = [Self.standard: ""]
+        if case .object(let o)? = base["arrangements"] {
+            for (name, line) in o { lines[name] = Self.string(line) }
+        }
+        return lines
+    }
+
+    private var lines: [String: String] {
+        get { arranged ?? savedLines }
+        set { arranged = newValue }
+    }
+
+    /// The names, Standard first.
+    var arrangements: [String] { [Self.standard] + lines.keys.filter { $0 != Self.standard }.sorted() }
+
+    /// The one looked at; looking is no change.
+    var arrangement: String {
+        get { lines[looked] == nil ? Self.standard : looked }
+        set { looked = newValue }
+    }
+
+    /// Its line of labels, as typed.
+    var order: String {
+        get { lines[arrangement] ?? "" }
+        set { lines[arrangement] = newValue }
+    }
+
+    @discardableResult mutating func addArrangement(_ name: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        if name.isEmpty || lines.keys.contains(where: { $0.lowercased() == name.lowercased() }) { return false }
+        lines[name] = ""
+        looked = name
+        return true
+    }
+
+    mutating func removeArrangement() {
+        if arrangement == Self.standard { return }
+        lines[arrangement] = nil
+        looked = Self.standard
+    }
+
+    /// The words of the line; an empty line is the order of the text, `parts`.
+    func ordered(_ parts: [String]) -> [String] {
+        let words = order.split(whereSeparator: \.isWhitespace).map(String.init)
+        return words.isEmpty ? parts : words
+    }
+
+    /// Puts a part before the chip at `at`, or moves one there; `at` one past the last is the end.
+    mutating func drop(_ chip: Chip, at: Int, _ parts: [String]) {
+        var words = ordered(parts)
+        let before = words
+        guard at >= 0, at <= words.count else { return }
+        switch chip {
+        case .part(let label): words.insert(label, at: at)
+        case .placed(let from):
+            guard words.indices.contains(from) else { return }
+            let word = words.remove(at: from)
+            words.insert(word, at: at > from ? at - 1 : at)
+        }
+        if words != before { order = words.joined(separator: " ") }
+    }
+
+    mutating func takeOut(_ at: Int, _ parts: [String]) {
+        var words = ordered(parts)
+        guard words.indices.contains(at) else { return }
+        words.remove(at: at)
+        order = words.joined(separator: " ")
+    }
+
     /// The song as it is now: a field nobody changed is as it came.
     private var whole: [String: JSON] {
         var o = base
@@ -72,6 +151,7 @@ struct SongDraft: Equatable {
         for (field, text) in typed where text != Self.shown(base[Self.name(field)]) { put(Self.name(field), Self.value(field, text)) }
         if layout != Self.string(base["layout"]) { put("layout", layout.map(JSON.string) ?? .null) }
         o["text"] = .string(text)
+        if let arranged, arranged != savedLines { o["arrangements"] = .object(arranged.mapValues(JSON.string)) }
         return o
     }
 
@@ -95,6 +175,7 @@ struct SongDraft: Equatable {
 
     mutating func revert() {
         typed = [:]
+        arranged = nil
         layout = Self.string(base["layout"])
         text = Self.string(base["text"]) ?? ""
     }

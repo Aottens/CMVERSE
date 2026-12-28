@@ -157,6 +157,17 @@ enum Words {
         }
     }
     static let separate = "Separate with ;"
+    static let arrangement = "Arrangement"
+    static let newArrangement = "New arrangement…"
+    static let newArrangementTitle = "New arrangement"
+    static let arrangementName = "Name"
+    static let orderLine = "Order of the parts"
+    static let orderPrompt = "As the text"
+    static let order = "Order"
+    static let songParts = "Parts of the song"
+    static let takeOut = "Take out"
+    static let addsToOrder = "Click to add at the end"
+    static let standardStays = "Every song has Standard"
     static let songLayout = "Layout"
     static let noSongLayout = "None"
     static let songText = "Text of the song"

@@ -349,3 +349,46 @@ fn sng_05_a_malformed_song_is_a_fault_of_the_app() {
         assert!(!app.error().is_empty(), "{cmd}");
     }
 }
+
+/// SNG-03: what is wrong with each arrangement is named while typing, and stops nothing.
+#[test]
+fn sng_03_an_unknown_label_and_a_part_never_sung_are_named_and_saved_all_the_same() {
+    let daemon = Daemon::start(&fixture());
+    let mut app = daemon.app();
+    app.state();
+    let mut song = opened(&mut app);
+    let answer = broken(&mut app, &song);
+    assert_eq!(
+        answer["labels"],
+        json!(["V1", "C", "V2", "B"]),
+        "in the order of the text"
+    );
+    let never = |label: &str, name: &str| json!({"text": format!("{label} is not sung in this arrangement."), "arrangement": name});
+    assert_eq!(answer["notes"], json!([never("B", "Standard")]));
+    song["arrangements"] = json!({"Standard": "V1 C V9 V2 B", "Short": "V1 what C C", "Whole": ""});
+    let answer = broken(&mut app, &song);
+    assert_eq!(
+        answer["notes"],
+        json!([
+            {"text": "“what” is not a part of a song: a letter and a number, such as V2.", "arrangement": "Short"},
+            never("V2", "Short"),
+            never("B", "Short"),
+            {"text": "This song has no V9.", "arrangement": "Standard"}
+        ])
+    );
+    assert_eq!(answer["refused"], Value::Null);
+    let state = saved(&mut app, &song);
+    assert!(lines(&state).is_empty(), "{state}");
+    let labels: Vec<&Value> = state["service"]["items"][2]["slides"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| &s["label"])
+        .collect();
+    assert_eq!(labels, ["V1", "C", "V2", "B"], "Go passes V9 by");
+    assert_eq!(
+        opened(&mut app)["arrangements"],
+        song["arrangements"],
+        "every line as it was typed"
+    );
+}

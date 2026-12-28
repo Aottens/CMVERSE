@@ -123,3 +123,23 @@ fn sng_01_a_song_that_is_not_in_the_library_is_not_saved() {
     assert_eq!(show.save_song(other), Err(CoreError::SongGone));
     assert_eq!(show.library().songs.len(), 1);
 }
+
+#[test]
+fn sng_03_every_typed_song_has_a_standard_arrangement() {
+    let mut plain = song();
+    plain.arrangements.clear();
+    let typed = plain.typed();
+    assert_eq!(
+        to_value(&typed).unwrap()["arrangements"],
+        json!({"Standard": ""}),
+        "empty: the order of the text"
+    );
+    assert_eq!(typed.song(), plain, "opened and saved is no change");
+    let mut short = song();
+    short.arrangements.remove("Standard");
+    let typed = to_value(short.typed()).unwrap();
+    assert_eq!(
+        typed["arrangements"],
+        json!({"Short": "V1 X9 C", "Standard": ""})
+    );
+}

@@ -22,6 +22,14 @@ impl Typed {
     pub fn song(self) -> Song {
         let mut song = self.song;
         song.parts.clear();
+        // The editor's empty one is no change: the order of the text either way (SNG-03).
+        if song
+            .arrangements
+            .get(STANDARD)
+            .is_some_and(String::is_empty)
+        {
+            song.arrangements.remove(STANDARD);
+        }
         song.set_text(&self.text);
         for (language, text) in &self.translations {
             song.set_translation_text(language, text);
@@ -29,6 +37,9 @@ impl Typed {
         song
     }
 }
+
+/// The arrangement every song has in the editor (SNG-03).
+const STANDARD: &str = "Standard";
 
 /// Heading names, English first: the kind letter and the words that mean it (lower case).
 const NAMES: [(char, &str, &[&str]); 8] = [
@@ -160,6 +171,7 @@ impl Song {
             .collect();
         let mut song = self.clone();
         song.parts.clear();
+        song.arrangements.entry(STANDARD.to_string()).or_default();
         Typed {
             song,
             text: self.text(),

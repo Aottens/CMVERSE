@@ -1,4 +1,12 @@
 import SwiftUI
+import UniformTypeIdentifiers
+
+extension SongDraft.Chip: Transferable {
+    /// A type that is no text, so that a chip dropped on a text field or in the service puts nothing there; a dynamic one
+    /// needs no declaration in an Info.plist.
+    private static let type = UTType(tag: "cmversechip", tagClass: .filenameExtension, conformingTo: .data) ?? .data
+    static var transferRepresentation: some TransferRepresentation { CodableRepresentation(contentType: type) }
+}
 
 /// SNG-05, SNG-01: the open song: its fields, its text and beside it the slides as the engine breaks them. The page gives it an
 /// identity per song, so that no typing and no ⌘Z of one song reaches another.
@@ -8,6 +16,9 @@ struct SongEditor: View {
     @EnvironmentObject private var ui: UIState
     let draft: SongDraft
     let inText: FocusState<Bool>.Binding
+    /// The name of a new arrangement being asked for.
+    @State private var naming = false
+    @State private var newName = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,6 +32,8 @@ struct SongEditor: View {
             .padding(.horizontal, 10).frame(height: 28)
             HLine()
             fields.padding(8)
+            HLine()
+            arrangements.padding(.horizontal, 8).padding(.vertical, 4)
             HLine()
             HStack(spacing: 0) {
                 TextEditor(text: Binding(get: { draft.text }, set: { new in type { $0.text = new } }))
@@ -36,6 +49,11 @@ struct SongEditor: View {
             .frame(maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .alert(Words.newArrangementTitle, isPresented: $naming) {
+            TextField(Words.arrangementName, text: $newName)
+            Button(Words.add) { let name = newName; type { $0.addArrangement(name) } }
+            Button(Words.cancel, role: .cancel) {}
+        }
     }
 
     private func type(_ change: (inout SongDraft) -> Void) { ui.type(in: draft.id, change) }
@@ -91,6 +109,90 @@ struct SongEditor: View {
             .frame(width: 120, height: 21, alignment: .leading)
             .accessibilityLabel(Words.songLayout)
         }
+    }
+
+    /// SNG-03: the arrangement, its line, the line as chips, the parts to drag from and what the engine finds wrong.
+    private var arrangements: some View {
+        let parts = engine.broken.flatMap { $0.song == draft.id ? $0.labels : nil } ?? []
+        let words = draft.ordered(parts)
+        let asText = draft.order.trimmingCharacters(in: .whitespaces).isEmpty
+        let notes = engine.orderNotes(draft).joined(separator: " ")
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Menu(draft.arrangement) {
+                    ForEach(draft.arrangements, id: \.self) { name in Button(name) { type { $0.arrangement = name } } }
+                    Divider()
+                    Button(Words.newArrangement) { newName = ""; naming = true }
+                }
+                .menuStyle(.borderlessButton).menuIndicator(.visible)
+                .frame(width: 110, height: 21, alignment: .leading)
+                .accessibilityLabel(Words.arrangement)
+                .accessibilityValue(draft.arrangement)
+                TextField(Words.orderLine, text: Binding(get: { draft.order }, set: { new in type { $0.order = new } }), prompt: Text(Words.orderPrompt))
+                    .textFieldStyle(.plain).focusEffectDisabled().autocorrectionDisabled()
+                    .font(Typo.mono()).foregroundStyle(t.fg)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(t.field)
+                    .accessibilityLabel(Words.orderLine)
+                Button(Words.remove) { type { $0.removeArrangement() } }
+                    .buttonStyle(FlatButton()).foregroundStyle(t.fg)
+                    .off(draft.arrangement == SongDraft.standard ? Words.standardStays : nil)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    ForEach(Array(words.enumerated()), id: \.offset) { i, word in
+                        chip(word, asText ? t.fg2 : t.fg)
+                            .draggable(SongDraft.Chip.placed(i))
+                            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: i, parts) }
+                            .contextMenu { Button(Words.takeOut) { type { $0.takeOut(i, parts) } } }
+                            .accessibilityLabel(word)
+                            .accessibilityAction(named: Text(Words.takeOut)) { type { $0.takeOut(i, parts) } }
+                    }
+                }
+            }
+            .frame(height: 18)
+            .contentShape(Rectangle())
+            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: words.count, parts) }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Words.order)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    ForEach(parts, id: \.self) { part in
+                        let add = { type { $0.drop(.part(part), at: $0.ordered(parts).count, parts) } }
+                        // A tap, not a Button: on the Mac a button keeps a drag from starting.
+                        chip(part, t.fg)
+                            .onTapGesture(perform: add)
+                            .draggable(SongDraft.Chip.part(part))
+                            .help(Words.addsToOrder)
+                            .accessibilityLabel(part)
+                            .accessibilityHint(Words.addsToOrder)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction(.default, add)
+                    }
+                }
+            }
+            .frame(height: 18)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Words.songParts)
+            // Its place is kept when there is nothing to say, so that the text does not jump while typing.
+            Text(notes).font(Typo.legend(Typo.small)).foregroundStyle(t.amber).lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 12, maxHeight: 12, alignment: .leading)
+                .help(notes)
+                .accessibilityHidden(notes.isEmpty)
+        }
+    }
+
+    private func chip(_ label: String, _ color: Color) -> some View {
+        Text(label).font(Typo.mono()).foregroundStyle(color)
+            .padding(.horizontal, 6).frame(height: 18)
+            .background(t.surf2)
+            .contentShape(Rectangle())
+    }
+
+    private func drop(_ dragged: [SongDraft.Chip], at: Int, _ parts: [String]) -> Bool {
+        guard let chip = dragged.first else { return false }
+        type { $0.drop(chip, at: at, parts) }
+        return true
     }
 
     /// The slides of this song; those of another never show.
