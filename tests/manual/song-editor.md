@@ -24,6 +24,8 @@ Way Home* has blank lines and a `/`.
 
 - [ ] Rename a label with a translation under it, *Save*: its tab is amber and says that it is kept. Stop and start again
       (`CMVERSE_KEEP=1 scripts/try.sh window`): it is still there, on no slide. Give it the new label: it is under its slide.
+- [ ] `[Chorus]` twice, only the second with a translation: take the second out of the song's text. The translation is named and on no
+      slide, also after *Save*.
 
 ## 4. While live
 - [ ] Make a slide of the song live, change that song and *Save*: the room, the previews and the place's words stay, and the
