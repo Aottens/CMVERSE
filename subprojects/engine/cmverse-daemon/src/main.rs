@@ -577,6 +577,42 @@ fn main() -> ExitCode {
                             }
                             continue;
                         }
+                        Ok(Asked::OpenSong(song)) => match show.library().songs.get(&song) {
+                            Some(song) => {
+                                let answer = state::song(song);
+                                tell(&mut clients, |c| {
+                                    (c.id == id).then(|| Message::text(answer.clone()))
+                                });
+                                continue;
+                            }
+                            None => Some(format!("There is no song “{song}”.")),
+                        },
+                        // A song being typed is only broken: nothing changes.
+                        Ok(Asked::BreakSong(song, wrong)) => {
+                            let parts = show
+                                .broken(&song, &mut |layer, size| fits(&mut painter, layer, size));
+                            let why = show.check_song(&song).err().map(|e| e.to_string());
+                            let answer = state::broken(&song, &wrong, parts, why);
+                            tell(&mut clients, |c| {
+                                (c.id == id).then(|| Message::text(answer.clone()))
+                            });
+                            continue;
+                        }
+                        // The editor's *Save* is not refused while locked. Its answer goes before the state.
+                        Ok(Asked::Song(song)) => {
+                            let saved = song.id.clone();
+                            refused = show.save_song(song).err().map(|e| e.to_string());
+                            if refused.is_none() {
+                                library_failing |= !hand(&library_saver, &show);
+                                if let Some(song) = show.library().songs.get(&saved) {
+                                    let answer = state::song(song);
+                                    tell(&mut clients, |c| {
+                                        (c.id == id).then(|| Message::text(answer.clone()))
+                                    });
+                                }
+                            }
+                            None
+                        }
                         Ok(Asked::Layout(_) | Asked::RemoveLayout(_)) if locked => {
                             refused =
                                 Some("Lock screens is on: open it to change the layouts.".into());

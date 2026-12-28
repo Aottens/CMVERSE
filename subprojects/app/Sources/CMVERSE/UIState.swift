@@ -13,11 +13,13 @@ import Foundation
     /// SNG-04: the song chosen on the Songs page; this window's only.
     @Published var song: String?
     @Published var page: Page = .service
+    /// SNG-05: the song open in the editor; it goes when the page is left.
+    @Published var songDraft: SongDraft?
 
     /// LAY-08: the layout open on the Layouts page; undo lasts until the page is left.
     @Published var draft: LayoutDraft?
     /// Where the operator is going, or what to open, and what the changes of the draft would lose.
-    enum Away: Equatable { case page(Page), draft(LayoutDraft) }
+    enum Away: Equatable { case page(Page), draft(LayoutDraft), song(String) }
     @Published private(set) var asking: Away?
 
     /// For the alert. The setter does nothing on purpose: only the buttons answer, through `leave()` or `stay()`.
@@ -33,15 +35,32 @@ import Foundation
     /// At once when nothing would be lost; otherwise `asking` waits for `leave()` or `stay()`.
     func go(_ away: Away) {
         if away == .page(page) { return }
-        if draft?.changed == true { asking = away } else { perform(away) }
+        // The song that is open is no other one: nothing is lost.
+        if case .song(let id) = away, id == songDraft?.id { song = id; return }
+        if draft?.changed == true || songDraft?.changed == true { asking = away } else { perform(away) }
     }
     func leave() { if let away = asking { asking = nil; perform(away) } }
     func stay() { asking = nil }
     private func perform(_ away: Away) {
         switch away {
-        case .page(let p): page = p; if p != .layouts { draft = nil }
-        case .draft(let d): page = .layouts; draft = d
+        case .page(let p): page = p; if p != .layouts { draft = nil }; if p != .songs { songDraft = nil }
+        case .draft(let d): page = .layouts; draft = d; songDraft = nil
+        // The open one stays in sight until the engine gives the new one, without what was typed.
+        case .song(let id): songDraft?.revert(); song = id
         }
+    }
+
+    /// The song the page shows as open: a search may have taken its row away.
+    var openSong: String? { song ?? songDraft?.id }
+
+    /// Types in that song: not in one that was left and stays in sight until the engine gives the next.
+    func type(in id: String, _ change: (inout SongDraft) -> Void) {
+        if var draft = songDraft, draft.id == id, openSong == id { change(&draft); songDraft = draft }
+    }
+
+    /// A song from the engine: of the open one it is the answer to a Save, of the chosen one it opens it.
+    func took(_ new: SongDraft) {
+        if songDraft?.id == new.id { songDraft?.saved() } else if song == new.id { songDraft = new }
     }
 
     /// *Remove*: asks first when the layout is saved or changed; an unsaved, unchanged draft goes at once.

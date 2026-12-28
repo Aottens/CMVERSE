@@ -1,0 +1,331 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+extension SongDraft.Chip: Transferable {
+    /// A type that is no text, so that a chip dropped on a text field or in the service puts nothing there; a dynamic one
+    /// needs no declaration in an Info.plist.
+    private static let type = UTType(tag: "cmversechip", tagClass: .filenameExtension, conformingTo: .data) ?? .data
+    static var transferRepresentation: some TransferRepresentation { CodableRepresentation(contentType: type) }
+}
+
+/// SNG-05, SNG-01: the open song: its fields, its text and beside it the slides as the engine breaks them. The page gives it an
+/// identity per song, so that no typing and no ⌘Z of one song reaches another.
+struct SongEditor: View {
+    @Environment(\.theme) private var t
+    @EnvironmentObject private var engine: EngineClient
+    @EnvironmentObject private var ui: UIState
+    let draft: SongDraft
+    let toText: Int
+    /// The name of a new arrangement being asked for.
+    @State private var naming = false
+    @State private var newName = ""
+    @State private var namingLanguage = false
+    @State private var newLanguage = ""
+    /// How often a tab was clicked: the open one too gives its text the keys.
+    @State private var taps = 0
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Button(Words.revert) { ui.songDraft?.revert() }
+                    .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(draft.changed ? nil : Words.nothingToRevert)
+                Button(Words.save) { if let c = ui.songDraft?.save() { engine.send(c) } }
+                    .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(engine.saveOff(draft))
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10).frame(height: 28)
+            HLine()
+            fields.padding(8)
+            HLine()
+            arrangements.padding(.horizontal, 8).padding(.vertical, 4)
+            HLine()
+            HStack(spacing: 0) {
+                text
+                VLine()
+                slides.frame(width: 190)
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .alert(Words.newLanguageTitle, isPresented: $namingLanguage) {
+            TextField(Words.languageName, text: $newLanguage)
+            Button(Words.add) {
+                let name = newLanguage
+                let headings = engine.broken.flatMap { $0.song == draft.id ? $0.headings : nil } ?? ""
+                type { $0.addLanguage(name, headings) }
+            }
+            Button(Words.cancel, role: .cancel) {}
+        }
+        .alert(Words.newArrangementTitle, isPresented: $naming) {
+            TextField(Words.arrangementName, text: $newName)
+            Button(Words.add) { let name = newName; type { $0.addArrangement(name) } }
+            Button(Words.cancel, role: .cancel) {}
+        }
+    }
+
+    /// SNG-02: the tabs, the text of the open one and, in a language's, what the engine finds wrong.
+    private var text: some View {
+        let tab = draft.tab
+        let notes = engine.languageNotes(draft).joined(separator: " ")
+        return VStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    tabButton(ownName, nil)
+                    ForEach(draft.languages, id: \.self) { tabButton($0, $0) }
+                    Button { newLanguage = ""; namingLanguage = true } label: {
+                        Text(Words.addTab).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
+                            .padding(.horizontal, 10).frame(height: 24).contentShape(Rectangle())
+                    }
+                    .buttonStyle(FlatButton())
+                    .help(Words.addLanguage)
+                    .accessibilityLabel(Words.addLanguage)
+                }
+            }
+            .frame(height: 24)
+            HLine()
+            TextEditor(text: Binding(get: { now.tab == tab ? now.typed : draft.typed }, set: { new in type { if $0.tab == tab { $0.typed = new } } }))
+                .font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
+                .scrollContentBackground(.hidden).autocorrectionDisabled()
+                .padding(4).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(t.field)
+                .accessibilityLabel(Words.songText)
+                // One per tab, so that ⌘Z never carries text from one into another.
+                .id(tab)
+            if tab != nil {
+                Text(notes).font(Typo.legend(Typo.small)).foregroundStyle(t.amber).lineLimit(1)
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16, alignment: .leading)
+                    .help(notes)
+                    .accessibilityHidden(notes.isEmpty)
+            }
+        }
+        // A tab chosen or added has the keys in its text (FIX-41). Not behind the editor itself, which is a new one per tab.
+        .background(KeysInText(asked: [tab ?? "", String(toText), String(taps)]))
+    }
+
+    private var ownName: String {
+        let name = draft[.language].trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? Words.textTab : name
+    }
+
+    private func tabButton(_ name: String, _ tab: String?) -> some View {
+        let open = draft.tab == tab
+        // A part renamed in the song's text leaves its translation behind: that is seen without opening the tab.
+        let notes = tab.map { engine.languageNotes(draft, of: $0).joined(separator: " ") } ?? ""
+        return Button {
+            type { $0.tab = tab }
+            taps += 1
+        } label: {
+            Text(name).font(Typo.legend(Typo.body, open ? .semibold : .regular)).foregroundStyle(!notes.isEmpty ? t.amber : open ? t.fg : t.fg2).lineLimit(1)
+                .padding(.horizontal, 10).frame(height: 24)
+                .background(open ? t.surf2 : t.bg)
+                .overlay(alignment: .bottom) { if open { Rectangle().fill(t.blue).frame(height: 2) } }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatButton())
+        .help(notes)
+        .accessibilityHint(notes)
+        .accessibilityAddTraits(open ? .isSelected : [])
+    }
+
+    /// The song as it is typed this moment. A field reads itself back right after a key, before this view is made anew: with
+    /// `draft` it got the text without that key, was filled again and lost its cursor.
+    private var now: SongDraft { ui.songDraft.flatMap { $0.id == draft.id ? $0 : nil } ?? draft }
+
+    private func type(_ change: (inout SongDraft) -> Void) { ui.type(in: draft.id, change) }
+
+    private func typed(_ field: SongDraft.Field) -> Binding<String> {
+        Binding(get: { now[field] }, set: { new in type { $0[field] = new } })
+    }
+
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            field(.title)
+            HStack(spacing: 8) { field(.otherTitles, prompt: Words.separate); field(.authors, prompt: Words.separate) }
+            HStack(spacing: 8) { field(.copyright); field(.ccli).frame(width: 130) }
+            HStack(alignment: .bottom, spacing: 8) {
+                field(.language)
+                field(.key).frame(width: 60)
+                field(.tempo).frame(width: 60)
+                layoutMenu
+            }
+            HStack(alignment: .top, spacing: 8) { field(.tags, prompt: Words.separate); field(.notes) }
+        }
+    }
+
+    private func field(_ field: SongDraft.Field, prompt: String = "") -> some View {
+        let name = Words.songField(field)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(Typo.legend(Typo.small)).foregroundStyle(t.fg2).lineLimit(1)
+            Group {
+                if field == .notes {
+                    // Not a TextField: there Return takes the whole note in hand, and the next letter replaces it.
+                    TextEditor(text: typed(field)).scrollContentBackground(.hidden).autocorrectionDisabled()
+                        .padding(.horizontal, -5).frame(height: 30)
+                } else {
+                    TextField(name, text: typed(field), prompt: Text(prompt))
+                }
+            }
+            .textFieldStyle(.plain).focusEffectDisabled()
+            .font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .background(t.field)
+            .accessibilityLabel(name)
+        }
+    }
+
+    private var layoutMenu: some View {
+        let layouts = engine.state?.layouts ?? []
+        let name = draft.layout.map { id in layouts.first { $0.id == id }?.name ?? id } ?? Words.noSongLayout
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(Words.songLayout).font(Typo.legend(Typo.small)).foregroundStyle(t.fg2)
+            Menu(name) {
+                Button(Words.noSongLayout) { type { $0.layout = nil } }
+                ForEach(layouts, id: \.id) { l in Button(l.name) { type { $0.layout = l.id } } }
+            }
+            .menuStyle(.borderlessButton).menuIndicator(.visible)
+            .frame(width: 120, height: 21, alignment: .leading)
+            .accessibilityLabel(Words.songLayout)
+        }
+    }
+
+    /// SNG-03: the arrangement, its line, the line as chips, the parts to drag from and what the engine finds wrong.
+    private var arrangements: some View {
+        let parts = engine.broken.flatMap { $0.song == draft.id ? $0.labels : nil } ?? []
+        let words = draft.ordered(parts)
+        let asText = draft.order.trimmingCharacters(in: .whitespaces).isEmpty
+        let notes = engine.orderNotes(draft).joined(separator: " ")
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Menu(draft.arrangement) {
+                    ForEach(draft.arrangements, id: \.self) { name in Button(name) { type { $0.arrangement = name } } }
+                    Divider()
+                    Button(Words.newArrangement) { newName = ""; naming = true }
+                }
+                .menuStyle(.borderlessButton).menuIndicator(.visible)
+                .frame(width: 110, height: 21, alignment: .leading)
+                .accessibilityLabel(Words.arrangement)
+                .accessibilityValue(draft.arrangement)
+                TextField(Words.orderLine, text: Binding(get: { now.order }, set: { new in type { $0.order = new } }), prompt: Text(Words.orderPrompt))
+                    .textFieldStyle(.plain).focusEffectDisabled().autocorrectionDisabled()
+                    .font(Typo.mono()).foregroundStyle(t.fg)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(t.field)
+                    .accessibilityLabel(Words.orderLine)
+                Button(Words.remove) { type { $0.removeArrangement() } }
+                    .buttonStyle(FlatButton()).foregroundStyle(t.fg)
+                    .off(draft.arrangement == SongDraft.standard ? Words.standardStays : nil)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    ForEach(Array(words.enumerated()), id: \.offset) { i, word in
+                        chip(word, asText ? t.fg2 : t.fg)
+                            .draggable(SongDraft.Chip.placed(i))
+                            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: i, parts) }
+                            .contextMenu { Button(Words.takeOut) { type { $0.takeOut(i, parts) } } }
+                            .accessibilityLabel(word)
+                            .accessibilityAction(named: Text(Words.takeOut)) { type { $0.takeOut(i, parts) } }
+                    }
+                }
+            }
+            .frame(height: 18)
+            .contentShape(Rectangle())
+            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: words.count, parts) }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Words.order)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    ForEach(parts, id: \.self) { part in
+                        let add = { type { $0.drop(.part(part), at: $0.ordered(parts).count, parts) } }
+                        // A tap, not a Button: on the Mac a button keeps a drag from starting.
+                        chip(part, t.fg)
+                            .onTapGesture(perform: add)
+                            .draggable(SongDraft.Chip.part(part))
+                            .help(Words.addsToOrder)
+                            .accessibilityLabel(part)
+                            .accessibilityHint(Words.addsToOrder)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction(.default, add)
+                    }
+                }
+            }
+            .frame(height: 18)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Words.songParts)
+            // Its place is kept when there is nothing to say, so that the text does not jump while typing.
+            Text(notes).font(Typo.legend(Typo.small)).foregroundStyle(t.amber).lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 12, maxHeight: 12, alignment: .leading)
+                .help(notes)
+                .accessibilityHidden(notes.isEmpty)
+        }
+    }
+
+    private func chip(_ label: String, _ color: Color) -> some View {
+        Text(label).font(Typo.mono()).foregroundStyle(color)
+            .padding(.horizontal, 6).frame(height: 18)
+            .background(t.surf2)
+            .contentShape(Rectangle())
+    }
+
+    private func drop(_ dragged: [SongDraft.Chip], at: Int, _ parts: [String]) -> Bool {
+        guard let chip = dragged.first else { return false }
+        type { $0.drop(chip, at: at, parts) }
+        return true
+    }
+
+    /// The slides of this song; those of another never show.
+    private var slides: some View {
+        let slides = engine.broken.flatMap { $0.song == draft.id ? $0.slides : nil } ?? []
+        return ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(slides.indices, id: \.self) { i in
+                    if let slide = slides[safe: i] {
+                        VStack(alignment: .leading, spacing: 2) {
+                            if let label = slide.label { Text(label).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg) }
+                            Text(slide.text).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg2)
+                            if let second = draft.tab.flatMap({ slide.translations?[$0] }) {
+                                Text(second).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
+                            }
+                        }
+                        .padding(6).frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                        HLine()
+                    }
+                }
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .accessibilityLabel(Words.songSlides)
+    }
+}
+
+/// Behind the song's text: gives it the keys when `asked` changes, never when it first appears. By AppKit, as SwiftUI's `@FocusState`
+/// did not reach a text view that is new in the same turn on macOS 15.
+private struct KeysInText: NSViewRepresentable {
+    let asked: [String]
+
+    final class Coordinator { var asked: [String]? }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        let before = context.coordinator.asked
+        context.coordinator.asked = asked
+        guard let before, before != asked else { return }
+        // The next turn of the run loop, when the new text view is in the window.
+        RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view) } }
+    }
+
+    private static func take(_ view: NSView) {
+        guard let window = view.window else { return }
+        let here = view.convert(view.bounds, to: nil)
+        var views = [window.contentView].compactMap { $0 }
+        while let v = views.popLast() {
+            if let text = v as? NSTextView, text.isEditable, !text.isFieldEditor, here.intersects(text.convert(text.visibleRect, to: nil)) {
+                window.makeFirstResponder(text)
+                return
+            }
+            views += v.subviews
+        }
+    }
+}

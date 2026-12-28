@@ -22,6 +22,7 @@ pub use model::{
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
 pub use show::{Air, Command, Place, Show};
+pub use text::Typed;
 
 use thiserror::Error;
 
@@ -71,6 +72,8 @@ pub enum CoreError {
     DoubleItem(String),
     #[error("A song needs a title.")]
     NoTitle,
+    #[error("That song is not in the library any more.")]
+    SongGone,
     #[error("The id “{0}” was used before: a new song gets a new one.")]
     IdUsed(String),
     #[error("The time between two presses of Go is at most 2 seconds.")]

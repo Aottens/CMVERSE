@@ -53,7 +53,18 @@ What is true now, for the next build. History is in git.
 - The rail's *Songs* (⌘2) puts `SongsPage` in the middle (SNG-04): a field that sends `search` at every change (`Command.search`),
   ↓ ↑ in it move `UIState.song` through `EngineState.picking`, Esc empties it; the state's `found` (`EngineState.found`) in the engine's order, the
   chosen one with a blue edge; `songsNote` says why a list is empty. The engine searches; the page holds no search logic.
-  Tried by hand in `tests/manual/runs/2026-12-21-VSA-04c.md`. Return does nothing yet: the editor is VSA-04f's.
+  Tried by hand in `tests/manual/runs/2026-12-21-VSA-04c.md`. Return puts the keys in the open song's text.
+- The song editor (SNG-05, 01, 02, 03): a click or ↓ ↑ goes through `UIState.go(.song)`, which asks as a layout does; the page then sends
+  `open_song`, and `UIState.took` opens the answer as `UIState.songDraft`. `SongDraft` is pure and holds the engine's whole object (`base`);
+  what was typed lies over it, so untouched and unknown fields go back as they came. Saved is what the last *Save* sent, once the `song`
+  answer comes, never a state. Every change of `breaking` sends `break_song`; `EngineClient.broken` has the slides, labels, notes, headings
+  and why *Save* would be refused, all the engine's. `UIState.type(in:)` is the only way to type: a song that was left takes nothing.
+  `SongEditor.swift` is the page beside the 160 pt list; its chips drag as `SongDraft.Chip`, a type that is no text, so that one dropped
+  on a text field puts nothing there. *Quit* does not ask about what was typed, as on the *Layouts* page.
+  A field here reads `now`, not the `draft` the page was drawn with: one key behind, a `TextEditor` refills and its cursor jumps to the
+  end. Notes are a `TextEditor` too, as Return in a `TextField` selects it all. Tried by hand: `tests/manual/runs/2026-12-28-VSA-04f.md`.
+  About 20 ms from a key to the slides (SNG-05). The keys go to the text by AppKit (`KeysInText`): `@FocusState` did not reach a text view
+  that is new in the same turn on CI's macOS 15, where the next key could have been GO (FIX-41).
 - `Desk` cannot drag, open a menu, an alert or the colour panel: what needs those is in `tests/manual/layouts-page.md`.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.

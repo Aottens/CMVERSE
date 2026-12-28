@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 
 /// A live command of the app (INTERFACE.md, "Commands, from the app"). Which slide it brings is the engine's.
@@ -21,6 +22,8 @@ enum Command: Equatable {
     case drawLayout(EngineState.Layout, item: String?, index: Int)
     /// SNG-04: what is typed in the Songs page's field, as typed.
     case search(String)
+    /// The song editor (SNG-05): a song asked for, one being typed to be broken into slides, one to save. Whole as it came.
+    case openSong(String), breakSong(EngineState.JSON), song(EngineState.JSON)
 
     var text: String {
         var body: [String: Any] = ["v": 1]
@@ -47,11 +50,14 @@ enum Command: Equatable {
         case .layout(let layout): body["cmd"] = "layout"; body["layout"] = layout.whole.any
         case .removeLayout(let id): body["cmd"] = "remove_layout"; body["layout"] = id
         case .search(let text): body["cmd"] = "search"; body["text"] = text
+        case .openSong(let song): body["cmd"] = "open_song"; body["song"] = song
+        case .breakSong(let song): body["cmd"] = "break_song"; body["song"] = song.any
+        case .song(let song): body["cmd"] = "song"; body["song"] = song.any
         case .drawLayout(let layout, let item, let index):
             body["cmd"] = "draw_layout"; body["layout"] = layout.whole.any
             body["slide"] = item.map { ["item": $0, "index": index] as [String: Any] } ?? NSNull()
         }
-        return (try? JSONSerialization.data(withJSONObject: body)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        return (try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 }
 
@@ -66,6 +72,10 @@ enum Command: Equatable {
     @Published private(set) var pictures: [String: NSImage] = [:]
     /// The output's last picture of each layout being edited (LAY-08), by layout id.
     @Published private(set) var layoutPictures: [String: NSImage] = [:]
+    /// The slides of the song last broken (SNG-05), which may be another one than the open one.
+    @Published private(set) var broken: Broken?
+    /// A song the engine sent: an event and no value, so that an old one is never opened again.
+    let songOpened = PassthroughSubject<SongDraft, Never>()
     /// The last state could not be read: a line for the operator, the last good state stays.
     @Published private var unreadable = false
 
@@ -136,7 +146,50 @@ enum Command: Equatable {
     /// The picture of a layout being edited; none while there is no output.
     func layoutPicture(of id: String) -> NSImage? { state?.output == nil ? nil : layoutPictures[id] }
 
+    /// Why the song cannot be saved (SNG-01): no engine, nothing changed, or what the engine says it would refuse.
+    func saveOff(_ draft: SongDraft) -> String? {
+        commandsOff ?? (!draft.changed ? Words.nothingToSave : broken?.song == draft.id ? broken?.refused : nil)
+    }
+
+    /// What the engine names of the draft's open arrangement (SNG-03).
+    func orderNotes(_ draft: SongDraft) -> [String] {
+        guard let broken, broken.song == draft.id else { return [] }
+        return broken.notes.filter { $0.arrangement == draft.arrangement }.map(\.text)
+    }
+
+    /// What the engine names of a language of the draft, the open one when none is given (SNG-02).
+    func languageNotes(_ draft: SongDraft, of language: String? = nil) -> [String] {
+        guard let broken, broken.song == draft.id, let tab = language ?? draft.tab else { return [] }
+        return broken.notes.filter { $0.language == tab }.map(\.text)
+    }
+
     // MARK: Receiving
+
+    struct Broken: Decodable, Equatable {
+        /// What is wrong with an arrangement (SNG-03) or a language (SNG-02), in the engine's words.
+        struct Note: Decodable, Equatable { let text: String; let arrangement: String?; let language: String? }
+        let song: String
+        let slides: [EngineState.Slide]
+        let refused: String?
+        /// The song's parts in the order of the text.
+        let labels: [String]
+        let notes: [Note]
+        /// The text a new language begins with (SNG-02).
+        let headings: String
+
+        private enum Key: String, CodingKey { case song, slides, refused, labels, notes, headings }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Key.self)
+            song = try c.decode(String.self, forKey: .song)
+            slides = try c.decode([EngineState.Slide].self, forKey: .slides)
+            refused = try c.decodeIfPresent(String.self, forKey: .refused)
+            // An older engine sends none of these.
+            labels = try c.decodeIfPresent([String].self, forKey: .labels) ?? []
+            notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
+            headings = try c.decodeIfPresent(String.self, forKey: .headings) ?? ""
+        }
+    }
+    private struct SongMessage: Decodable { let song: EngineState.JSON }
 
     private struct Head: Decodable { let type: String?; let v: Int? }
     private struct PictureMessage: Decodable { let screen, png: String }
@@ -155,6 +208,14 @@ enum Command: Equatable {
         if head.type == "layout_picture" {
             if head.v == 1, let m = try? JSONDecoder().decode(LayoutPictureMessage.self, from: data),
                let png = Data(base64Encoded: m.png), let image = NSImage(data: png) { layoutPictures[m.layout] = image }
+            return
+        }
+        if head.type == "broken" {
+            if head.v == 1, let m = try? JSONDecoder().decode(Broken.self, from: data) { broken = m }
+            return
+        }
+        if head.type == "song" {
+            if head.v == 1, let m = try? JSONDecoder().decode(SongMessage.self, from: data), let song = SongDraft(m.song) { songOpened.send(song) }
             return
         }
         guard head.type == "state" else { return }
@@ -181,6 +242,7 @@ enum Command: Equatable {
 
     private func connection() async {
         guard let url = URL(string: "ws://127.0.0.1:\(port)") else { return }
+        broken = nil
         layoutPictures = [:]
         pictures = [:]   // the daemon sends this connection's own
         let socket = session.webSocketTask(with: url)   // no Origin header (ENG-11)

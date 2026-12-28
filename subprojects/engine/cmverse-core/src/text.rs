@@ -1,6 +1,52 @@
 //! A song as one text and back (SNG-05): a line `[Verse 1]` or `V1:` starts a part. Chords such as `[G]` stay text.
 
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
 use crate::{CoreError, Part, PartLabel, Song};
+
+/// A song as the editor has it (SNG-05): every field, its parts as one text and each language as another.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Typed {
+    /// Always without parts: they are the text.
+    #[serde(flatten)]
+    song: Song,
+    text: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    translations: BTreeMap<String, String>,
+}
+
+impl Typed {
+    /// The song that is typed; parts sent beside the text count for nothing.
+    pub fn song(self) -> Song {
+        self.read().0
+    }
+
+    /// The same song, and what is wrong with its languages (SNG-02): each with the language, as `set_translation_text` says it.
+    pub fn read(self) -> (Song, Vec<(String, CoreError)>) {
+        let mut song = self.song;
+        song.parts.clear();
+        // The editor's empty one is no change: the order of the text either way (SNG-03).
+        if song
+            .arrangements
+            .get(STANDARD)
+            .is_some_and(String::is_empty)
+        {
+            song.arrangements.remove(STANDARD);
+        }
+        song.set_text(&self.text);
+        let mut wrong = Vec::new();
+        for (language, text) in &self.translations {
+            let found = song.set_translation_text(language, text);
+            wrong.extend(found.into_iter().map(|e| (language.clone(), e)));
+        }
+        (song, wrong)
+    }
+}
+
+/// The arrangement every song has in the editor (SNG-03).
+const STANDARD: &str = "Standard";
 
 /// Heading names, English first: the kind letter and the words that mean it (lower case).
 const NAMES: [(char, &str, &[&str]); 8] = [
@@ -120,6 +166,24 @@ impl Song {
             }
         }
         found
+    }
+
+    /// This song as the editor gets it.
+    pub fn typed(&self) -> Typed {
+        let translations = self
+            .parts
+            .iter()
+            .flat_map(|p| p.translations.keys())
+            .map(|l| (l.clone(), self.translation_text(l)))
+            .collect();
+        let mut song = self.clone();
+        song.parts.clear();
+        song.arrangements.entry(STANDARD.to_string()).or_default();
+        Typed {
+            song,
+            text: self.text(),
+            translations,
+        }
     }
 
     /// The parts as one text: a heading line, then the part's text; a blank line between parts.
