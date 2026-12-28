@@ -18,7 +18,7 @@ The engine opens where it was after a power cut; the app shows each screen's rea
 Several screens go to several outputs; the Screens page sets the routes, identifies displays and shows a test picture.
 Looks are chosen live, songs break into slides that fit, in two languages; the stage has next, note and chords.
 A wide room is drawn sharp and cut for a splitter; the Layouts page makes layouts, their type, size and zones.
-The library is on this Mac, copied daily, each edit a file too; the Songs page searches and edits it. Next: VSA-04g.
+The library is on this Mac, copied daily, each edit a file too; songs are found, made and edited there. Next: VSA-04g.
 VSA-05e waits for a run with the splitter at the venue.
 
 ## What it will do
