@@ -100,6 +100,9 @@ pub struct Song {
     /// Name to a line of labels as typed ("V1 C V2 C"), so a typo survives saving (SNG-03).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub arrangements: BTreeMap<String, String>,
+    /// Language to what stands under a label that has no part: kept until the user takes it away (SNG-02).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub kept: BTreeMap<String, Vec<(PartLabel, String)>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -55,6 +55,33 @@ fn sng_05_a_typed_song_read_again_is_the_same_song() {
     assert_eq!(sent.song(), song());
 }
 
+/// SNG-02: what is kept under a label that is gone stands in its language's text, also when the language has nothing else.
+#[test]
+fn sng_02_a_typed_song_has_what_is_kept_in_its_languages_and_read_again_is_the_same() {
+    let mut song = song();
+    song.set_text("[Verse 1]\nThe morning");
+    let typed = to_value(song.typed()).unwrap();
+    assert_eq!(
+        typed["translations"],
+        json!({"Dutch": "[Verse 1]\nDe morgen komt\n\n[Chorus]\nZing", "Frisian": "[Verse 1]\n\n[Chorus]\nSjong"})
+    );
+    let (again, named) = from_value::<Typed>(typed.clone()).unwrap().read();
+    assert_eq!(again, song);
+    let c = CoreError::NoPart("C".parse().unwrap());
+    assert_eq!(
+        named,
+        [("Dutch".to_string(), c.clone()), ("Frisian".to_string(), c)]
+    );
+    // The texts are the one place it comes from: a language taken out of them keeps nothing.
+    let mut sent = to_value(&song).unwrap();
+    sent["text"] = typed["text"].clone();
+    let without = from_value::<Typed>(sent).unwrap().song();
+    assert!(to_value(without.typed())
+        .unwrap()
+        .get("translations")
+        .is_none());
+}
+
 #[test]
 fn sng_05_only_a_title_an_id_and_a_text_make_a_typed_song() {
     let typed: Typed =

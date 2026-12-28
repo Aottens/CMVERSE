@@ -188,7 +188,7 @@ pub fn broken(
     notes.extend(wrong.iter().map(|(language, e)| {
         let text = match e {
             CoreError::NoPart(label) => {
-                format!("This song has no {label}: what is under it in {language} is not saved.")
+                format!("{label} in {language} has no part in this song: it is kept, and no screen shows it.")
             }
             e => e.to_string(),
         };

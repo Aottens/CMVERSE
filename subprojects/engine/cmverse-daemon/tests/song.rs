@@ -445,7 +445,7 @@ fn sng_02_a_language_being_typed_goes_with_the_slides_and_names_a_label_the_song
     assert_eq!(
         notes,
         [
-            &json!({"text": "This song has no V3: what is under it in Dutch is not saved.", "language": "Dutch"})
+            &json!({"text": "V3 in Dutch has no part in this song: it is kept, and no screen shows it.", "language": "Dutch"})
         ]
     );
     assert_eq!(answer["refused"], Value::Null);
@@ -453,11 +453,49 @@ fn sng_02_a_language_being_typed_goes_with_the_slides_and_names_a_label_the_song
     assert!(lines(&state).is_empty(), "{state}");
     assert_eq!(
         opened(&mut app)["translations"],
-        json!({"Dutch": "[Verse 1]\nDe [G]morgen\n\nover het water\n\n[Chorus]", "Frisian": "[Verse 1]\n\n[Chorus]\nSjong"})
+        json!({"Dutch": "[Verse 1]\nDe [G]morgen\n\nover het water\n\n[Chorus]\n\n[Verse 3]\nWeg", "Frisian": "[Verse 1]\n\n[Chorus]\nSjong"})
     );
     // A language left empty is no language of the song.
     song["translations"] = json!({"Dutch": "[Verse 1]\n\n[Chorus]"});
     app.send(json!({"cmd": "song", "song": song}));
     assert_eq!(app.next()["type"], "song"); // and no state: nothing in it changed
     assert!(opened(&mut app).get("translations").is_none());
+}
+
+/// FIX-108: a part renamed keeps its translation with the song under the old label, over a start too: no slide has it, and it
+/// is the part's again when the label is back.
+#[test]
+fn sng_02_a_renamed_parts_translation_is_kept_over_a_start_and_shown_nowhere() {
+    let data = folder();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    let mut song = opened(&mut app);
+    song["arrangements"] = json!({"Standard": ""});
+    song["text"] = json!("[Verse 1]\nThe morning\n\n[Bridge]\nThe harbour");
+    song["translations"] = json!({"Dutch": "[Verse 1]\nDe morgen\n\n[Verse 2]\nDe haven"});
+    saved(&mut app, &song);
+    let start = Instant::now();
+    while library(&data).is_none_or(|l| !l["songs"]["morning"].to_string().contains("De haven")) {
+        assert!(start.elapsed() < DISK, "kept in the library");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    drop(app);
+    drop(daemon);
+    let daemon = Daemon::start_in(&data, None);
+    let mut app = daemon.app();
+    let state = app.state();
+    assert!(!state.to_string().contains("De haven"), "{state}");
+    let mut song = opened(&mut app);
+    assert_eq!(
+        song["translations"]["Dutch"],
+        "[Verse 1]\nDe morgen\n\n[Bridge]\n\n[Verse 2]\nDe haven"
+    );
+    let answer = broken(&mut app, &song);
+    assert_eq!(answer["notes"][0]["language"], "Dutch");
+    assert!(answer["slides"][1].get("translations").is_none());
+    assert_eq!(answer["headings"], "[Verse 1]\n\n[Bridge]");
+    song["text"] = json!("[Verse 1]\nThe morning\n\n[Verse 2]\nThe harbour");
+    let answer = broken(&mut app, &song);
+    assert_eq!(answer["slides"][1]["translations"]["Dutch"], "De haven");
 }

@@ -147,7 +147,8 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
   and its lines per language in `translations`, left out when it has none (SNG-02). `refused`: why the song cannot be saved as it is, in words for the operator, else `null`.
   `labels`: its parts without repeats, in the order of the text, to make an arrangement of. `order`: every part in the order of the text, repeats included: what an empty arrangement line stands for (SNG-03). `notes`: what is wrong with an arrangement (SNG-03), by name of
   the arrangement and then in the order of its line: a word that is no label, a label without a part, a part never sung; then what is wrong with a
-  language, with `language` in place of `arrangement`: a label the song lacks, whose lines are not saved (SNG-02). They stop no save.
+  language, with `language` in place of `arrangement`: a label the song lacks, whose lines are kept with the song under it and are on no
+  slide (SNG-02). They stop no save. A language's text in `translations` of the `song` message may end with such labels.
   `headings`: the song's labels as the text of a language that has nothing yet: what a new language begins with.
 
 ## Commands, from the app
@@ -409,7 +410,8 @@ a layout per kind of item (`song`, `slides`, `media`, `countdown`, `blank`), `la
 (`background`, `slide`, `overlay`, `message`; all when left out) (LAY-05).
 A look may name `second_language`, the language it shows as the second (empty: the first a part has). A slide box in a layout has
 `languages` (`first`, `second`, `line_by_line`, `under_each_other`; `first` when left out) and `second`, the type of the second language (the box's `style` when left out) (LAY-04).
-A part has `translations`: language name to its text in that language (SNG-02).
+A part has `translations`: language name to its text in that language (SNG-02). A song may have `kept`: language name to a list of
+`[label, text]`, the translations under a label that has no part; left out when there are none (SNG-02).
 A song needs `id` and `title`; it may have `other_titles`, `authors` (lists), `copyright`, `ccli`, `language`, `key`, `tempo` (beats per
 minute), `tags` (a list), `notes`, `layout` (its default layout's id), `parts` and `arrangements`; what is empty is left out (SNG-01).
 A layout box's `content` is `slide`, `title`, `{"text": "…"}`, `{"shape": [r, g, b, a]}`, or for a stage (LAY-06) `next_slide` (what Go
