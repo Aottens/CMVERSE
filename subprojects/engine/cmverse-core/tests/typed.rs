@@ -8,7 +8,7 @@
     clippy::indexing_slicing
 )]
 
-use cmverse_core::{CoreError, Library, Service, Show, Song, Typed};
+use cmverse_core::{Command, CoreError, Library, Service, Show, Song, Typed};
 use serde_json::{from_value, json, to_value, Value};
 
 fn whole() -> Value {
@@ -143,12 +143,12 @@ fn sng_01_a_song_without_a_title_is_not_saved() {
 
 /// An editor that still has a song open that was removed meanwhile does not bring it back.
 #[test]
-fn sng_01_a_song_that_is_not_in_the_library_is_not_saved() {
+fn sng_01_a_song_that_was_removed_is_not_saved_again() {
     let mut show = show();
-    let mut other = song();
-    other.id = "other".into();
-    assert_eq!(show.save_song(other), Err(CoreError::SongGone));
-    assert_eq!(show.library().songs.len(), 1);
+    show.apply(0, Command::RemoveSong("morning".into()))
+        .unwrap();
+    assert_eq!(show.save_song(song()), Err(CoreError::SongGone));
+    assert!(show.library().songs.is_empty());
 }
 
 #[test]
@@ -169,4 +169,43 @@ fn sng_03_every_typed_song_has_a_standard_arrangement() {
         typed["arrangements"],
         json!({"Short": "V1 X9 C", "Standard": ""})
     );
+}
+
+/// SNG-15: an id the library never had is a new song's; only a title is needed.
+#[test]
+fn sng_15_a_new_song_is_in_the_library_after_save() {
+    let mut show = show();
+    let new: Typed =
+        from_value(json!({"id": "new", "title": "Quiet Harbour", "text": ""})).unwrap();
+    let new = new.song();
+    assert_eq!(show.check_song(&new), Ok(()));
+    assert_eq!(show.library().songs.len(), 1, "not before Save");
+    show.save_song(new.clone()).unwrap();
+    assert_eq!(show.library().songs["new"], new);
+    assert_eq!(show.search("harbour").len(), 1);
+    let mut blank = new;
+    blank.id = "blank".into();
+    blank.title = " ".into();
+    assert_eq!(show.save_song(blank), Err(CoreError::NoTitle));
+}
+
+/// The song that has the title already is named by its own title: capitals, accents and punctuation do not count, as in the
+/// search (SNG-04), and one of its other titles counts too. Only for a new song: a song of the library is no news to itself.
+#[test]
+fn sng_15_a_title_the_library_has_already_is_named() {
+    let show = show();
+    let titled = |id: &str, title: &str| {
+        let mut s = song();
+        (s.id, s.title) = (id.into(), title.into());
+        s
+    };
+    for title in ["Morning Over Water", " morning, over WATER!", "Over Water"] {
+        let new = titled("new", title);
+        assert_eq!(show.same_title(&new), Some("Morning Over Water"), "{title}");
+        assert_eq!(show.check_song(&new), Ok(()), "it stops no save");
+    }
+    for title in ["Morning Over", "Morning Over Waters", "", "!"] {
+        assert_eq!(show.same_title(&titled("new", title)), None, "{title}");
+    }
+    assert_eq!(show.same_title(&song()), None);
 }

@@ -73,13 +73,17 @@ What is true now, for the next build. History is in git.
   FIX-64). Release, 10 000 songs: `search` to state 11.4 ms at most.
 - A song as text (SNG-05, SNG-02, SNG-03): `text.rs`. `Song::text`/`set_text` write and read the parts as one text, a heading
   per part (`[Verse 1]`, `[Refrein]`, `V1:`; the names in `NAMES`), chords and inner blank lines kept, nothing dropped;
-  `translation_text`/`set_translation_text` do one language the same way and return a label the song lacks as `NoPart`;
+  `translation_text`/`set_translation_text` do one language the same way and return a label the song lacks as `NoPart`; what is under
+  it goes to `Song.kept` (language to label and text, never a slide), stands at the end of the language's text and is the part's again
+  when the label is back, or when its label becomes that of a part that has none (SNG-02);
   `check_arrangement` returns `NotALabel`, `NoPart` and `NeverSung` as warnings. All change a `Song` only: into the library
   through `Command::SetSong`, so the search index and the breaks follow.
 - The song editor (SNG-05): `Typed` (`text.rs`) is a song as the editor has it, its parts as `text` and `translations`, always with a
   *Standard*; `Typed::read` gives the song back and the labels a language has too many. `open_song`, `break_song` and `song` are answered to
   the asking app alone, `song` before the state; `break_song` puts nothing in the library (`Show::broken`, the daemon's painter).
-  `Show::save_song` is *Save*: `check_song` (a title, still in the library), then `SetSong`. A save of what the state does not carry
+  `Show::save_song` is *Save*: `check_song` (a title, an id not in `gone`), then `SetSong`; an id the library never had is a new
+  song's (SNG-15), chosen by the app, and `Show::same_title` names the song that has its title already. `broken` sends `labels`, each part
+  once, and `order`, the whole order of the text, which an empty arrangement line stands for. A save of what the state does not carry
   (notes, a translation) brings no new state. Test build: 84 lines broken in 3 ms, 1000 in 56 ms, 16 000 in 0.8 s; the main loop, so Go, waits for it.
 - SNG-01: `Song` has every field, only `id` and `title` needed, empty ones left out. `Library.gone` holds removed ids: `add_song`
   refuses one, `delete_layout` adds one, `save_layout` takes it out, `begin()` skips it.

@@ -148,13 +148,19 @@ enum Command: Equatable {
 
     /// Why the song cannot be saved (SNG-01): no engine, nothing changed, or what the engine says it would refuse.
     func saveOff(_ draft: SongDraft) -> String? {
-        commandsOff ?? (!draft.changed ? Words.nothingToSave : broken?.song == draft.id ? broken?.refused : nil)
+        commandsOff ?? (!draft.changed && !draft.isNew ? Words.nothingToSave : broken?.song == draft.id ? broken?.refused : nil)
     }
 
     /// What the engine names of the draft's open arrangement (SNG-03).
     func orderNotes(_ draft: SongDraft) -> [String] {
         guard let broken, broken.song == draft.id else { return [] }
         return broken.notes.filter { $0.arrangement == draft.arrangement }.map(\.text)
+    }
+
+    /// What the engine names of the draft's title (SNG-15).
+    func titleNotes(_ draft: SongDraft) -> [String] {
+        guard let broken, broken.song == draft.id else { return [] }
+        return broken.notes.filter { $0.field == "title" }.map(\.text)
     }
 
     /// What the engine names of a language of the draft, the open one when none is given (SNG-02).
@@ -167,7 +173,7 @@ enum Command: Equatable {
 
     struct Broken: Decodable, Equatable {
         /// What is wrong with an arrangement (SNG-03) or a language (SNG-02), in the engine's words.
-        struct Note: Decodable, Equatable { let text: String; let arrangement: String?; let language: String? }
+        struct Note: Decodable, Equatable { let text: String; let arrangement: String?; let language: String?; let field: String? }
         let song: String
         let slides: [EngineState.Slide]
         let refused: String?

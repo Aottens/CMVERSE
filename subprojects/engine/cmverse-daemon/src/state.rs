@@ -147,12 +147,13 @@ pub fn song(song: &Song) -> String {
 }
 
 /// The slides of a song being typed, without chord marks, and why it cannot be saved (SNG-05); its parts and what is
-/// wrong with its arrangements (SNG-03) and its languages (SNG-02).
+/// wrong with its title (SNG-15), its arrangements (SNG-03) and its languages (SNG-02).
 pub fn broken(
     song: &Song,
     wrong: &[(String, CoreError)],
     parts: Vec<Vec<Part>>,
     refused: Option<String>,
+    there: Option<&str>,
 ) -> String {
     let slides: Vec<Value> = parts
         .iter()
@@ -177,14 +178,14 @@ pub fn broken(
             labels.push(part.label);
         }
     }
-    let mut notes: Vec<Value> = song
-        .arrangements
-        .iter()
-        .flat_map(|(name, line)| {
-            let found = song.check_arrangement(line).into_iter();
-            found.map(move |e| json!({"text": e.to_string(), "arrangement": name}))
-        })
+    let mut notes: Vec<Value> = there
+        .map(|title| json!({"text": format!("The library already has “{title}”."), "field": "title"}))
+        .into_iter()
         .collect();
+    notes.extend(song.arrangements.iter().flat_map(|(name, line)| {
+        let found = song.check_arrangement(line).into_iter();
+        found.map(move |e| json!({"text": e.to_string(), "arrangement": name}))
+    }));
     notes.extend(wrong.iter().map(|(language, e)| {
         let text = match e {
             CoreError::NoPart(label) => {

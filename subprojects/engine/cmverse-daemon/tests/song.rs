@@ -499,3 +499,46 @@ fn sng_02_a_renamed_parts_translation_is_kept_over_a_start_and_shown_nowhere() {
     let answer = broken(&mut app, &song);
     assert_eq!(answer["slides"][1]["translations"]["Dutch"], "De haven");
 }
+
+/// SNG-15: a new song is only broken until *Save*; then it is in the library, for every app and after a start, in no service.
+#[test]
+fn sng_15_a_new_song_is_in_the_library_only_after_save_and_in_no_service() {
+    let data = folder();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    let before = app.state();
+    let mut song = json!({"id": "song-1", "title": "", "text": some(2)});
+    assert_eq!(broken(&mut app, &song)["refused"], "A song needs a title.");
+    song["title"] = json!("morning over water");
+    let answer = broken(&mut app, &song);
+    assert_eq!(answer["refused"], Value::Null);
+    assert_eq!(slides(&answer).len(), 1);
+    assert_eq!(
+        answer["notes"],
+        json!([{"text": "The library already has “Morning Over Water”.", "field": "title"}])
+    );
+    app.nothing_said();
+    assert_eq!(daemon.app().state()["songs"], before["songs"]);
+    song["title"] = json!("Quiet Harbour");
+    song["text"] = json!("");
+    assert_eq!(broken(&mut app, &song)["notes"], json!([]));
+    let state = saved(&mut app, &song);
+    let there = |state: &Value| {
+        let all = state["songs"].as_array().unwrap();
+        all.iter()
+            .any(|s| s["id"] == "song-1" && s["title"] == "Quiet Harbour")
+    };
+    assert!(there(&state), "{state}");
+    assert_eq!(state["service"], before["service"]);
+    let start = Instant::now();
+    while library(&data).is_none_or(|l| l["songs"]["song-1"]["title"] != "Quiet Harbour") {
+        assert!(start.elapsed() < DISK);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // Once saved it is a song of the library like any other: its own title is no news.
+    assert_eq!(broken(&mut app, &song)["notes"], json!([]));
+    drop(app);
+    drop(daemon);
+    let daemon = Daemon::start_in(&data, None);
+    assert!(there(&daemon.app().state()));
+}

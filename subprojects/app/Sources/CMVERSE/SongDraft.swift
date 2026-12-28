@@ -21,6 +21,18 @@ struct SongDraft: Equatable {
     private var open: String?
     /// What the last Save sent, until the engine answers.
     private var sent: [String: JSON]?
+    /// A song the library does not have yet (SNG-15), until a Save is answered.
+    private(set) var isNew = false
+
+    /// SNG-15: an empty song with an id of its own.
+    static func new(title: String) -> SongDraft { SongDraft(new: "song-" + UUID().uuidString.lowercased(), title: title) }
+
+    private init(new id: String, title: String) {
+        self.id = id
+        text = ""
+        base = ["id": .string(id), "title": .string(title), "text": .string("")]
+        isNew = true
+    }
 
     init?(_ json: JSON) {
         guard case .object(let o) = json, case .string(let id)? = o["id"], case .string? = o["title"], case .string(let text)? = o["text"] else { return nil }
@@ -215,6 +227,7 @@ struct SongDraft: Equatable {
         guard let sent else { return }
         base = sent
         self.sent = nil
+        isNew = false
     }
 
     mutating func revert() {

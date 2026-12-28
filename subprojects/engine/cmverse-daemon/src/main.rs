@@ -592,7 +592,8 @@ fn main() -> ExitCode {
                             let parts = show
                                 .broken(&song, &mut |layer, size| fits(&mut painter, layer, size));
                             let why = show.check_song(&song).err().map(|e| e.to_string());
-                            let answer = state::broken(&song, &wrong, parts, why);
+                            let there = show.same_title(&song);
+                            let answer = state::broken(&song, &wrong, parts, why, there);
                             tell(&mut clients, |c| {
                                 (c.id == id).then(|| Message::text(answer.clone()))
                             });

@@ -155,8 +155,13 @@ struct SongEditor: View {
 
     private func field(_ field: SongDraft.Field, prompt: String = "") -> some View {
         let name = Words.songField(field)
+        let notes = field == .title ? engine.titleNotes(draft).joined(separator: " ") : ""
         return VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(Typo.legend(Typo.small)).foregroundStyle(t.fg2).lineLimit(1)
+            // On the label's line, so that nothing moves when a note comes (SNG-15).
+            HStack(spacing: 8) {
+                Text(name).font(Typo.legend(Typo.small)).foregroundStyle(t.fg2).lineLimit(1)
+                if !notes.isEmpty { Text(notes).font(Typo.legend(Typo.small)).foregroundStyle(t.amber).lineLimit(1).help(notes) }
+            }
             Group {
                 if field == .notes {
                     // Not a TextField: there Return takes the whole note in hand, and the next letter replaces it.
@@ -171,6 +176,8 @@ struct SongEditor: View {
             .padding(.horizontal, 6).padding(.vertical, 3)
             .background(t.field)
             .accessibilityLabel(name)
+            // A new song is typed from its title on (SNG-15).
+            .background { if field == .title { KeysInText(asked: [], atFirst: draft.isNew) } }
         }
     }
 
@@ -300,10 +307,11 @@ struct SongEditor: View {
     }
 }
 
-/// Behind the song's text: gives it the keys when `asked` changes, never when it first appears. By AppKit, as SwiftUI's `@FocusState`
-/// did not reach a text view that is new in the same turn on macOS 15.
+/// Behind a text: gives it the keys when `asked` changes, and when it first appears only with `atFirst`. By AppKit, as SwiftUI's
+/// `@FocusState` did not reach a text view that is new in the same turn on macOS 15.
 private struct KeysInText: NSViewRepresentable {
     let asked: [String]
+    var atFirst = false
 
     final class Coordinator { var asked: [String]? }
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -312,7 +320,7 @@ private struct KeysInText: NSViewRepresentable {
     func updateNSView(_ view: NSView, context: Context) {
         let before = context.coordinator.asked
         context.coordinator.asked = asked
-        guard let before, before != asked else { return }
+        guard before == nil ? atFirst : before != asked else { return }
         // The next turn of the run loop, when the new text view is in the window.
         RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view) } }
     }
@@ -322,8 +330,14 @@ private struct KeysInText: NSViewRepresentable {
         let here = view.convert(view.bounds, to: nil)
         var views = [window.contentView].compactMap { $0 }
         while let v = views.popLast() {
-            if let text = v as? NSTextView, text.isEditable, !text.isFieldEditor, here.intersects(text.convert(text.visibleRect, to: nil)) {
-                window.makeFirstResponder(text)
+            let editable = (v as? NSTextView).map { $0.isEditable && !$0.isFieldEditor } ?? (v as? NSTextField)?.isEditable ?? false
+            // Its own bounds too: since macOS 14 what is visible of a view can be more than the view.
+            if editable, here.intersects(v.convert(v.visibleRect.intersection(v.bounds), to: nil)) {
+                window.makeFirstResponder(v)
+                // A field takes all its text in hand: the cursor goes after it instead (SNG-15).
+                if v is NSTextField, let editor = window.firstResponder as? NSTextView {
+                    editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
+                }
                 return
             }
             views += v.subviews

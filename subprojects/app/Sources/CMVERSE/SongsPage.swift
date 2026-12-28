@@ -86,6 +86,10 @@ struct SongsPage: View {
                 .overlay { if let note = state?.songsNote { Text(note).font(Typo.legend()).foregroundStyle(t.fg2) } }
                 .accessibilityLabel(Words.songList)
             }
+            HLine()
+            Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
+                .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(engine.commandsOff)
+                .padding(8).frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }

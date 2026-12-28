@@ -1,4 +1,4 @@
-# Checklist: the song editor by hand (SNG-01, 02, 03, 05, 07, LIV-09)
+# Checklist: the song editor by hand (SNG-01, 02, 03, 05, 07, 15, LIV-09)
 
 What the tests cannot: typing, dragging, the alerts, how quickly the slides follow, and that the screens stay as they are.
 On one display: `scripts/try.sh window`. The try's songs are made up; *Morning Over Water* has a Dutch translation, *The Long
@@ -15,11 +15,15 @@ Way Home* has blank lines and a `/`.
 ## 2. Arrangements
 - [ ] Type a line with `V9` in it: it is named, and *Save* works. Leave a part out: it is named.
 - [ ] Drag a part into the order, a part along it, and take one out. Empty the line: the order is that of the text.
+- [ ] *Standard* empty and `[Chorus]` twice in the text: the order has two C. Click a part, drag one, take one out: both C stay.
 - [ ] *New arrangement…*, a name, drag parts in; *Remove* takes it away, never *Standard*.
 
 ## 3. Languages
 - [ ] The tab *Dutch* of *Morning Over Water*: the same labels, its lines under each slide.
 - [ ] Add a language: it begins with the song's labels, and the keys are in the text. A label the song lacks is named.
+
+- [ ] Rename a label with a translation under it, *Save*: its tab is amber and says that it is kept. Stop and start again
+      (`CMVERSE_KEEP=1 scripts/try.sh window`): it is still there, on no slide. Give it the new label: it is under its slide.
 
 ## 4. While live
 - [ ] Make a slide of the song live, change that song and *Save*: the room, the previews and the place's words stay, and the
@@ -31,5 +35,12 @@ Way Home* has blank lines and a `/`.
 - [ ] With a change: another song, ↓ in the search, another page: each asks. *Stay* keeps what was typed, *Leave* drops it.
 - [ ] Search for something else with a change: the song stays open.
 
-## 6. Done
+## 6. A new song
+- [ ] Search for something that is not there, *New song*: that is the title, with the cursor behind it; nothing is live.
+- [ ] Paste a whole text with labels: its parts and slides are there. The list does not have the song before *Save*, and has it after.
+- [ ] Give it the title of a song that is there: the editor says so and *Save* stays on. No title: *Save* is off and says why.
+- [ ] It is in no service. Add it with the `+`, take it live: its slides are on the screen.
+- [ ] *New song* and away with nothing typed: no question. With something typed: it asks.
+
+## 7. Done
 - [ ] `scripts/try.sh stop`.

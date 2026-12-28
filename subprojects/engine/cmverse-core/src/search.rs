@@ -90,6 +90,11 @@ fn spaced(words: &[String]) -> String {
     format!(" {} ", words.join(" "))
 }
 
+/// A title as one is compared with another: its words, folded.
+pub(crate) fn phrase(title: &str) -> String {
+    words(title, false).join(" ")
+}
+
 impl Entry {
     pub(crate) fn new(song: &Song) -> Entry {
         let mut all = words(&song.title, true);
@@ -97,7 +102,7 @@ impl Entry {
         titles.extend(&song.other_titles);
         let titles: Vec<(String, String)> = titles
             .into_iter()
-            .map(|t| (words(t, false).join(" "), spaced(&words(t, true))))
+            .map(|t| (phrase(t), spaced(&words(t, true))))
             .collect();
         for t in &song.other_titles {
             all.extend(words(t, true));
@@ -118,11 +123,16 @@ impl Entry {
             .and_then(|t| t.lines().next().map(|l| spaced(&words(l, true))))
             .unwrap_or_default();
         Entry {
-            sort: words(&song.title, false).join(" "),
+            sort: phrase(&song.title),
             words: spaced(&all),
             titles,
             first,
         }
+    }
+
+    /// Whether the title or another title is this `phrase`.
+    pub(crate) fn has_title(&self, phrase: &str) -> bool {
+        self.titles.iter().any(|(p, _)| p == phrase)
     }
 
     pub(crate) fn sort(&self) -> &str {

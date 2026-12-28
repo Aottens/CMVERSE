@@ -11,7 +11,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::breaks::{break_song, mark};
-use crate::search::{Entry, Query};
+use crate::search::{phrase, Entry, Query};
 use crate::{
     scene, Content, CoreError, Item, Kind, Layer, LayerKind, Layout, Library, LiveSlide, LiveState,
     Look, Part, PartLabel, Scene, ScreenLook, Service, Slide, Song,
@@ -467,18 +467,33 @@ impl Show {
         self.library.layouts.values()
     }
 
-    /// Whether the editor's *Save* would take this song (SNG-01): it has a title and is still in the library.
+    /// Whether the editor's *Save* would take this song (SNG-01): it has a title and was not removed. An id the
+    /// library never had is a new song's (SNG-15).
     pub fn check_song(&self, song: &Song) -> Result<(), CoreError> {
         if song.title.trim().is_empty() {
             return Err(CoreError::NoTitle);
         }
-        if !self.library.songs.contains_key(&song.id) {
+        if self.library.gone.contains(&song.id) {
             return Err(CoreError::SongGone);
         }
         Ok(())
     }
 
-    /// Saves a song from the editor in place of the one with its id; the air stays (LIV-09).
+    /// The title of a library song that a new song's title is already (SNG-15), by its title or another one, as
+    /// the search folds them. `None` for a song of the library. Only the title is folded: this runs at every key.
+    pub fn same_title(&self, song: &Song) -> Option<&str> {
+        if self.library.songs.contains_key(&song.id) {
+            return None;
+        }
+        let title = phrase(&song.title);
+        if title.is_empty() {
+            return None;
+        }
+        let (id, _) = self.index.iter().find(|(_, e)| e.has_title(&title))?;
+        self.library.songs.get(id).map(|s| s.title.as_str())
+    }
+
+    /// Saves a song from the editor, in place of the one with its id or as a new one; the air stays (LIV-09).
     pub fn save_song(&mut self, song: Song) -> Result<(), CoreError> {
         self.check_song(&song)?;
         self.apply(0, Command::SetSong(song))
@@ -550,7 +565,7 @@ impl Show {
             }
             Command::RemoveSong(id) => {
                 Arc::make_mut(&mut self.index).remove(&id);
-                self.library.songs.remove(&id);
+                self.library.remove_song(&id);
                 self.library.breaks.remove(&id);
                 return Ok(());
             }
