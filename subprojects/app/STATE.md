@@ -67,7 +67,7 @@ What is true now, for the next build. History is in git.
   that is new in the same turn on CI's macOS 15, where the next key could have been GO (FIX-41).
 - *New song* (SNG-15) under the list of the *Songs* page: `UIState.go(.newSong(.new(title:)))` with `EngineState.newTitle`, what was
   searched and not found. `SongDraft.isNew` until its *Save* is answered: *Save* is on with nothing typed, leaving asks only for what is typed.
-  `engine.titleNotes` (a title that is there) stands at the label *Title*. No shortcut: ⌘N is not taken here.
+  `engine.titleNotes` (a title that is there) stands at the label *Title*. It has no shortcut.
 - `Desk` cannot drag, click what can be dragged (the mouse down may never return), open a menu, an alert or the colour panel: what needs
   those is in `tests/manual/layouts-page.md` and `song-editor.md`.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs

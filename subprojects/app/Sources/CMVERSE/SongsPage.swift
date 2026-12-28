@@ -88,7 +88,7 @@ struct SongsPage: View {
             }
             HLine()
             Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
-                .buttonStyle(FlatButton()).foregroundStyle(t.fg).off(engine.commandsOff)
+                .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg).off(engine.commandsOff)
                 .padding(8).frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
