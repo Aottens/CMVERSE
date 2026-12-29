@@ -5,6 +5,18 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-29 — A slide's picture is known by its scene, and shows what a click on the slide would bring (UI-08, SNG-05)
+
+**Decision:** the daemon tells an app which scene each slide in sight is on the leading screen; the app asks for the pictures of the scenes
+it lacks, 16 at a time, and keeps up to 100 by the scene's id. The live slide's cell after an edit that waits (LIV-09) has the new words
+and their picture, as its text already had; what is on stands in the previews (UI-11). While a song is typed the pictures are asked
+when the keys rest for 0.3 s. A picture is at most 480 × 270.
+**Why:** an equal scene is an equal picture, so an old one can never stand with other words, a chorus sung twice is drawn once, and an
+engine or output that starts again costs nothing. An app that asks itself cannot be flooded.
+**Alternatives considered:** the ids in every `state` (each Go would work out every slide, ENG-03); the daemon sending all pictures by
+itself (a slow app is let go when its queue is full); a picture per item and number (wrong after an edit).
+**Reversal trigger:** slides that move (a video in a slide, VSA-07), for which one picture per scene is not enough.
+
 ## 2026-12-22 — The output's Mac job in CI runs on an Intel Mac too, without LAY-10's time (ADR-004, HAR-04)
 
 **Decision:** `output on macos-latest` runs on `macos-15-intel`, as the app's and the engine's jobs; the check keeps its name. There

@@ -52,6 +52,12 @@ What is true now, for the next build. History is in git.
 - The editor's picture (LAY-08): `Show::fullest` (the open service's slide with the most characters, a song's chords not counted) and
   `Show::edited` (a layout drawn with a chosen slide, the fullest or a made-up text; changes nothing). The daemon's `draw_layout` sends
   it to the outputs as `draw_layout`, also while locked, and passes their `layout_picture` to every app, not kept.
+- Pictures of slides that are not on (UI-08, SNG-05, LAY-10): `Show::item_scenes` and `Show::typed_scenes` give the leading screen's scene
+  of each slide as a click on it would; they change nothing. The daemon's `slides.rs` keeps per app what it has in sight (`watch_slides`),
+  the song it is typing with its breaks, what it was told (`slide_ids`) and what it waits for (`draw_slides`, 16 at most). It is worked
+  out again after an app's command, behind the `state`, never for Go, Back or a jump (ENG-03) and not at all when nobody watches. The
+  outputs get what all apps together wait for; `slide_picture` is passed on unread. What will change a slide's look later (a background,
+  VSA-06; a slide of a media item) needs nothing here as long as it is in the scene.
 - The library (ENG-09): `library.rs` keeps `library.sqlite` in the data folder (rusqlite, SQLite built in): a table per kind with
   each thing whole as JSON, `gone` and `meta.open`. `load()` reads it, fills an empty one from `--file`, takes `layouts.json` in once,
   runs `begin()` and writes the difference in one transaction; the thread `library` writes each later edit's difference in one

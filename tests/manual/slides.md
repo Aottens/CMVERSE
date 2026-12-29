@@ -1,4 +1,4 @@
-# Checklist: slide breaks and chords in the item's key by hand (SNG-06, LIV-02, LIV-09, SNG-13)
+# Checklist: slides, their breaks, chords and pictures by hand (SNG-06, LIV-02, LIV-09, SNG-13, UI-08)
 
 What the tests cannot: how the slides of a long part look and read, Go and Back over them, and the chords on the stage beside the
 room. On one display: `scripts/try.sh window`. The try's *The Long Way Home* has the long parts, the marks and a bridge beside its
@@ -32,5 +32,16 @@ arrangement; *Morning Over Water* comes twice, at the end in B♭ in place of G.
 - [ ] The first *Morning Over Water* (G): the stage shows `G C Em D`, as typed.
 - [ ] The last one (B♭): the stage shows `Bb Eb Gm F`, over the same letters, `D/F#` as `F/A`; the room shows no chords.
 
-## 5. Done
+## 5. The pictures in the cells
+- [ ] After the start each cell gets the picture of its slide, the ones in sight first, and looks as the room does when it is clicked. The number,
+      label, key and edges stay readable; what is past is darker.
+- [ ] Another item, and scrolling a long one: words first, then the pictures, without a hitch. Back: the pictures are there at once.
+- [ ] GO, GO, GO while the pictures of a long song come in: the room follows as fast as before.
+- [ ] Another look: the pictures change to it, never one of the old look beside one of the new for longer than a blink.
+- [ ] An edit of the live slide: its cell has the new words, the room and its preview the old ones until GO.
+- [ ] *Lock screens* on: the pictures still come.
+- [ ] The output stopped by its process id: the pictures stay and the ones that lack come when it is back, without a line about them.
+- [ ] VoiceOver, or the names it gets: each cell its number, label and words.
+
+## 6. Done
 - [ ] `scripts/try.sh stop`.

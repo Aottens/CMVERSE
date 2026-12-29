@@ -34,15 +34,15 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - The Screens page (⌘5) lists each display and what it carries; each output *On*, *Waiting* or *Gone*, and why. An
   output keeps its display on every cable and when it is renamed; a picture never leaves a display that is connected,
   and of two of a kind it does not go to the other by itself, after sleep neither.
-- The app shows each screen as the output drew it, before GO too; *Quit* asks while an output is on or work is unsaved.
+- The app shows each screen as the output drew it, before GO too, and each slide, also beside a song's text; the words
+  while a picture is not there. *Quit* asks while an output is on or work is unsaved.
 - The app wears the family's mark in Finder, the Dock and *About*, the README its lockup: copies from the brand repo.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. VSA-04g, pictures of slides that are not on, for the slides zone and the song editor.
+1. FIX-114 (a translation left with the wrong chorus) and the time limits FIX-105 and FIX-117. Then VSA-04h, undo.
 2. Before the first service: FIX-104 (a blocker) with FIX-102, in one block; only with two displays of one kind.
-3. FIX-114: a chorus taken out can leave its translation with the other one. FIX-111 goes with VSA-04g's hand check.
-4. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 105, 106, 112, 116: later.
+3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 106, 112, 116: later.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).

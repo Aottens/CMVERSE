@@ -8,6 +8,7 @@ Way Home* has blank lines and a `/`.
 - [ ] *Songs* (⌘2), click *The Long Way Home*: the list goes to the left, the song opens with its fields, its text and its
       slides. The service, the screens and the GO block stay.
 - [ ] Type a verse line by line: the slides follow every key, without a wait you can see.
+- [ ] The slides have their pictures. Type fast: the slide that changes has its words at once, and its picture when the keys rest.
 - [ ] A blank line breaks, `/` alone on a line breaks only when needed, `V4:` and `[Refrein]` start a part.
 - [ ] Space, ← →, `v`, `1` and Return in the text type; nothing goes live and Go is not pressed.
 - [ ] Empty the title: *Save* is off and says why. *Revert* brings everything back.
