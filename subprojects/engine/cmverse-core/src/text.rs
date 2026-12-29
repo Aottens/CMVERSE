@@ -283,6 +283,8 @@ fn pair_parts(old: &[Old], ghosts: &[Old], firsts: &[Old], new: &[&str]) -> Vec<
     add(&mut got, new, ghosts, same);
     add(&mut got, new, firsts, same);
     let exact = got.clone();
+    // By `first` before what stood there last: two parts run together would be taken for the longer of the two.
+    add(&mut got, new, firsts, like);
     add(&mut got, new, old, like);
     // Words that now hold another part's too are two parts run together, not one that is alike.
     for ((got, before), words) in got.iter_mut().zip(exact).zip(new) {

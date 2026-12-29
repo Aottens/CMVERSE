@@ -383,6 +383,37 @@ fn sng_02_a_translation_typed_over_that_of_a_part_taken_out_goes_to_the_new_part
     }
 }
 
+/// A word of the verse changed, then the chorus under it made a second verse, key by key, in the song and in the tab: on the
+/// way both stand under one heading, and then under two of the same name. Also when every state is saved.
+#[test]
+fn sng_02_a_part_whose_words_changed_keeps_its_translation_when_the_next_is_renamed() {
+    let song = |verse: &str, head: &str| format!("[Verse 1]\n{verse}\n\n{head}\n{D}\n{D} again");
+    let dutch = |head: &str| format!("[Verse 1]\n{X}\n\n{head}\n{Z}");
+    let heads = typing("[Chorus]", 1, 6, "Verse 2");
+    for word in ["over", "upon", "all over", "", "over and over"] {
+        for save in [false, true] {
+            let verse = format!("{A}\n{B}");
+            let mut editor = Editor::open(&song(&verse, "[Chorus]"), &dutch("[Chorus]"));
+            let verse = verse.replace("over", word);
+            editor.types(&song(&verse, "[Chorus]"), &dutch("[Chorus]"));
+            let renamed = heads
+                .iter()
+                .map(|h| (song(&verse, h), dutch("[Chorus]")))
+                .chain(heads.iter().map(|h| (song(&verse, "[Verse 2]"), dutch(h))));
+            let mut told = (vec![], 0);
+            for (text, tab) in renamed {
+                if save {
+                    editor.save(&text, &tab);
+                }
+                told = editor.types(&text, &tab);
+                let second = told.0.get(1);
+                assert!(second.is_none_or(|w| w != X), "{word:?}, {save}: {text}");
+            }
+            assert_eq!(told, (vec![X.into(), Z.into()], 0), "{word:?}, {save}");
+        }
+    }
+}
+
 /// Two parts emptied, the words of the second typed under the first: it is the second, so the other is a new part.
 #[test]
 fn sng_02_two_new_parts_are_never_one_part_of_before() {
