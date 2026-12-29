@@ -12,8 +12,10 @@ The harness is ported from CMDMX (`../ColourmotionDMX`). Where this file is sile
 ## The loop: spec → test → code → review
 
 1. **Spec first.** Every feature has a spec in `specs/modules/<module>.md` with numbered acceptance criteria (`SNG-01`,
-   `OUT-03`, …). No code for a criterion that has no number. If the spec is missing or unclear, write or extend it and
-   stop for owner approval (gate 1). Before writing criteria, judge whether field research is needed
+   `OUT-03`, …). No code for a criterion that has no number. If the spec is missing or unclear, write or extend it. The
+   owner answers choices and does not approve whole specs (gate 1, `specs/modules/choices.md`): the `spec-reader` agent
+   reads the text, you mend it, then put at most three questions in plain Dutch and stop until they are answered. Nothing an
+   operator notices means no card. A PR that changes a criterion has `## Choices` (checked). Before writing criteria, judge whether field research is needed
    (`specs/modules/research.md`); a `specs:` PR names its research file, or says why none was needed, under `## Research`.
 2. **Test second.** Each criterion gets a test carrying its id in the test name (`fn sng_04_search_…`), or a scenario
    file `tests/scenarios/<id>-*.json`. Write the failing test before the implementation. Drawing is tested on pictures
@@ -28,6 +30,10 @@ The harness is ported from CMDMX (`../ColourmotionDMX`). Where this file is sile
    with what was seen, numbered *Stap n/total*. Its open points end in `→` a `FIX-nn` row or an IDEA, as in step 5. The
    last build of a block also runs a hand check of the whole block. Only what needs a second display, projectors, SDI
    or a venue is left to the owner (gate 3).
+   **Then show it.** A build that carries out a choice shows the owner each situation of that card as it now works, in
+   pictures in chat; its PR is a draft until the owner has said that it is right (CHO-09).
+   Before every tag of a release or trial version an independent operator tries that build: the skill `operator`
+   (`specs/modules/operator-run.md`). Its findings block nothing by themselves; the owner decides what goes first.
 4. **Review.** One branch and one PR per build. Claude reviews it on GitHub and the risk gate gives it a lane
    (`specs/modules/autoreview.md`): a green PR merges by itself once the required checks pass, when the repository
    variable `AUTOMERGE` is `on` (the owner's switch; off until ARV-16's five shadow PRs); otherwise the owner reviews
@@ -59,7 +65,7 @@ Use the `project-orchestrator` agent in `.claude/agents/` for pre-flight and pos
 A build is one session, one branch and one PR. It holds one task or a few that belong together. Builds are
 written by lighter models, so the aim is a faster flow without a build outgrowing what one brief can carry.
 When a batch gets its build tasks, the main session proposes the builds in `BACKLOG.md`, in a `Builds:` line
-above the table, and the owner approves them with the spec. Look critically: a task standing alone needs a
+above the table, and the `spec-reader` checks them with the spec. Look critically: a task standing alone needs a
 reason too.
 
 - **Together** when the tasks are one behaviour across layers, one needs the other, or they change the same code.
@@ -89,9 +95,13 @@ What the session does with the risk gate's lane once its PR is open (`specs/modu
   *Fixes from reviews* in `BACKLOG.md` with the finding, its `file:line`, the criterion, the PR, and `plausible` or
   `blocker` when it is one; a finding whose fix needs a criterion changed goes under *Owner to decide* in `STATE.md`.
   A finding the PR fixes in `BACKLOG.md` or `STATE.md` is a `FIX-nn` row already `done`.
-- **Fix block** (ARV-14): the harness may build open `FIX-nn` rows without asking the owner, at most three per build,
-  in its own session, branch and PR, through the same review and gate; none while another fix block's PR is open. A
-  `plausible` row is checked against the code first; one that is no defect closes `done (<date>, not a defect)`.
+- **New functions before small fixes** (ARV-14): a `FIX-nn` row is built at once only when, in normal use, it puts something
+  wrong on a screen or loses a picture or text, when it blocks the version for the desk, or when it troubles the owner. The rest waits
+  for one fix block per release or trial version: at most three rows per build, without asking the owner, in its own session,
+  branch and PR. A `plausible` row is checked against the code first; one that is no defect closes `done (<date>, not a defect)`.
+- **The same place twice** (ARV-21): a second finding or fix on the same function or behaviour, also over PRs, stops the
+  patching, before ARV-11's second round. Write down what the design has to guess and which design needs no guess, and
+  bring that to the owner as a choice. Its row has `**design**`, which makes the lane red.
 
 ## Ideas intake
 The owner drops ideas in chat. Record each one in `IDEAS.md` (id, intent, proposed phase, module, what it touches now,

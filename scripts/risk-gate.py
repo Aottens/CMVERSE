@@ -24,6 +24,7 @@ Usage:
       Decides from `git diff --numstat <base>...HEAD`; PR_TITLE and PR_BODY come from the environment.
       A finding outside the diff (line < 1, or a file the PR does not change) is not reviewed: red (ARV-19).
       Findings whose file:line the PR's added BACKLOG.md/STATE.md lines lack make a green lane amber (ARV-18).
+      An open FIX row with **design** among those lines makes it red: the same place twice (ARV-21).
       Prints the lane, then one "- reason" line per reason. Always exits 0; the workflow acts on the lane.
 """
 import argparse
@@ -171,6 +172,8 @@ def decide(rows, findings, review_round=1, failed_checks=(), title="", body="", 
         red.append(f"fix rounds used up: review round {review_round} still has findings")
     if re.search(r"sub-release|(?<![\w.])v?\d+\.\d+\.0(?![\w.])", title):
         red.append("names a sub-release")
+    if re.search(r"^\| FIX-\d+ \|.*\*\*design\*\*.*\| todo[^|]*\|\s*$", recorded, re.M):
+        red.append("the same place twice: its design is the owner's choice (ARV-21)")
     # ARV-18: every finding must be recorded by file:line in the PR's added BACKLOG.md/STATE.md lines.
     where = [f"{x['file']}:{x['line']}" for x in findings or []]
     unrecorded = [f"not recorded: {w}" for w in where if not re.search(rf"(?<![\w./-]){re.escape(w)}(?!\d)", recorded)]

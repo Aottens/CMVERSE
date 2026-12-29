@@ -11,6 +11,7 @@ the owner 2026-11-14**. ARV-01, ARV-03, ARV-05 and ARV-07 amended 2026-11-15 aft
 for the wrong reasons (owner: "ja, alle vier"), **approved by the owner 2026-11-15**. ARV-03 and ARV-04 amended and ARV-19
 added 2026-11-15 after #317, whose reviewers had not reported when the review returned (owner: "ja, bouwen"), **approved by the
 owner 2026-11-15**. ARV-20 added 2026-12-22, after Mac jobs that found no machine made green PRs red (owner: "Ja, maak die PR").
+ARV-14 amended and ARV-21 added 2026-12-29, asked for by the owner; text checked by the spec reader.
 
 The owner reviews and merges every PR (gate 2) but cannot catch a defect by reading a diff (DECISIONS 2026-10-24).
 A reviewer on GitHub that did not write the code, and a fixed rule that decides from its findings and the paths,
@@ -128,6 +129,22 @@ stays readable afterwards (sources in IDEA-57).
   criteria that exist and need no spec. At most three rows per build, in its own session, branch and PR, through the
   same review and gate. It starts none while another fix block's PR is open. A `plausible` row is first checked
   against the code; one that is no defect is closed `done (<date>, not a defect)` without a change.
+  Amended (owner, 2026-12-29): new functions go before small fixes. A row is built at once only when its defect, in
+  normal use, puts something wrong on a screen or loses a picture or text, when it blocks the version that can be used
+  at the desk, or when the owner is troubled by it. Every other row waits for the one fix block of a release or trial
+  version: one build of at most three rows, those that weigh most, and the others wait for the next version's. FIX-104 with
+  FIX-102 stays compulsory before the first service, and begins with the choice of ARV-21. This is about rows: what the
+  review of a PR finds in that same PR is still fixed there (ARV-11).
+- **ARV-21** The same place twice. When a second finding or fix lands on the same function or the same behaviour, patching
+  stops there. The same behaviour is the same sentence of a criterion; a file or a page is no place. A place is counted over
+  PRs: a `FIX-nn` row that is done, or a fix round of this PR, is the first, when the second is a case it missed or made.
+  The session does not build the second fix but writes down what the design has to guess there, and which design would
+  need no guess, with its cost. It brings that to the owner as a choice (`choices.md`), and nothing at that place is
+  patched before the answer. With ARV-11: the two rounds are for findings at different places; a finding at the same
+  place gets no second round. It is recorded (ARV-13) with `**design**` in its row, the other findings are still
+  fixed, and an open row with that word among the PR's added lines makes the lane red, so the owner decides (ARV-12). When
+  the first fix made normal use worse than `main`, that fix is taken back in the PR. Only what ARV-14 repairs at once may
+  still be patched before the answer, with the owner's yes.
 - **ARV-15** *(withdrawn 2026-11-14, owner: releases go by milestone, REL-26)* An auto-merge pushes no tag. A release,
   patch or sub-release, goes out only on the owner's word (REL-26). *(Was: Claude pushes the patch tag within the hour
   after an auto-merged PR that changes the app or the engine.)*

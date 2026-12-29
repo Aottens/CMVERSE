@@ -697,10 +697,21 @@ def test_arv_11_two_fix_rounds_then_red():
     assert gate.decide(app, found, review_round=3)[0] == "red"
 
 
+def test_arv_21_a_design_row_is_the_owners():
+    app = files("subprojects/app/Sources/CMVERSE/Songs.swift")
+    row = RECORDED.replace("| thing |", "| **design** thing |")
+    for findings in ([], [f("minor", file=app[0][2])]):
+        lane, reasons = gate.decide(app, findings, recorded=row)
+        assert lane == "red" and any("ARV-21" in r for r in reasons), reasons
+    # A row that is done, one without the word in bold, or the word elsewhere stops nothing.
+    for other in (row.replace("todo", "done (2026-12-29, #300)"), RECORDED.replace("thing", "design"), "- **design** of the page"):
+        assert not any("ARV-21" in r for r in gate.decide(app, [], recorded=other)[1]), other
+
+
 def test_arv_11_14_claude_md_has_the_fix_block():
     text = (ROOT / "CLAUDE.md").read_text()
     block = text[text.index("## Fixes from reviews"):]
-    for rule in ("ARV-11", "ARV-12", "ARV-13", "ARV-14", "ARV-19", "FIX-", "AUTOMERGE", "gh run rerun"):
+    for rule in ("ARV-11", "ARV-12", "ARV-13", "ARV-14", "ARV-19", "ARV-21", "FIX-", "AUTOMERGE", "gh run rerun"):
         assert rule in block, rule
 
 

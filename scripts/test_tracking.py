@@ -19,18 +19,22 @@ def load_dashboard():
     return module
 
 
-def check_with(state_edit, backlog_edit=lambda b: b, env=None):
-    """Run check-tracking.py on a copy of the repo's tracking files with STATE.md edited; return its output."""
+def check_with(state_edit, backlog_edit=lambda b: b, env=None, prepare=None):
+    """Run check-tracking.py on a copy of the repo's tracking files with STATE.md edited; return its output.
+    `prepare` gets the copy's folder before the check runs."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         (tmp / "scripts").mkdir()
-        shutil.copy(ROOT / "scripts/check-tracking.py", tmp / "scripts")
+        for name in ("check-tracking.py", "risk-gate.py"):
+            shutil.copy(ROOT / "scripts" / name, tmp / "scripts")
         for name in ("BACKLOG.md", "IDEAS.md", "README.md"):
             shutil.copy(ROOT / name, tmp)
         shutil.copytree(ROOT / "tests/hardware", tmp / "tests/hardware", ignore=shutil.ignore_patterns("runs"))
         shutil.copytree(ROOT / "docs/research", tmp / "docs/research")
         (tmp / "BACKLOG.md").write_text(backlog_edit((ROOT / "BACKLOG.md").read_text()))
         (tmp / "STATE.md").write_text(state_edit((ROOT / "STATE.md").read_text()))
+        if prepare:
+            prepare(tmp)
         env = {**os.environ, "PR_TITLE": "", "PR_BODY": "", **(env or {})}
         done = subprocess.run(
             [sys.executable, tmp / "scripts/check-tracking.py"], capture_output=True, text=True, env=env
@@ -114,7 +118,8 @@ def trk_08_failing_source_keeps_last_good_data():
     assert snapshot["sources"]["prs"] == {"at": 100, "error": "offline"}
 
 
-NO_RESEARCH = "## Research\nnone needed: intake only, no criteria\n\n"
+NO_CHOICES = "## Choices\nnone needed: a defect fix\n\n"
+NO_RESEARCH = "## Research\nnone needed: intake only, no criteria\n\n" + NO_CHOICES
 
 
 def a_todo_task():
@@ -140,7 +145,7 @@ def trk_10_specs_title_still_needs_tracking_section():
 
 def specs_pr(body, title="specs: a new thing"):
     """The check's output for a PR with this title whose description is body and then ## Tracking."""
-    return check_with(lambda s: s, env={"PR_TITLE": title, "PR_BODY": body + "\n## Tracking\n- none\n"})
+    return check_with(lambda s: s, env={"PR_TITLE": title, "PR_BODY": body + "\n" + NO_CHOICES + "## Tracking\n- none\n"})
 
 
 def rsc_09_specs_pr_without_research_section_fails():
@@ -188,8 +193,85 @@ def rsc_09_other_titles_need_no_research_section():
     assert "tracking ok" in out, out
 
 
+ANSWERED = "- What does the old look do? → it stays until Go (owner, 2026-12-29)\n"
+SPEC = "# Spec\n\n- **TST-01** It fades in 2 s.\n- **TST-02** Go starts it.\n"
+
+
+def choices_pr(section, title="specs: a new thing", prepare=None):
+    """The check's output for a PR with this title whose description holds this `## Choices` section."""
+    body = "## Research\nnone needed: a rule for the harness\n\n## Tracking\n- none\n\n" + section
+    return check_with(lambda s: s, env={"PR_TITLE": title, "PR_BODY": body}, prepare=prepare)
+
+
+def spec_change(new):
+    """A repo whose main has SPEC and whose working branch makes it `new` (None: takes the file away)."""
+    def prepare(folder):
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=folder, check=True, capture_output=True)
+        spec = folder / "specs/modules/test.md"
+        spec.parent.mkdir(parents=True)
+        spec.write_text(SPEC)
+        git("init", "-q")
+        git("add", ".")
+        git("commit", "-qm", "main")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        spec.write_text(new) if new else spec.unlink()
+        git("add", ".")
+        git("commit", "-q", "--allow-empty", "-m", "work")
+    return prepare
+
+
+def cho_11_specs_pr_without_choices_section_fails():
+    for section in ("", "### Choices\nnone needed: x\n"):
+        out = choices_pr(section)
+        # The message says what to add.
+        assert "## Choices" in out and "none needed: <why>" in out and "(owner, <YYYY-MM-DD>)" in out, out
+
+
+def cho_10_answered_questions_and_settled_lines_pass():
+    for lines in (ANSWERED, ANSWERED * 3, ANSWERED + "- settled: **Go** stays grey\n" * 5,
+                  ANSWERED.replace("\n", "\r\n"),  # edited on github.com
+                  ANSWERED + "\n---\nGenerated with Claude\n", ANSWERED + "\n🤖 Generated with Claude\n"):
+        out = choices_pr("## Choices\n" + lines)
+        assert "tracking ok" in out, out
+
+
+def cho_11_none_needed_wants_a_reason():
+    assert "tracking ok" in choices_pr(NO_CHOICES)
+    for said in ("none needed", "none needed:", "none needed: <why>", "- settled: the button stays grey"):
+        out = choices_pr(f"## Choices\n{said}\n")
+        assert "## Choices" in out, f"{said!r}: {out}"
+
+
+def cho_11_open_question_fails():
+    for line in ("- What does it do? → open", "- What does it do?", "- It fades → yes (Claude, 2026-12-29)", "- It fades → yes (owner)",
+                 "- settled: <what>", "* Open one?", "Open one?"):
+        for before in (ANSWERED, "none needed: x\n"):
+            out = choices_pr(f"## Choices\n{before}{line}\n")
+            assert "not answered by the owner" in out, f"{line!r}: {out}"
+
+
+def cho_11_more_than_three_questions_fail():
+    out = choices_pr("## Choices\n" + ANSWERED * 4)
+    assert "at most 3" in out, out
+
+
+def cho_10_a_changed_criterion_needs_choices_whatever_the_title():
+    for new in (SPEC.replace("2 s", "3 s"), SPEC + "- **TST-03** New.\n", SPEC.replace("- **TST-02** Go starts it.\n", ""), None):
+        out = choices_pr("", title="core: build it", prepare=spec_change(new))
+        assert "specs/modules/test.md" in out and "## Choices" in out, out
+        out = choices_pr("## Choices\n" + ANSWERED, title="core: build it", prepare=spec_change(new))
+        assert "tracking ok" in out, out
+
+
+def cho_10_other_prs_need_no_choices():
+    for new in (SPEC, SPEC.replace("# Spec", "# Spec\nStatus: built.")):
+        out = choices_pr("", title="core: build it", prepare=spec_change(new))
+        assert "tracking ok" in out, out
+
+
 if __name__ == "__main__":
-    tests = [(n, f) for n, f in list(globals().items()) if n.startswith(("trk_", "rsc_"))]
+    tests = [(n, f) for n, f in list(globals().items()) if n.startswith(("trk_", "rsc_", "cho_", "opr_"))]
     failed = 0
     for name, test in tests:
         try:
