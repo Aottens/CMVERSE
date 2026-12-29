@@ -39,19 +39,19 @@ fn words(line: &str) -> String {
 
 /// The lines under one `[section]`: those without a number, and those of each verse number.
 #[derive(Default)]
-struct Block<'a> {
+struct Block {
     tag: String,
     plain: Vec<String>,
     numbered: BTreeMap<char, Vec<String>>,
     /// The chords for the lines to come, and whether a line took them.
-    chords: Option<&'a str>,
+    chords: Option<String>,
     used: bool,
 }
 
-impl Block<'_> {
+impl Block {
     fn unused(&mut self) {
         if let (Some(chords), false) = (self.chords.take(), self.used) {
-            self.plain.push(alone(chords));
+            self.plain.push(alone(&chords));
         }
     }
 
@@ -110,13 +110,16 @@ fn lyrics(text: &str, draft: &mut Draft) -> Result<HashMap<String, Vec<usize>>, 
             }
             Some('.') => {
                 block.unused();
-                (block.chords, block.used) = (Some(rest), false);
+                // A bar line is no chord; one space for it keeps the columns.
+                let row = Some(rest.replace('|', " ")).filter(|r| !r.trim().is_empty());
+                (block.chords, block.used) = (row, false);
             }
             Some(';') => draft.note(rest.trim(), "The comments are in the notes."),
             Some('-') if line.starts_with("---") => block.plain.push(String::new()),
             Some(number @ '0'..='9') => {
                 let line = block
                     .chords
+                    .as_deref()
                     .map_or_else(|| rest.to_string(), |c| place(c, rest));
                 block.used = true;
                 block.numbered.entry(number).or_default().push(words(&line));
@@ -127,10 +130,10 @@ fn lyrics(text: &str, draft: &mut Draft) -> Result<HashMap<String, Vec<usize>>, 
                 if line.trim().is_empty() {
                     block
                         .plain
-                        .extend(chords.filter(|_| !block.used).map(alone));
+                        .extend(chords.filter(|_| !block.used).map(|c| alone(&c)));
                     block.plain.push(String::new());
                 } else {
-                    let line = chords.map_or_else(|| line.to_string(), |c| place(c, line));
+                    let line = chords.map_or_else(|| line.to_string(), |c| place(&c, line));
                     block.plain.push(words(&line));
                 }
             }

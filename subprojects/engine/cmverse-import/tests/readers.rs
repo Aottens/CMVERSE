@@ -497,3 +497,33 @@ fn sng_17_more_of_opensong() {
     );
     assert!(says(&f, "style") && says(&f, "Solo"), "{:?}", f.says);
 }
+
+#[test]
+fn sng_17_opensong_bar_lines_in_a_row_of_chords() {
+    for (above, below) in [
+        (".| G     | C", " Amazing morning"),
+        (".| G     | C", "1Amazing morning"),
+    ] {
+        let xml = format!("<song><title>T</title><lyrics>[V1]\n{above}\n{below}</lyrics></song>");
+        let f = one("t", xml.as_bytes());
+        let text = part(&f.song, "V1");
+        // The chords keep their columns, and no bracket is left among the words.
+        assert_eq!(text, "Am[G]azing mo[C]rning", "{below}");
+    }
+}
+
+#[test]
+fn sng_17_chordpro_a_heading_comment_inside_its_section() {
+    let text = "{t: T}\n{start_of_chorus}\n{comment: Chorus}\n[G]la la\n{end_of_chorus}\n{comment: Verse 1}\nabc\n{chorus}\n";
+    let f = one("t.cho", text.as_bytes());
+    assert_eq!(labels(&f.song), ["C", "V1"]);
+    assert_eq!(f.song.arrangements["Standard"].to_string(), "C V1 C");
+}
+
+#[test]
+fn sng_17_chordpro_a_comment_that_numbers_its_verse() {
+    let text = "{t: T}\n{start_of_verse}\n{comment: Verse 2}\nabc\n{end_of_verse}\n";
+    let f = one("t.cho", text.as_bytes());
+    assert_eq!(labels(&f.song), ["V2"]);
+    assert!(f.look.is_empty(), "{:?}", f.look);
+}

@@ -120,6 +120,8 @@ struct Open {
     chorus: bool,
     /// The heading stood in a comment.
     commented: bool,
+    /// Opened by `start_of_`: the name its kind has without a label.
+    environment: Option<Name>,
 }
 
 impl Default for Open {
@@ -130,7 +132,17 @@ impl Default for Open {
             held: false,
             chorus: false,
             commented: false,
+            environment: None,
         }
+    }
+}
+
+/// The first letter of the labels a name can get.
+fn letter(name: &Name) -> Option<char> {
+    match name {
+        Name::Label(l) => l.to_string().chars().next(),
+        Name::Verse => Some('V'),
+        Name::Unknown(_) => None,
     }
 }
 
@@ -165,7 +177,27 @@ impl Reading {
             lines: Vec::new(),
             held: true,
             commented: false,
+            environment: None,
         };
+    }
+
+    /// A comment inside an environment that has no words yet names that section: a second one would
+    /// leave it empty, and an empty chorus reads as "sing it again".
+    fn names_open(&mut self, head: &Name) -> bool {
+        let open = &mut self.open;
+        let Some(kind) = &open.environment else {
+            return false;
+        };
+        if !open.lines.iter().all(|l| l.trim().is_empty()) {
+            return false;
+        }
+        // Without a label of its own, the comment's is the more precise name.
+        let more_precise = open.name == *kind && letter(head) == letter(kind);
+        if open.name != *head && !more_precise {
+            return false;
+        }
+        open.name = head.clone();
+        true
     }
 
     fn line(&mut self, line: &str) {
@@ -237,8 +269,10 @@ impl Reading {
             }
             "comment" | "c" | "ci" | "cb" | "comment_italic" | "comment_box" | "highlight" => {
                 if let Some(head) = comment_head(value) {
-                    self.start(head, false);
-                    self.open.commented = true;
+                    if !self.names_open(&head) {
+                        self.start(head, false);
+                        self.open.commented = true;
+                    }
                 } else {
                     draft.note(value, "The comments are in the notes.");
                 }
@@ -300,6 +334,7 @@ impl Reading {
             self.open = Open::default();
         }
         self.start(name, kind == "chorus");
+        self.open.environment = Some(Name::of(kind));
     }
 
     fn finish(mut self, name: &str) -> Result<Found, String> {
