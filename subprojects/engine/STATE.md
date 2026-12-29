@@ -77,8 +77,10 @@ What is true now, for the next build. History is in git.
   it goes to `Song.kept` (language to label and text, never a slide), stands at the end of the language's text and is the part's again
   when the label is back, or when its label is made that of the part that has none; with two such parts and one text nothing tells
   whose it is, so it stays kept (SNG-02). A part taken out leaves the same text as such a change, so `Typed::read(library)` begins
-  with the song as saved: what stood under the label before is nobody's;
-  `check_arrangement` returns `NotALabel`, `NoPart` and `NeverSung` as warnings. All change a `Song` only: into the library
+  with the song as saved: what stood under the label before is nobody's, and under a label with fewer parts than were saved, or than the
+  editor saw since (`Typed.most`), no text moves to a part at all (FIX-113). The n-th text is still the n-th part's (FIX-114);
+  `check_arrangement` returns `NotALabel`, `NoPart`, `NeverSung` and `LaterPart` (a label in the line that a later part has with other
+  words, `other_words`, with a free one) as warnings. All change a `Song` only: into the library
   through `Command::SetSong`, so the search index and the breaks follow.
 - The song editor (SNG-05): `Typed` (`text.rs`) is a song as the editor has it, its parts as `text` and `translations`, always with a
   *Standard*; `Typed::read` gives the song back and the labels a language has too many. `open_song`, `break_song` and `song` are answered to

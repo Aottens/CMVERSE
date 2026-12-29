@@ -38,6 +38,12 @@ pub enum CoreError {
     NoPart(PartLabel),
     #[error("{0} is not sung in this arrangement.")]
     NeverSung(PartLabel),
+    #[error("A later {label} with other words is not sung: give it its own label, such as {name}, sung with {free}.")]
+    LaterPart {
+        label: PartLabel,
+        name: String,
+        free: PartLabel,
+    },
     #[error("The screen {screen} has no layout: “{layout}” does not exist any more.")]
     NoLayout { screen: String, layout: String },
     #[error("The screen {screen} shows a zone of {of}, which this look does not have.")]

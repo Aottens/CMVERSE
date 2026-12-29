@@ -187,3 +187,48 @@ fn eng_09_a_locked_library_holds_up_no_command_and_is_saved_once_it_lets_go() {
     kept(&data, |l| l["layouts"]["full"]["boxes"][0]["x"] == 100.0);
     app.until(common::DISK, |s| lines(s).is_empty());
 }
+
+/// UI-14: *Save* in the question of *Quit* is answered and then `quit` comes at once. What was answered is in the library when the
+/// daemon ends, also when the file is held by another program for longer than one try waits.
+#[test]
+fn ui_14_what_was_saved_just_before_quit_is_in_the_library() {
+    for held in [0, 600, 1300] {
+        let data = folder();
+        let mut daemon = Daemon::start_in(&data, Some(&fixture()));
+        let mut app = daemon.app();
+        app.state();
+        kept(&data, |l| l["songs"]["morning"].is_object());
+        let other = rusqlite::Connection::open(data.join("library.sqlite")).unwrap();
+        if held > 0 {
+            other.execute_batch("BEGIN IMMEDIATE").unwrap();
+        }
+        app.send(
+            json!({"cmd": "song", "song": {"id": "new", "title": "Quiet Harbour", "text": ""}}),
+        );
+        assert_eq!(app.next()["type"], "song");
+        app.send(json!({"cmd": "quit"}));
+        std::thread::sleep(Duration::from_millis(held));
+        if held > 0 {
+            other.execute_batch("COMMIT").unwrap();
+        }
+        assert_eq!(daemon.ended(Duration::from_secs(4)), Some(0), "{held}");
+        let found = library(&data).unwrap();
+        assert_eq!(found["songs"]["new"]["title"], "Quiet Harbour", "{held}");
+    }
+}
+
+/// A library that cannot be written keeps no Quit waiting for ever.
+#[test]
+fn ui_14_quit_does_not_wait_for_ever_for_the_library() {
+    let data = folder();
+    let mut daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    kept(&data, |l| l["songs"]["morning"].is_object());
+    let other = rusqlite::Connection::open(data.join("library.sqlite")).unwrap();
+    other.execute_batch("BEGIN IMMEDIATE").unwrap();
+    app.send(json!({"cmd": "song", "song": {"id": "new", "title": "Quiet Harbour", "text": ""}}));
+    assert_eq!(app.next()["type"], "song");
+    app.send(json!({"cmd": "quit"}));
+    assert_eq!(daemon.ended(Duration::from_secs(5)), Some(0));
+}

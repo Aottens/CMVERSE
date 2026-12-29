@@ -21,6 +21,8 @@ struct SongDraft: Equatable {
     private var open: String?
     /// What the last Save sent, until the engine answers.
     private var sent: [String: JSON]?
+    /// The most parts each label had since Save (SNG-02): sent along, and no part of the song.
+    private var most: [String: Int] = [:]
     /// A song the library does not have yet (SNG-15), until a Save is answered.
     private(set) var isNew = false
 
@@ -211,14 +213,25 @@ struct SongDraft: Equatable {
         return o
     }
 
+    /// The parts the engine says the typed song has, one label each.
+    mutating func saw(_ order: [String]) {
+        most.merge(order.reduce(into: [:]) { $0[$1, default: 0] += 1 }, uniquingKeysWith: max)
+    }
+
+    private func told(_ song: [String: JSON]) -> JSON {
+        var o = song
+        if !most.isEmpty { o["most"] = .object(most.mapValues { .number(Double($0)) }) }
+        return .object(o)
+    }
+
     var changed: Bool { whole != base }
     /// Has the song broken into slides (SNG-05).
-    var breaking: Command { .breakSong(.object(whole)) }
+    var breaking: Command { .breakSong(told(whole)) }
 
     mutating func save() -> Command {
         let now = whole
         sent = now
-        return .song(.object(now))
+        return .song(told(now))
     }
 
     /// The engine saved it: what was sent is the saved song; what was typed since stays, as not saved.
@@ -228,6 +241,8 @@ struct SongDraft: Equatable {
         base = sent
         self.sent = nil
         isNew = false
+        // A part typed since is not in the library: what was seen still counts.
+        if !changed { most = [:] }
     }
 
     mutating func revert() {
@@ -235,6 +250,7 @@ struct SongDraft: Equatable {
         arranged = nil
         translated = nil
         open = nil
+        most = [:]
         layout = Self.string(base["layout"])
         text = Self.string(base["text"]) ?? ""
     }

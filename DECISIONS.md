@@ -1089,3 +1089,29 @@ long as it holds it. The two late saves on CI said no line of a refused save: th
 the operator's line, as before, until it lets go.
 
 **Reversal trigger:** a holder seen at a venue that keeps the file for seconds at a time.
+
+## 2026-12-29 — *Quit* asks about what is not saved (FIX-109, UI-14, UI-18)
+
+**Decision:** *Quit*, ⌘Q and closing the main window ask when a song or a layout has changes that are not saved: *Save*, *Don't Save*,
+*Cancel*, in the one question that also says that the screens go dark. *Cancel* is the default. *Save* quits only once the engine has said
+that it is saved.
+
+**Alternatives considered:** leave it (the text is lost without a word); keep a draft and open it again at the next start.
+
+**Why:** the owner's word. A page asks when it is left, so *Quit* did what no other way out does. A draft that comes back by itself is
+more to build and to explain, and it would stand beside a library that may have changed.
+
+**Reversal trigger:** drafts that are kept by themselves (a song typed on after a crash).
+
+## 2026-12-29 — A label means the first part with it; the editor names a later one with other words (FIX-110, SNG-03)
+
+**Decision:** in an order that is not empty `C` is the first `[Chorus]`, every time. When a later `[Chorus]` has other words, the editor
+says that it is not sung and gives it a free label, such as `Chorus 2`. It renames nothing and stops no save.
+
+**Alternatives considered:** the n-th `C` sings the n-th `[Chorus]`; renaming the second by itself when it is typed.
+
+**Why:** the owner's word, after a comparison. In ProPresenter groups of one name are apart and its guide advises to rename the second;
+OpenLP has one part per tag. With the n-th rule a chorus sung three times would change its words by the order alone, and nobody would see
+from the line which one is meant.
+
+**Reversal trigger:** an import (SNG-10) that brings many songs with two parts of one label: then the import names them apart.

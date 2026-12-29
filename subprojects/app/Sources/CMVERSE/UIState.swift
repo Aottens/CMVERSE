@@ -16,6 +16,10 @@ import Foundation
     /// SNG-05: the song open in the editor; it goes when the page is left.
     @Published var songDraft: SongDraft?
 
+    /// UI-14: what has changes that are not saved.
+    enum Unsaved { case song, layout }
+    var unsaved: Unsaved? { songDraft?.changed == true ? .song : draft?.changed == true ? .layout : nil }
+
     /// LAY-08: the layout open on the Layouts page; undo lasts until the page is left.
     @Published var draft: LayoutDraft?
     /// Where the operator is going, or what to open, and what the changes of the draft would lose.
@@ -37,7 +41,7 @@ import Foundation
         if away == .page(page) { return }
         // The song that is open is no other one: nothing is lost.
         if case .song(let id) = away, id == songDraft?.id { song = id; return }
-        if draft?.changed == true || songDraft?.changed == true { asking = away } else { perform(away) }
+        if unsaved != nil { asking = away } else { perform(away) }
     }
     func leave() { if let away = asking { asking = nil; perform(away) } }
     func stay() { asking = nil }

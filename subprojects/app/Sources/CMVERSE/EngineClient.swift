@@ -151,6 +151,11 @@ enum Command: Equatable {
         commandsOff ?? (!draft.changed && !draft.isNew ? Words.nothingToSave : broken?.song == draft.id ? broken?.refused : nil)
     }
 
+    /// Why the layout cannot be saved: no engine, layouts off, or nothing changed.
+    func saveOff(_ draft: LayoutDraft) -> String? {
+        commandsOff ?? state?.layoutsOff ?? (draft.changed ? nil : Words.nothingToSave)
+    }
+
     /// What the engine names of the draft's open arrangement (SNG-03).
     func orderNotes(_ draft: SongDraft) -> [String] {
         guard let broken, broken.song == draft.id else { return [] }
