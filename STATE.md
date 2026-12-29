@@ -36,7 +36,6 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   and of two of a kind it does not go to the other by itself, after sleep neither.
 - The app shows each screen as the output drew it, before GO too, and each slide, also beside a song's text; the words
   while a picture is not there. *Quit* asks while an output is on or work is unsaved.
-- The app wears the family's mark in Finder, the Dock and *About*, the README its lockup: copies from the brand repo.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
@@ -57,6 +56,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - Nothing.
 
 ## Owner to decide
+- SNG-02 has a sentence more on a label that stands twice (#87): right as it is worded?
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
