@@ -146,6 +146,9 @@ enum Words {
     static let noSongs = "The library has no songs."
     static let songsPage = "Songs page"
     static let newSong = "New song"
+    static let showNow = "Show now", showNowKey = "⌘↩"
+    static let noSongChosen = "No song of the library is chosen."
+    static let notInService = "not in the service"
     static let songList = "Songs of the library"
 
     // The song editor (SNG-05)

@@ -103,6 +103,8 @@ struct TitleRow: View {
     @Environment(\.theme) private var t
     let title: String
     let right: String?
+    /// Words in amber before `right`.
+    var note: String?
     /// *Go to live* at the very right (UI-08), when the middle is away from the service.
     var goToLive: (() -> Void)?
     /// A small control at the very right, e.g. the service's `+`.
@@ -113,6 +115,7 @@ struct TitleRow: View {
             HStack(spacing: 8) {
                 Text(title).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).textCase(.uppercase).lineLimit(1)
                 Spacer(minLength: 0)
+                if let note { Text(note).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.amber).lineLimit(1).layoutPriority(1) }
                 if let right { Text(right).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).layoutPriority(1) }
             }
             .accessibilityElement(children: .combine)

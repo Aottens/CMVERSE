@@ -11,6 +11,7 @@ struct SlidesZone: View {
         VStack(spacing: 0) {
             if let state = engine.state, let item = ui.shown(state) {
                 TitleRow(title: item.title.isEmpty ? Words.missingSong : item.title, right: Words.slides(item.slides.count),
+                         note: state.isOffList(item) ? Words.notInService : nil,
                          goToLive: ui.isAway(state) ? { ui.goToLive() } : nil)
                 HLine()
                 if ui.prepare {

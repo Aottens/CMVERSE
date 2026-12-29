@@ -14,6 +14,10 @@ pub struct LiveState {
     /// What was taken away and not brought back (LIV-07), the last one at the end.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub taken: Vec<Taken>,
+    /// What follows the last slide of the live item when that is not simply the next item: where a song off the
+    /// list returns to (LIV-03).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<LiveSlide>,
 }
 
 /// One thing that takes a picture away: the black of a start (ENG-08), *Black* (LIV-08) and the clears (LIV-06).
@@ -251,12 +255,13 @@ impl Target<'_> {
 }
 
 /// The slide Go brings after `index` of the live item `pos`: the next of the item, else the first of the next item
-/// with slides (LIV-01, on the air).
+/// with slides (LIV-01, on the air); `after` in place of the latter (LIV-03).
 fn next_target<'a>(
     library: &'a Library,
     service: &'a Service,
     pos: usize,
     index: usize,
+    after: Option<&LiveSlide>,
 ) -> Option<(&'a Item, Target<'a>)> {
     let pick = |item: &'a Item, at: usize| {
         let song = item.song(library);
@@ -276,6 +281,17 @@ fn next_target<'a>(
     };
     let here = service.items.get(pos)?;
     pick(here, index.saturating_add(1)).or_else(|| {
+        if let Some(after) = after {
+            let item = service.item(&after.item)?;
+            let (item, mut target) = pick(item, after.index)?;
+            if let Some(label) = after.aside {
+                let song = target.song?;
+                let (at, p) = (song.parts.iter().enumerate()).find(|(_, p)| p.label == label)?;
+                let slide = library.part_slides(song, at, p).nth(after.piece)?;
+                (target.text, target.part) = (slide.text, slide.part);
+            }
+            return Some((item, target));
+        }
         let mut rest = service.items.iter().skip(pos.saturating_add(1));
         rest.find_map(|i| pick(i, 0))
     })
@@ -395,6 +411,7 @@ fn uncovered(
         return seen_through(library, service, look, live, &zone.screen, &zone.zone);
     }
     let cleared = live.cleared();
+    let after = live.after.as_ref();
     let Some(live) = &live.slide else {
         return Ok(Scene::default());
     };
@@ -441,8 +458,8 @@ fn uncovered(
         key: key_of(item),
     };
     let pos = service.items.iter().position(|i| i.id == item.id);
-    let next =
-        next_piece.or_else(|| pos.and_then(|pos| next_target(library, service, pos, live.index)));
+    let next = next_piece
+        .or_else(|| pos.and_then(|pos| next_target(library, service, pos, live.index, after)));
 
     let Some(screen_look) = look.screens.get(screen) else {
         return Ok(Scene::default());

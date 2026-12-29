@@ -61,6 +61,8 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
             "cleared": false,
             "restore": false,
             "changed": false,
+            "off_list": null,
+            "service_place": null,
             "next": {"item": "welcome", "index": 0, "aside": null},
             "why": null,
             "screens": {"room": null, "stream": null},

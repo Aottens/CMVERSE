@@ -560,6 +560,7 @@ fn main() -> ExitCode {
                                 | Command::Back
                                 | Command::ToSlide { .. }
                                 | Command::ToPart(_)
+                                | Command::ShowSong(_)
                                 | Command::ClearSlide
                                 | Command::ClearAll
                                 | Command::Restore
@@ -569,6 +570,12 @@ fn main() -> ExitCode {
                     );
                     match asked {
                         Ok(Asked::Live(command)) => {
+                            // Its slides are measured before it is shown (LIV-03, SNG-06).
+                            if let Command::ShowSong(song) = &command {
+                                show.break_one(song, &mut |layer, size| {
+                                    fits(&mut painter, layer, size)
+                                });
+                            }
                             refused = show.apply(clock(), command).err().map(|e| e.to_string());
                             restarted &= refused.is_some();
                             None

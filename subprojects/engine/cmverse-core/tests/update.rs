@@ -37,7 +37,6 @@ fn library() -> Library {
         song("a", "V1 C V2 B", "V1 C V2"),
         song("x", "V1 C B", "V1 C"),
         song("y", "V1", "V1"),
-        song("mute", "V1", ""),
     ] {
         library.songs.insert(s.id.clone(), s);
     }

@@ -105,7 +105,12 @@ struct GoBlock: View {
         let state = engine.state
         let go = engine.goOff == nil ? t.green : t.dim(t.green)
         VStack(alignment: .leading, spacing: 4) {
-            Text(state?.now?.place ?? "").font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).truncationMode(.middle).frame(height: 14)
+            HStack(spacing: 0) {
+                Text(state?.nowPlace.title ?? "")
+                Text(state?.nowPlace.rest ?? "").layoutPriority(1)
+            }
+            .font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).frame(height: 14)
+            .accessibilityElement(children: .combine)
             if let state, let now = state.now, !state.isBlack {
                 let tint = state.isCleared ? t.red : t.green
                 Text(state.isCleared ? Words.clearedLine(now.label, now.first) : Words.nowLine(now.label, now.first))

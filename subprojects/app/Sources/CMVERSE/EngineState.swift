@@ -109,6 +109,14 @@ struct EngineState: Decodable, Equatable {
 
     let service: Service
     let live, next: Place?
+    /// LIV-03: the song that is on without being in the service, and where the service is meanwhile; an older engine has neither.
+    private let offList: Item?
+    private let servicePlace: Place?
+    func isOffList(_ item: Item) -> Bool { item.id == offList?.id }
+    /// The service's items and the song off the list.
+    func item(_ id: String) -> Item? { service.items.first { $0.id == id } ?? (offList?.id == id ? offList : nil) }
+    /// Where the service is: with a song off the list, not where the screens are.
+    private var serviceAt: Place? { offList == nil ? live : servicePlace }
     /// After a start (ENG-08): `live` says where the service was, and every screen is black until a live command.
     let black: Bool?
     /// LIV-06..08: *Black* and the screens it covers now, the cleared slide, and whether *Restore* has something; an older engine has none.
@@ -184,7 +192,7 @@ struct EngineState: Decodable, Equatable {
     var layouts: [Layout] { layoutList ?? [] }
 
     private enum CodingKeys: String, CodingKey {
-        case service, live, next, black, blackOn = "black_on", covered, cleared, restore, changed, why, saved, leading, songs, search, foundIDs = "found", screens, messages, output, displays, outputs, routes, locked, look, looks
+        case service, live, next, offList = "off_list", servicePlace = "service_place", black, blackOn = "black_on", covered, cleared, restore, changed, why, saved, leading, songs, search, foundIDs = "found", screens, messages, output, displays, outputs, routes, locked, look, looks
         case names = "screen_names", layoutList = "layouts"
     }
     var lockSwitch: Command { .lock(!isLocked) }
@@ -196,7 +204,7 @@ struct EngineState: Decodable, Equatable {
     struct Words: Equatable { let place: String; let label: String?; let first: String }
     struct Screen { let name: String; let scene: Scene? }
 
-    private func item(_ place: Place?) -> Item? { place.flatMap { p in service.items.first { $0.id == p.item } } }
+    private func item(_ place: Place?) -> Item? { place.flatMap { item($0.item) } }
 
     /// The labels a part key can reach (LIV-02): the live item's slides, then what is beside its arrangement.
     var liveParts: [String] {
@@ -249,7 +257,7 @@ struct EngineState: Decodable, Equatable {
 
     /// SVC-13: the new item goes below `below`, else at the end; `nil` is the top of an empty service.
     func adding(_ new: New, below: String?, id: String) -> Command {
-        .add(id: id, new, after: below ?? service.items.last?.id)
+        .add(id: id, new, after: (below == offList?.id ? nil : below) ?? service.items.last?.id)
     }
 
     func newID() -> String {
@@ -272,15 +280,15 @@ struct EngineState: Decodable, Equatable {
         return .move(item: id, after: from < to ? target : (to > 0 ? ids[to - 1] : nil))
     }
 
-    /// SVC-03: the live item stays, also while black after a start.
-    func removeOff(_ item: Item) -> String? { live?.item == item.id ? CMVERSE.Words.liveItemStays : nil }
+    /// SVC-03: the live item stays, also while black after a start; with a song off the list, the item the service is in (LIV-03).
+    func removeOff(_ item: Item) -> String? { serviceAt?.item == item.id ? CMVERSE.Words.liveItemStays : nil }
 
     /// The middle shows the live item, before the first Go the one Go brings.
     var shown: Item? { item(live) ?? item(next) }
 
     /// UI-07: the item stands before the live one in the service. The place counts also while black.
     func isPast(_ item: Item) -> Bool {
-        guard let live, let at = service.items.firstIndex(where: { $0.id == live.item }),
+        guard let place = serviceAt, let at = service.items.firstIndex(where: { $0.id == place.item }),
               let this = service.items.firstIndex(where: { $0.id == item.id }) else { return false }
         return this < at
     }
@@ -305,20 +313,28 @@ struct EngineState: Decodable, Equatable {
     }
 
     var now: Words? { words(live) }
+    /// The title at the start of `now.place`, and what is after it: only the title gives way when there is no room.
+    var nowPlace: (title: String, rest: String) {
+        guard let place = now?.place, let item = item(live) else { return ("", "") }
+        let title = item.title.isEmpty ? CMVERSE.Words.untitled : item.title
+        return place.hasPrefix(title) ? (title, String(place.dropFirst(title.count))) : (place, "")
+    }
     var coming: Words? { words(next) }
 
     /// The daemon's places are never trusted to be inside what it sent.
     private func words(_ place: Place?) -> Words? {
         guard let place, let item = item(place) else { return nil }
         let title = item.title.isEmpty ? CMVERSE.Words.untitled : item.title
-        if place.gone == true { return Words(place: title, label: nil, first: "") }
+        // LIV-03: the app says that the song is not in the service.
+        let said = { (where_: String) in isOffList(item) ? "\(where_) · \(CMVERSE.Words.notInService)" : where_ }
+        if place.gone == true { return Words(place: said(title), label: nil, first: "") }
         if let aside = place.aside {
             let slide = item.aside?.filter { $0.label == aside }[safe: place.piece ?? 0]
-            return Words(place: title, label: aside, first: slide.map(firstLine) ?? "")
+            return Words(place: said(title), label: aside, first: slide.map(firstLine) ?? "")
         }
         guard let slide = item.slides[safe: place.index] else { return nil }
         let first = firstLine(slide)
-        return Words(place: CMVERSE.Words.place(title, place.index + 1, item.slides.count), label: slide.label, first: first)
+        return Words(place: said(CMVERSE.Words.place(title, place.index + 1, item.slides.count)), label: slide.label, first: first)
     }
 
     private func firstLine(_ slide: Slide) -> String {

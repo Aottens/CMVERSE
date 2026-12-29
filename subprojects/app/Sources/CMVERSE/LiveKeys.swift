@@ -55,6 +55,11 @@ struct PartKeys {
     func handle(_ event: NSEvent, in window: NSWindow?, state: EngineState?) -> Bool {
         guard let window, NSApplication.shared.modalWindow == nil, !window.isSheet, window.attachedSheet == nil else { return false }
         let flags = event.modifierFlags
+        // LIV-03: a part that waits goes before ⌘Return, also from a text field; the key itself is the button's.
+        if flags.intersection([.command, .option, .control, .shift]) == .command, event.keyCode == 36 || event.keyCode == 76 {
+            settle()
+            return false
+        }
         // LIV-06: the clears work while a text is typed too.
         let clear = flags.intersection([.command, .option, .control, .shift]).isEmpty ? Self.clears[event.keyCode] : nil
         if clear == nil, let text = window.firstResponder as? NSText, text.isEditable { return false }
