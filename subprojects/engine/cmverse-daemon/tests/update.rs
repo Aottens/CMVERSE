@@ -33,6 +33,10 @@ fn liv_09_update_live_over_the_contract() {
     let state = save(&mut app, "[Verse 1]\nThe morning comes over the hills");
     assert_eq!(state["changed"], true);
     assert!(on(&state, "room").contains("water"));
+    // UI-10: the words that are on, not those that wait.
+    let words = |state: &Value| state["words"]["text"].as_str().unwrap().to_string();
+    assert!(words(&state).contains("water"), "{}", state["words"]);
+    assert_eq!(state["words"]["label"], "V1");
     let state = app.after(json!({"cmd": "update_live"}));
     assert_eq!(state["changed"], false);
     assert_eq!(
@@ -41,6 +45,7 @@ fn liv_09_update_live_over_the_contract() {
         "the song has one slide now, and nothing after it"
     );
     assert_eq!(on(&state, "room"), "The morning comes over the hills");
+    assert_eq!(words(&state), "The morning comes over the hills");
     assert_eq!(
         state["live"],
         json!({"item": "song1", "index": 0, "aside": null})
@@ -49,6 +54,7 @@ fn liv_09_update_live_over_the_contract() {
     // The words that are on taken out: it is refused with a line, and the screens stay.
     let state = save(&mut app, "[Verse 2]\nSomething else altogether");
     assert_eq!(state["live"]["gone"], true);
+    assert_eq!(words(&state), "The morning comes over the hills");
     let before = state["screens"].clone();
     let state = app.after(json!({"cmd": "update_live"}));
     assert_eq!(state["screens"], before);

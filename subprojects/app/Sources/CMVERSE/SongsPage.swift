@@ -94,7 +94,8 @@ struct SongsPage: View {
                 let keys = ui.songDraft == nil ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                 keys {
                     Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
-                        .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg).off(engine.commandsOff)
+                        .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg)
+                        .padding(.horizontal, 8).frame(minHeight: 28).background(t.surf2).off(engine.commandsOff)
                     // LIV-03: the chosen song on, without putting it in the service.
                     KeyButton(name: Words.showNow, spec: Words.showNowKey, off: engine.showNowOff(ui.openSong)) {
                         if let id = ui.openSong { engine.send(.showSong(id)) }

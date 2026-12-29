@@ -29,6 +29,7 @@ draws that.
  "found": ["morning"],
  "saved": true,
  "live": {"item": "song1", "index": 0, "aside": null},
+ "words": {"label": "V1", "text": "The morning …"},
  "black": false, "black_on": false, "covered": [], "cleared": false, "restore": false, "changed": false, "off_list": null, "service_place": null,
  "next": {"item": "song1", "index": 1, "aside": null},
  "why": null,
@@ -65,6 +66,8 @@ draws that.
   is live changes no screen, and `index` and `piece` move along with the words (LIV-09). `"gone": true`, there only then: the slide that is on is
   not in the item any more; `index` is then the slide Go brings, or the number of slides when Go leaves the item, and `messages` says so
   while it is on. What the screens show is in `screens`, never in the item's `slides`.
+- `words`: the part and the text of the live slide as the screens have it, `null` before the first Go: while an edit waits, not those
+  of `items` (UI-10, LIV-09), and still there when `live` is `gone`. What covers or clears it does not change it.
 - `black`: `true` after a start that found a live slide (ENG-08) and no output that still shows it (ENG-06): `live` says where the
   service was and every screen is black, until a live command works. Go then brings `next`; `live` itself comes back with the command `restore` or `slide`.
 - `black_on`: *Black* is on (LIV-08), also before the first Go; `covered`: the screens it covers now, by name, `[]` while it is off.

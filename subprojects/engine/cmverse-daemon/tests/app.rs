@@ -55,6 +55,7 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
             "found": ["morning"],
             "saved": true,
             "live": null,
+            "words": null,
             "black": false,
             "black_on": false,
             "covered": [],

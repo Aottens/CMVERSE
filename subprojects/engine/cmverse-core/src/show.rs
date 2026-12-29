@@ -1263,6 +1263,21 @@ impl Show {
         self.air.leading()
     }
 
+    /// The part and the words that are on, from the copy the screens draw from: while an edit waits, not those of
+    /// the library (UI-10, LIV-09).
+    pub fn words(&self) -> Option<(Option<PartLabel>, String)> {
+        let live = self.air.live.slide.as_ref()?;
+        let item = self.air.service.item(&live.item)?;
+        let slide = match live.aside {
+            Some(label) => aside_of(item, &self.air.library)
+                .into_iter()
+                .filter(|s| s.label == Some(label))
+                .nth(live.piece),
+            None => item.slides(&self.air.library).into_iter().nth(live.index),
+        }?;
+        Some((slide.label, self.shown(item, slide.text)))
+    }
+
     /// The slides of an item in the order Go takes them.
     pub fn slides<'a>(&'a self, item: &'a Item) -> Vec<Slide<'a>> {
         item.slides(self.library_of(item))

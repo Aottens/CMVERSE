@@ -109,6 +109,8 @@ struct EngineState: Decodable, Equatable {
 
     let service: Service
     let live, next: Place?
+    /// The part and the words the screens have, also while an edit waits (UI-10, LIV-09); an older engine has none.
+    private let on: Slide?
     /// LIV-03: the song that is on without being in the service, and where the service is meanwhile; an older engine has neither.
     private let offList: Item?
     private let servicePlace: Place?
@@ -192,7 +194,7 @@ struct EngineState: Decodable, Equatable {
     var layouts: [Layout] { layoutList ?? [] }
 
     private enum CodingKeys: String, CodingKey {
-        case service, live, next, offList = "off_list", servicePlace = "service_place", black, blackOn = "black_on", covered, cleared, restore, changed, why, saved, leading, songs, search, foundIDs = "found", screens, messages, output, displays, outputs, routes, locked, look, looks
+        case service, live, next, on = "words", offList = "off_list", servicePlace = "service_place", black, blackOn = "black_on", covered, cleared, restore, changed, why, saved, leading, songs, search, foundIDs = "found", screens, messages, output, displays, outputs, routes, locked, look, looks
         case names = "screen_names", layoutList = "layouts"
     }
     var lockSwitch: Command { .lock(!isLocked) }
@@ -304,15 +306,29 @@ struct EngineState: Decodable, Equatable {
         return nil
     }
 
-    func isLive(_ item: Item) -> Bool { !isBlack && !isCleared && live?.item == item.id }
-
-    /// How far the live item is: `1/4`, or the part's name when it is shown beside the arrangement.
-    func progress(_ item: Item) -> String? {
-        guard let live, live.item == item.id, live.gone != true, item.slides.indices.contains(live.index) else { return nil }
-        return live.aside ?? "\(live.index + 1)/\(item.slides.count)"
+    /// What the row of the item the service is in says (UI-07): on, cleared (LIV-06), or left for a song off the list (LIV-03).
+    enum Stand { case live, cleared, left }
+    func stand(_ item: Item) -> Stand? {
+        guard !isBlack, serviceAt?.item == item.id else { return nil }
+        return offList != nil ? .left : isCleared ? .cleared : .live
     }
 
-    var now: Words? { words(live) }
+    /// How far it is: 0...1.
+    func far(_ item: Item) -> Double {
+        guard stand(item) != nil, let at = serviceAt, !item.slides.isEmpty else { return 0 }
+        return min(1, Double(at.index + (at.gone == true ? 0 : 1)) / Double(item.slides.count))
+    }
+
+    /// How far the item the service is in is: `1/4`, or the part's name when it is shown beside the arrangement.
+    func progress(_ item: Item) -> String? {
+        guard let at = serviceAt, at.item == item.id, at.gone != true, item.slides.indices.contains(at.index) else { return nil }
+        return at.aside ?? "\(at.index + 1)/\(item.slides.count)"
+    }
+
+    var now: Words? {
+        guard let now = words(live), let on else { return words(live) }
+        return Words(place: now.place, label: on.label, first: firstLine(on))
+    }
     /// The title at the start of `now.place`, and what is after it: only the title gives way when there is no room.
     var nowPlace: (title: String, rest: String) {
         guard let place = now?.place, let item = item(live) else { return ("", "") }

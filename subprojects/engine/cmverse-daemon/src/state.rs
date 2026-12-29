@@ -139,6 +139,7 @@ pub fn state(
         "saved": saved,
         "locked": locked,
         "live": live,
+        "words": show.words().map(|(label, text)| json!({"label": label, "text": text})),
         "black": show.live().after_start(),
         "black_on": show.live().black(),
         "covered": covered,

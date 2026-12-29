@@ -34,7 +34,8 @@ import XCTest
     func test_liv_03_the_service_keeps_its_place() throws {
         let state = try off(), items = state.service.items
         XCTAssertEqual(items.map(state.isPast), [true, true, false])
-        XCTAssertEqual(items.map(state.isLive), [false, false, false])
+        XCTAssertEqual(items.map(state.stand), [nil, nil, .left], "where Go returns to")
+        XCTAssertEqual(state.progress(items[2]), "1/4")
         XCTAssertNotNil(state.removeOff(items[2]))
         XCTAssertNil(state.removeOff(items[1]))
         XCTAssertEqual(state.mark(items[2], 1), .next)

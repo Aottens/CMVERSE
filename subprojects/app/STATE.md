@@ -103,7 +103,7 @@ What is true now, for the next build. History is in git.
 - URLSession drops a web socket that is silent for `timeoutInterval` and refuses messages over 1 MiB; both are set in `EngineClient`.
 - The first text field is the title of a new heading, in an alert: a sheet, so the live keys leave it alone.
 - `live.index` counts in the slides the state has now, also after an edit or a new break of what is live (LIV-09). With `gone` no
-  slide is marked live, `now` has only the title, and the engine's line is in the status. `piece` says which of the slides of a part
+  slide is marked live, `now` has the title and the words that are on (`words`, UI-10), and the engine's line is in the status. `piece` says which of the slides of a part
   beside the arrangement. The Delete key for *Remove* comes with undo (ENG-10, `DECISIONS.md`).
 - VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it. The *Songs* page lists
   `found` instead (FIX-64): never the other way round.

@@ -33,6 +33,16 @@ import XCTest
         await eventually("the command") { fake.heard.contains { $0.contains("update_live") } }
     }
 
+    /// UI-10: until *Update live* the GO block has the words the screens have, not those that wait.
+    func test_liv_09_the_go_block_says_what_is_on_while_an_edit_waits() throws {
+        let words: [String: Any] = ["label": "V1", "text": "The old words\nof the verse"]
+        let state = try decoded(try changed(["changed": true, "words": words]))
+        XCTAssertEqual(state.now, EngineState.Words(place: "Morning Over Water · 1 of 4", label: "V1", first: "The old words"))
+        XCTAssertEqual(try decoded(try changed(["live": gone, "words": words])).now,
+                       EngineState.Words(place: "Morning Over Water", label: "V1", first: "The old words"), "the screens keep it")
+        XCTAssertEqual(try decoded(running).now?.first, "The morning comes over the water", "an engine that is older")
+    }
+
     func test_liv_09_it_is_not_there_when_nothing_would_look_different() throws {
         for state in [running, try changed(["changed": false])] {
             let engine = EngineClient(port: 0)

@@ -26,14 +26,16 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
 - **UI-06** **The rail:** Service, Songs, Media, Layouts, Screens, Control (⌘1–⌘6). Choosing one changes the middle only; the
   service, the screens and the GO block always stay.
 - **UI-07** **The service** shows per item its kind, name, key, number of slides and signals; the live one has a green edge
-  with how far it is, the chosen one a blue one. What is past is dim, not gone.
+  with how far it is, the chosen one a blue one. What is past is dim, not gone. The edge and how far stay in red while the slide is
+  cleared (LIV-06), and in grey on the item the service is in while a song is off the list (LIV-03). Tests `liv_06_…`, `liv_03_…`.
 - **UI-08** **The slides** of the chosen item are cells with the slide's picture, its part (`V1`, `C`) and its key. The live one
   has a green edge, the next one a thin green one. Cells are 3 to 8 in a row. The live slide scrolls into view unless
   the user is looking at another item; then *Go to live* shows.
 - **UI-09** **Click is live** (LIV-02), as a click on a playback is in CMDMX. With *Prepare* on (a switch in the status bar), a
   click only chooses and Enter makes live.
 - **UI-10** **The GO block** says what is on and what Go brings, with its first words, and is never smaller than
-  210 × 120 points. It is at the same place as in CMDMX.
+  210 × 120 points. It is at the same place as in CMDMX. While an edit waits (LIV-09) it has the words that are on the screens, not the
+  new ones. Tests `liv_09_…`.
 - **UI-11** **The previews** are the real pictures (LAY-10): a changed picture is in the app within 0.2 s of the screen showing it,
   and a moving picture comes at least 5 a second. Each has the screen's name, its output's state, and what covers it. A click
   opens one large.

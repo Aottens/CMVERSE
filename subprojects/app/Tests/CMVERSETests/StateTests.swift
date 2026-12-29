@@ -53,7 +53,7 @@ final class StateTests: XCTestCase {
         XCTAssertTrue(state.isBlack)
         XCTAssertNil(state.mark(song, 0))
         XCTAssertEqual(state.mark(song, 1), .next)
-        XCTAssertFalse(state.isLive(song))
+        XCTAssertNotEqual(state.stand(song), .live)
         XCTAssertNotNil(state.now)
         XCTAssertFalse(try decoded(running).isBlack, "an engine that does not say it")
         XCTAssertEqual(try decoded(try changed(["black": false])).mark(song, 0), .live)
@@ -86,7 +86,7 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(item.slides.indices.map { state.mark(item, $0) }, [nil, .next, nil, nil])
         XCTAssertEqual(state.now, EngineState.Words(place: "Morning Over Water", label: "B", first: "Hold on, hold on"))
         XCTAssertEqual(state.progress(item), "B")
-        XCTAssertTrue(state.isLive(item), "the item is live all the same")
+        XCTAssertEqual(state.stand(item), .live, "the item is live all the same")
     }
 
     /// The daemon's places are never trusted to be inside what it sent.
@@ -161,7 +161,7 @@ final class StateTests: XCTestCase {
         let state = try decoded(changed(["live": ["item": "song1", "index": 1, "aside": NSNull(), "gone": true] as [String: Any]]))
         let item = try XCTUnwrap(state.shown)
         XCTAssertEqual(item.slides.indices.map { state.mark(item, $0) }, [nil, .next, nil, nil])
-        XCTAssertTrue(state.isLive(item), "the item is live all the same")
+        XCTAssertEqual(state.stand(item), .live, "the item is live all the same")
         XCTAssertEqual(state.now, EngineState.Words(place: "Morning Over Water", label: nil, first: ""))
         XCTAssertNil(state.progress(item))
     }
