@@ -1,0 +1,461 @@
+{
+ "library": {
+  "songs": {
+   "morning": {
+    "id": "morning",
+    "title": "Morning Over Water",
+    "authors": [
+     "A. Maker"
+    ],
+    "ccli": "7000001",
+    "key": "G",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "[G]The morning comes [C]over the water\n[Em]and every [D]window is [G]gold",
+      "translations": {
+       "Dutch": "De morgen komt over het water\nen ieder raam is van goud"
+      }
+     },
+     {
+      "label": "C",
+      "text": "[C]Sing, for the [G]night is behind [D]us\n[Em]sing, for the [D]day has [G]begun",
+      "translations": {
+       "Dutch": "Zing, want de nacht ligt achter ons\nzing, want de dag is begonnen"
+      }
+     },
+     {
+      "label": "V2",
+      "text": "[G]The harbour is [Em]waking in [C]silence\n[G]the gulls are [D/F#]the first to [G]know",
+      "translations": {
+       "Dutch": "De haven ontwaakt in de stilte\nde meeuwen weten het eerst"
+      }
+     },
+     {
+      "label": "B",
+      "text": "[Am]Hold on, [D]hold on\n[G]the light is [C]on its [D]way"
+     },
+     {
+      "label": "T",
+      "text": "[G]The day [D]has [G]begun"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 C V2 C C"
+    }
+   },
+   "lanterns": {
+    "id": "lanterns",
+    "title": "Lanterns on the Hill",
+    "authors": [
+     "B. Writer",
+     "Zoë Ångström"
+    ],
+    "ccli": "7000002",
+    "key": "E♭",
+    "parts": [
+     {
+      "label": "I",
+      "text": "(guitar)"
+     },
+     {
+      "label": "V1",
+      "text": "We carried our lanterns up the hill\nand waited for the snow"
+     },
+     {
+      "label": "P",
+      "text": "One by one, one by one"
+     },
+     {
+      "label": "C",
+      "text": "Light upon light, the valley is burning\nbright as a summer night"
+     },
+     {
+      "label": "V2",
+      "text": "The children were counting out loud\nthe lights that stayed below"
+     },
+     {
+      "label": "C2",
+      "text": "Light upon light, the valley is singing\nnobody sleeps tonight"
+     },
+     {
+      "label": "B",
+      "text": "And if the wind should rise\nwe stand a little closer"
+     },
+     {
+      "label": "B2",
+      "text": "And if the dark should come\nwe start the song again"
+     }
+    ],
+    "arrangements": {
+     "Standard": "I V1 P C V2 P C2 B B2 C C2"
+    }
+   },
+   "road": {
+    "id": "road",
+    "title": "The Long Way Home",
+    "authors": [
+     "C. Example"
+    ],
+    "ccli": "7000004",
+    "key": "C",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "We took the old road out of town\nbefore the shops had raised their blinds\nwith bread and apples in a bag\nand nothing certain in our minds\nThe fields were white, the ditches still\na heron stood and let us pass\nand every fence along the way\nwas hung with beads of frozen grass\nWe counted bridges, counted barns\nwe sang the songs our mothers knew\nand when the wind came round the hill\nwe turned our collars up and through"
+     },
+     {
+      "label": "C",
+      "text": "It is the long, the long way home\nand we have time, and we have time\n/\nso let the short road go alone\nwe have the hills, we have the climb"
+     },
+     {
+      "label": "V2",
+      "text": "The second day we walked in rain\nand shared one coat between us two\n\nThe evening brought a lighted door\nand someone there who said come through"
+     },
+     {
+      "label": "V3",
+      "text": "We took the old road out of town\nbefore the shops had raised their blinds\nwith bread and apples in a bag\nand nothing certain in our minds\nThe fields were white, the ditches still\na heron stood and let us pass\nand every fence along the way\n/\nThe last hill took us half the night\nbut from the top we saw the bay\nthe lamps, the harbour and the boats\nand nobody had much to say\nwe knew it was the long way home"
+     },
+     {
+      "label": "B",
+      "text": "And if you ask me where it led\n\nI only know we were not lost"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 C V2 C V3 C"
+    }
+   },
+   "river": {
+    "id": "river",
+    "title": "The River Knows the Way",
+    "ccli": "7000003",
+    "key": "D",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "From the first small spring in the stones"
+     },
+     {
+      "label": "V2",
+      "text": "Past the mill where the wheel stands still"
+     },
+     {
+      "label": "V3",
+      "text": "Under bridges nobody built"
+     },
+     {
+      "label": "V4",
+      "text": "Through the town with its lamps all lit"
+     },
+     {
+      "label": "V5",
+      "text": "By the fields that are waiting for rain"
+     },
+     {
+      "label": "V6",
+      "text": "Round the bend where the willows lean"
+     },
+     {
+      "label": "V7",
+      "text": "Over gravel and over clay"
+     },
+     {
+      "label": "V8",
+      "text": "Slow and wide where the cattle drink"
+     },
+     {
+      "label": "V9",
+      "text": "Past the last of the garden walls"
+     },
+     {
+      "label": "V10",
+      "text": "Into reeds and a paler sky"
+     },
+     {
+      "label": "V11",
+      "text": "Till it tastes for the first time salt"
+     },
+     {
+      "label": "V12",
+      "text": "And the river has come to the sea"
+     },
+     {
+      "label": "C",
+      "text": "The river knows the way\nthe river knows the way"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 C V2 C V3 C V4 C V5 C V6 C V7 C V8 C V9 C V10 C V11 C V12 C C"
+    }
+   },
+   "table": {
+    "id": "table",
+    "title": "A Place at the Table",
+    "authors": [
+     "D. Sample"
+    ],
+    "key": "F",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "There is a chair beside the window\nand there is bread for one more guest\nthe lamp is lit, the door is open\ncome in and let the weather rest"
+     },
+     {
+      "label": "C",
+      "text": "There is a place, a place at the table\nthere is a place for you and me"
+     },
+     {
+      "label": "V2",
+      "text": "You need not bring a thing to offer\nyou need not know what you should say\nthe soup is warm, the talk is easy\nand no one here is send away"
+     },
+     {
+      "label": "B",
+      "text": "Pass the bread, pass the salt\npass the story on"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 C V2 C B C"
+    }
+   },
+   "seeds": {
+    "id": "seeds",
+    "title": "Seeds in the Winter Field",
+    "authors": [
+     "E. Invented"
+    ],
+    "key": "A",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "We put the seeds in frozen furrows\nand went back home with empty hands"
+     },
+     {
+      "label": "C",
+      "text": "Wait for the green, wait for the green\nunder the snow it understands"
+     },
+     {
+      "label": "V2",
+      "text": "The crows had seen us in the morning\nthe fox had crossed our line of tracks"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 C V2 C"
+    }
+   },
+   "bells": {
+    "id": "bells",
+    "title": "Bells Across the Valley",
+    "authors": [
+     "F. Fiction"
+    ],
+    "key": "B♭",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "One bell began it, then another\nuntil the hills were passing it on"
+     },
+     {
+      "label": "C",
+      "text": "Ring, ring, over the valley\nring till the night is gone"
+     },
+     {
+      "label": "V2",
+      "text": "The baker stopped, the ploughman listened\nthe children ran to see who won"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 C V2 C C"
+    }
+   },
+   "harbour": {
+    "id": "harbour",
+    "title": "Harbour Lights",
+    "authors": [
+     "A. Maker"
+    ],
+    "key": "E",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "Two lights are standing at the harbour\none is green and one is red"
+     },
+     {
+      "label": "C",
+      "text": "Between the two there is a channel\nbetween the two we go ahead"
+     },
+     {
+      "label": "V2",
+      "text": "The pilot knows the sand by heart now\nthe tide has told him where it lies"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 C V2 C"
+    }
+   },
+   "quiet": {
+    "id": "quiet",
+    "title": "A Quiet Hour",
+    "authors": [
+     "G. Pretend"
+    ],
+    "key": "D",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "Put down the hammer and the hurry\nput down the list of what is due"
+     },
+     {
+      "label": "V2",
+      "text": "The kettle takes its time to answer\nand so may you, and so may you"
+     },
+     {
+      "label": "V3",
+      "text": "An hour is small, an hour is plenty\nto hear the house become its own"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 V2 V3"
+    }
+   },
+   "river2": {
+    "id": "river2",
+    "title": "Down to the River Bend",
+    "authors": [
+     "B. Writer"
+    ],
+    "key": "G",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "We walked the path below the willows\nwith muddy shoes and borrowed coats"
+     },
+     {
+      "label": "C",
+      "text": "Down to the bend, down to the bend\nto wave our sisters in their boats"
+     },
+     {
+      "label": "V2",
+      "text": "The water slowed as if it knew us\nthe herons did not mind the noise"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 C V2 C"
+    }
+   },
+   "morning2": {
+    "id": "morning2",
+    "title": "Every Morning New",
+    "authors": [
+     "H. Notional"
+    ],
+    "key": "C",
+    "parts": [
+     {
+      "label": "V1",
+      "text": "The frost has drawn upon the windows\na garden no one ever grew"
+     },
+     {
+      "label": "C",
+      "text": "Every morning, every morning\nevery morning new"
+     },
+     {
+      "label": "V2",
+      "text": "The milk is cold, the post is early\nthe dog has found the other shoe"
+     }
+    ],
+    "arrangements": {
+     "Standard": "V1 C V2 C"
+    }
+   }
+  }
+ },
+ "service": {
+  "id": "sunday",
+  "name": "Sunday 10:00",
+  "look": "service",
+  "items": [
+   {
+    "id": "h1",
+    "kind": "heading",
+    "title": "Before the service"
+   },
+   {
+    "id": "news",
+    "kind": "slides",
+    "title": "Announcements",
+    "slides": [
+     "Good morning",
+     "Coffee after the service",
+     "The choir looks for tenors",
+     "Please turn off your phone"
+    ]
+   },
+   {
+    "id": "h2",
+    "kind": "heading",
+    "title": "Songs"
+   },
+   {
+    "id": "s1",
+    "kind": "song",
+    "song": "morning"
+   },
+   {
+    "id": "s2",
+    "kind": "song",
+    "song": "lanterns"
+   },
+   {
+    "id": "s3",
+    "kind": "song",
+    "song": "table"
+   },
+   {
+    "id": "h3",
+    "kind": "heading",
+    "title": "Sermon"
+   },
+   {
+    "id": "sermon",
+    "kind": "slides",
+    "title": "Light in a Dark Place",
+    "slides": [
+     "Light in a dark place",
+     "1. Where it starts",
+     "2. Who carries it",
+     "3. What it costs",
+     "4. Where it goes",
+     "Questions for this week"
+    ]
+   },
+   {
+    "id": "s4",
+    "kind": "song",
+    "song": "road"
+   },
+   {
+    "id": "h4",
+    "kind": "heading",
+    "title": "Close"
+   },
+   {
+    "id": "s5",
+    "kind": "song",
+    "song": "bells"
+   },
+   {
+    "id": "bye",
+    "kind": "slides",
+    "title": "Goodbye",
+    "slides": [
+     "Have a good week"
+    ]
+   },
+   {
+    "id": "blessing",
+    "kind": "blank",
+    "title": "Blessing"
+   }
+  ]
+ }
+}

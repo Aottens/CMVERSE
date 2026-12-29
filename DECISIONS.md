@@ -5,6 +5,33 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-29 — An independent operator tries CMVERSE before each tag, and now on `main` (OPR, HAR-06, owner)
+
+**Decision:** CMDMX's LD run, for presenting (`specs/modules/operator-run.md`). The owner's choices: a note tells the operator beforehand what is not
+built yet; the first run does two scenarios; what holds the operator up gets a row each, all small points of a run one row together.
+Two things differ from CMDMX. The operator runs in a session of its own in an empty folder, as a subagent has this repo's `CLAUDE.md`, commits and
+memory in its context (tried). And the output has no window at all (`--memory`): with `--window` an output that is given a display on the
+Screens page still goes full screen (`display.rs`, `resolve`).
+**Why:** in CMDMX one run of two scenarios, about 10 minutes each, gave 17 findings that tests, reviews and hand checks had missed.
+**Alternatives considered:** a cold start without the note, which finds again what we know; the picture in the trial window; the owner as
+the only one who tries it.
+**Reversal trigger:** two runs in a row that find nothing a hand check would not have found.
+
+## 2026-12-29 — New functions before small fixes, no third patch at one place, and choices in place of specs (ARV-14, ARV-21, CHO, owner)
+
+**Decision:** a defect is repaired at once only when it shows in normal use, blocks the version for the desk or troubles the owner; the rest waits
+for one fix block per release or trial version. A second finding or fix at one place stops the patching there: the session says what the design
+guesses and which design needs no guess, and the owner chooses. That goes before the second fix round of a PR (ARV-11), which is for findings at
+other places. The owner answers at most three choices after a `spec-reader` read the text, and sees the result in pictures before merging.
+A question can wait for days: it stands in `STATE.md`, only the part that depends on it stays, and no advice counts as an answer (CHO-12).
+**Why:** about 26 of the 86 merged PRs were only repairs, while a service cannot be made in the app yet. Two chains repaired a guess with another
+guess: which of two equal displays is which (#77 to #82; FIX-94, 95, 97, 98, 104) and whose a translation is under a label that comes twice
+(FIX-107, 108, 110, 112, 113, 114, 118, 121, 122).
+**Not taken over from CMDMX:** its `records/`, one file per task, idea and decision. It keeps builds that run side by side from writing the same
+lines, and here they run one at a time.
+**Alternatives considered:** a fix block whenever none is open (ARV-14 as it was); a third fix round in place of the stop.
+**Reversal trigger:** an operator run or a service meets a defect that a waiting row already had. For `records/`: two builds side by side.
+
 ## 2026-12-29 — A test with a time limit runs alone and times the program only (FIX-117, FIX-105)
 
 **Decision:** in the output's tests of the real programs, one with the limit of a criterion (ENG-06, ENG-07, LAY-08, LAY-10) takes its

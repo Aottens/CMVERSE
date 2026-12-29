@@ -39,10 +39,10 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. FIX-121 with FIX-122: a part with a translation gets another label, key by key. Then VSA-04h, undo.
-2. FIX-115 with FIX-116, one small block: *Save* at *Quit* counts only once the library is on the disk (decided).
-3. Before the first service: FIX-104 (a blocker) with FIX-102, in one block; only with two displays of one kind.
-4. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 106, 118, 119: later.
+1. HAR-07: the first operator run on `main`, two scenarios, a session of its own (the skill `operator`).
+2. With its outcome the owner decides on the order towards a version that can be used at the desk.
+3. The fix rows wait for that version's block (ARV-14): FIX-115 with 116 (decided), 61, 67, 68, 71 to 74, 79 to 81, 83,
+   106, 118, 119. FIX-121, FIX-122: after SNG-02 below. Before the first service: FIX-104 (a blocker) with FIX-102.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -56,7 +56,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - Nothing.
 
 ## Owner to decide
-- SNG-02: is a translation pasted under another part its (advice yes)? `subprojects/engine/cmverse-core/src/text.rs:404`
+- SNG-02: a field per part for a translation, so nothing guesses whose it is? A card first (FIX-121, FIX-122; ARV-21).
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
