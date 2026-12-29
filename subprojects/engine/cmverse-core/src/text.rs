@@ -386,7 +386,12 @@ fn own(
             // What the words do not tell is what was in its place.
             if new.len() == was.len() {
                 for (k, j) in was.iter().enumerate() {
-                    if let (false, Some(got @ None)) = (got.contains(&Some(j.0)), got.get_mut(k)) {
+                    // Not that of a part taken out: other words there are new.
+                    let out = old.get(j.0).and_then(|s| s.of).is_some_and(|o| o >= live);
+                    if out || got.contains(&Some(j.0)) {
+                        continue;
+                    }
+                    if let Some(got @ None) = got.get_mut(k) {
                         *got = Some(j.0);
                     }
                 }

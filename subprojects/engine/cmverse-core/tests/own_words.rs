@@ -352,6 +352,37 @@ fn sng_02_a_translation_that_comes_back_beside_the_new_one_is_not_lost() {
     }
 }
 
+/// A chorus taken out and another put in its place, then a new translation typed over the old one, letter by letter or at
+/// once: it is the new chorus's, not that of the one that is gone.
+#[test]
+fn sng_02_a_translation_typed_over_that_of_a_part_taken_out_goes_to_the_new_part() {
+    let verse = |rest: &str| format!("[Verse 1]\n{A}\n\n{rest}");
+    let dutch = |words: &str| format!("[Verse 1]\n{X}\n\n[Chorus]\n{words}");
+    for letters in [false, true] {
+        let mut editor = Editor::open(&verse(&c(&[B])), &dutch(Y));
+        editor.types(&verse(""), &dutch(Y));
+        let text = verse(&c(&[D]));
+        assert_eq!(
+            editor.types(&text, &dutch(Y)),
+            (vec![X.into(), "".into()], 1),
+            "not yet its own"
+        );
+        if letters {
+            for words in typing(Y, 0, Y.len(), Z) {
+                editor.types(&text, &dutch(&words));
+            }
+        }
+        let told = editor.types(&text, &dutch(Z));
+        assert_eq!(told, (vec![X.into(), Z.into()], 0), "{letters}");
+        // One word of it changed is not another translation.
+        let mut editor = Editor::open(&verse(&c(&[B])), &dutch(Y));
+        editor.types(&verse(""), &dutch(Y));
+        editor.types(&text, &dutch(Y));
+        let told = editor.types(&text, &dutch(&format!("{Y} nu")));
+        assert_eq!(told, (vec![X.into(), "".into()], 1));
+    }
+}
+
 /// Two parts emptied, the words of the second typed under the first: it is the second, so the other is a new part.
 #[test]
 fn sng_02_two_new_parts_are_never_one_part_of_before() {
