@@ -7,6 +7,8 @@ use cmverse_core::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use crate::slides::What;
+
 pub const VERSION: u64 = 1;
 
 /// The whole state as one JSON text. `lines` are those of the daemon itself (the file, the saved state,
@@ -222,10 +224,20 @@ enum Cmd {
     Test { output: String, on: bool },
     Identify { display: String },
     DrawLayout(Drawn),
+    WatchSlides(Watch),
+    DrawSlides { ids: Vec<String> },
     OpenSong { song: String },
     BreakSong { song: Typed },
     Song { song: Typed },
     Quit,
+}
+
+/// The slides in sight (UI-08): of an item, or of the song being typed.
+#[derive(Deserialize)]
+struct Watch {
+    item: Option<String>,
+    song: Option<String>,
+    slides: Vec<usize>,
 }
 
 /// A layout being edited and the slide to draw it with (LAY-08).
@@ -258,6 +270,10 @@ pub enum Asked {
     Identify(String),
     /// A layout being edited, for the output to draw (LAY-08): nothing live or saved changes.
     DrawLayout(Layout, Option<LiveSlide>),
+    /// The slides an app has in sight, to hear which scenes they are (UI-08).
+    WatchSlides(What, Vec<usize>),
+    /// Those of them it wants drawn.
+    DrawSlides(Vec<String>),
     /// A song of the library for its editor (SNG-05).
     OpenSong(String),
     /// A song being typed, to break into slides (SNG-05): nothing live or saved changes.
@@ -314,6 +330,27 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Test { output, on } => return Ok(Asked::Test { output, on }),
         Cmd::Identify { display } => return Ok(Asked::Identify(display)),
         Cmd::DrawLayout(d) => return Ok(Asked::DrawLayout(d.layout, d.slide)),
+        Cmd::WatchSlides(Watch {
+            item,
+            song,
+            mut slides,
+        }) => {
+            let what = match (item, song) {
+                (Some(item), None) => What::Item(item),
+                (None, Some(song)) => What::Song(song),
+                _ => {
+                    return Err(
+                        "That is no command of this daemon: name an \"item\" or a \"song\".".into(),
+                    )
+                }
+            };
+            slides.truncate(200);
+            return Ok(Asked::WatchSlides(what, slides));
+        }
+        Cmd::DrawSlides { mut ids } => {
+            ids.truncate(16);
+            return Ok(Asked::DrawSlides(ids));
+        }
         Cmd::OpenSong { song } => return Ok(Asked::OpenSong(song)),
         Cmd::BreakSong { song } => return Ok(Asked::BreakSong(song)),
         Cmd::Song { song } => return Ok(Asked::Song(song)),

@@ -4,7 +4,7 @@
 //! decisions and talks only through channels. A thread that stops changes nothing on the screens: a feed goes on with
 //! the picture it has.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fs::File;
 use std::io::Write;
 use std::net::{Shutdown, SocketAddr, TcpStream};
@@ -15,7 +15,7 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cmverse_core::{Answer, Failed, Monitor, OutputState, Scene, Scenes, State};
+use cmverse_core::{Answer, Failed, Monitor, OutputState, Ready, Scene, Scenes, State};
 use cmverse_draw::Drawing;
 use serde_json::{json, Value};
 use tungstenite::protocol::Role;
@@ -26,7 +26,7 @@ use crate::feed::Order;
 use crate::follow::{wanted, Do, Follow, Output};
 use crate::gpu::{Area, Gpu, Picture, Route};
 use crate::measure::Row;
-use crate::paint::{edit_size, make, renewing, screen_size};
+use crate::paint::{make, renewing, screen_size, size_within};
 use crate::pattern::test_scene;
 use crate::system;
 
@@ -96,11 +96,24 @@ enum Event {
         id: String,
         png: Option<String>,
     },
+    /// The picture of a slide that is not on (UI-08): its id and its PNG, `None` when it could not be made.
+    Slide {
+        id: String,
+        png: Option<String>,
+    },
     /// The test picture of this key, when it could be made.
     Tested(String, Option<Picture>),
     /// A row of the output of this name.
     Row(String, Row),
     Said(String),
+}
+
+/// What is drawn for the apps alone and never reaches a screen (LAY-08, UI-08).
+enum Apart {
+    /// A layout being edited: its layout, the id it was asked with and its scene.
+    Layout(String, String, Scene),
+    /// Slides that are not on, in the order they are wanted.
+    Slides(Vec<Ready>),
 }
 
 /// Starts the link, the painter and the loop, and returns. No output exists until the first scenes ask for one.
@@ -152,20 +165,42 @@ pub fn start(
             }
         }
     });
-    // A layout being edited is drawn on a thread of its own and never reaches a screen (LAY-08): only the newest is drawn.
-    let (edit, edits) = channel::<(String, String, Scene)>();
+    // A layout being edited and slides that are not on are drawn on a thread of their own and never reach a screen
+    // (LAY-08, UI-08): only the newest layout and the newest row of slides count, and the layout goes first.
+    let (edit, edits) = channel::<Apart>();
     let e = events.clone();
     std::thread::spawn(move || {
         let mut draw = renewing();
-        while let Ok(mut asked) = edits.recv() {
-            while let Ok(newer) = edits.try_recv() {
-                asked = newer;
+        let mut picture = |scene: &Scene, bounds| {
+            let (w, h) = size_within(scene, bounds);
+            catch_unwind(AssertUnwindSafe(|| preview(&mut draw, scene, w, h))).unwrap_or(None)
+        };
+        let mut layout = None;
+        let mut row = VecDeque::new();
+        loop {
+            // It waits only with nothing to draw; all that has come by then counts before the next drawing.
+            let first = if layout.is_none() && row.is_empty() {
+                let Ok(asked) = edits.recv() else { return };
+                Some(asked)
+            } else {
+                None
+            };
+            for asked in first.into_iter().chain(edits.try_iter()) {
+                match asked {
+                    Apart::Layout(name, id, scene) => layout = Some((name, id, scene)),
+                    Apart::Slides(slides) => row = VecDeque::from(slides),
+                }
             }
-            let (layout, id, scene) = asked;
-            let (w, h) = edit_size(&scene);
-            let png =
-                catch_unwind(AssertUnwindSafe(|| preview(&mut draw, &scene, w, h))).unwrap_or(None);
-            if e.send(Event::Edited { layout, id, png }).is_err() {
+            let drawn = if let Some((layout, id, scene)) = layout.take() {
+                let png = picture(&scene, (1920, 1080));
+                Event::Edited { layout, id, png }
+            } else if let Some(Ready { id, scene }) = row.pop_front() {
+                let png = picture(&scene, (480, 270));
+                Event::Slide { id, png }
+            } else {
+                continue;
+            };
+            if e.send(drawn).is_err() {
                 return;
             }
         }
@@ -416,8 +451,8 @@ struct Loop {
     fresh: bool,
     /// The rows that brought a picture, written as they come: `asked,handed,shown` (ENG-03).
     written: Option<File>,
-    /// Layouts being edited, to be drawn apart from everything else (LAY-08): layout, id and scene.
-    edit: Option<Sender<(String, String, Scene)>>,
+    /// What is drawn for the apps alone, apart from everything else (LAY-08, UI-08).
+    edit: Option<Sender<Apart>>,
 }
 
 impl Loop {
@@ -526,6 +561,13 @@ impl Loop {
                             .to_string(),
                     );
                 }
+                vec![]
+            }
+            // Also without a picture, so that nobody waits for it (UI-08).
+            Event::Slide { id, png } => {
+                self.write(
+                    json!({"v": 1, "type": "slide_picture", "id": id, "png": png}).to_string(),
+                );
                 vec![]
             }
             Event::Tested(key, picture) => {
@@ -779,10 +821,24 @@ impl Loop {
                 match (field("layout"), field("id"), scene) {
                     (Some(layout), Some(id), Some(scene)) => {
                         if let Some(edit) = &self.edit {
-                            drop(edit.send((layout, id, scene)));
+                            drop(edit.send(Apart::Layout(layout, id, scene)));
                         }
                     }
                     _ => self.follow.garbled(),
+                }
+            }
+            // Slides that are not on go the same way (UI-08).
+            (Some(1), Some("draw_slides")) => {
+                let slides = value
+                    .get("slides")
+                    .and_then(|v| serde_json::from_value::<Vec<Ready>>(v.clone()).ok());
+                match slides {
+                    Some(slides) => {
+                        if let Some(edit) = &self.edit {
+                            drop(edit.send(Apart::Slides(slides)));
+                        }
+                    }
+                    None => self.follow.garbled(),
                 }
             }
             (Some(1), Some("identify")) => match value.get("display").and_then(Value::as_str) {

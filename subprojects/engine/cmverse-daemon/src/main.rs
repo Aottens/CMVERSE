@@ -6,6 +6,7 @@ mod library;
 mod output;
 mod save;
 mod server;
+mod slides;
 mod state;
 mod watch;
 
@@ -230,6 +231,8 @@ struct Client {
     queue: SyncSender<Message>,
     /// What the output said last and the scenes it was sent last.
     output: Option<Heard>,
+    /// The slides an app has in sight and waits for (UI-08).
+    slides: slides::Watched,
 }
 
 #[derive(Default)]
@@ -238,6 +241,8 @@ struct Heard {
     told: Option<String>,
     /// The last picture of each screen, as the text it came in (UI-11).
     pictures: BTreeMap<String, String>,
+    /// Whether it has been told the slides to draw that were asked before its first answer (ENG-07).
+    greeted: bool,
 }
 
 /// Give each client the message `say` has for it, if any; one whose queue is full or gone is let go.
@@ -253,6 +258,17 @@ fn tell(clients: &mut Vec<Client>, mut say: impl FnMut(&mut Client) -> Option<Me
         }
         kept
     });
+}
+
+/// Has the outputs draw what all apps wait for, when an ask changed that; `told` is what they were told last.
+fn redraw(clients: &mut Vec<Client>, told: &mut Vec<String>) {
+    let (ids, message) = slides::asked(clients.iter().map(|c| &c.slides));
+    if ids != *told {
+        *told = ids;
+        tell(clients, |c| {
+            (c.output.as_ref()?.greeted).then(|| Message::text(message.clone()))
+        });
+    }
 }
 
 /// Tells the watch how many outputs there are, when that changed.
@@ -433,13 +449,23 @@ fn main() -> ExitCode {
     // What the watch said about the output, and whether its first answer has decided about ENG-06.
     let (mut restarted, mut keeps, mut cannot) = (false, false, None::<String>);
     let (mut decided, mut reported) = (false, 0);
+    // The ids of the slides the outputs are to draw.
+    let mut drawing: Vec<String> = Vec::new();
     let clock = || u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     // A first event of nothing happening gives the saver its first text and `last` its first state.
     for event in std::iter::once(Event::Saving(false)).chain(rx) {
+        // Whether this can have changed a slide's picture: a command of an app that is not Go or the like.
+        let mut repaint = false;
         match event {
             Event::Connected(id, is_output, queue) => {
                 let output = is_output.then(Heard::default);
-                clients.push(Client { id, queue, output });
+                let slides = slides::Watched::default();
+                clients.push(Client {
+                    id,
+                    queue,
+                    output,
+                    slides,
+                });
                 // An output hears nothing until it has said what is on.
                 tell(&mut clients, |c| {
                     (c.id == id && c.output.is_none()).then(|| Message::Text(last.clone()))
@@ -460,6 +486,7 @@ fn main() -> ExitCode {
             }
             Event::Gone(id) => {
                 clients.retain(|c| c.id != id);
+                redraw(&mut clients, &mut drawing);
                 count(&clients, &mut reported, watch.as_ref());
             }
             Event::Saving(now) => failing = now,
@@ -499,6 +526,14 @@ fn main() -> ExitCode {
                             });
                             continue;
                         }
+                        // Passed on as it came, to each app that still waits for it.
+                        Ok((t, output::Seen::SlidePicture(slide))) => {
+                            drawing.retain(|d| *d != slide);
+                            tell(&mut clients, |c| {
+                                c.slides.drawn(&slide).then(|| Message::text(t))
+                            });
+                            continue;
+                        }
                         Ok((t, output::Seen::Other)) => match output::answer(t) {
                             Ok(answer) => {
                                 if !std::mem::replace(&mut decided, true) && show.live().black {
@@ -515,7 +550,17 @@ fn main() -> ExitCode {
                         Err(e) => Some(e),
                     }
                 } else {
-                    match text.and_then(state::command) {
+                    let asked = text.and_then(state::command);
+                    repaint = !matches!(
+                        asked,
+                        Ok(Asked::Live(
+                            Command::Go
+                                | Command::Back
+                                | Command::ToSlide { .. }
+                                | Command::ToPart(_)
+                        ))
+                    );
+                    match asked {
                         Ok(Asked::Live(command)) => {
                             refused = show.apply(clock(), command).err().map(|e| e.to_string());
                             restarted &= refused.is_some();
@@ -582,6 +627,21 @@ fn main() -> ExitCode {
                             }
                             continue;
                         }
+                        Ok(Asked::WatchSlides(what, asked)) => {
+                            tell(&mut clients, |c| {
+                                (c.id == id)
+                                    .then(|| Message::text(c.slides.watch(&show, &what, &asked)))
+                            });
+                            redraw(&mut clients, &mut drawing);
+                            continue;
+                        }
+                        Ok(Asked::DrawSlides(ids)) => {
+                            if let Some(c) = clients.iter_mut().find(|c| c.id == id) {
+                                c.slides.want(&ids);
+                            }
+                            redraw(&mut clients, &mut drawing);
+                            continue;
+                        }
                         Ok(Asked::OpenSong(song)) => match show.library().songs.get(&song) {
                             Some(song) => {
                                 let answer = state::song(song);
@@ -599,10 +659,21 @@ fn main() -> ExitCode {
                                 .broken(&song, &mut |layer, size| fits(&mut painter, layer, size));
                             let why = show.check_song(&song).err().map(|e| e.to_string());
                             let there = show.same_title(&song);
-                            let answer = state::broken(&song, &wrong, parts, why, there);
+                            let answer = state::broken(&song, &wrong, parts.clone(), why, there);
                             tell(&mut clients, |c| {
                                 (c.id == id).then(|| Message::text(answer.clone()))
                             });
+                            // Its slides may be in sight (SNG-05): kept, so that they are broken once.
+                            if let Some(c) = clients.iter_mut().find(|c| c.id == id) {
+                                c.slides.typed(song, parts);
+                            }
+                            tell(&mut clients, |c| {
+                                (c.id == id)
+                                    .then(|| c.slides.say(&show))
+                                    .flatten()
+                                    .map(Message::text)
+                            });
+                            redraw(&mut clients, &mut drawing);
                             continue;
                         }
                         // The editor's *Save* is not refused while locked. Its answer goes before the state.
@@ -708,6 +779,19 @@ fn main() -> ExitCode {
             heard.told = Some(scenes.text.clone());
             Some(Message::text(scenes.text.clone()))
         });
+        // ENG-07: an output that answered for the first time draws what is still asked, after its scenes.
+        let new =
+            |c: &Client| (c.output.as_ref()).is_some_and(|h| h.answer.is_some() && !h.greeted);
+        if clients.iter().any(new) {
+            let (ids, message) = slides::asked(clients.iter().map(|c| &c.slides));
+            tell(&mut clients, |c| {
+                let first = new(c);
+                if let Some(heard) = &mut c.output {
+                    heard.greeted |= first;
+                }
+                (first && !ids.is_empty()).then(|| Message::text(message.clone()))
+            });
+        }
         let answers: Vec<&output::Answer> = clients
             .iter()
             .filter_map(|c| c.output.as_ref()?.answer.as_ref())
@@ -756,6 +840,11 @@ fn main() -> ExitCode {
             tell(&mut clients, |c| {
                 c.output.is_none().then(|| Message::Text(last.clone()))
             });
+        }
+        // After the state: the slides in sight that would be drawn otherwise now (UI-08).
+        if repaint {
+            tell(&mut clients, |c| c.slides.say(&show).map(Message::text));
+            redraw(&mut clients, &mut drawing);
         }
     }
     ExitCode::SUCCESS

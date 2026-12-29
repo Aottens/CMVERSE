@@ -288,15 +288,7 @@ struct SongEditor: View {
             LazyVStack(spacing: 0) {
                 ForEach(slides.indices, id: \.self) { i in
                     if let slide = slides[safe: i] {
-                        VStack(alignment: .leading, spacing: 2) {
-                            if let label = slide.label { Text(label).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg) }
-                            Text(slide.text).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg2)
-                            if let second = draft.tab.flatMap({ slide.translations?[$0] }) {
-                                Text(second).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg)
-                            }
-                        }
-                        .padding(6).frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .combine)
+                        Beside(song: draft.id, index: i, slide: slide, second: draft.tab.flatMap { slide.translations?[$0] })
                         HLine()
                     }
                 }
@@ -304,6 +296,37 @@ struct SongEditor: View {
         }
         .frame(maxHeight: .infinity)
         .accessibilityLabel(Words.songSlides)
+    }
+}
+
+/// One slide beside the text: its label and picture, its words until that comes, and under it the open language's.
+private struct Beside: View {
+    @Environment(\.theme) private var t
+    @EnvironmentObject private var pictures: SlidePictures
+    let song: String
+    let index: Int
+    let slide: EngineState.Slide
+    let second: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let label = slide.label { Text(label).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg) }
+            // Its place is that of the picture, also without one, so that the slides under it do not jump while typing.
+            ZStack(alignment: .topLeading) {
+                Color.clear.aspectRatio(16 / 9, contentMode: .fit)
+                if let picture = pictures.picture(.song(song), index, slide.text) {
+                    SlidePicture(image: picture).aspectRatio(16 / 9, contentMode: .fit)
+                } else {
+                    Text(slide.text).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg2)
+                }
+            }
+            if let second { Text(second).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg) }
+        }
+        .padding(6).frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear { pictures.see(.song(song), index, true) }
+        .onDisappear { pictures.see(.song(song), index, false) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Words.slideLabel(index + 1, slide.label, slide.text, second))
     }
 }
 

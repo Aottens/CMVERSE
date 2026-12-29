@@ -317,8 +317,8 @@ import XCTest
         XCTAssertEqual(try words(), none, "another song's")
         fake.say(try Self.broken((1...8).map { ("V\($0)", "The morning comes\nand every window") }))
         await eventually("the slides") { engine.broken?.song == "morning" }
-        desk.wait { ((try? words()) ?? 0) > none + 30 }
-        XCTAssertGreaterThan(try words(), none + 30)
+        desk.wait { ((try? words()) ?? 0) > none + 10 }
+        XCTAssertGreaterThan(try words(), none + 10)
     }
 
     /// *Save* is off with the reason: nothing changed, or what the engine says it would refuse.

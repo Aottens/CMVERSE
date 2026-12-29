@@ -59,6 +59,7 @@ struct MainScreen: View {
         }
         .background(theme.bg)
         .environment(\.theme, theme)
+        .environmentObject(engine.slidePictures)
         .preferredColorScheme(day ? .light : .dark)
         .onChange(of: engine.state) { old, new in if let new { ui.follow(from: old, to: new) } }
     }

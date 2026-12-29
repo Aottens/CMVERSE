@@ -76,7 +76,7 @@ import XCTest
         let desk = Desk(engine)
         defer { desk.close() }
         let seen = try desk.picture()
-        let under = { (n: Int) in let (x, y) = desk.cell(n); return seen[x + 90, y - 20] }
+        let under = { (n: Int) in let (x, y) = desk.cell(n); return seen[x + 90, y + 50] }
         XCTAssertTrue(near(under(1), bg))
         XCTAssertTrue(near(under(2), bg))
         XCTAssertTrue(near(under(3), surf), "live")

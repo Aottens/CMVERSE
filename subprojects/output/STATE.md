@@ -58,9 +58,12 @@ What is true now, for the next build. History is in git.
   and every route (`feed.rs`, the test picture) cuts its part from it. `draw` shows only a layer's `view`, at the view's size; fitting
   and the safe area stay the whole canvas's. Measured in `cmverse-draw/tests/wide.rs`, `cmverse-output/tests/wide.rs` and the `lay_07_…`
   tests of `tests/live.rs`. A 5760 × 1080 room is three times the pixels to draw: ENG-03 again with it in VSA-05g.
-- The editor's picture (LAY-08, LAY-10): `draw_layout` from the daemon goes to a thread of its own with its own painter, which draws
-  the newest of those waiting at `paint::edit_size` (its proportion inside 1920 × 1080) as an RGB PNG (`preview`), sent as
-  `layout_picture`; no feed, follower or answer sees it. Measured in the `lay_08_…` and `lay_10_…` tests of `tests/live.rs`.
+- The pictures drawn apart (LAY-08, UI-08, LAY-10): `draw_layout` and `draw_slides` from the daemon go to a thread of its own with its own
+  painter (`Apart` in `live.rs`). It draws the newest layout first (`layout_picture`, its proportion inside 1920 × 1080), then the slides
+  one by one in their order (`slide_picture`, inside 480 × 270; `null` when it fails), as RGB PNGs (`preview`, `paint::size_within`); a
+  newer row of slides takes the place of the rest. No feed, follower or answer sees it. Measured in the `lay_08_…`, `lay_10_…` and
+  `ui_08_…` tests of `tests/live.rs`. A slide takes about half a millisecond on the owner's Mac; `scripts/latency.sh --pictures` measures
+  Go while they are drawn without end. A picture or video in a slide (VSA-06, VSA-07) will make them slower: measure again.
 - The answer tells every display (`displays`, OUT-02) and each output's state (`outputs`, OUT-09): `Loop::answer()`. *Gone* comes from the
   stage's `Seen` (`display.rs`), which the main thread fills where it follows the displays; the line of a gone display is in `failed` while
   it lasts (OUT-04). `tests/live.rs` compares answers without those two keys; the unit tests in `live.rs` hold them.

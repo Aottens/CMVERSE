@@ -134,8 +134,16 @@ func near(_ a: UInt32, _ b: UInt32) -> Bool {
         let zones = Zones(width: view.frame.width), left = zones.rail + zones.service + 2
         let columns = CGFloat(zones.columns), width = (view.frame.width - left - zones.screens - 1 - 6 - 2 * (columns - 1)) / columns
         let column = CGFloat((n - 1) % zones.columns), row = CGFloat((n - 1) / zones.columns)
-        return (left + 3 + column * (width + 2) + width / 2, zones.status + 1 + 23 + under + 3 + row * 98 + 48)
+        let height = 24 + (width - 4) * 9 / 16 + 4
+        return (left + 3 + column * (width + 2) + width / 2, zones.status + 1 + 23 + under + 3 + row * (height + 2) + height / 2)
     }
+
+    /// A cell of the slides at 1280 wide: a line with its number, label and key, then a picture of 16:9 inside the edge, then the line under it.
+    static let cellSize: CGSize = {
+        let zones = Zones(width: 1280), columns = CGFloat(zones.columns)
+        let width = (1280 - zones.rail - zones.service - 2 - zones.screens - 1 - 6 - 2 * (columns - 1)) / columns
+        return CGSize(width: width, height: 24 + (width - 4) * 9 / 16 + 4)
+    }()
 
     func picture() throws -> Picture {
         let width = view.frame.width, height = view.frame.height
@@ -212,8 +220,13 @@ final class FakeEngine: @unchecked Sendable {
         }
     }
 
-    /// What the apps sent, in order.
-    var heard: [String] { queue.sync { said } }
+    private static func isAsking(_ text: String) -> Bool { text.contains(#""cmd":"watch_slides""#) || text.contains(#""cmd":"draw_slides""#) }
+
+    /// What the apps sent, in order, but for the pictures they asked: the pages do that by themselves.
+    var heard: [String] { queue.sync { said.filter { !Self.isAsking($0) } } }
+
+    /// What they asked for the pictures of slides (UI-08).
+    var asked: [String] { queue.sync { said.filter(Self.isAsking) } }
 
     func say(_ text: String) { queue.sync { apps.forEach { send(text, to: $0) } } }
 
