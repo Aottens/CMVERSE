@@ -16,6 +16,8 @@ Way Home* has blank lines and a `/`.
 - [ ] Type a line with `V9` in it: it is named, and *Save* works. Leave a part out: it is named.
 - [ ] Drag a part into the order, a part along it, and take one out. Empty the line: the order is that of the text.
 - [ ] *Standard* empty and `[Chorus]` twice in the text: the order has two C. Click a part, drag one, take one out: both C stay.
+- [ ] The same, with other words in the second `[Chorus]`: no note while the line is empty. Click a part: the line is there, and the note says
+      that a later C is not sung and to label it `Chorus 2`. *Save* stays on. Give it that label and put `C2` in the line: no note.
 - [ ] *New arrangement…*, a name, drag parts in; *Remove* takes it away, never *Standard*.
 
 ## 3. Languages
@@ -36,6 +38,11 @@ Way Home* has blank lines and a `/`.
 ## 5. Leaving
 - [ ] With a change: another song, ↓ in the search, another page: each asks. *Stay* keeps what was typed, *Leave* drops it.
 - [ ] Search for something else with a change: the song stays open.
+
+- [ ] With a change: ⌘Q, *Quit* in the menu and closing the window ask, with *Save*, *Don't Save* and *Cancel*, and say that the screens go
+      dark while an output is on. Return and *Cancel* leave everything open, with what was typed.
+- [ ] *Don't Save* quits; after a start on the same data (`CMVERSE_KEEP=1 scripts/try.sh window`) the change is not there. *Save* quits; it is there.
+- [ ] No title: *Save* is off in the question, with the reason. A layout with a change while *Lock screens* is on: the same.
 
 ## 6. A new song
 - [ ] Search for something that is not there, *New song*: that is the title, with the cursor behind it; nothing is live.

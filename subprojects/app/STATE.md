@@ -23,8 +23,10 @@ What is true now, for the next build. History is in git.
 - *Looks* in the status bar (LAY-05): a `BarToggle` per look of the state's `looks`, the live one (`look`) on; a click sends `choosing`.
   Many looks would crowd the bar: a menu then, which `Desk` cannot click. Not seen by a person yet.
 - *Lock* in the status bar is the engine's `locked` (OUT-09); the editor is off with `routesOff` while it is on.
-- *Quit* (`Quit.swift`, UI-14, UI-18): ⌘Q, the menu and closing the main window ask while an output is there, send `quit`, and
-  `DaemonLauncher.quit()` keeps the launcher from starting the daemon again.
+- *Quit* (`Quit.swift`, UI-14, UI-18): ⌘Q, the menu and closing the main window go through `Quitting.begin`: it asks while an output is
+  there and when `UIState.unsaved` says that a song or a layout would be lost, also without an engine. *Save* there waits for the engine's
+  word (`Quitting.save`: the `song` answer, or the state with the layout), 3 s at most; refused, the app stays. Then `quit` is sent and
+  `DaemonLauncher.quit()` keeps the launcher from starting the daemon again. A new thing that can be typed and not saved goes in `unsaved`.
 - The state's `layouts` (LAY-08) are `EngineState.Layout`: what the editor reads (size, `stage`, zones, each box's place, kind and zone)
   and `whole`, the object as it came (`JSON`), which `Command.layout` sends back so that what the app does not model survives.
   `Command.removeLayout`; `layoutsOff` is the lock's (`Words.lockedLayouts`). `Layout.editing` changes the whole JSON and decodes it again.
@@ -60,7 +62,8 @@ What is true now, for the next build. History is in git.
   answer comes, never a state. Every change of `breaking` sends `break_song`; `EngineClient.broken` has the slides, labels, notes, headings
   and why *Save* would be refused, all the engine's. `UIState.type(in:)` is the only way to type: a song that was left takes nothing.
   `SongEditor.swift` is the page beside the 160 pt list; its chips drag as `SongDraft.Chip`, a type that is no text, so that one dropped
-  on a text field puts nothing there. *Quit* does not ask about what was typed, as on the *Layouts* page.
+  on a text field puts nothing there. `SongDraft.saw` counts the parts
+  each label had since *Save* and sends them as `most` (SNG-02).
   A field here reads `now`, not the `draft` the page was drawn with: one key behind, a `TextEditor` refills and its cursor jumps to the
   end. Notes are a `TextEditor` too, as Return in a `TextField` selects it all. Tried by hand: `tests/manual/runs/2026-12-28-VSA-04f.md`.
   About 20 ms from a key to the slides (SNG-05). The keys go to the text by AppKit (`KeysInText`): `@FocusState` did not reach a text view

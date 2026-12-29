@@ -26,7 +26,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The library is SQLite, copied daily, each edit also a file in `Library/Edits`; a damaged one gives way to a copy.
   The *Songs* page (⌘2) searches it as one types, 10 000 songs in 12 ms, and makes and edits songs: one text, a tab per
-  language, the order typed or dragged, the slides beside. *Save* loses no text, for every service; what is on waits.
+  language, the order typed or dragged, the slides beside; it names a second chorus that is not sung. What is on waits.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
@@ -34,14 +34,15 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - The Screens page (⌘5) lists each display and what it carries; each output *On*, *Waiting* or *Gone*, and why. An
   output keeps its display on every cable and when it is renamed; a picture never leaves a display that is connected,
   and of two of a kind it does not go to the other by itself, after sleep neither.
-- The app shows each screen as the output drew it, before GO too, large on a click; *Quit* asks while an output is on.
+- The app shows each screen as the output drew it, before GO too; *Quit* asks while an output is on or work is unsaved.
 - The app wears the family's mark in Finder, the Dock and *About*, the README its lockup: copies from the brand repo.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
 1. VSA-04g, pictures of slides that are not on, for the slides zone and the song editor.
 2. Before the first service: FIX-104 (a blocker) with FIX-102, in one block; only with two displays of one kind.
-3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 105, 106, 109, 110, 112, 113: later. FIX-111 goes with VSA-04g's hand check.
+3. FIX-114: a chorus taken out can leave its translation with the other one. FIX-111 goes with VSA-04g's hand check.
+4. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 105, 106, 112, 116: later.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -57,8 +58,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Owner to decide
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
-- *Quit* loses a song or layout that is not saved: a line at UI-14 that it asks (advice: yes; FIX-109)?
-- Two `[Chorus]` with other words: does `C … C` sing the first, then the second (FIX-110)?
+- FIX-115: does *Quit* also ask when the library cannot be written, a full disk (advice: yes)?
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
 - IDEA-03, editing looks: phase and page (`IDEAS.md`). The price of the family; contributor agreement (`DECISIONS.md`).
 - IDEA-05: *Fill the box*, one size per item, opacity and radius in the editor; does LAY-08 name them (`IDEAS.md`).
