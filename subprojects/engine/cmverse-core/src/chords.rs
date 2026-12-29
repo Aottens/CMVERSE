@@ -145,6 +145,11 @@ fn moved_chord(name: &str, by: usize, names: &[&str; 12]) -> Option<String> {
     (!out.is_empty()).then_some(out)
 }
 
+/// Whether `name`, as it stands between brackets or above the words, reads as a chord. No chord is longer than 32 bytes.
+pub fn is_chord(name: &str) -> bool {
+    name.len() <= 32 && moved_chord(name, 0, &SHARPS).is_some()
+}
+
 /// The text with its chords moved from the key `from` to the key `to` (SNG-13). As it was when a key is not read or
 /// both are the same; what is no chord stays as typed.
 pub(crate) fn moved(text: &str, from: &str, to: &str) -> String {

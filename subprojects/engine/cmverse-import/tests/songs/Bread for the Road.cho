@@ -1,0 +1,24 @@
+{title: Bread for the Road}
+{subtitle: a song for leaving}
+{composer: Testa Writer}
+{lyricist: Probe Poet}
+{artist: The Examples}
+{copyright: 2021 Example Songs}
+{ccli: 9900002}
+{key: G}
+{tempo: 92}
+{capo: 2}
+# a remark for the typist
+{start_of_verse: Verse 1}
+[G]Bread for the [C]road and a [G]coat for the rain
+{end_of_verse}
+{start_of_chorus}
+[C]Go with the [G]morning
+{end_of_chorus}
+{start_of_verse: Verse 2}
+[G]Salt for the [C]table and [G]oil for the lamp
+{end_of_verse}
+{chorus}
+{start_of_tab}
+e|--0--|
+{end_of_tab}

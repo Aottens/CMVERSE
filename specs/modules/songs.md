@@ -63,7 +63,8 @@ One database for all songs: every song once, found at once, right everywhere aft
   *changed against yours*, *not read*, *new*, *the same* (SNG-16). A new song has *Import* (chosen) or *Leave out*. A changed one shows what
   differs, both texts side by side, and *Keep yours* (chosen) or *Keep both*, which adds the file's song beside yours with an id of its own;
   one choice can be set for all changed ones at once. *Take theirs* is SNG-19. The button says what it will do (`Import 312 songs`).
-  *Cancel* saves nothing. *Borrowed:* Quelea, OnSong. Tests `sng_10_…`.
+  *Cancel* saves nothing.
+  The sheet takes the middle of the window (UI-06), so GO, the keys and the screens stay at hand. *Borrowed:* Quelea, OnSong. Tests `sng_10_…`.
 - **SNG-11** **Export** writes OpenLyrics, one song or all: the library can always leave CMVERSE. A round trip keeps titles,
   authors, numbers, parts, arrangements and languages. Tests `sng_11_…`.
 - **SNG-12** **Earlier versions.** Every saved edit keeps the version before it, with date and Mac, 20 per song. Any of them

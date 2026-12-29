@@ -1,0 +1,15 @@
+[package]
+name = "cmverse-import"
+description = "Reads songs of other programs into the core's Song and compares them with a library. Pure, no I/O."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+cmverse-core = { path = "../cmverse-core" }
+roxmltree = "0.21"
+
+[lints]
+workspace = true

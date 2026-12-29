@@ -108,7 +108,7 @@ const NAMES: [(char, &str, &[&str]); 8] = [
 ];
 
 /// The label a line names, if it is a heading: `[Verse 1]`, `[ chorus ]` or `V1:`.
-fn heading(line: &str) -> Option<PartLabel> {
+pub fn heading(line: &str) -> Option<PartLabel> {
     let line = line.trim();
     if let Some(inner) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
         let inner = inner.trim();

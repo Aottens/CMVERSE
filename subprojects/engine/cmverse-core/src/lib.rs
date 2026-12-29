@@ -11,7 +11,7 @@ mod search;
 mod show;
 mod text;
 
-pub use chords::{chords, without_chords, Chord};
+pub use chords::{chords, is_chord, without_chords, Chord};
 pub use contract::{
     Answer, Coming, Failed, Monitor, Output, OutputState, Ready, Rect, Route, Scenes, State,
 };
@@ -21,8 +21,9 @@ pub use model::{
     TextStyle, VerticalAlign, Zone, ZoneOf,
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
+pub use search::phrase;
 pub use show::{Air, Command, Place, Show, Shown};
-pub use text::{Known, Typed};
+pub use text::{heading, Known, Typed};
 
 use thiserror::Error;
 
