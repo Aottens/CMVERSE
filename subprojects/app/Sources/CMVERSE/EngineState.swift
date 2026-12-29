@@ -119,6 +119,9 @@ struct EngineState: Decodable, Equatable {
     var isBlackOn: Bool { blackOn == true }
     var isCleared: Bool { cleared == true }
     var canRestore: Bool { restore == true }
+    /// LIV-09: a screen would look different after `update_live`.
+    private let changed: Bool?
+    var isChanged: Bool { changed == true }
     let why: String?
     /// Both are newer than the first engines, so an older one is still read.
     let saved: Bool?
@@ -181,7 +184,7 @@ struct EngineState: Decodable, Equatable {
     var layouts: [Layout] { layoutList ?? [] }
 
     private enum CodingKeys: String, CodingKey {
-        case service, live, next, black, blackOn = "black_on", covered, cleared, restore, why, saved, leading, songs, search, foundIDs = "found", screens, messages, output, displays, outputs, routes, locked, look, looks
+        case service, live, next, black, blackOn = "black_on", covered, cleared, restore, changed, why, saved, leading, songs, search, foundIDs = "found", screens, messages, output, displays, outputs, routes, locked, look, looks
         case names = "screen_names", layoutList = "layouts"
     }
     var lockSwitch: Command { .lock(!isLocked) }

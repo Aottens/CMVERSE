@@ -564,6 +564,7 @@ fn main() -> ExitCode {
                                 | Command::ClearAll
                                 | Command::Restore
                                 | Command::Black(_)
+                                | Command::UpdateLive
                         ))
                     );
                     match asked {

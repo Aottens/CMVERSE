@@ -136,6 +136,7 @@ pub fn state(
         "covered": covered,
         "cleared": show.live().cleared(),
         "restore": show.can_restore(),
+        "changed": show.changed(),
         "next": show.next().ok(),
         "why": show.next().err().map(|e| e.to_string()),
         "screens": screens,
@@ -227,6 +228,7 @@ enum Cmd {
     Clear { layer: Option<Clear> },
     Restore,
     Black { on: bool },
+    UpdateLive,
     Look { look: String },
     Add { item: Item, after: Option<String> },
     Move { item: String, after: Option<String> },
@@ -386,6 +388,7 @@ pub fn command(text: &str) -> Result<Asked, String> {
         } => Command::ClearSlide,
         Cmd::Restore => Command::Restore,
         Cmd::Black { on } => Command::Black(on),
+        Cmd::UpdateLive => Command::UpdateLive,
         Cmd::Look { look } => Command::ChooseLook(look),
         Cmd::Quit => return Ok(Asked::Quit),
     }))

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// UI-05: search, the messages of the engine, and the keys for the clears, *Restore*, Logo, Black and Back (LIV-04, 06..08).
+/// UI-05: search, the messages of the engine, *Update live* (LIV-09), and the keys for the clears, *Restore*, Logo, Black and Back (LIV-04, 06..08).
 /// The keys of layers that do not exist yet, and Logo, are off until their build.
 struct BottomBar: View {
     @Environment(\.theme) private var t
@@ -18,6 +18,8 @@ struct BottomBar: View {
                     .accessibilityLabel(Words.find)
                 // The launcher's line says why, so it is the one in view.
                 MessageZone(lines: engine.problems + (launcherNote.map { [$0] } ?? []))
+                // LIV-09: only there while a screen would look different.
+                if engine.state?.isChanged == true { updateLive }
             }
             .frame(height: 36)
             HStack(spacing: 4) {
@@ -43,6 +45,17 @@ struct BottomBar: View {
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Words.bottomBar)
+    }
+
+    private var updateLive: some View {
+        Button { engine.send(.updateLive) } label: {
+            Text(Words.updateLive).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.amber).lineLimit(1)
+                .frame(width: 110, height: 36)
+                .overlay(Rectangle().strokeBorder(t.amber, lineWidth: 2))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatButton())
+        .off(engine.updateOff)
     }
 }
 

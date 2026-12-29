@@ -639,6 +639,10 @@ fn eng_02_a_new_break_changes_no_screen() {
     show.break_songs(&mut fits);
     assert_eq!(show.air(), &air);
     assert_eq!(slides(&show).len(), 4, "3 + 1 is 2 + 2 + 1, and the chorus");
+    // LIV-09: no words were edited, so there is nothing to update; the new breaks come with Go, as the layout does.
+    assert!(!show.changed());
+    show.apply(now, Command::UpdateLive).unwrap();
+    assert_eq!(show.air(), &air);
 }
 
 /// LAY-05: another look shows the live slide at once; its own breaks come with the next slides.

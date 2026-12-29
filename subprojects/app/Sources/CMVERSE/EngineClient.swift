@@ -8,6 +8,8 @@ enum Command: Equatable {
     case go, back, slide(item: String, index: Int), part(String), quit
     /// The clears, *Restore*, and *Black* on or off (LIV-06, LIV-07, LIV-08).
     case clearSlide, clearAll, restore, black(Bool)
+    /// The edit of the live slide is put on (LIV-09).
+    case updateLive
     /// Edits of the service (SVC-13, SVC-14): `after` nil is the top.
     case add(id: String, EngineState.New, after: String?)
     case move(item: String, after: String?)
@@ -40,6 +42,7 @@ enum Command: Equatable {
         case .clearAll: body["cmd"] = "clear"
         case .restore: body["cmd"] = "restore"
         case .black(let on): body["cmd"] = "black"; body["on"] = on
+        case .updateLive: body["cmd"] = "update_live"
         case .quit: body["cmd"] = "quit"
         case .add(let id, let new, let after):
             body["cmd"] = "add"; body["after"] = after ?? NSNull()
@@ -142,6 +145,9 @@ enum Command: Equatable {
 
     /// Why *Restore* brings nothing back (LIV-07).
     var restoreOff: String? { commandsOff ?? (state?.canRestore == true ? nil : Words.nothingToRestore) }
+
+    /// Why *Update live* puts nothing on (LIV-09): no engine, or the live slide is not in the song any more.
+    var updateOff: String? { commandsOff ?? (state?.live?.gone == true ? Words.liveSlideGone : nil) }
 
     /// Why Go brings nothing: no engine, or the engine's own words.
     var goOff: String? {

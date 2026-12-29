@@ -199,6 +199,8 @@ enum Words {
     static let logoKey = "L", blackKey = ".", backKey = "←"
     static let cleared = "Cleared"
     static let nothingToRestore = "Nothing to restore."
+    static let updateLive = "Update live"
+    static let liveSlideGone = "The slide that is on is not in the song any more."
     static func more(_ n: Int) -> String { "+\(n)" }
     static let messages = "Messages"
     static let bottomBar = "Search, layers and keys"

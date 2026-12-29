@@ -62,6 +62,8 @@ pub enum CoreError {
     StageOverlap { layout: String, a: usize, b: usize },
     #[error("The layout “{layout}” is used by the look “{look}”, so it cannot be removed.")]
     LayoutInUse { layout: String, look: String },
+    #[error("The slide that is on is not in the song any more, so there is nothing to update. Go brings the next one.")]
+    LiveSlideGone,
     #[error("The service has no slides.")]
     NoSlides,
     #[error("This is the last slide of the service.")]

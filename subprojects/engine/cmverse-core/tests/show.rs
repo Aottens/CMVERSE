@@ -490,7 +490,8 @@ fn not_live() -> Vec<Command> {
             | Command::ClearSlide
             | Command::ClearAll
             | Command::Restore
-            | Command::Black(_) => {
+            | Command::Black(_)
+            | Command::UpdateLive => {
                 panic!("live")
             }
             Command::SetSong(_)

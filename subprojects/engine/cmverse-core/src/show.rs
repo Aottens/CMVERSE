@@ -37,6 +37,8 @@ pub enum Command {
     Restore,
     /// *Black* on or off (LIV-08).
     Black(bool),
+    /// *Update live*: what was edited in the live slide is put on, in place (LIV-09).
+    UpdateLive,
     SetSong(Song),
     RemoveSong(String),
     SetLayout(Layout),
@@ -801,6 +803,12 @@ impl Show {
                 }
                 return Ok(());
             }
+            Command::UpdateLive => {
+                if let Some(air) = self.updated()? {
+                    self.air = air;
+                }
+                return Ok(());
+            }
             Command::AddItem { item, after } => {
                 let mut service = self.service.clone();
                 let at = place(&service.items, &after)?;
@@ -914,28 +922,7 @@ impl Show {
                 library.layouts.insert(id.to_string(), layout.clone());
             }
         }
-        let mut take = |item: &Item| {
-            let from = self.library_of(item);
-            if let (Content::Song { song: id, .. }, Some(song)) = (&item.content, item.song(from)) {
-                library.songs.insert(id.clone(), song.clone());
-                if let Some(breaks) = from.breaks.get(id) {
-                    library.breaks.insert(id.clone(), breaks.clone());
-                }
-            }
-        };
-        if let Some(item) = service.item(&slide.item) {
-            take(item);
-        }
-        // The song of the next slide too: the stage shows it, and it outlives a deletion.
-        let after = service
-            .items
-            .iter()
-            .skip_while(|i| i.id != slide.item)
-            .skip(1)
-            .find(|i| !self.slides(i).is_empty());
-        if let Some(item) = after {
-            take(item);
-        }
+        self.take_songs(&service, &slide.item, &mut library);
         let look = look.clone();
         // A slide that is brought ends the clears and the black of a start; *Black* stays on (LIV-08).
         let mut taken = self.air.live.taken.clone();
@@ -950,6 +937,97 @@ impl Show {
             },
             chosen,
         })
+    }
+
+    /// Copies into `library` the songs, with their breaks, that the screens need with a slide of `item` live.
+    fn take_songs(&self, service: &Service, item: &str, library: &mut Library) {
+        let mut take = |item: &Item| {
+            let from = self.library_of(item);
+            if let (Content::Song { song: id, .. }, Some(song)) = (&item.content, item.song(from)) {
+                library.songs.insert(id.clone(), song.clone());
+                if let Some(breaks) = from.breaks.get(id) {
+                    library.breaks.insert(id.clone(), breaks.clone());
+                }
+            }
+        };
+        if let Some(it) = service.item(item) {
+            take(it);
+        }
+        // The song of the next slide too: the stage shows it, and it outlives a deletion.
+        let after = service
+            .items
+            .iter()
+            .skip_while(|i| i.id != item)
+            .skip(1)
+            .find(|i| !self.slides(i).is_empty());
+        if let Some(it) = after {
+            take(it);
+        }
+    }
+
+    /// What *Update live* would put on (LIV-09): the live service and songs as they are now, with the look, its
+    /// layouts, what was taken away and the chosen look as they are on. `None` when nothing is live.
+    fn updated(&self) -> Result<Option<Air>, CoreError> {
+        let Some(mut place) = self.place() else {
+            return Ok(None);
+        };
+        let service = self.live_service().clone();
+        let mut library = Library {
+            layouts: self.air.library.layouts.clone(),
+            ..Library::default()
+        };
+        self.take_songs(&service, &place.slide.item, &mut library);
+        // A song that was not edited keeps its breaks: another layout or language breaks it anew, and waits for Go.
+        for (id, song) in &self.air.library.songs {
+            if library.songs.get(id) == Some(song) {
+                match self.air.library.breaks.get(id) {
+                    Some(b) => library.breaks.insert(id.clone(), b.clone()),
+                    None => library.breaks.remove(id),
+                };
+            }
+        }
+        let content = |s: &Service, l: &Library| {
+            let item = s.item(&place.slide.item)?;
+            Some((item.content.clone(), item.song(l).cloned()))
+        };
+        if content(&service, &library) == content(&self.air.service, &self.air.library) {
+            if let Some(slide) = &self.air.live.slide {
+                place = Place {
+                    slide: slide.clone(),
+                    gone: false,
+                };
+            }
+        }
+        if place.gone {
+            return Err(CoreError::LiveSlideGone);
+        }
+        Ok(Some(Air {
+            library,
+            service,
+            look: self.air.look.clone(),
+            live: LiveState {
+                slide: Some(place.slide),
+                taken: self.air.live.taken.clone(),
+            },
+            chosen: self.air.chosen.clone(),
+        }))
+    }
+
+    /// Whether *Update live* has something to say (LIV-09): the live slide is gone, or a screen would look
+    /// different with nothing cleared or covered.
+    pub fn changed(&self) -> bool {
+        let mut new = match self.updated() {
+            Ok(Some(air)) => air,
+            Ok(None) => return false,
+            Err(e) => return e == CoreError::LiveSlideGone,
+        };
+        let mut old = self.air.clone();
+        old.live.taken.clear();
+        new.live.taken.clear();
+        let differs =
+            |screen| matches!((old.scene(screen), new.scene(screen)), (Ok(a), Ok(b)) if a != b);
+        let changed = old.screens().any(differs);
+        changed
     }
 
     /// The library with the item's song, and when it is gone there the air: a live song that is deleted is sung to

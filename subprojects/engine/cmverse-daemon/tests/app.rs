@@ -60,6 +60,7 @@ fn eng_05_an_app_gets_the_whole_state_at_once() {
             "covered": [],
             "cleared": false,
             "restore": false,
+            "changed": false,
             "next": {"item": "welcome", "index": 0, "aside": null},
             "why": null,
             "screens": {"room": null, "stream": null},
