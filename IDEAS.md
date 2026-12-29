@@ -18,6 +18,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-05 | The editor also sets *Fill the box* and one size per item (LAY-03), and a box's opacity and corner radius (LAY-01) | new | 1 (proposed) | LAY, UI |
 | IDEA-06 | CMVERSE and CMDMX on one network work together without setup: CMDMX's cues and looks fetched by name, tied to a slide, part or item, and looks opened in CMDMX for what is on screen | triaged | 2 with LNK-07 (owner 2026-12-21) | LNK, SVC |
 | IDEA-07 | Import an EasyWorship library, and an import manager that turns EasyWorship's and ProPresenter's templates into CMVERSE layouts, before beside after | new | 1 with VSA-11 (proposed) | SNG, LAY |
+| IDEA-08 | Development moves to a Mac that is always on, so that the work can go on without the owner at the desk | new | harness, after the version for the desk (proposed) | ARV, CHO, OPR |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -178,3 +179,21 @@ only itself. It lives in `cmverse-import` (pure), built in VSA-11. Nothing in VS
   description, which may differ from the old program?
 **Phase:** proposed 1, with VSA-11: SNG-10 extended by one format, and the template manager as a new criterion next to it; the
 owner confirms. The template manager may be large enough for a build of its own after VSA-11.
+
+### IDEA-08 — Development on a Mac that is always on (2026-12-29)
+**Owner's intent:** the building of CMVERSE moves to the owner's Mac mini later, so that it can always go on. CMDMX has a related idea, its
+IDEA-102: there the same Mac brings pull requests in one by one, each tested on the newest `main`.
+**What it touches now:** little, as nothing in the rules or scripts may name one Mac: no path, port, display or user name. A question for the
+owner can wait (CHO-12). What the operator run needs of a Mac is a list in its skill.
+**What it touches later:**
+- The gates before a PR: they measure on the Mac they run on (LAY-10's 200 ms, ENG-03's 50 ms). CI draws on no Apple chip any more (HAR-04), so that Mac
+  becomes the only one that measures.
+- Hand checks and operator runs: so far only tried logged in, with an unlocked screen and somebody near for the dialogs.
+- Full screen, a second display and gate 3: they stay where the displays and the owner are.
+**Open questions for the owner:**
+- What may go on while a red PR waits? Every build of the core, the daemon or the output is red (ARV-05) and builds go one at a time, so a night's work
+  stops at the first one.
+- Does CMVERSE get the merge train of CMDMX's IDEA-102, or only CMDMX?
+- Is a display connected to that Mac, or does it share its screen? Who answers a permission dialog, and may that be done from afar?
+- One user on that Mac for both projects, or one each? Both use computer use, and that has one screen.
+**Phase:** proposed: harness, after the version that can be used at the desk; the owner confirms. Nothing is set up yet: no Mac, no schedule, no runner.
