@@ -233,6 +233,65 @@ import XCTest
         XCTAssertEqual(asked.first?.buttons.last?.keyEquivalent, "\r")
     }
 
+    /// *Done* on a saving that failed closes the sheet, not the wait: the engine still tries.
+    func test_sng_18_done_on_a_failed_saving_is_not_forgotten() async throws {
+        let (fake, engine, ui, task) = try await saving()
+        defer { fake.stop(); task.cancel() }
+        let later = try imported(ui, saved: true)
+        ui.heard(try imported(ui, saved: false, why: "The disk is full."))
+        ui.importDone()
+        XCTAssertNil(ui.importing, "the Songs page is back")
+        XCTAssertTrue(ui.importIsSaving)
+        // *Import…* shows it again: another import would end the engine's word on this one.
+        ui.go(.importing)
+        XCTAssertEqual(ui.importing?.stage, .imported(added: 2, saved: false, why: "The disk is full."))
+        ui.importDone()
+        var replies: [Bool] = [], asked: [NSAlert] = []
+        XCTAssertEqual(Quitting.begin(engine, ui, launcher: nil, ask: { asked.append($0); return .alertSecondButtonReturn },
+                                      reply: { replies.append($0) }), .terminateLater)
+        await eventually("stays") { replies == [false] }
+        XCTAssertTrue(asked.first?.informativeText.hasPrefix("The disk is full.") == true)
+        ui.importDone()
+        ui.heard(later)
+        XCTAssertFalse(ui.importIsSaving, "they are on the disk")
+        ui.go(.importing)
+        XCTAssertEqual(ui.importing?.stage, .choosing)
+    }
+
+    func test_sng_18_done_when_all_is_saved_forgets_it_and_an_engine_that_goes_ends_the_wait() throws {
+        let (_, ui) = try listed()
+        _ = ui.importing?.save()
+        ui.heard(try imported(ui, saved: false, why: "The disk is full."))
+        ui.importDone()
+        ui.importLost()
+        XCTAssertFalse(ui.importIsSaving, "there is no engine left to wait for")
+        let (_, other) = try listed()
+        _ = other.importing?.save()
+        other.heard(try imported(other, saved: true))
+        other.importDone()
+        XCTAssertNil(other.importing)
+        XCTAssertFalse(other.importIsSaving)
+    }
+
+    /// The songs that are not on the disk are named: the new ones that were not left out and the changed ones of which both are kept.
+    func test_sng_18_the_songs_that_are_not_on_the_disk_are_named() throws {
+        let (_, ui) = try listed()
+        ui.importing?.leave(1, true)
+        ui.importing?.keepBoth(2, true)
+        XCTAssertEqual(ui.importing?.chosen, ["Bread for the Road", "Dawn Chorus"])
+    }
+
+    /// Folders that lie too deep are told, as files beyond the limit are.
+    func test_sng_18_folders_too_deep_are_told() throws {
+        let ui = UIState()
+        ui.importing = SongImport()
+        ui.heard(try XCTUnwrap(SongImport.Message(try text(["type": "import_list", "import": try XCTUnwrap(ui.importing?.id), "passed": 0, "more": 0,
+                                                             "deeper": 2, "rows": []]))))
+        XCTAssertEqual(ui.importing?.deeper, 2)
+        XCTAssertEqual(Words.tooDeep(1), "1 folder lies deeper than 8 folders and was not looked into.")
+        XCTAssertEqual(Words.tooDeep(2), "2 folders lie deeper than 8 folders and were not looked into.")
+    }
+
     func test_ui_14_a_saving_without_an_answer_keeps_the_app() async throws {
         let (fake, engine, ui, task) = try await saving()
         defer { fake.stop(); task.cancel() }

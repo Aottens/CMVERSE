@@ -64,7 +64,7 @@ struct SongImport: Equatable {
     /// The four messages of the engine about an import.
     struct Message {
         enum Body {
-            case progress(saving: Bool, done: Int, of: Int?), list([Row], passed: Int, more: Int)
+            case progress(saving: Bool, done: Int, of: Int?), list([Row], passed: Int, more: Int, deeper: Int)
             case row(Int, theirs: Typed, yours: Typed?), imported(added: Int, saved: Bool, why: String?)
         }
         let id: String
@@ -75,11 +75,11 @@ struct SongImport: Equatable {
             let v: Int
             let id: String
             let phase, why: String?
-            let done, of, passed, more, row, added: Int?
+            let done, of, passed, more, deeper, row, added: Int?
             let saved: Bool?
             let rows: [Row]?
             let theirs, yours: Typed?
-            enum CodingKeys: String, CodingKey { case type, v, id = "import", phase, why, done, of, passed, more, row, added, saved, rows, theirs, yours }
+            enum CodingKeys: String, CodingKey { case type, v, id = "import", phase, why, done, of, passed, more, deeper, row, added, saved, rows, theirs, yours }
         }
 
         init?(_ text: String) {
@@ -91,7 +91,7 @@ struct SongImport: Equatable {
                 body = .progress(saving: w.phase == "saving", done: done, of: w.of)
             case "import_list":
                 guard let rows = w.rows else { return nil }
-                body = .list(rows, passed: w.passed ?? 0, more: w.more ?? 0)
+                body = .list(rows, passed: w.passed ?? 0, more: w.more ?? 0, deeper: w.deeper ?? 0)
             case "import_row":
                 guard let row = w.row, let theirs = w.theirs else { return nil }
                 body = .row(row, theirs: theirs, yours: w.yours)
@@ -112,6 +112,7 @@ struct SongImport: Equatable {
     private(set) var groups: [Group] = []
     private(set) var passed = 0
     private(set) var more = 0
+    private(set) var deeper = 0
     private var leftOut: Set<Int> = []
     private var both: Set<Int> = []
     /// The changed row whose texts are open, and what the engine sent of it.
@@ -193,6 +194,12 @@ struct SongImport: Equatable {
     var count: Int { rows(.new).count - leftOut.count + both.count }
     var button: String { Words.importSongs(count) }
 
+    /// The titles of the songs that are saved by this import, as Finder sorts them (SNG-18).
+    var chosen: [String] {
+        (rows(.new).filter { !leftOut.contains($0.row) } + rows(.changed).filter { both.contains($0.row) })
+            .map(\.title).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
     var sameIsOpen: Bool { sameOpen ?? (rows(.same).count <= 20) }
 
     // MARK: What is heard
@@ -206,7 +213,7 @@ struct SongImport: Equatable {
             case .saving: if saving { stage = .saving(done: done, of: of ?? done) }
             default: break
             }
-        case .list(let rows, let passed, let more):
+        case .list(let rows, let passed, let more, let deeper):
             switch stage {
             case .choosing, .reading: break
             default: return
@@ -218,6 +225,7 @@ struct SongImport: Equatable {
             self.groups = groups
             self.passed = passed
             self.more = more
+            self.deeper = deeper
             stage = .listed
         case .row(let row, let theirs, let yours):
             guard row == looking else { return }
@@ -230,6 +238,14 @@ struct SongImport: Equatable {
             case .saving, .imported(_, false, _): stage = .imported(added: added, saved: saved, why: why)
             default: break
             }
+        }
+    }
+
+    /// The songs are being saved, or the engine still tries to.
+    var isSaving: Bool {
+        switch stage {
+        case .saving, .imported(_, false, _): return true
+        default: return false
         }
     }
 
@@ -296,21 +312,6 @@ struct SongImport: Equatable {
             }
         }
         return pairs
-    }
-}
-
-extension UIState {
-    /// SNG-10: a message of the engine about an import; of another one than this window's nothing changes.
-    func heard(_ message: SongImport.Message) {
-        if importing?.id == message.id { importing?.heard(message) }
-    }
-
-    /// The songs are being saved, or the engine still tries to: *Quit* waits (SNG-18).
-    var importIsSaving: Bool {
-        switch importing?.stage {
-        case .saving, .imported(_, false, _): return true
-        default: return false
-        }
     }
 }
 

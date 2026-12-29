@@ -62,7 +62,11 @@ enum Quitting {
         }
         // SNG-18: a saving of an import is waited for, without a question of its own.
         if saves || ui.importIsSaving {
-            if ui.importIsSaving { ui.page = .songs; ui.quitWaits = true }
+            if ui.importIsSaving {
+                // The sheet says why the app is still there.
+                ui.showUnsavedImport()
+                ui.page = .songs; ui.quitWaits = true
+            }
             Task { @MainActor in
                 var why: String?
                 if saves { why = await save(ui, engine, within: within) }
@@ -103,7 +107,9 @@ enum Quitting {
         let end = Date().addingTimeInterval(within)
         while true {
             if engine.link != .online { return Words.engineLost }
-            if case .imported(_, false, let why?)? = ui.importing?.stage { return why }
+            for it in [ui.importing, ui.unsavedImport] {
+                if case .imported(_, false, let why?)? = it?.stage { return why }
+            }
             if !ui.importIsSaving { return nil }
             if Date() >= end { return Words.stillSaving }
             try? await Task.sleep(nanoseconds: 20_000_000)

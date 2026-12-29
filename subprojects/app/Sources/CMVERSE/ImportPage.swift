@@ -18,7 +18,7 @@ struct ImportPage: View {
                 case .reading(let done, let of): waiting(Words.reading(done, of), cancel: true)
                 case .listed: list(it)
                 case .saving: waiting(Words.saving, cancel: false)
-                case .imported(let added, let saved, let why): finished(added, saved, why)
+                case .imported(let added, let saved, let why): finished(added, saved, why, saved ? [] : it.chosen)
                 case .lost: lost
                 }
             }
@@ -98,13 +98,14 @@ struct ImportPage: View {
         }
     }
 
-    private func finished(_ added: Int, _ saved: Bool, _ why: String?) -> some View {
+    private func finished(_ added: Int, _ saved: Bool, _ why: String?, _ titles: [String]) -> some View {
         VStack(spacing: 0) {
             VStack(spacing: 10) {
                 Text(saved ? Words.imported(added) : Words.notOnDisk(added)).font(Typo.legend(Typo.large))
                     .foregroundStyle(saved ? t.fg : t.amber).multilineTextAlignment(.center)
                 if !saved {
                     if let why { Text(why).foregroundStyle(t.amber).multilineTextAlignment(.center) }
+                    named(titles)
                     Text(Words.keepsTrying).foregroundStyle(t.fg2)
                     if ui.quitWaits { Text(Words.savingBeforeQuit).foregroundStyle(t.amber) }
                 }
@@ -112,8 +113,22 @@ struct ImportPage: View {
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Also when they are not saved: the songs are in the library, the engine tries on and says so in its own line.
-            bar { Spacer(minLength: 0); key(Words.done) { ui.importing = nil } }
+            bar { Spacer(minLength: 0); key(Words.done) { ui.importDone() } }
         }
+    }
+
+    /// The songs that are not on the disk (SNG-18). No taller than its rows, so that the block stays in the middle.
+    private func named(_ titles: [String]) -> some View {
+        let height: CGFloat = 20
+        return ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(Array(titles.enumerated()), id: \.offset) { _, title in
+                    Text(title).lineLimit(1).frame(height: height)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .frame(maxHeight: CGFloat(titles.count) * height)
     }
 
     private var lost: some View {
@@ -168,6 +183,7 @@ struct ImportPage: View {
         if it.groups.isEmpty { items.append(.note(Words.noSongsFound)) }
         if it.passed > 0 { items.append(.note(Words.passedBy(it.passed))) }
         if it.more > 0 { items.append(.note(Words.notLookedAt(it.more))) }
+        if it.deeper > 0 { items.append(.note(Words.tooDeep(it.deeper))) }
         return items
     }
 

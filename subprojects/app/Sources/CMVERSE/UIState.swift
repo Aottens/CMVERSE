@@ -18,6 +18,8 @@ import Foundation
     /// SNG-10: the import on the Songs page; only *Cancel*, *Done* or a new one takes it away. `quitWaits`: *Quit* waits for its saving.
     @Published var importing: SongImport?
     @Published var quitWaits = false
+    /// *Done* was pressed on a saving that failed; the engine still tries (SNG-18).
+    @Published private(set) var unsavedImport: SongImport?
 
     /// UI-14: what has changes that are not saved.
     enum Unsaved { case song, layout }
@@ -56,7 +58,10 @@ import Foundation
         case .song(let id): songDraft?.revert(); song = id
         // SNG-15: it is there at once; no row of the list is its.
         case .newSong(let new): page = .songs; song = nil; songDraft = new; draft = nil
-        case .importing: page = .songs; song = nil; songDraft = nil; draft = nil; importing = SongImport()
+        case .importing: page = .songs; song = nil; songDraft = nil; draft = nil
+            // A second import would end the engine's word on the first: the one that is not saved is shown again.
+            showUnsavedImport()
+            if importing == nil { importing = SongImport() }
         }
     }
 
@@ -136,5 +141,38 @@ import Foundation
         let own = { (s: EngineState) in s.service.items.first { $0.id == chosen.item } }
         let changed = old.map { $0.service.id != new.service.id || own($0) != own(new) } ?? false
         if live || changed || shown(new)?.id != chosen.item { self.chosen = nil }
+    }
+}
+
+extension UIState {
+    /// SNG-10: a message of the engine about an import; of another one than this window's nothing changes.
+    func heard(_ message: SongImport.Message) {
+        if importing?.id == message.id { importing?.heard(message) }
+        if unsavedImport?.id == message.id {
+            unsavedImport?.heard(message)
+            if unsavedImport?.isSaving == false { unsavedImport = nil }
+        }
+    }
+
+    /// The songs are being saved, or the engine still tries to: *Quit* waits (SNG-18).
+    var importIsSaving: Bool { importing?.isSaving == true || unsavedImport != nil }
+
+    /// *Done*: the sheet closes; what is not on the disk yet is still waited for (SNG-18).
+    func importDone() {
+        if let importing, importing.isSaving { unsavedImport = importing }
+        importing = nil
+    }
+
+    /// The engine is gone, so nobody tries to save any more.
+    func importLost() {
+        importing?.lost()
+        unsavedImport = nil
+    }
+
+    /// Puts the one that is not saved back on the sheet, when no other is on it.
+    func showUnsavedImport() {
+        guard importing == nil, let kept = unsavedImport else { return }
+        importing = kept
+        unsavedImport = nil
     }
 }

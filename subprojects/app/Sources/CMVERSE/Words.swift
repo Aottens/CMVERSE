@@ -427,5 +427,8 @@ enum Words {
     static func comparedLine(_ side: String, _ text: String, differs: Bool) -> String { "\(side)\(differs ? ", differs" : ""): \(text)" }
     static let noSongsFound = "No songs were found."
     static func passedBy(_ n: Int) -> String { n == 1 ? "1 file that is no song was passed by." : "\(n) files that are no songs were passed by." }
+    static func tooDeep(_ n: Int) -> String {
+        n == 1 ? "1 folder lies deeper than 8 folders and was not looked into." : "\(n) folders lie deeper than 8 folders and were not looked into."
+    }
     static func notLookedAt(_ n: Int) -> String { n == 1 ? "1 file beyond the 10 000 was not looked at." : "\(n) files beyond the 10 000 were not looked at." }
 }

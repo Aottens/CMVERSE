@@ -63,7 +63,7 @@ struct MainScreen: View {
         .preferredColorScheme(day ? .light : .dark)
         // SNG-10: heard on every page, and the engine that goes away is noticed there too.
         .onReceive(engine.importHeard) { ui.heard($0) }
-        .onChange(of: engine.link) { _, link in if link != .online { ui.importing?.lost() } }
+        .onChange(of: engine.link) { _, link in if link != .online { ui.importLost() } }
         .onChange(of: engine.state) { old, new in if let new { ui.follow(from: old, to: new) } }
     }
 }
