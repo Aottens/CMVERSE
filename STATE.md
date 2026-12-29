@@ -56,7 +56,6 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - Nothing.
 
 ## Owner to decide
-- SNG-02 has a sentence more on a label that stands twice (#87): right as it is worded?
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?

@@ -4,7 +4,7 @@ Owner: `cmverse-core` (songs, arrangements, slide breaks), `cmverse-import`, `cm
 Status: **approved** 2026-12-16 (SPC-01, #1); SNG-13 made precise 2026-12-20 (owner, VSA-05k). Phase 1.
 SNG-02, 05, 09 and 13 made precise 2026-12-21 (owner, the split of VSA-04; SNG-05 and 13 after its review, FIX-54, FIX-58);
 SNG-15 added and SNG-02 made precise 2026-12-28 (owner, VSA-04l); SNG-03 made precise 2026-12-29 (owner, FIX-110);
-SNG-02 worded for a label that stands more than once 2026-12-29 (FIX-114; what is kept and named stays as approved).
+SNG-02 worded for a label that stands more than once 2026-12-29 (owner, FIX-114; what is kept and named stays).
 Research: `docs/research/library-and-editor.md`. Sharing it with other computers is `library.md`.
 
 ## Purpose
