@@ -114,7 +114,15 @@ What is true now, for the next build. History is in git.
 - The state has `displays` (OUT-02), from the first output answer that tells any, and `outputs` (OUT-09), each output of the routes (or
   `""` with the leading screen) with its screens and the state its output says: `output::outputs()`.
 - Every event ends in one place of the main loop: the saver, then the outputs, then the apps each get what changed for them.
-- After a start `LiveState::black` is set and every screen is empty until a live command works (ENG-08), unless the first answer of an
+- What was taken away (LIV-06, 07, 08) is `LiveState.taken`, in order: `Start`, `Black`, `Slide` (F2), `All` (F1). `scene()` reads it,
+  *Restore* takes the last off, a slide that is brought leaves only `Black`; another look and *Update live* leave it as it is. Whether *Black* covers a
+  screen is `Look::covered`: `ScreenLook.black`, else not when its layout is a stage layout. A second F1 or `.` within `SECOND_PRESS` is ignored.
+  The lock does not come on again when *Black* or a clear goes; *Restore* after a start closes it (`DECISIONS.md`, 2026-12-29).
+- *Update live* (LIV-09): `Show::updated` is the air with the live song as it is now at `Show::place()`, in the air's own look and layouts;
+  `Show::changed` compares the screens of both with `taken` empty.
+- A song off the list (LIV-03): `Air.off` holds the air it came over, its place in the service; the air itself has a service of one item,
+  `off-list:<song>`. Go after its end and Back before its start are those of the air under it. The daemon measures its breaks before it is shown.
+- After a start `Taken::Start` is on top and every screen is empty until a live command works (ENG-08), unless the first answer of an
   output shows the saved place or the Go after it: then `Show::keep()` or that Go, and nothing changes on screen (ENG-06, `found()`).
 - `watch.rs` has a thread of its own: with `--output` it starts the output, again when it stops, and stops it on `quit` (INTERFACE.md,
   *The watch*). The main loop tells it how many outputs are connected; it tells the main loop its lines and `Done`.
@@ -139,23 +147,20 @@ What is true now, for the next build. History is in git.
   whose next edit then builds on the older one. Taking in while running is LIB-11/LIB-14 (phase 2); joining is VSA-04k (LIB-05).
 - An edit whose body does not parse is logged at every start and never known (LIB-15 keeps it, later).
 - Only a service that `live.json` or `meta.open` names is opened; making, listing and opening services has no criterion yet.
-- VSA-06: *Black* and *Logo* (LIV-08) take the picture away; whether the lock comes on again after them is to be decided then
-  (`DECISIONS.md`, 2026-12-19, routes and the lock).
+- VSA-06e: *Logo* (LIV-08) is one more `Taken`, with a picture in place of nothing. What comes back after *Black* or a clear is not made
+  ready in the output beforehand, as `next` is (ENG-04): VSA-06b's fades may need it.
 - VSA-14: the bundle gets the output, and then a place the daemon knows without `--output`.
 - The types of the contract with the output are in `cmverse-core/src/contract.rs`, used by both programs. The real output is tried with this daemon in
   `../output/cmverse-output/tests/live.rs`; the fake one in `cmverse-daemon/tests/common/mod.rs` is for what a real one never does.
-- VSA-06: *Restore* (LIV-07) after a start: a live command that takes `black` away and leaves the slide. Until then a click on the live
-  slide does it, or Go for the next one. *Black* and *Logo* (LIV-08) are per screen, so `black` becomes that.
-- VSA-06: *Update live* (LIV-09's other half): the live slide's text and breaks from the library into the `Air`, at `Show::place()`.
 - Every state carries every song (`songs`) and the ids found: with 10 000 songs up to 658 KiB, after every Go too. If the app
   or a Go feels it, send the songs only when they change (a message of their own); VSA-12's adding by typing may need `songs` no more.
 - A song edit goes through `SetSong`, so the index and the breaks follow; any other way of changing `library.songs` must too.
-- VSA-06, VSA-07: the slides of countdown and media items (`Item::slides`) and their layers; until then Go passes them by.
-- VSA-06: the fade of a look (a time per look, LIV-11); until then `ChooseLook` cuts. VSA-12: an item's own look (SVC-04).
+- VSA-06c, VSA-07: the slides of countdown and media items (`Item::slides`) and their layers; until then Go passes them by.
+- VSA-06b: the fade of a look (a time per look, LIV-11); until then `ChooseLook` cuts. VSA-12: an item's own look (SVC-04).
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 
 ## Not in the model yet
-The boxes that wait for their content (VSA-02d), what media and countdown items show (VSA-07, VSA-06), the other layers (VSA-06).
+The boxes that wait for their content (VSA-02d), what media and countdown items show (VSA-07, VSA-06c), the other layers (VSA-06c, VSA-07).
 
 ## Checks
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.

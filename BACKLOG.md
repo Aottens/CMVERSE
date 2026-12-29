@@ -33,11 +33,10 @@ Builds: each apart; they share nothing.
 ## Phase 1: a whole service, at the desk
 
 Built beside CMDMX (`specs/PRD.md`, 5). Each row is a build of its own unless a `Builds:` line
-says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) came first; they, VSA-04 and VSA-05 have their own tables below.
+says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) came first; they, VSA-04, VSA-05 and VSA-06 have their own tables below.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
 | VSA-07 | Media: library, backgrounds, video with sound. `scripts/latency.sh` again, with a background that plays. | MED-01..06, 08, ENG-03, UI-11 (a moving picture at least 5 a second) | L | todo |
 | VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
 | VSA-08 | NDI out with transparency, and in. `scripts/latency.sh` again, with an NDI output: the whole of ENG-03. | OUT-06, 07, MED-07, ENG-03 | M | todo |
@@ -99,6 +98,22 @@ Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05j; VSA-05d; VSA-05k; 
 | VSA-05n | The type of a box. Tasks: all of LAY-02 (M); the languages, the second's type and the chord type (S). | LAY-08 (type), LAY-02, LAY-04, LAY-06 | M | done (2026-12-21, #54) |
 | VSA-05o | Zones and the size in the editor. Tasks: the size, 16 to 16384 (S); zones added, named, dragged and removed, and a box into or out of a zone keeping its place (S). | LAY-08 (zones and size), LAY-07 | S | done (2026-12-21, #55) |
 | VSA-05g | Measuring with three screens: `scripts/latency.sh` again with three screens, and LAY-10 for every screen. After SPK-01's run (gate 3, `tests/hardware/spk-01.md`). | OUT-11, ENG-03, LAY-10 | S | todo |
+
+### All of live (VSA-06, split 2026-12-29)
+
+VSA-06 was an L. First what takes a picture away and brings it back, a corrected text put on at once and a song off the list: all of it cuts.
+Research: `docs/research/live-commands.md`. Then the fades, which every one of these gets; then what is shown over the slide. *Logo* waits for
+VSA-07, as CMVERSE cannot hold an image yet. The clears of the background, the overlay and the message come with their layers.
+Builds: VSA-06a; VSA-06b; VSA-06c; VSA-06d; VSA-06e. Each apart: VSA-06a holds an M and two S on the same commands and the same copy the screens
+draw from; the others hold an M, or a thing of their own that may have to be reverted alone. VSA-06e also runs the hand check of the whole block.
+
+| Id | Task | Spec | Size | Status |
+| --- | --- | --- | --- | --- |
+| VSA-06a | What takes away and brings back. Tasks: *Black* per screen, the clears and *Restore*, also after a start (M); *Update live* (S); a song off the list with ⌘Enter (S). Everything cuts; no *Logo*. | LIV-03, LIV-06, LIV-07, LIV-08 (but *Logo*), LIV-09, ENG-08 | M | doing |
+| VSA-06b | Transitions: cut or dissolve per look, item and kind, also of the clears, *Restore*, *Black* and another look. `scripts/latency.sh` again. | LIV-11, LIV-06 (its fade) | M | todo |
+| VSA-06c | Messages with blanks to fill in, and a countdown, over the slide; F5. | LIV-12, LIV-13 | M | todo |
+| VSA-06d | Rehearsal: the app's previews and the stage run, the audience and the stream stay. | LIV-10 | M | todo |
+| VSA-06e | *Logo* (`L`), after VSA-07; then the hand check of the whole block. | LIV-08 (*Logo*) | S | todo |
 
 ### The engine (VSA-01, split 2026-12-16)
 
