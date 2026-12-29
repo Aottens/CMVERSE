@@ -139,6 +139,7 @@ enum Words {
     static func noSong(_ text: String) -> String { "No song has “\(text)”." }
     static let noSongs = "The library has no songs."
     static let songsPage = "Songs page"
+    static let newSong = "New song"
     static let songList = "Songs of the library"
 
     // The song editor (SNG-05)

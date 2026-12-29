@@ -138,16 +138,18 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
 
 ```json
 {"v": 1, "type": "broken", "song": "morning", "slides": [{"label": "V1", "text": "The morning …", "translations": {"Dutch": "De morgen …"}}], "refused": null,
-  "labels": ["V1", "C", "V2"], "notes": [{"text": "This song has no V9.", "arrangement": "Standard"}],
+  "labels": ["V1", "C", "V2"], "order": ["V1", "C", "V2", "C"], "notes": [{"text": "This song has no V9.", "arrangement": "Standard"}],
   "headings": "[Verse 1]\n\n[Chorus]\n\n[Verse 2]"}
 ```
 
 - The answer to `break_song`. `song`: its id. `slides`: the slides of every part in the order of the text, as the leading screen breaks
   them now (SNG-06), without chord marks, each with its part's `label`
   and its lines per language in `translations`, left out when it has none (SNG-02). `refused`: why the song cannot be saved as it is, in words for the operator, else `null`.
-  `labels`: its parts in the order of the text, to make an arrangement of. `notes`: what is wrong with an arrangement (SNG-03), by name of
+  `labels`: its parts without repeats, in the order of the text, to make an arrangement of. `order`: every part in the order of the text, repeats included: what an empty arrangement line stands for (SNG-03). `notes`: what is wrong with an arrangement (SNG-03), by name of
   the arrangement and then in the order of its line: a word that is no label, a label without a part, a part never sung; then what is wrong with a
-  language, with `language` in place of `arrangement`: a label the song lacks, whose lines are not saved (SNG-02). They stop no save.
+  language, with `language` in place of `arrangement`: a label the song lacks, or has fewer times, whose lines are kept with the song under it and are on no
+  slide (SNG-02). Before all of these, for a new song whose title a library song has already (as its title or another one, folded as the
+  search folds): a note with `"field": "title"` (SNG-15). They stop no save. A language's text in `translations` of the `song` message may end with such labels.
   `headings`: the song's labels as the text of a language that has nothing yet: what a new language begins with.
 
 ## Commands, from the app
@@ -171,8 +173,8 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
 | `{"v": 1, "cmd": "identify", "display": "0610-a050-00000001-1"}` | Puts the number of a display of `displays`, with its name, size and rate, in the middle of it for 5 s (OUT-02): passed on to every output as `identify`. Changes no state, so it is not answered. |
 | `{"v": 1, "cmd": "search", "text": "morn"}` | Finds songs (SNG-04): the state's `found` becomes the ids of what matches `text`, its `search` that text; `songs` stays every song. Title, other titles, authors, CCLI number and the text of the parts (without chord marks) and their translations; capitals, accents and punctuation do not count, nor the order of the words; the last word may be unfinished, the others are whole. Order: a title (or other title) that starts with it, one that holds it, the first line of the first part, then the rest; the same place goes by title, then id. Text without words is every song. Changes nothing on the screens and nothing that is saved. Answered by the state when `found` or `search` changes. |
 | `{"v": 1, "cmd": "open_song", "song": "morning"}` | Asks for a song of the library, to edit it (SNG-05): answered by a `song` to this app alone. An id that is not in the library is a fault of the app. Changes nothing. |
-| `{"v": 1, "cmd": "break_song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Has a song being typed broken into slides (SNG-05), whole as in the `song` message: answered by a `broken` to this app alone. Send it at every change; the answers come in the order asked, so the last one is the newest. The song is not checked, saved or put in the library, and nothing on a screen changes. A malformed song is a fault of the app. |
-| `{"v": 1, "cmd": "song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Saves a whole song from the editor (SNG-01, SNG-05) in place of the one of that id, as one edit: answered by a `song` to this app, and the state to every app when that changed. It counts in every service (SNG-07). A song without a title, or one the library does not have, is a line in `messages`: nothing is saved and no `song` comes. Not refused while *Lock screens* is on. A malformed song is a fault of the app. Changes nothing that is live: the screens keep their slide, `live` moves along with its words, and Go takes the new text (LIV-09). Goes to the library (ENG-09) within a second. |
+| `{"v": 1, "cmd": "break_song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Has a song being typed broken into slides (SNG-05), whole as in the `song` message: answered by a `broken` to this app alone. Send it at every change; the answers come in the order asked, so the last one is the newest. A new song, with an id the app chose, is broken the same way. The song is not checked, saved or put in the library, and nothing on a screen changes. A malformed song is a fault of the app. |
+| `{"v": 1, "cmd": "song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Saves a whole song from the editor (SNG-01, SNG-05) in place of the one of that id, or as a new song when the library never had the id (the app chooses it, SNG-15), as one edit: answered by a `song` to this app, and the state to every app when that changed. It counts in every service (SNG-07). A song without a title, or one that was removed, is a line in `messages`: nothing is saved and no `song` comes. Not refused while *Lock screens* is on. A malformed song is a fault of the app. Changes nothing that is live: the screens keep their slide, `live` moves along with its words, and Go takes the new text (LIV-09). Goes to the library (ENG-09) within a second. |
 | `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (UI-18). |
 
 A command that changes something is answered by the new state, to every app; one that changes nothing is not answered. One that is
@@ -409,7 +411,8 @@ a layout per kind of item (`song`, `slides`, `media`, `countdown`, `blank`), `la
 (`background`, `slide`, `overlay`, `message`; all when left out) (LAY-05).
 A look may name `second_language`, the language it shows as the second (empty: the first a part has). A slide box in a layout has
 `languages` (`first`, `second`, `line_by_line`, `under_each_other`; `first` when left out) and `second`, the type of the second language (the box's `style` when left out) (LAY-04).
-A part has `translations`: language name to its text in that language (SNG-02).
+A part has `translations`: language name to its text in that language (SNG-02). A song may have `kept`: language name to a list of
+`[label, text]`, the translations under a label that has no part; left out when there are none (SNG-02).
 A song needs `id` and `title`; it may have `other_titles`, `authors` (lists), `copyright`, `ccli`, `language`, `key`, `tempo` (beats per
 minute), `tags` (a list), `notes`, `layout` (its default layout's id), `parts` and `arrangements`; what is empty is left out (SNG-01).
 A layout box's `content` is `slide`, `title`, `{"text": "…"}`, `{"shape": [r, g, b, a]}`, or for a stage (LAY-06) `next_slide` (what Go

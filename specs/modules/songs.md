@@ -2,7 +2,8 @@
 
 Owner: `cmverse-core` (songs, arrangements, slide breaks), `cmverse-import`, `cmverse-daemon` (the library).
 Status: **approved** 2026-12-16 (SPC-01, #1); SNG-13 made precise 2026-12-20 (owner, VSA-05k). Phase 1.
-SNG-02, 05, 09 and 13 made precise 2026-12-21 (owner, the split of VSA-04; SNG-05 and 13 after its review, FIX-54, FIX-58). Research: `docs/research/library-and-editor.md`. Sharing it with other
+SNG-02, 05, 09 and 13 made precise 2026-12-21 (owner, the split of VSA-04; SNG-05 and 13 after its review, FIX-54, FIX-58);
+SNG-15 added and SNG-02 made precise 2026-12-28 (owner, VSA-04l). Research: `docs/research/library-and-editor.md`. Sharing it with other
 computers is `library.md`.
 
 ## Purpose
@@ -21,7 +22,9 @@ One database for all songs: every song once, found at once, right everywhere aft
 - **SNG-02** **Two languages.** A part may carry a translation per language, line by line. A layout decides which languages
   a screen shows and how (LAY-04). In the editor each language has a tab of its own beside the song's text, with the
   same labels; a part's translation is the text under its label there, its lines paired with the first language's from the top
-  (LAY-04). A label the song lacks is named and does not stop saving. *Borrowed:* Quelea. Tests `sng_02_…`.
+  (LAY-04). A label the song lacks is named and does not stop saving. The translation under it is kept with the song on *Save*, under
+  that label, and stays named until the user gives it another label or takes it away; no screen shows it while its part is not there,
+  and it is the part's again when the label is back. No text is lost silently. *Borrowed:* Quelea. Tests `sng_02_…`.
 - **SNG-03** **Arrangements.** An arrangement is a line of labels (`V1 C V2 C B C C`), typed or dragged. An empty one means
   the order of the text. The editor names an unknown label and a part that is never sung; neither stops saving.
   *Borrowed:* OpenLP. Tests `sng_03_…`.
@@ -64,6 +67,10 @@ One database for all songs: every song once, found at once, right everywhere aft
   doubled by a chord taken out becomes one, and a line of chords only is left out. A translation's chords are taken out too.
   Slide items, titles, free text and notes are not a song's text: they are shown as typed. Tests `sng_13_…`.
 - **SNG-14** **Delete** asks, names the coming services that use the song, and can be undone for 30 days. Tests `sng_14_…`.
+- **SNG-15** **A new song.** *New song* on the *Songs* page opens an empty song in the editor with the cursor in the title. What was
+  searched for and not found is the title already. The whole text can be pasted at once (SNG-05). The song is in the library only
+  after *Save*, which needs a title and nothing else. When the library has a song with that title, the editor says so and it does not
+  stop saving. It is not put in a service by itself. Tests `sng_15_…`.
 
 ## Not now
 A link to SongSelect (CCLI takes no new partners), automatic translation, sheet music.

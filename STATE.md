@@ -25,8 +25,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   chords typed `[G]` over their letter, in the key of the service item; other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The library is SQLite, copied daily, each edit also a file in `Library/Edits`; a damaged one gives way to a copy.
-  The *Songs* page (⌘2) searches it as one types: 10 000 songs within 12 ms. A song is typed there as one text, chords
-  too, a tab per language, its order typed or dragged, the slides beside; *Save* is for every service; what is on waits.
+  The *Songs* page (⌘2) searches it as one types, 10 000 songs in 12 ms, and makes and edits songs: one text, a tab per
+  language, the order typed or dragged, the slides beside. *Save* loses no text, for every service; what is on waits.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
@@ -41,7 +41,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Next
 1. VSA-04g, pictures of slides that are not on, for the slides zone and the song editor.
 2. Before the first service: FIX-104 (a blocker) with FIX-102, in one block; only with two displays of one kind.
-3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 105 and 106: later.
+3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 105, 106, 109, 110, 112, 113: later. FIX-111 goes with VSA-04g's hand check.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -57,11 +57,11 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Owner to decide
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
-- No criterion for making a new song: a line at SNG-05, built in VSA-04i? Nor for making, listing and opening services:
-  SVC in VSA-12? LIB-05's two edits side by side need a second computer: with VSA-04k, or with sharing in phase 2?
-- IDEA-03, editing looks in the app: its phase, and on which page (`IDEAS.md`).
+- *Quit* loses a song or layout that is not saved: a line at UI-14 that it asks (advice: yes; FIX-109)?
+- Two `[Chorus]` with other words: does `C … C` sing the first, then the second (FIX-110)?
+- Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
+- IDEA-03, editing looks: phase and page (`IDEAS.md`). The price of the family; contributor agreement (`DECISIONS.md`).
 - IDEA-05: *Fill the box*, one size per item, opacity and radius in the editor; does LAY-08 name them (`IDEAS.md`).
-- Price of the family (`BACKLOG.md`); a contributor agreement before outside code, for paid builds (`DECISIONS.md`).
 - LAY-08 says *Add box* has every kind of LAY-01; image, clock, countdown and rights come with their builds (VSA-02d).
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
 - IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).

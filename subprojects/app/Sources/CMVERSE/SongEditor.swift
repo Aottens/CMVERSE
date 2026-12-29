@@ -155,8 +155,13 @@ struct SongEditor: View {
 
     private func field(_ field: SongDraft.Field, prompt: String = "") -> some View {
         let name = Words.songField(field)
+        let notes = field == .title ? engine.titleNotes(draft).joined(separator: " ") : ""
         return VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(Typo.legend(Typo.small)).foregroundStyle(t.fg2).lineLimit(1)
+            // On the label's line, so that nothing moves when a note comes (SNG-15).
+            HStack(spacing: 8) {
+                Text(name).font(Typo.legend(Typo.small)).foregroundStyle(t.fg2).lineLimit(1)
+                if !notes.isEmpty { Text(notes).font(Typo.legend(Typo.small)).foregroundStyle(t.amber).lineLimit(1).help(notes) }
+            }
             Group {
                 if field == .notes {
                     // Not a TextField: there Return takes the whole note in hand, and the next letter replaces it.
@@ -171,6 +176,8 @@ struct SongEditor: View {
             .padding(.horizontal, 6).padding(.vertical, 3)
             .background(t.field)
             .accessibilityLabel(name)
+            // A new song is typed from its title on (SNG-15).
+            .background { if field == .title { KeysInText(asked: [], atFirst: draft.isNew) } }
         }
     }
 
@@ -191,8 +198,9 @@ struct SongEditor: View {
 
     /// SNG-03: the arrangement, its line, the line as chips, the parts to drag from and what the engine finds wrong.
     private var arrangements: some View {
-        let parts = engine.broken.flatMap { $0.song == draft.id ? $0.labels : nil } ?? []
-        let words = draft.ordered(parts)
+        let broken = engine.broken.flatMap { $0.song == draft.id ? $0 : nil }
+        let parts = broken?.labels ?? [], textOrder = broken?.order ?? []
+        let words = draft.ordered(textOrder)
         let asText = draft.order.trimmingCharacters(in: .whitespaces).isEmpty
         let notes = engine.orderNotes(draft).joined(separator: " ")
         return VStack(alignment: .leading, spacing: 2) {
@@ -221,22 +229,22 @@ struct SongEditor: View {
                     ForEach(Array(words.enumerated()), id: \.offset) { i, word in
                         chip(word, asText ? t.fg2 : t.fg)
                             .draggable(SongDraft.Chip.placed(i))
-                            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: i, parts) }
-                            .contextMenu { Button(Words.takeOut) { type { $0.takeOut(i, parts) } } }
+                            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: i, textOrder) }
+                            .contextMenu { Button(Words.takeOut) { type { $0.takeOut(i, textOrder) } } }
                             .accessibilityLabel(word)
-                            .accessibilityAction(named: Text(Words.takeOut)) { type { $0.takeOut(i, parts) } }
+                            .accessibilityAction(named: Text(Words.takeOut)) { type { $0.takeOut(i, textOrder) } }
                     }
                 }
             }
             .frame(height: 18)
             .contentShape(Rectangle())
-            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: words.count, parts) }
+            .dropDestination(for: SongDraft.Chip.self) { dragged, _ in drop(dragged, at: words.count, textOrder) }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Words.order)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(parts, id: \.self) { part in
-                        let add = { type { $0.drop(.part(part), at: $0.ordered(parts).count, parts) } }
+                        let add = { type { $0.drop(.part(part), at: $0.ordered(textOrder).count, textOrder) } }
                         // A tap, not a Button: on the Mac a button keeps a drag from starting.
                         chip(part, t.fg)
                             .onTapGesture(perform: add)
@@ -267,9 +275,9 @@ struct SongEditor: View {
             .contentShape(Rectangle())
     }
 
-    private func drop(_ dragged: [SongDraft.Chip], at: Int, _ parts: [String]) -> Bool {
+    private func drop(_ dragged: [SongDraft.Chip], at: Int, _ textOrder: [String]) -> Bool {
         guard let chip = dragged.first else { return false }
-        type { $0.drop(chip, at: at, parts) }
+        type { $0.drop(chip, at: at, textOrder) }
         return true
     }
 
@@ -299,10 +307,11 @@ struct SongEditor: View {
     }
 }
 
-/// Behind the song's text: gives it the keys when `asked` changes, never when it first appears. By AppKit, as SwiftUI's `@FocusState`
-/// did not reach a text view that is new in the same turn on macOS 15.
-private struct KeysInText: NSViewRepresentable {
+/// Behind a text: gives it the keys when `asked` changes, and when it first appears only with `atFirst`. By AppKit, as SwiftUI's
+/// `@FocusState` did not reach a text view that is new in the same turn on macOS 15.
+struct KeysInText: NSViewRepresentable {
     let asked: [String]
+    var atFirst = false
 
     final class Coordinator { var asked: [String]? }
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -311,21 +320,42 @@ private struct KeysInText: NSViewRepresentable {
     func updateNSView(_ view: NSView, context: Context) {
         let before = context.coordinator.asked
         context.coordinator.asked = asked
-        guard let before, before != asked else { return }
+        guard before == nil ? atFirst : before != asked else { return }
         // The next turn of the run loop, when the new text view is in the window.
-        RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view) } }
+        RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view, tries: 40) } }
     }
 
-    private static func take(_ view: NSView) {
-        guard let window = view.window else { return }
+    /// Until the text still has the keys at the next look, for 2 s at most: a slow Mac has the text there later, and on macOS 15
+    /// SwiftUI can give them back to the search.
+    private static func take(_ view: NSView, tries: Int) {
+        if had(view) || tries == 0 { return }
+        // A timer, not the main queue: that one stands still while a run loop turns inside work of its own.
+        let again = Timer(timeInterval: 0.05, repeats: false) { [weak view] _ in
+            MainActor.assumeIsolated { if let view { take(view, tries: tries - 1) } }
+        }
+        RunLoop.main.add(again, forMode: .common)
+    }
+
+    /// Whether the text had the keys already; if not, it gets them.
+    private static func had(_ view: NSView) -> Bool {
+        guard let window = view.window else { return false }
         let here = view.convert(view.bounds, to: nil)
         var views = [window.contentView].compactMap { $0 }
         while let v = views.popLast() {
-            if let text = v as? NSTextView, text.isEditable, !text.isFieldEditor, here.intersects(text.convert(text.visibleRect, to: nil)) {
-                window.makeFirstResponder(text)
-                return
+            let editable = (v as? NSTextView).map { $0.isEditable && !$0.isFieldEditor } ?? (v as? NSTextField)?.isEditable ?? false
+            // Its own bounds too: since macOS 14 what is visible of a view can be more than the view.
+            if editable, here.intersects(v.convert(v.visibleRect.intersection(v.bounds), to: nil)) {
+                if window.firstResponder === v { return true }
+                if let editor = (v as? NSTextField)?.currentEditor(), window.firstResponder === editor { return true }
+                window.makeFirstResponder(v)
+                // A field takes all its text in hand: the cursor goes after it instead (SNG-15).
+                if v is NSTextField, let editor = window.firstResponder as? NSTextView {
+                    editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
+                }
+                return false
             }
             views += v.subviews
         }
+        return false
     }
 }

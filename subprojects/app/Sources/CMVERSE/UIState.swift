@@ -19,7 +19,7 @@ import Foundation
     /// LAY-08: the layout open on the Layouts page; undo lasts until the page is left.
     @Published var draft: LayoutDraft?
     /// Where the operator is going, or what to open, and what the changes of the draft would lose.
-    enum Away: Equatable { case page(Page), draft(LayoutDraft), song(String) }
+    enum Away: Equatable { case page(Page), draft(LayoutDraft), song(String), newSong(SongDraft) }
     @Published private(set) var asking: Away?
 
     /// For the alert. The setter does nothing on purpose: only the buttons answer, through `leave()` or `stay()`.
@@ -47,6 +47,8 @@ import Foundation
         case .draft(let d): page = .layouts; draft = d; songDraft = nil
         // The open one stays in sight until the engine gives the new one, without what was typed.
         case .song(let id): songDraft?.revert(); song = id
+        // SNG-15: it is there at once; no row of the list is its.
+        case .newSong(let new): page = .songs; song = nil; songDraft = new; draft = nil
         }
     }
 

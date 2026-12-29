@@ -32,6 +32,19 @@ EasyWorship's), so much rests on search excerpts. **(?)** marks what no page con
   OpenLP types the order (`V1 C1 V2`) and warns for unused or unknown parts; an empty order is the order of the text. Proclaim keeps
   arrangements apart from the lyrics. EasyWorship has none (?): users paste the chorus between verses.
 
+## A new song
+Read 2026-12-28 for SNG-15. The pages of EasyWorship and ProPresenter could not be opened: those two rest on search excerpts.
+- **OpenLP:** *Add a new Song* in the library opens the song editor empty; parts are added one at a time, *Edit All* shows them as one
+  text. An author is asked for, a blank one will do; whether a title or a part is needed, and what a title that is there does: (?)
+  ([songs](https://manual.openlp.org/songs.html)).
+- **Quelea:** a button opens a dialog with the title, the author and the lyrics in one field, the rest in tabs. *Check duplicates* is
+  there for an import only ([adding songs](https://quelea-projection.github.io/docs/Adding_songs_to_your_database)).
+- **EasyWorship:** a + under the song list, a title, then the words typed or pasted (?). Titles need not be unique, by an answer on its
+  forum about version 6 ([duplicate songs](https://support.easyworship.com/support/discussions/topics/24000013053)) (?).
+- **ProPresenter:** a new presentation, or *Import text from clipboard*, which cuts the text into slides at blank lines
+  ([text files](https://support.renewedvision.com/hc/en-us/articles/360011789393-How-do-I-import-plain-text-files-into-ProPresenter)) (?).
+- **Nobody** documents a word about a title that is there already, or a title taken from the search.
+
 ## A second language
 - **ProPresenter:** no feature of its own; users put the translated line under the original, or generate files with a script (?).
 - **SongBeamer:** the number of languages is set in the editor and the lines of each are placed for the user (`#LangCount=2` in its
@@ -83,6 +96,7 @@ EasyWorship's), so much rests on search excerpts. **(?)** marks what no page con
 | The whole song as one text field with labelled parts; own names for the parts | OpenLP, SongBeamer, EasyWorship | SNG-05 |
 | A typed order of labels, an empty one the text's order, warnings | OpenLP, ProPresenter | SNG-03 |
 | Arrangements also dragged from the parts | ProPresenter | SNG-03 |
+| A new song opens in the same editor, its words pasted in one field | OpenLP, Quelea, EasyWorship | SNG-15 |
 | A tab per language in the editor, its parts lined up with the first by their labels | Quelea | SNG-02 |
 | Title hits before text hits | ProPresenter | SNG-04 |
 | Copyright tokens on a slide the church chooses, empty ones left out | ProPresenter | SNG-08 |
@@ -90,5 +104,5 @@ EasyWorship's), so much rests on search excerpts. **(?)** marks what no page con
 | Chords spelled by the key they move to; what is no chord left as typed | OnSong, ChordPro, MobileSheets | SNG-13 |
 | One history of named steps for undo | CMDMX | ENG-10 |
 
-Our own, found nowhere: search that ignores accents and word order with a time limit (SNG-04), earlier versions of a song
+Our own, found nowhere: a new song that takes its title from the search and names one that is there (SNG-15), search that ignores accents and word order with a time limit (SNG-04), earlier versions of a song
 (SNG-12), a delete that names the coming services and can be undone (SNG-14), a damaged library opened from its last good copy (ENG-09).

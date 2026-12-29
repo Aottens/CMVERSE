@@ -65,7 +65,11 @@ What is true now, for the next build. History is in git.
   end. Notes are a `TextEditor` too, as Return in a `TextField` selects it all. Tried by hand: `tests/manual/runs/2026-12-28-VSA-04f.md`.
   About 20 ms from a key to the slides (SNG-05). The keys go to the text by AppKit (`KeysInText`): `@FocusState` did not reach a text view
   that is new in the same turn on CI's macOS 15, where the next key could have been GO (FIX-41).
-- `Desk` cannot drag, open a menu, an alert or the colour panel: what needs those is in `tests/manual/layouts-page.md`.
+- *New song* (SNG-15) under the list of the *Songs* page: `UIState.go(.newSong(.new(title:)))` with `EngineState.newTitle`, what was
+  searched and not found. `SongDraft.isNew` until its *Save* is answered: *Save* is on with nothing typed, leaving asks only for what is typed.
+  `engine.titleNotes` (a title that is there) stands at the label *Title*. It has no shortcut.
+- `Desk` cannot drag, click what can be dragged (the mouse down may never return), open a menu, an alert or the colour panel: what needs
+  those is in `tests/manual/layouts-page.md` and `song-editor.md`.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
 

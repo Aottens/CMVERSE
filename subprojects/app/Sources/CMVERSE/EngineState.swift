@@ -136,6 +136,9 @@ struct EngineState: Decodable, Equatable {
         guard let at = chosen.flatMap({ id in list.firstIndex { $0.id == id } }) else { return list.first?.id }
         return list[safe: min(max(at + step, 0), list.count - 1)]?.id
     }
+    /// SNG-15: the title a new song begins with: what was searched for and not found.
+    var newTitle: String { found.isEmpty ? (search ?? "").trimmingCharacters(in: .whitespaces) : "" }
+
     /// Why the list is empty, when it is.
     var songsNote: String? {
         guard songs != nil, found.isEmpty else { return nil }

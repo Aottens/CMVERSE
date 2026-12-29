@@ -411,6 +411,34 @@ import XCTest
         XCTAssertEqual(engine.orderNotes(try Self.draft(["id": "dawn", "title": "Dawn", "text": ""])), [], "another song")
     }
 
+    /// FIX-107: with an empty line the order is the whole text's, a part that comes twice also twice; each part is one chip to add.
+    /// What a click on a part does, without the click: a chip can be dragged, and AppKit then holds a mouse down until it comes up.
+    func test_sng_03_a_part_that_comes_twice_stays_in_the_order_when_a_chip_is_added() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(#"{"v":1,"type":"broken","song":"morning","slides":[],"refused":null,"notes":[],"labels":["V1","C","V2"],"order":["V1","C","V2","C"]}"#)
+        let broken = try XCTUnwrap(engine.broken)
+        XCTAssertEqual(broken.labels, ["V1", "C", "V2"])
+        var draft = try Self.draft()
+        draft.order = ""
+        XCTAssertEqual(draft.ordered(broken.order), ["V1", "C", "V2", "C"])
+        draft.drop(.part("V1"), at: draft.ordered(broken.order).count, broken.order)
+        XCTAssertEqual(draft.order, "V1 C V2 C V1")
+        // Dragged along the empty line, and taken out of it: the other chorus stays as well.
+        draft.order = ""
+        draft.drop(.placed(3), at: 0, broken.order)
+        XCTAssertEqual(draft.order, "C V1 C V2")
+        draft.order = ""
+        draft.takeOut(1, broken.order)
+        XCTAssertEqual(draft.order, "V1 V2 C")
+    }
+
+    /// An engine from before this one sends no order: its parts are.
+    func test_sng_03_an_older_engine_gives_its_parts_as_the_order() throws {
+        let engine = EngineClient(port: 0)
+        engine.receive(#"{"v":1,"type":"broken","song":"morning","slides":[],"refused":null,"labels":["V1","C"]}"#)
+        XCTAssertEqual(engine.broken?.order, ["V1", "C"])
+    }
+
     // MARK: Languages (SNG-02)
 
     func test_sng_02_each_language_has_a_tab_beside_the_songs_text() throws {

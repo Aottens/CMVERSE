@@ -28,6 +28,8 @@ struct SongsPage: View {
         .onAppear { text = engine.state?.search ?? ""; focused = true; open(); ask() }
         .onReceive(engine.songOpened) { ui.took($0) }
         .onChange(of: ui.song) { _, _ in open() }
+        // The keys go to its title (SNG-15): the search does not ask for them any more.
+        .onChange(of: ui.songDraft?.id) { _, _ in if ui.songDraft?.isNew == true { focused = false } }
         .onChange(of: ui.songDraft?.breaking) { _, new in if let new { engine.send(new) } }
         .onChange(of: engine.link) { _, new in if new == .online { open(); ask() } }
         // Another look or layout breaks the songs anew.
@@ -86,6 +88,10 @@ struct SongsPage: View {
                 .overlay { if let note = state?.songsNote { Text(note).font(Typo.legend()).foregroundStyle(t.fg2) } }
                 .accessibilityLabel(Words.songList)
             }
+            HLine()
+            Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
+                .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg).off(engine.commandsOff)
+                .padding(8).frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
