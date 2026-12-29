@@ -127,6 +127,9 @@ struct SongImport: Equatable {
 
     /// The engine drops a longer pasted text, and a message over 1 MiB costs the connection.
     static let pasteLimit = 500 * 1024
+    static let messageLimit = 1_000_000
+    /// The chosen files made a message that was not sent.
+    private(set) var tooManyChosen = false
 
     var pasteTooLong: Bool { pasted.utf8.count > Self.pasteLimit }
 
@@ -139,16 +142,23 @@ struct SongImport: Equatable {
     private func ask(_ command: String, _ rest: [String: EngineState.JSON] = [:]) -> Command { .importing(command, id, rest) }
 
     /// Reads `source`; the same import once more has a new id, so that nothing of the old one is heard.
-    mutating func begin(_ source: Source) -> Command {
+    /// Nil when the paths would make a message that costs the connection.
+    mutating func begin(_ source: Source) -> Command? {
         var next = SongImport()
         next.source = source
         next.pasted = pasted
         next.stage = .reading(done: 0, of: nil)
-        self = next
+        let command: Command
         switch source {
-        case .files(let paths): return read(files: paths.map { URL(fileURLWithPath: $0) })
-        case .text(let text): return read(text: text)
+        case .files(let paths): command = next.read(files: paths.map { URL(fileURLWithPath: $0) })
+        case .text(let text): command = next.read(text: text)
         }
+        guard command.json.utf8.count <= Self.messageLimit else {
+            tooManyChosen = true
+            return nil
+        }
+        self = next
+        return command
     }
 
     /// Opens the texts of a row and asks for them; the open one closes.

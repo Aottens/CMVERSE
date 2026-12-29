@@ -373,6 +373,7 @@ enum Words {
     static let readAgain = "Read again"
     static let nothingPasted = "Nothing is pasted yet."
     static let pasteTooLong = "That is over 500 kB, too much to paste. Save it as a file and choose that."
+    static let tooManyChosen = "Those are too many files to choose one by one. Choose the folder they are in."
     static func reading(_ done: Int, _ of: Int?) -> String { of.map { "Reading \(done) of \($0) files…" } ?? "Looking for files…" }
     static let saving = "Saving the songs…"
     static let savingBeforeQuit = "Saving first: CMVERSE quits when that is done."

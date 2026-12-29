@@ -281,6 +281,18 @@ import XCTest
         XCTAssertEqual(ui.importing?.chosen, ["Bread for the Road", "Dawn Chorus"])
     }
 
+    /// A message over 1 MiB costs the connection: so many separate files are not sent, and the sheet says to choose their folder.
+    func test_sng_18_too_many_separate_files_are_not_sent() throws {
+        var it = SongImport()
+        let many = (0..<9000).map { "/Users/Shared/" + String(repeating: "a long folder name/", count: 6) + "\($0).txt" }
+        XCTAssertNil(it.begin(.files(many)))
+        XCTAssertEqual(it.stage, .choosing)
+        XCTAssertTrue(it.tooManyChosen)
+        XCTAssertNotNil(it.begin(.files(["/Users/Shared/Songs"])))
+        XCTAssertFalse(it.tooManyChosen)
+        XCTAssertEqual(it.stage, .reading(done: 0, of: nil))
+    }
+
     /// Folders that lie too deep are told, as files beyond the limit are.
     func test_sng_18_folders_too_deep_are_told() throws {
         let ui = UIState()
@@ -367,6 +379,8 @@ import XCTest
         var other = SongImport()
         ui.importing = other
         try shot("choosing", engine, ui)
+        _ = ui.importing?.begin(.files((0..<20_000).map { "/Users/Shared/a long folder name/a long file name \($0).txt" }))
+        try shot("too-many", engine, ui)
         _ = other.begin(.files(["/Songs"]))
         ui.importing = other
         ui.heard(try XCTUnwrap(SongImport.Message(try text(["type": "import_progress", "import": other.id, "phase": "reading", "done": 120, "of": 480]))))

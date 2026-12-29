@@ -68,7 +68,10 @@ struct ImportPage: View {
         return VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(Words.importLine).foregroundStyle(t.fg2).fixedSize(horizontal: false, vertical: true)
-                key(Words.chooseFiles, off: engine.commandsOff) { choose() }
+                HStack(spacing: 10) {
+                    key(Words.chooseFiles, off: engine.commandsOff) { choose() }
+                    if it.tooManyChosen { Text(Words.tooManyChosen).foregroundStyle(t.amber).fixedSize(horizontal: false, vertical: true) }
+                }
                 Text(Words.orPaste).foregroundStyle(t.fg2).padding(.top, 8)
                 TextEditor(text: Binding(get: { ui.importing?.pasted ?? "" }, set: { ui.importing?.pasted = $0 }))
                     .scrollContentBackground(.hidden).autocorrectionDisabled().focusEffectDisabled()
