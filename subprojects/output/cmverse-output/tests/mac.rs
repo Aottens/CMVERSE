@@ -67,7 +67,10 @@ fn eng_13_the_displays_stay_awake_as_long_as_an_output_is_on() {
 fn out_02_the_mac_names_its_displays() {
     let displays = system::displays().unwrap();
     for d in &displays {
-        assert!(!d.name.is_empty());
+        // FIX-123: a Mac with no display attached makes one by itself, of the maker "unkn" and the model "virt", and gives
+        // it no name.
+        let made_up = d.id.to_string().starts_with("756e6b6e-76697274-");
+        assert!(made_up || !d.name.is_empty(), "{d:?}");
         assert!(d.width > 0 && d.height > 0 && d.rate > 0.0, "{d:?}");
         assert_eq!(d.id.to_string().parse(), Ok(d.id.clone()));
     }
