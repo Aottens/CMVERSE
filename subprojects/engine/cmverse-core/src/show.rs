@@ -139,6 +139,38 @@ pub struct Show {
     measured: Option<(Option<Layout>, String)>,
 }
 
+/// A slide that is asked for its picture (UI-08): its text as the operator sees it and what the leading screen would
+/// show of it; no scene when it shows no slide there or cannot draw it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shown {
+    pub index: usize,
+    pub text: String,
+    pub scene: Option<Scene>,
+}
+
+/// The leading screen's scene of each slide `asked` for, with `item`'s slide of that index live in `air`. An index
+/// that `texts` lacks is left out.
+fn shown_of(
+    air: Result<Air, CoreError>,
+    item: &str,
+    texts: &[String],
+    asked: &[usize],
+) -> Vec<Shown> {
+    let mut air = air.ok();
+    asked
+        .iter()
+        .filter_map(|&index| {
+            let text = texts.get(index)?.clone();
+            let scene = air.as_mut().and_then(|air| {
+                air.live.slide = Some(LiveSlide::at(item, index));
+                let leading = air.leading()?.to_string();
+                air.scene(&leading).ok().filter(|s| s.slide.is_some())
+            });
+            Some(Shown { index, text, scene })
+        })
+        .collect()
+}
+
 /// Where the live slide is in its item as it is now (LIV-09).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Place {
@@ -540,6 +572,60 @@ impl Show {
 
     pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
         self.air.scene(screen)
+    }
+
+    /// The slides of an item of the open service as a click on each would put them on the leading screen (UI-08,
+    /// LAY-10). Changes nothing.
+    pub fn item_scenes(&self, item: &str, slides: &[usize]) -> Vec<Shown> {
+        let Some(it) = self.service.item(item) else {
+            return Vec::new();
+        };
+        let texts: Vec<String> = self
+            .slides(it)
+            .iter()
+            .map(|s| self.shown(it, s.text))
+            .collect();
+        let air = self.air_for(self.service.clone(), LiveSlide::at(item, 0));
+        shown_of(air, item, &texts, slides)
+    }
+
+    /// The same for a song as it is typed, with its `broken` parts, in the order of its text and the look of the open
+    /// service (SNG-05, SNG-15). Changes nothing.
+    pub fn typed_scenes(&self, song: &Song, parts: &[Vec<Part>], slides: &[usize]) -> Vec<Shown> {
+        const ITEM: &str = "typed";
+        let mut song = song.clone();
+        song.arrangements.clear();
+        let item = Item {
+            id: ITEM.into(),
+            content: Content::Song {
+                song: song.id.clone(),
+                key: None,
+                arrangement: None,
+            },
+            note: String::new(),
+        };
+        let service = Service {
+            id: ITEM.into(),
+            name: String::new(),
+            look: String::new(),
+            items: vec![item.clone()],
+        };
+        let mut texts = Vec::new();
+        let air = self
+            .air_with(
+                service,
+                LiveSlide::at(ITEM, 0),
+                self.look_for(&self.service),
+            )
+            .map(|mut air| {
+                air.library.breaks.insert(song.id.clone(), parts.to_vec());
+                air.library.songs.insert(song.id.clone(), song);
+                texts = (item.slides(&air.library).iter())
+                    .map(|s| crate::without_chords(s.text))
+                    .collect();
+                air
+            });
+        shown_of(air, ITEM, &texts, slides)
     }
 
     /// What the screens will draw from after the next Go (ENG-04), as Go would make it: the guard of LIV-05

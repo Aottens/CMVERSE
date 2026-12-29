@@ -1,6 +1,7 @@
 //! The one who presses: connects as an app, sends Go and jumps with pauses that do not fall in step with the refreshes,
 //! and says how long each took to reach the screen, as the output wrote it down (ENG-03, ENG-04).
-//! Use: latency PORT ROWS-FILE COUNT [memory]   (`memory`: the file has no time of the display, so none is judged)
+//! Use: latency PORT ROWS-FILE COUNT [memory] [pictures]   (`memory`: the file has no time of the display, so none is
+//! judged; `pictures`: all the while the output also draws the slides of the longest item for this app, UI-08)
 
 use std::net::TcpStream;
 use std::process::ExitCode;
@@ -27,8 +28,56 @@ struct Slide {
     text: String,
 }
 
+/// Asks for the pictures of slides without end, the next 16 when the last ones are there (UI-08).
+#[derive(Default)]
+struct Pictures {
+    ids: Vec<String>,
+    at: usize,
+    waiting: usize,
+    drawn: usize,
+    bytes: usize,
+}
+
+impl Pictures {
+    fn heard(&mut self, message: &Value) -> Option<Value> {
+        match message.get("type").and_then(Value::as_str) {
+            Some("slide_ids") => {
+                let slides = message.get("slides").and_then(Value::as_array);
+                self.ids = slides
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|s| Some(s.get("id")?.as_str()?.to_string()))
+                    .collect();
+                self.ids.sort();
+                self.ids.dedup();
+            }
+            Some("slide_picture") => {
+                self.waiting = self.waiting.saturating_sub(1);
+                // One that could not be drawn is an answer and no picture.
+                let png = message.get("png").and_then(Value::as_str);
+                self.drawn += usize::from(png.is_some());
+                self.bytes += png.map_or(0, str::len);
+            }
+            _ => return None,
+        }
+        if self.waiting > 0 || self.ids.is_empty() {
+            return None;
+        }
+        let next: Vec<&String> = self
+            .ids
+            .iter()
+            .cycle()
+            .skip(self.at)
+            .take(16.min(self.ids.len()))
+            .collect();
+        self.waiting = next.len();
+        self.at = (self.at + next.len()) % self.ids.len();
+        Some(json!({"v": 1, "cmd": "draw_slides", "ids": next}))
+    }
+}
+
 /// Reads for `time`, keeping the newest state. False when the connection is gone.
-fn listen(link: &mut Link, time: Duration, state: &mut Value) -> bool {
+fn listen(link: &mut Link, time: Duration, state: &mut Value, pictures: &mut Pictures) -> bool {
     let end = Instant::now() + time;
     loop {
         let left = end.saturating_duration_since(Instant::now());
@@ -39,6 +88,11 @@ fn listen(link: &mut Link, time: Duration, state: &mut Value) -> bool {
         match link.read() {
             Ok(Message::Text(text)) => {
                 if let Ok(v) = serde_json::from_str::<Value>(&text) {
+                    if let Some(ask) = pictures.heard(&v) {
+                        if link.send(Message::text(ask.to_string())).is_err() {
+                            return false;
+                        }
+                    }
                     if v.get("type").and_then(Value::as_str) == Some("state") {
                         *state = v;
                     }
@@ -106,7 +160,7 @@ fn rows_of(file: &str) -> Result<Vec<Row>, String> {
     Ok(rows.collect())
 }
 
-fn run(port: &str, file: &str, count: usize, memory: bool) -> Result<bool, String> {
+fn run(port: &str, file: &str, count: usize, memory: bool, draw: bool) -> Result<bool, String> {
     let io = |e: std::io::Error| e.to_string();
     let stream = TcpStream::connect(format!("127.0.0.1:{port}")).map_err(io)?;
     stream
@@ -115,10 +169,16 @@ fn run(port: &str, file: &str, count: usize, memory: bool) -> Result<bool, Strin
     let (mut link, _) = tungstenite::client(format!("ws://127.0.0.1:{port}/"), stream)
         .map_err(|e| e.to_string())?;
     let mut state = Value::Null;
+    let mut pictures = Pictures::default();
     let begun = Instant::now();
     while state.get("output").is_none_or(Value::is_null) {
         if begun.elapsed() > Duration::from_secs(20)
-            || !listen(&mut link, Duration::from_millis(100), &mut state)
+            || !listen(
+                &mut link,
+                Duration::from_millis(100),
+                &mut state,
+                &mut pictures,
+            )
         {
             return Err("The output did not come to the daemon.".into());
         }
@@ -126,6 +186,14 @@ fn run(port: &str, file: &str, count: usize, memory: bool) -> Result<bool, Strin
     let all = slides(&state);
     if all.len() < 3 {
         return Err("The service has too few slides to measure.".into());
+    }
+    if draw {
+        let long = |item: &str| all.iter().filter(|s| s.item == item).count();
+        let item = all.iter().map(|s| &s.item).max_by_key(|i| long(i));
+        let slides: Vec<usize> = (0..200).collect();
+        let watch = json!({"v": 1, "cmd": "watch_slides", "item": item, "slides": slides});
+        link.send(Message::text(watch.to_string()))
+            .map_err(|e| e.to_string())?;
     }
     let mut asked: Vec<(f64, Kind)> = Vec::new();
     let (mut counted, mut sent, mut at) = (0, 0usize, 0usize);
@@ -175,11 +243,27 @@ fn run(port: &str, file: &str, count: usize, memory: bool) -> Result<bool, Strin
         // Not in step with a display of 60 Hz, nor with the second.
         let pause = 400 + (sent as u64 * 37) % 100;
         sent += 1;
-        if !listen(&mut link, Duration::from_millis(pause), &mut state) {
+        if !listen(
+            &mut link,
+            Duration::from_millis(pause),
+            &mut state,
+            &mut pictures,
+        ) {
             return Err("The daemon went away.".into());
         }
     }
-    listen(&mut link, Duration::from_secs(1), &mut state);
+    listen(&mut link, Duration::from_secs(1), &mut state, &mut pictures);
+    if draw {
+        println!(
+            "Meanwhile the output drew {} pictures of {} slides that were not on, {} kB each.",
+            pictures.drawn,
+            pictures.ids.len(),
+            pictures.bytes / pictures.drawn.max(1) / 1000
+        );
+        if pictures.drawn < count {
+            return Err("Too few pictures were drawn to say anything of them.".into());
+        }
+    }
     let rows = rows_of(file)?;
     let moments: Vec<f64> = asked.iter().map(|a| a.0).collect();
     let (found, _) = answers(&moments, &rows);
@@ -235,7 +319,8 @@ fn main() -> ExitCode {
         eprintln!("“{count}” is not a number of commands.");
         return ExitCode::from(2);
     };
-    match run(port, file, count, !rest.is_empty()) {
+    let has = |word: &str| rest.iter().any(|r| r == word);
+    match run(port, file, count, has("memory"), has("pictures")) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(why) => {

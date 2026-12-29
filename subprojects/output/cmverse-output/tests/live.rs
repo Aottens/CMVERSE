@@ -1579,6 +1579,49 @@ fn ui_08_the_pictures_of_slides_are_the_painters_small_ones_in_the_order_asked_a
     assert!(output.seen() == drawn(&on), "the screen changed");
 }
 
+/// The real daemon between: each picture is what a click on that slide brings on the leading screen (LAY-10), also while
+/// Go goes on, and Go does not wait for the pictures.
+#[test]
+fn ui_08_the_picture_of_a_slide_is_what_a_click_on_it_shows() {
+    let dir = folder();
+    service(&dir, |_| {});
+    let (_daemon, port) = daemon(0, &dir);
+    let output = output(port, &dir, &[]);
+    let mut app = Link::app(port);
+    app.until(in_step);
+    app.send(json!({"v": 1, "cmd": "watch_slides", "item": "song1", "slides": [0, 1, 2, 3]}));
+    let ids = app.until(|m| m["type"] == "slide_ids");
+    let ids: Vec<Value> = ids["slides"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].clone())
+        .collect();
+    assert_eq!(ids[1], ids[3], "the chorus twice is one picture");
+    app.send(json!({"v": 1, "cmd": "draw_slides", "ids": ids}));
+    app.send(json!({"v": 1, "cmd": "slide", "item": "welcome", "index": 0}));
+    let mut pictures = Vec::new();
+    let mut live = Value::Null;
+    while pictures.len() < 3 || live.is_null() {
+        let message = app.message();
+        if message["type"] == "slide_picture" {
+            pictures.push(message);
+        } else if message["live"]["item"] == "welcome" && in_step(&message) {
+            live = message;
+        }
+    }
+    output.shows(&live["screens"]["room"]);
+    for (index, id) in ids.iter().enumerate().take(3) {
+        app.send(json!({"v": 1, "cmd": "slide", "item": "song1", "index": index}));
+        let state = app.until(|s| s["live"]["index"] == index && s["live"]["item"] == "song1");
+        let picture = pictures.iter().find(|p| p["id"] == *id).unwrap();
+        assert!(
+            decoded(picture) == slide_drawn(&state["screens"]["room"]),
+            "slide {index}"
+        );
+    }
+}
+
 #[test]
 fn ui_08_newer_slides_take_the_place_of_those_not_drawn_yet() {
     let dir = folder();

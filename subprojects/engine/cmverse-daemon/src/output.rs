@@ -29,7 +29,7 @@ fn id(text: &str) -> String {
 }
 
 /// A scene as the message holds it, with its id.
-fn picture(scene: Scene) -> Ready {
+pub fn picture(scene: Scene) -> Ready {
     let id = id(&json!(scene).to_string());
     Ready { id, scene }
 }
@@ -174,12 +174,14 @@ pub enum Seen {
     Picture(String),
     /// The picture of a layout being edited (LAY-08).
     LayoutPicture,
+    /// The picture of a slide (UI-08), by the id of its scene.
+    SlidePicture(String),
     /// Anything else: it is an answer.
     Other,
 }
 
 /// What kind of message an output sent. A picture needs a string `screen` and `png`; a layout picture a string
-/// `layout`, `id` and `png`.
+/// `layout`, `id` and `png`; a slide picture a string `id` and a `png` that is a string or null.
 pub fn seen(text: &str) -> Result<Seen, String> {
     let value = state::checked(text)?;
     let text = |key| value.get(key).and_then(Value::as_str);
@@ -192,6 +194,15 @@ pub fn seen(text: &str) -> Result<Seen, String> {
             (Some(_), Some(_), Some(_)) => Ok(Seen::LayoutPicture),
             _ => Err(
                 "That is no picture of a layout: \"layout\", \"id\" and \"png\" must be text."
+                    .to_string(),
+            ),
+        },
+        Some("slide_picture") => match (text("id"), value.get("png")) {
+            (Some(id), Some(Value::String(_) | Value::Null)) => {
+                Ok(Seen::SlidePicture(id.to_string()))
+            }
+            _ => Err(
+                "That is no picture of a slide: \"id\" must be text and \"png\" text or null."
                     .to_string(),
             ),
         },
