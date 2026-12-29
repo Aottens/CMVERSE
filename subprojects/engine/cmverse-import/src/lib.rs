@@ -28,8 +28,10 @@ pub enum Format {
 pub struct Found {
     pub song: Song,
     pub format: Format,
-    /// What its row says beside it, in plain words: what was not taken as words, renamed or guessed (SNG-17).
+    /// What its row says beside it, in plain words: what was not taken as words (SNG-17).
     pub says: Vec<String>,
+    /// The same, of what the user has to look at: a guess, a part that was renamed, words that are not there.
+    pub look: Vec<String>,
 }
 
 /// SNG-18.
@@ -80,7 +82,7 @@ pub fn read(name: &str, bytes: &[u8]) -> Result<Vec<Found>, String> {
     }
     if guessed {
         for f in &mut found {
-            f.says
+            f.look
                 .push("Not all letters could be read for sure: look at the accents.".into());
         }
     }

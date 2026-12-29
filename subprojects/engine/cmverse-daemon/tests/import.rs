@@ -202,7 +202,7 @@ fn sng_16_alike_songs_in_one_import() {
     assert_eq!((new.len(), same.len()), (2, 1), "{found}");
     assert_eq!(same[0]["file"], "b.txt");
     let longer = new.iter().find(|r| r["file"] == "c.txt").unwrap();
-    assert!(!longer["says"].as_array().unwrap().is_empty(), "{found}");
+    assert!(!longer["look"].as_array().unwrap().is_empty(), "{found}");
 }
 
 #[test]

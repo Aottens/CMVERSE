@@ -162,6 +162,18 @@ fn sng_16_order_and_translations() {
         judge(std::slice::from_ref(&yours), &new).is,
         Is::Changed(vec![Differs::Order])
     );
+    // Another word in a part is no other order; the same word and an order of its own is both.
+    let mut new = song("", &HARBOUR.replace("every boat", "every ship"));
+    new.arrangements.insert("Standard".into(), "V1 C".into());
+    assert_eq!(
+        judge(std::slice::from_ref(&yours), &new).is,
+        Is::Changed(vec![Differs::Words])
+    );
+    new.arrangements.insert("Standard".into(), "V1 V1 C".into());
+    assert_eq!(
+        judge(std::slice::from_ref(&yours), &new).is,
+        Is::Changed(vec![Differs::Words, Differs::Order])
+    );
     let mut new = song("", HARBOUR);
     new.parts[1]
         .translations

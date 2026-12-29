@@ -149,7 +149,7 @@ fn verse(node: Node, draft: &mut Draft, total: &mut usize) -> Result<String, Str
             .attribute("repeat")
             .and_then(|r| r.parse::<usize>().ok());
         if asked.is_some_and(|r| r > REPEATS) {
-            draft.says.say("A repeat is written out 10 times at most.");
+            draft.says.look("A repeat is written out 10 times at most.");
         }
         for _ in 0..asked.unwrap_or(1).clamp(1, REPEATS) {
             if !out.is_empty() {
@@ -300,7 +300,7 @@ pub(crate) fn read(name: &str, song: Node) -> Result<Found, String> {
             draft.kept.entry(language).or_default().push((label, text));
             draft
                 .says
-                .say("A translation without a part is kept: look at it in the editor.");
+                .look("A translation without a part is kept: look at it in the editor.");
         } else {
             draft.note(text, "A translation without a part is in the notes.");
         }
@@ -382,7 +382,7 @@ fn sections(draft: &mut Draft, all: Vec<Verse>, order: &[String]) {
             Some(at) if draft.sung.len() <= LINE_LIMIT => draft.sung.extend(at),
             Some(_) => break,
             None if group_of.contains_key(verse_name(token).0) => {}
-            None => draft.says.say(format!(
+            None => draft.says.look(format!(
                 "The order names “{token}”, which the song does not have."
             )),
         }

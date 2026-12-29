@@ -145,6 +145,21 @@ impl Folded {
             .collect()
     }
 
+    /// Whether one of this song's orders has the names of `line`, one by one.
+    fn names(&self, line: &str) -> bool {
+        let labels = |l: &str| -> Vec<String> {
+            l.split_whitespace()
+                .filter_map(|w| w.parse::<cmverse_core::PartLabel>().ok())
+                .map(|l| l.to_string())
+                .collect()
+        };
+        let asked = labels(line);
+        let orders = &self.song.arrangements;
+        let standard = orders.get("Standard").is_some_and(|l| !l.trim().is_empty());
+        let text = self.song.parts.iter().map(|p| p.label.to_string());
+        (!standard && text.eq(asked.iter().cloned())) || orders.values().any(|l| labels(l) == asked)
+    }
+
     /// Whether `sung` is one of this song's orders. Without a *Standard* the order of the text is one.
     fn has_order(&self, sung: &[&str]) -> bool {
         let orders = &self.song.arrangements;
@@ -210,7 +225,9 @@ impl Folded {
         }
         let other_order = file.arrangements.get("Standard").is_some_and(|line| {
             let sung = new.sung(line);
-            !sung.is_empty() && !self.has_order(&sung)
+            // With other words in a part, the order is the same when it has the same names.
+            let named = new.all != self.all && self.names(line);
+            !sung.is_empty() && !named && !self.has_order(&sung)
         });
         if other_order {
             found.push(Differs::Order);

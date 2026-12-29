@@ -250,7 +250,7 @@ impl Reading {
                     None => self
                         .draft
                         .says
-                        .say("The song asks for a chorus before it has one."),
+                        .look("The song asks for a chorus before it has one."),
                 }
             }
             "transpose" => draft.says.say("The transposition is left out."),
@@ -361,7 +361,7 @@ pub(crate) fn read(name: &str, text: &str) -> Result<Vec<Found>, String> {
     for (title, why) in failed {
         let say = format!("The song “{title}” in the same file is not read: {why}");
         if there.insert(say.clone()) {
-            first.says.push(say);
+            first.look.push(say);
         }
     }
     Ok(found)

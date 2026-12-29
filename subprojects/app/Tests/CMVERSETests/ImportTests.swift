@@ -19,7 +19,7 @@ import XCTest
             row(4, "changed", "Morning Over Water", ["against": "morning", "differs": ["words", "order"]]),
             row(2, "changed", "Dawn Chorus", ["against": "dawn", "differs": ["key"]]),
             row(5, "unread", "Someday", ["format": NSNull(), "why": "ProPresenter files cannot be read yet."]),
-            row(0, "new", "Bread for the Road", ["says": ["The tablature is left out."]]),
+            row(0, "new", "Bread for the Road", ["says": ["The tablature is left out."], "look": ["Part “Interlude” is now O."]]),
             row(1, "new", "Stone Bridge"),
             row(3, "same", "Winter Orchard", ["against": "winter"])]])
     }

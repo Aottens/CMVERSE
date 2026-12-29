@@ -371,6 +371,7 @@ struct Judged {
     against: Option<String>,
     differs: Vec<&'static str>,
     says: Vec<String>,
+    look: Vec<String>,
     why: Option<String>,
     /// Theirs and yours, and the song to save.
     song: Option<(Value, Value, Option<Prepared>)>,
@@ -400,6 +401,7 @@ impl Judged {
             against: None,
             differs: Vec::new(),
             says: Vec::new(),
+            look: Vec::new(),
             why: Some(why.into()),
             song: None,
         }
@@ -500,7 +502,13 @@ impl Judge<'_> {
     }
 
     /// A song that is new against the library, against those of this import; its group.
-    fn among_new(&mut self, song: &Song, file: &str, says: &mut Vec<String>) -> Group {
+    fn among_new(
+        &mut self,
+        song: &Song,
+        file: &str,
+        says: &mut Vec<String>,
+        look: &mut Vec<String>,
+    ) -> Group {
         let here = self.here.judge(song);
         let alike = here.against.and_then(|id| id.parse::<usize>().ok());
         match here.is {
@@ -512,7 +520,7 @@ impl Judge<'_> {
             }
             Is::Changed(_) => {
                 if let Some((title, other)) = alike.and_then(|n| self.new.get(n)) {
-                    says.push(lines::alike(title, other));
+                    look.push(lines::alike(title, other));
                 }
             }
             Is::New => {}
@@ -529,6 +537,7 @@ impl Judge<'_> {
             mut song,
             format,
             mut says,
+            mut look,
         } = found;
         let Verdict {
             is,
@@ -541,9 +550,9 @@ impl Judge<'_> {
         let group = match is {
             Is::New => {
                 if same_title.is_some() {
-                    says.push(lines::SAME_TITLE.into());
+                    look.push(lines::SAME_TITLE.into());
                 }
-                self.among_new(&song, file, &mut says)
+                self.among_new(&song, file, &mut says, &mut look)
             }
             Is::Same { nearly } => {
                 if nearly {
@@ -557,14 +566,14 @@ impl Judge<'_> {
             }
         };
         if other_words {
-            says.push(lines::OTHER_WORDS.into());
+            look.push(lines::OTHER_WORDS.into());
         }
         if !others.is_empty() {
             let titles: Vec<String> = others
                 .iter()
                 .map(|id| format!("“{}”", self.title(id)))
                 .collect();
-            says.push(lines::others(&titles.join(", ")));
+            look.push(lines::others(&titles.join(", ")));
         }
         let theirs = json!(song.typed());
         let yours = against.as_ref().and_then(|id| self.library.songs.get(id));
@@ -582,6 +591,7 @@ impl Judge<'_> {
             against,
             differs,
             says,
+            look,
             why: None,
             song: Some((theirs, yours, save)),
         }
@@ -730,7 +740,7 @@ impl Job {
             said.push(
                 json!({"row": row, "is": is, "title": r.title, "file": r.file,
                 "format": r.format.map(format_name), "against": r.against, "differs": r.differs,
-                "says": r.says, "why": r.why}),
+                "says": r.says, "look": r.look, "why": r.why}),
             );
             let (texts, song) = match r.song {
                 Some((theirs, yours, song)) => {

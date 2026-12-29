@@ -34,9 +34,19 @@ fn order(song: &Song) -> &str {
     song.arrangements.get("Standard").map_or("", String::as_str)
 }
 
+/// The same, of what is to be looked at.
+fn look(found: &Found, what: &str) -> bool {
+    let what = what.to_lowercase();
+    found.look.iter().any(|s| s.to_lowercase().contains(&what))
+}
+
 fn says(found: &Found, what: &str) -> bool {
     let what = what.to_lowercase();
-    found.says.iter().any(|s| s.to_lowercase().contains(&what))
+    found
+        .says
+        .iter()
+        .chain(&found.look)
+        .any(|s| s.to_lowercase().contains(&what))
 }
 
 #[test]
@@ -102,7 +112,7 @@ fn sng_17_plain_text_bare_and_dutch_headings() {
 fn sng_17_a_name_of_a_part_that_is_unknown_becomes_other() {
     let f = one("a.txt", b"[Verse 1]\nOne line\n\n[Interlude]\nLa la la\n");
     assert_eq!(labels(&f.song), ["V1", "O"]);
-    assert!(says(&f, "Interlude"), "{:?}", f.says);
+    assert!(look(&f, "Interlude") && !look(&f, "title"), "{:?}", f.look);
 }
 
 #[test]
@@ -113,7 +123,7 @@ fn sng_17_two_parts_of_one_name_with_other_words_get_the_next_number() {
     );
     assert_eq!(labels(&f.song), ["C", "V1", "C2"]);
     assert_eq!(part(&f.song, "C2"), "Sing two");
-    assert!(says(&f, "C2"), "{:?}", f.says);
+    assert!(look(&f, "C2"), "{:?}", f.look);
 }
 
 #[test]
@@ -282,7 +292,7 @@ fn sng_17_letters() {
     let f = file("Cafe at the Corner.txt");
     assert_eq!(f.song.title, "Café at the Corner");
     assert_eq!(part(&f.song, "V1"), "The café at the corner is open");
-    assert!(says(&f, "accents"), "{:?}", f.says);
+    assert!(look(&f, "accents"), "{:?}", f.look);
     let text = "Café\n\n[Verse 1]\nHet café is open\n";
     let marked = [b"\xef\xbb\xbf", text.as_bytes()].concat();
     let little: Vec<u8> = [0xfeff]

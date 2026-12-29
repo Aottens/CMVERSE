@@ -19,8 +19,8 @@ struct SongImport: Equatable {
         let kind: Kind
         let title, file: String
         let format, against, why: String?
-        let differs, says: [String]
-        private enum Key: String, CodingKey { case row, kind = "is", title, file, format, against, differs, says, why }
+        let differs, says, look: [String]
+        private enum Key: String, CodingKey { case row, kind = "is", title, file, format, against, differs, says, look, why }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
             row = try c.decode(Int.self, forKey: .row)
@@ -32,6 +32,7 @@ struct SongImport: Equatable {
             why = try c.decodeIfPresent(String.self, forKey: .why)
             differs = try c.decodeIfPresent([String].self, forKey: .differs) ?? []
             says = try c.decodeIfPresent([String].self, forKey: .says) ?? []
+            look = try c.decodeIfPresent([String].self, forKey: .look) ?? []
         }
     }
 

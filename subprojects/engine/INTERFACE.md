@@ -189,7 +189,7 @@ of which nothing more is heard.
 
 ```json
 {"v": 1, "type": "import_list", "import": "i1", "rows": [{"row": 0, "is": "changed", "title": "Morning Over Water", "file": "Songs/morning.xml",
-  "format": "OpenLyrics", "against": "morning", "differs": ["words", "order"], "says": ["Part “Interlude” is now O."], "why": null}],
+  "format": "OpenLyrics", "against": "morning", "differs": ["words", "order"], "says": ["The comments are in the notes."], "look": ["Part “Interlude” is now O."], "why": null}],
   "passed": 28, "more": 0}
 ```
 
@@ -197,7 +197,7 @@ of which nothing more is heard.
   each by title. `row`: its number in the two commands below. `file`: the path from the folder that was chosen, `""` for pasted text.
   `format`: `Text`, `ChordPro`, `OpenLyrics` or `OpenSong`, `null` for an `unread` one. `against`: the id of the library's song it is
   compared with, else `null`. `differs`: `title`, `authors`, `copyright`, `number`, `key`, `tempo`, `words`, `chords`, `order`, `translations`. `says`:
-  lines for the operator. `why`: why a file is not read. `passed`: files that are no songs. `more`: files beyond the limit, not looked at.
+  lines for the operator; `look`: those that ask to be looked at. `why`: why a file is not read. `passed`: files that are no songs. `more`: files beyond the limit, not looked at.
 
 ```json
 {"v": 1, "type": "import_row", "import": "i1", "row": 0, "theirs": {"id": "", "title": "…", "text": "…"}, "yours": {"id": "morning", "title": "…", "text": "…"}}

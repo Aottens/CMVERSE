@@ -90,7 +90,8 @@ One database for all songs: every song once, found at once, right everywhere aft
   gives: title, authors, copyright, number, key, tempo, words, chords, order and translations; what the library lacks and the file has is a
   difference. Texts are compared as the search does (SNG-04), so capitals, accents, punctuation, line ends and slide breaks, and also the
   names of the parts and the order they are written in, make no difference; a row that is *the same* but for those says so. The title is
-  the same when it is one of the song's titles, the order when it is one of its arrangements, by the words of the parts. A row with the
+  the same when it is one of the song's titles, the order when it is one of its arrangements, by the words of the parts,
+  or by their names when the words differ. A row with the
   same number and no five words in a row in common says *same number, other words*; a new song with a title that is there says so. Of
   songs in one import that are the same as each other, one from which nothing differs is imported once; the others are new, and their
   rows say that they are alike. Tests `sng_16_…`.

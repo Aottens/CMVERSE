@@ -91,6 +91,8 @@ pub(crate) fn tidy(text: &str) -> String {
 #[derive(Debug, Default)]
 pub(crate) struct Says {
     all: Vec<String>,
+    /// What the user has to look at: a guess, a new name, words that are gone.
+    look: Vec<String>,
     there: HashSet<String>,
 }
 
@@ -99,6 +101,13 @@ impl Says {
         let what = what.into();
         if self.there.insert(what.clone()) {
             self.all.push(what);
+        }
+    }
+
+    pub(crate) fn look(&mut self, what: impl Into<String>) {
+        let what = what.into();
+        if self.there.insert(what.clone()) {
+            self.look.push(what);
         }
     }
 }
@@ -159,7 +168,7 @@ impl Labels {
             Name::Label(l) if !self.used.contains(&l.to_string()) => *l,
             Name::Label(l) => {
                 let free = self.free(l.to_string().chars().next()?)?;
-                says.say(format!(
+                says.look(format!(
                     "Two parts are called {l} with other words: one of them is now {free}."
                 ));
                 free
@@ -167,7 +176,7 @@ impl Labels {
             Name::Verse => self.free('V')?,
             Name::Unknown(name) => {
                 let free = self.free('O')?;
-                says.say(format!("Part “{name}” is now {free}."));
+                says.look(format!("Part “{name}” is now {free}."));
                 free
             }
         };
@@ -235,11 +244,11 @@ impl Draft {
                 }
                 (None, Name::Label(l)) => self
                     .says
-                    .say(format!("Part {l} has no words and is left out.")),
+                    .look(format!("Part {l} has no words and is left out.")),
                 (None, Name::Verse) => {}
                 (None, Name::Unknown(n)) => self
                     .says
-                    .say(format!("Part “{n}” has no words and is left out.")),
+                    .look(format!("Part “{n}” has no words and is left out.")),
             }
         }
         let sung = self
@@ -313,6 +322,7 @@ impl Draft {
             song,
             format,
             says: self.says.all,
+            look: self.says.look,
         })
     }
 

@@ -243,9 +243,12 @@ struct ImportPage: View {
             let source = [row.file.isEmpty ? Words.pastedText : row.file, row.format].compactMap { $0 }.joined(separator: " · ")
             Text(source).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).truncationMode(.middle)
             if !row.differs.isEmpty { Text(Words.differsLine(row.differs)).foregroundStyle(t.fg) }
-            // What a row that is the same says is no warning.
-            ForEach(Array((row.says + [row.why].compactMap { $0 }).enumerated()), id: \.offset) { _, text in
+            // Amber is what asks to be looked at; on a row that is the same nothing does.
+            ForEach(Array((row.look + [row.why].compactMap { $0 }).enumerated()), id: \.offset) { _, text in
                 Text(text).foregroundStyle(row.kind == .same ? t.fg2 : t.amber).fixedSize(horizontal: false, vertical: true)
+            }
+            if !row.says.isEmpty {
+                Text(row.says.joined(separator: " ")).foregroundStyle(t.fg2).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

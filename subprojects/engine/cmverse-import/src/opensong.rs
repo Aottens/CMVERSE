@@ -188,7 +188,7 @@ pub(crate) fn read(name: &str, song: Node) -> Result<Found, String> {
         match named.get(&token.to_lowercase()) {
             Some(at) if draft.sung.len() <= LINE_LIMIT => draft.sung.extend(at),
             Some(_) => break,
-            None => draft.says.say(format!(
+            None => draft.says.look(format!(
                 "The order names “{token}”, which the song does not have."
             )),
         }
