@@ -108,7 +108,7 @@
       "item": "welcome",
       "index": 1
     },
-    "black": true
+    "taken": ["start"]
   },
   "expect": {
     "room": {

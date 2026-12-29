@@ -74,24 +74,27 @@ struct KeyButton: View {
     @Environment(\.theme) private var t
     let name: String
     let spec: String
+    /// What the key does is on now: a red edge and name (LIV-06, LIV-08).
+    var armed = false
     var off: String?
     var action: () -> Void = {}
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).lineLimit(1)
+                Text(name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(armed ? t.red : t.fg).lineLimit(1)
                 Spacer(minLength: 0)
                 Text(spec).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3).lineLimit(1)
             }
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(RoundedRectangle(cornerRadius: radius).fill(t.surf2))
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(t.line, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(armed ? t.red : t.line, lineWidth: armed ? 2 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatButton())
         .off(off)
+        .accessibilityAddTraits(armed ? .isSelected : [])
     }
 }
 
@@ -100,6 +103,8 @@ struct TitleRow: View {
     @Environment(\.theme) private var t
     let title: String
     let right: String?
+    /// Words in amber before `right`.
+    var note: String?
     /// *Go to live* at the very right (UI-08), when the middle is away from the service.
     var goToLive: (() -> Void)?
     /// A small control at the very right, e.g. the service's `+`.
@@ -110,6 +115,7 @@ struct TitleRow: View {
             HStack(spacing: 8) {
                 Text(title).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).textCase(.uppercase).lineLimit(1)
                 Spacer(minLength: 0)
+                if let note { Text(note).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.amber).lineLimit(1).layoutPriority(1) }
                 if let right { Text(right).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).layoutPriority(1) }
             }
             .accessibilityElement(children: .combine)

@@ -20,7 +20,7 @@ pub use model::{
     Library, Look, Outline, Part, PartLabel, Plate, ScreenLook, Service, Shadow, Slide, Song,
     TextStyle, VerticalAlign, Zone, ZoneOf,
 };
-pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
+pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, Taken, TextBox};
 pub use search::phrase;
 pub use show::{Air, Command, Place, Prepared, Show, Shown};
 pub use text::{heading, Known, Typed};
@@ -63,6 +63,8 @@ pub enum CoreError {
     StageOverlap { layout: String, a: usize, b: usize },
     #[error("The layout “{layout}” is used by the look “{look}”, so it cannot be removed.")]
     LayoutInUse { layout: String, look: String },
+    #[error("The slide that is on is not in the song any more, so there is nothing to update. Go brings the next one.")]
+    LiveSlideGone,
     #[error("The service has no slides.")]
     NoSlides,
     #[error("This is the last slide of the service.")]

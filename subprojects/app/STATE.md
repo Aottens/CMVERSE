@@ -83,6 +83,13 @@ What is true now, for the next build. History is in git.
   (`Quitting.imported`, 60 s), and lets the operator choose when it fails. Pictures: `CMVERSE_IMPORT_PICTURES=<folder that is there>`.
 - `Desk` cannot drag, click what can be dragged (the mouse down may never return), open a menu, an alert or the colour panel: what needs
   those is in `tests/manual/layouts-page.md` and `song-editor.md`.
+- *Black*, the clears and *Restore* (LIV-06, 07, 08): keys of the bottom bar, `KeyButton` red when armed; F1, F2 and `.` in `LiveKeys`, F1 and F2 also
+  while a text is typed. `EngineState.covers(screen)` is what a preview says; `Mark.cleared` is red where `.live` is green. On a Mac whose
+  function keys do its brightness, F1 needs `fn`: a setting of the Mac.
+- *Update live* (LIV-09) is there while the state's `changed` is true, at the right end of the row above the keys, on every page; `updateOff` when
+  the slide is gone.
+- *Show now* (⌘Return, LIV-03) on the *Songs* page sends `show_song`. `EngineState.offList` is that item, in no list of the service: `item(_:)`, the
+  middle, the GO block and the part keys use it; what is past and what cannot be removed go by `servicePlace`.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
 
@@ -100,8 +107,8 @@ What is true now, for the next build. History is in git.
 - URLSession drops a web socket that is silent for `timeoutInterval` and refuses messages over 1 MiB; both are set in `EngineClient`.
 - The first text field is the title of a new heading, in an alert: a sheet, so the live keys leave it alone.
 - `live.index` counts in the slides the state has now, also after an edit or a new break of what is live (LIV-09). With `gone` no
-  slide is marked live, `now` has only the title, and the engine's line is in the status. `piece` says which of the slides of a part
-  beside the arrangement. *Update live* is VSA-06's. The Delete key for *Remove* comes with undo (ENG-10, `DECISIONS.md`).
+  slide is marked live, `now` has the title and the words that are on (`words`, UI-10), and the engine's line is in the status. `piece` says which of the slides of a part
+  beside the arrangement. The Delete key for *Remove* comes with undo (ENG-10, `DECISIONS.md`).
 - VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it. The *Songs* page lists
   `found` instead (FIX-64): never the other way round.
 - Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of

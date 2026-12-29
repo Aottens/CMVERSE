@@ -76,7 +76,7 @@ builder chose. Not "no live command changes it": the house must keep control.
 ### IDEA-03 — Editing looks in the app (2026-12-20)
 **Where from:** VSA-05f's gate 1: LAY-08 edits layouts, and no row edits looks; the owner agreed to record it here (2026-12-20).
 **Intent:** the builder makes and changes looks in the app: the screens of a look, the layout per kind of item (LAY-05), the layers,
-the second language, a screen that shows another's zone (LAY-07). Today looks come from the file or are those CMVERSE begins with.
+the second language, a screen that shows another's zone (LAY-07), whether *Black* covers it (LIV-08, VSA-06a). Today looks come from the file or are those CMVERSE begins with.
 **What it touches now:** nothing in VSA-05f..05o. The check that a look's screens and zones exist (`Look::check_zones`) is there.
 **Open questions for the owner:** its phase; whether it lives on the *Layouts* page or the *Screens* page.
 **Phase:** proposed 1, after VSA-05o; the owner confirms.

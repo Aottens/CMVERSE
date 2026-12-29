@@ -572,7 +572,9 @@ fn main() -> ExitCode {
                         }
                         Ok((t, output::Seen::Other)) => match output::answer(t) {
                             Ok(answer) => {
-                                if !std::mem::replace(&mut decided, true) && show.live().black {
+                                if !std::mem::replace(&mut decided, true)
+                                    && show.live().after_start()
+                                {
                                     show = found(&show, &routes, &answer, clock()).unwrap_or(show);
                                 }
                                 let heard = clients.iter_mut().find(|c| c.id == id);
@@ -594,10 +596,22 @@ fn main() -> ExitCode {
                                 | Command::Back
                                 | Command::ToSlide { .. }
                                 | Command::ToPart(_)
+                                | Command::ShowSong(_)
+                                | Command::ClearSlide
+                                | Command::ClearAll
+                                | Command::Restore
+                                | Command::Black(_)
+                                | Command::UpdateLive
                         ))
                     );
                     match asked {
                         Ok(Asked::Live(command)) => {
+                            // Its slides are measured before it is shown (LIV-03, SNG-06).
+                            if let Command::ShowSong(song) = &command {
+                                show.break_one(song, &mut |layer, size| {
+                                    fits(&mut painter, layer, size)
+                                });
+                            }
                             refused = show.apply(clock(), command).err().map(|e| e.to_string());
                             restarted &= refused.is_some();
                             None
@@ -809,7 +823,7 @@ fn main() -> ExitCode {
         // The songs that came with this change get their slides before anything is made of them (SNG-06).
         show.break_songs(&mut |layer, size| fits(&mut painter, layer, size));
         // A service goes live when a slide comes on while none was: the lock comes on (OUT-09).
-        let on = show.live().slide.is_some() && !show.live().black;
+        let on = show.live().slide.is_some() && !show.live().after_start();
         locked |= on && !was_on;
         was_on = on;
         if let Some(text) = save::text(&show).filter(|t| handed.as_ref() != Some(t)) {

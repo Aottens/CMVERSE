@@ -5,6 +5,20 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-29 — What takes a picture away is a list, and a song off the list keeps the air it came over (VSA-06a)
+
+**Decision:** three things in the copy the screens draw from (`Air`), so that they are saved and come back with it after a crash.
+*What was taken away* is one list in order (`LiveState.taken`: the start, *Black*, the slide, everything). The scene is computed from the list,
+and *Restore* takes the last one off it. It has no memory of its own, so it can never bring back something else than what is away.
+*The tick for Black* is an optional field of a screen in a look (`black`); without it a stage layout stays on and every other screen is covered.
+*A song off the list* is a live service of one item with, beside it, the `Air` it came over: Go after its last slide is the Go of that `Air`,
+so nothing about the place in the service has to be guessed, also after an edit. It never holds a second one.
+The lock (OUT-09) does not come on again when *Black* or a clear goes, as neither ends a service; *Restore* after a start does close it.
+**What the owner agreed to (2026-12-29):** the keys and what they do; the stage on under *Black* with Go going on; cuts for now; *Logo* later.
+**Alternatives considered:** a flag per kind (then *Restore* has to guess the order); a remembered picture to restore (it would be the old text
+after *Update live*, and a second truth); the song put in the service and taken out again (it would be saved, exported and in the piles).
+**Reversal trigger:** VSA-06b's fades need the picture before a change: then the output keeps it, not this list.
+
 ## 2026-12-29 — An independent operator tries CMVERSE before each tag, and now on `main` (OPR, HAR-06, owner)
 
 **Decision:** CMDMX's LD run, for presenting (`specs/modules/operator-run.md`). The owner's choices: a note tells the operator beforehand what is not

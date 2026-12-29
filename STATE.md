@@ -4,18 +4,18 @@ The handoff, one screen: what is true now, what is next, what waits for whom. No
 Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this drifts (`specs/modules/tracking.md`).
 
 ## Now
-- The engine runs: the daemon holds a service from a test file, takes Go, Back and jumps from an app and says in plain
-  words what is wrong. It saves where the service is, and after a power cut opens there with black screens. Engine and
+- The engine holds a service from a test file and saves where it is; after a power cut it opens there, black. Engine and
   output start each other again within 2 and 3 s, and the picture stays, also while another output waits.
 - GO in the Mac app changes the picture full screen on a second display; the next slide is drawn ahead and the picture
   stays when the engine stops; 60 ms or less from command to picture, 95 of 100. Try it: `scripts/try.sh`.
 - The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
-- Items are added (a song, a heading, a blank), moved and removed in the app, also while live; the screens stay as
-  they are and Go follows the new order. Media and countdown items are in the list; what they show comes later.
+  Items are added, moved and removed, also while live; the screens stay. Media and countdown show nothing yet.
 - A screen goes to any number of outputs, an output carries several routes side by side for a splitter, black where
   none lies, set on the Screens page and kept; without routes the leading screen goes to the second display.
 - A look gives each screen a layout per kind of item and the layers it shows. *Looks* in the status bar chooses another,
-  live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06's fades.
+  live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06b's fades.
+- *Black* (`.`) leaves the stage on and Go goes on under it; F2 clears the slide, F1 all; *Restore*, also after a start.
+  *Update live* puts a corrected text on; ⌘Return shows a song off the list and Go returns. All of it cuts.
 - A part may carry a translation per language; a box shows the first, the second, or both line by line or under each
   other, the second in its own type. It stays with its part when parts go, come or move; what nothing tells is kept and
   named. CMVERSE begins with five layouts and the looks *Service* (the first one) and *Two languages*.
@@ -39,9 +39,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. HAR-07: the first operator run on `main`, two scenarios, a session of its own (the skill `operator`).
-2. With its outcome the owner decides on the order towards a version that can be used at the desk.
-3. The fix rows wait for that version's block (ARV-14): FIX-115 with 116 (decided), 61, 68, 71 to 74, 79 to 81, 83,
+1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
+2. The fix rows wait for that version's block (ARV-14): FIX-115 with 116 (decided), 61, 68, 71 to 74, 79 to 81, 83,
    106, 118, 119, 125, 131 to 134. Before a first service: FIX-104 (a blocker), 102; before an OpenSong import: FIX-130.
 
 ## Waiting on the owner
@@ -61,9 +60,10 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
-- The phases and questions of IDEA-02 and IDEA-03 (`IDEAS.md`). The price of the family; contributor agreement.
+- A part beside the order, then put in it: Go on after it (advice) or back (FIX-126)? A copy of what follows (FIX-127)?
+- IDEA-02, IDEA-03 and IDEA-05: phases and questions (`IDEAS.md`). The price of the family; contributor agreement.
 - ENG-07's 3 s: do GitHub's machines judge it at all? First what took 6.8 s on Windows once (FIX-124; ARV-21).
-- LAY-08: *Fill the box*, opacity, radius in the editor (IDEA-05)? Image, clock, countdown, rights come with VSA-02d.
+- LAY-08: *Fill the box*, opacity, radius? Image, clock, countdown, rights come with VSA-02d.
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
 
 ## Good to know

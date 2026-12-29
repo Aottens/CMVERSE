@@ -25,7 +25,7 @@ import XCTest
         let rows = contract.components(separatedBy: "\n").filter { $0.hasPrefix("| `{") }.compactMap { $0.components(separatedBy: "`")[1] }
         let full = try JSONDecoder().decode(EngineState.Layout.self, from: Data(#"{"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}"#.utf8))
         let typed = EngineState.JSON.object(["id": .string("morning"), "title": .string("Morning Over Water"), "text": .string("V1:\nThe morning …")])
-        let ours = [Command.go, .back, .slide(item: "song1", index: 2), .part("V2"), .look("sermon"), .add(id: "x1", .heading("Prayer"), after: "song1"),
+        let ours = [Command.go, .back, .slide(item: "song1", index: 2), .part("V2"), .clearSlide, .clearAll, .restore, .black(true), .updateLive, .showSong("morning"), .look("sermon"), .add(id: "x1", .heading("Prayer"), after: "song1"),
                     .move(item: "song1", after: nil), .remove(item: "welcome"),
                     .routes([EngineState.RouteOutput(name: "Wall", display: "0610-a050-00000001-1", width: 3840, height: 1080,
                                                       routes: [EngineState.Route(screen: "room", part: nil, place: nil)])]),
@@ -38,7 +38,7 @@ import XCTest
                     .importing("import_save", "i1", ["leave": .array([.number(3)]), "both": .array([.number(0)])]),
                     .importing("import_cancel", "i1", [:])]
         XCTAssertEqual(rows.map(json), ours.map { json($0.text) })
-        XCTAssertEqual(rows.count, 26)
+        XCTAssertEqual(rows.count, 32)
         XCTAssertEqual(json(Command.watchSlides(.song("morning"), []).text), ["v": 1, "cmd": "watch_slides", "song": "morning", "slides": []])
     }
 

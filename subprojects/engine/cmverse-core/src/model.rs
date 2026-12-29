@@ -300,6 +300,9 @@ pub struct ScreenLook {
     /// A zone of another screen shown in place of layouts of its own (LAY-07).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub zone: Option<ZoneOf>,
+    /// Whether *Black* covers this screen (LIV-08); none: as its layout says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub black: Option<bool>,
 }
 
 /// A zone of a screen of the same look.
@@ -315,6 +318,8 @@ enum ScreenLookForm {
     Plain(String),
     Zone {
         zone: ZoneOf,
+        #[serde(default)]
+        black: Option<bool>,
     },
     Full {
         layout: String,
@@ -322,6 +327,8 @@ enum ScreenLookForm {
         kinds: BTreeMap<Kind, String>,
         #[serde(default = "all_layers")]
         layers: BTreeSet<LayerKind>,
+        #[serde(default)]
+        black: Option<bool>,
     },
 }
 
@@ -329,19 +336,22 @@ impl From<ScreenLookForm> for ScreenLook {
     fn from(form: ScreenLookForm) -> ScreenLook {
         match form {
             ScreenLookForm::Plain(layout) => ScreenLook::from(layout),
-            ScreenLookForm::Zone { zone } => ScreenLook {
+            ScreenLookForm::Zone { zone, black } => ScreenLook {
                 zone: Some(zone),
+                black,
                 ..ScreenLook::from(String::new())
             },
             ScreenLookForm::Full {
                 layout,
                 kinds,
                 layers,
+                black,
             } => ScreenLook {
                 layout,
                 kinds,
                 layers,
                 zone: None,
+                black,
             },
         }
     }
@@ -354,6 +364,7 @@ impl From<String> for ScreenLook {
             kinds: BTreeMap::new(),
             layers: all_layers(),
             zone: None,
+            black: None,
         }
     }
 }
@@ -388,6 +399,27 @@ impl Look {
             .and_then(|n| self.screens.get_key_value(n))
             .or_else(|| self.screens.first_key_value())
             .map(|(name, _)| name.as_str())
+    }
+
+    /// Whether *Black* covers `screen` (LIV-08): its own tick; else a zone screen as the screen it shows; else it
+    /// does unless its layout is a stage layout. A missing layout counts as covered.
+    pub(crate) fn covered(&self, screen: &str, library: &Library) -> bool {
+        let Some(own) = self.screens.get(screen) else {
+            return true;
+        };
+        // One step only: a zone of a zone has no layout.
+        let shown = match (own.black, &own.zone) {
+            (None, Some(zone)) => self.screens.get(&zone.screen),
+            _ => Some(own),
+        };
+        shown.is_none_or(|s| {
+            s.black.unwrap_or_else(|| {
+                !library
+                    .layouts
+                    .get(&s.layout)
+                    .is_some_and(|layout| layout.stage)
+            })
+        })
     }
 
     /// A screen that shows a zone must name another screen of this look, one that has layouts of its own (LAY-07).

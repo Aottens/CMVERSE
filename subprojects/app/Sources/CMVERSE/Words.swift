@@ -146,6 +146,9 @@ enum Words {
     static let noSongs = "The library has no songs."
     static let songsPage = "Songs page"
     static let newSong = "New song"
+    static let showNow = "Show now", showNowKey = "⌘↩"
+    static let noSongChosen = "No song of the library is chosen."
+    static let notInService = "not in the service"
     static let songList = "Songs of the library"
 
     // The song editor (SNG-05)
@@ -193,10 +196,14 @@ enum Words {
     static let findPlaceholder = "Find a song or media"
     static let find = "Search"
     static let back = "Back"
-    static let keys: [(name: String, spec: String)] = [
-        ("Clear all", "F1"), ("Slide", "F2"), ("Background", "F3"), ("Overlay", "F4"), ("Message", "F5"),
-        ("Logo", "L"), ("Black", "."), (back, "←"),
-    ]
+    static let clearAll = "Clear all", clearSlide = "Slide", background = "Background", overlay = "Overlay", message = "Message"
+    static let restore = "Restore", logo = "Logo"
+    static let clearAllKey = "F1", clearSlideKey = "F2", backgroundKey = "F3", overlayKey = "F4", messageKey = "F5"
+    static let logoKey = "L", blackKey = ".", backKey = "←"
+    static let cleared = "Cleared"
+    static let nothingToRestore = "Nothing to restore."
+    static let updateLive = "Update live"
+    static let liveSlideGone = "The slide that is on is not in the song any more."
     static func more(_ n: Int) -> String { "+\(n)" }
     static let messages = "Messages"
     static let bottomBar = "Search, layers and keys"
@@ -206,6 +213,7 @@ enum Words {
     static let nothingOn = "Nothing is on"
     static let allBlack = "All screens are black"
     static func nowLine(_ label: String?, _ first: String) -> String { [label, first].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
+    static func clearedLine(_ label: String?, _ first: String) -> String { "\(cleared): " + nowLine(label, first) }
     static func nextLine(_ label: String?, _ first: String) -> String { "Next: " + nowLine(label, first) }
     static func nextItemLine(_ title: String, _ label: String?, _ first: String) -> String { "Next: \(title) · " + nowLine(label, first) }
     static let untitled = "Untitled"

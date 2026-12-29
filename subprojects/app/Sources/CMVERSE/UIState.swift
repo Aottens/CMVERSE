@@ -111,7 +111,7 @@ import Foundation
 
     /// What the middle shows: the item looked at when the service has it, else what the engine's state says.
     func shown(_ state: EngineState) -> EngineState.Item? {
-        looking.flatMap { id in state.service.items.first { $0.id == id } } ?? state.shown
+        looking.flatMap(state.item) ?? state.shown
     }
 
     /// A click on an item of the service: only the view changes, nothing is sent. Another item forgets the choice (UI-09).
@@ -132,13 +132,13 @@ import Foundation
         if let id = draft?.layout.id, draft?.base != nil || new.layouts.contains(where: { $0.id == id }) {
             draft?.follow(new.layouts.first { $0.id == id })
         }
-        if let looking, new.live?.item == looking || !new.service.items.contains(where: { $0.id == looking })
+        if let looking, new.live?.item == looking || new.item(looking) == nil
             || old.map({ $0.service.id != new.service.id }) == true { self.looking = nil }
         if let song, !new.found.contains(where: { $0.id == song }) { self.song = nil }
         guard let chosen else { return }
-        let live = new.live == chosen && !new.isBlack
+        let live = new.live == chosen && !new.isBlack && !new.isCleared
         // Another item edited, moved or added does not take the choice away; its own change or the service's does.
-        let own = { (s: EngineState) in s.service.items.first { $0.id == chosen.item } }
+        let own = { (s: EngineState) in s.item(chosen.item) }
         let changed = old.map { $0.service.id != new.service.id || own($0) != own(new) } ?? false
         if live || changed || shown(new)?.id != chosen.item { self.chosen = nil }
     }
