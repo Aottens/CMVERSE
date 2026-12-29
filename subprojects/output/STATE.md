@@ -68,6 +68,8 @@ What is true now, for the next build. History is in git.
   stage's `Seen` (`display.rs`), which the main thread fills where it follows the displays; the line of a gone display is in `failed` while
   it lasts (OUT-04). `tests/live.rs` compares answers without those two keys; the unit tests in `live.rs` hold them.
 - `tests/live.rs`: `Watched` ends all that ran for its test when it is dropped; ids come from whole lines of `output.log`.
+- `tests/live.rs` (FIX-117): every test holds a turn through its folder: `folder()` together, `alone()` for one with a time limit, so nothing
+  runs beside it. Draw what is compared before the clock runs. `note` writes a line that CI's log has also when the test passes.
 - `tests/live.rs` (FIX-26, FIX-51): a test that needs a port free for a while holds it (`eng_05_…daemon`: its listener closes each
   connection until a daemon is to answer). An app may get a picture before the state that has the output on and ready, when the
   next slide is made ready after the live one is on: `lay_10_…200_ms` keeps what came first, and forces that order with a long slide.

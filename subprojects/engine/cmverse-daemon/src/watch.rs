@@ -271,14 +271,20 @@ impl Watch {
         command.spawn()
     }
 
-    /// After *Quit*: the child had its second to go by itself, then it is stopped. `true` when all is done.
+    /// After *Quit*: the child had its second to go by itself, then it is stopped, and the log says so.
+    /// `true` when all is done.
     fn leave(&mut self, now: Instant, at: Instant) -> bool {
         let late = now.saturating_duration_since(at);
         if let Some((child, _)) = self.child.as_mut() {
             if late < LEAVE {
                 return false;
             }
-            let _ = child.kill();
+            match child.kill() {
+                Ok(()) => log(format_args!(
+                    "the output did not leave within a second and was stopped"
+                )),
+                Err(e) => log(format_args!("the output cannot be stopped: {e}")),
+            }
             let _ = child.wait();
             self.child = None;
         }

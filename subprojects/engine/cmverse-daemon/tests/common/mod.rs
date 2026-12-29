@@ -62,6 +62,17 @@ impl Daemon {
 
     /// On `port`, 0 for a free one, with `more` arguments.
     pub fn run(port: u16, data: &Path, file: Option<&Path>, more: &[&OsStr]) -> Daemon {
+        Daemon::run_into(port, data, file, more, Stdio::piped())
+    }
+
+    /// The same, with its log going to `log`; a pipe is closed at once.
+    pub fn run_into(
+        port: u16,
+        data: &Path,
+        file: Option<&Path>,
+        more: &[&OsStr],
+        log: Stdio,
+    ) -> Daemon {
         let mut command = Command::new(env!("CARGO_BIN_EXE_cmverse-daemon"));
         command
             .args(["--port", &port.to_string(), "--data"])
@@ -70,11 +81,7 @@ impl Daemon {
             command.arg("--file").arg(file);
         }
         command.args(more);
-        let mut child = command
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
+        let mut child = command.stdout(Stdio::piped()).stderr(log).spawn().unwrap();
         let mut line = String::new();
         BufReader::new(child.stdout.take().unwrap())
             .read_line(&mut line)

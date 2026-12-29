@@ -80,16 +80,18 @@ What is true now, for the next build. History is in git.
 - A song as text (SNG-05, SNG-02, SNG-03): `text.rs`. `Song::text`/`set_text` write and read the parts as one text, a heading
   per part (`[Verse 1]`, `[Refrein]`, `V1:`; the names in `NAMES`), chords and inner blank lines kept, nothing dropped;
   `translation_text`/`set_translation_text` do one language the same way and return a label the song lacks as `NoPart`; what is under
-  it goes to `Song.kept` (language to label and text, never a slide), stands at the end of the language's text and is the part's again
-  when the label is back, or when its label is made that of the part that has none; with two such parts and one text nothing tells
-  whose it is, so it stays kept (SNG-02). A part taken out leaves the same text as such a change, so `Typed::read(library)` begins
-  with the song as saved: what stood under the label before is nobody's, and under a label with fewer parts than were saved, or than the
-  editor saw since (`Typed.most`), no text moves to a part at all (FIX-113). The n-th text is still the n-th part's (FIX-114);
+  it goes to `Song.kept` (language to label and text, never a slide) and stands at the end of the language's text. Whose a
+  translation is, is remembered, not guessed again (`retype`): `Known` has the parts (also taken out ones) and each tab's
+  sections with their part (`of`). A change of the song's text only matches parts (`match_parts`, `pair_parts`), a change
+  of a tab only sections (`own`); then `fill` and `relabel` give unowned ones a part where the words or the order say so.
+  Where nothing tells, it is kept (SNG-02). Only sections with words remember their part: empty ones are placed by the order, each time
+  anew. Without `Typed.known` it is the song as saved. The property tests in `tests/own_words.rs` run one seed; over 240 seeds
+  6 of 360 000 rounds had a translation with another part, all in a tab in another order than the song (FIX-118), and none lost a text.
   `check_arrangement` returns `NotALabel`, `NoPart`, `NeverSung` and `LaterPart` (a label in the line that a later part has with other
   words, `other_words`, with a free one) as warnings. All change a `Song` only: into the library
   through `Command::SetSong`, so the search index and the breaks follow.
 - The song editor (SNG-05): `Typed` (`text.rs`) is a song as the editor has it, its parts as `text` and `translations`, always with a
-  *Standard*; `Typed::read` gives the song back and the labels a language has too many. `open_song`, `break_song` and `song` are answered to
+  *Standard*; `Typed::read` gives the song back, the labels with words that got no part, and the `Known` for the next text. `open_song`, `break_song` and `song` are answered to
   the asking app alone, `song` before the state; `break_song` puts nothing in the library (`Show::broken`, the daemon's painter).
   `Show::save_song` is *Save*: `check_song` (a title, an id not in `gone`), then `SetSong`; an id the library never had is a new
   song's (SNG-15), chosen by the app, and `Show::same_title` names the song that has its title already. `broken` sends `labels`, each part

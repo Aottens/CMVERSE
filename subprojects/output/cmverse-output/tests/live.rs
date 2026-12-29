@@ -10,13 +10,14 @@
 )]
 
 use std::cell::RefCell;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
+use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{channel, Receiver};
-use std::sync::OnceLock;
+use std::sync::{OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard, TryLockError};
 use std::time::{Duration, Instant};
 
 use cmverse_core::Scene;
@@ -48,8 +49,40 @@ fn daemon_program() -> &'static Path {
     })
 }
 
+/// Taken by every test for as long as it runs: together, or alone by one that times the program.
+static TURN: RwLock<()> = RwLock::new(());
+
+/// A test's folder, and its turn, which ends after all that ran in it has ended.
+struct Folder<T>(PathBuf, T);
+
+impl<T> Deref for Folder<T> {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
 /// An empty folder, another one each time.
-fn folder() -> PathBuf {
+fn folder() -> Folder<RwLockReadGuard<'static, ()>> {
+    let turn = TURN.read().unwrap_or_else(PoisonError::into_inner);
+    Folder(empty(), turn)
+}
+
+/// The same for a test with a time limit: no other one runs beside it. A runner of GitHub has three or four slow cores
+/// and no graphics card, and what the other tests draw there is not the program's time (FIX-117).
+fn alone() -> Folder<RwLockWriteGuard<'static, ()>> {
+    // Asked again and again, as a `write` that waits would hold up every other test.
+    loop {
+        match TURN.try_write() {
+            Ok(turn) => return Folder(empty(), turn),
+            Err(TryLockError::Poisoned(e)) => return Folder(empty(), e.into_inner()),
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(10)),
+        }
+    }
+}
+
+fn empty() -> PathBuf {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("cmverse-output-{}-{n}", std::process::id()));
@@ -121,13 +154,22 @@ impl Output {
     }
 
     fn shows(&self, scene: &Value) {
-        let wanted = drawn(scene);
-        let end = Instant::now() + LONG;
-        while self.seen() != wanted {
-            assert!(Instant::now() < end, "the picture did not come: {scene}");
-            std::thread::sleep(Duration::from_millis(5));
-        }
+        comes(&self.picture, &drawn(scene));
     }
+}
+
+/// Waits until the file `picture` is `wanted`.
+fn comes(picture: &Path, wanted: &[u8]) {
+    let end = Instant::now() + LONG;
+    while std::fs::read(picture).unwrap_or_default() != wanted {
+        assert!(Instant::now() < end, "the picture did not come");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// A line that the log of CI has also when the test passes: `println!` is kept for one that fails.
+fn note(line: std::fmt::Arguments) {
+    let _ = writeln!(std::io::stderr(), "{line}");
 }
 
 /// The file that belongs to a scene: drawn at its own size and scaled once, as on a display.
@@ -689,12 +731,7 @@ impl Watched {
     }
 
     fn shows(&self, scene: &Value) {
-        let wanted = drawn(scene);
-        let end = Instant::now() + LONG;
-        while std::fs::read(&self.picture).unwrap_or_default() != wanted {
-            assert!(Instant::now() < end, "the picture did not come: {scene}");
-            std::thread::sleep(Duration::from_millis(5));
-        }
+        comes(&self.picture, &drawn(scene));
     }
 
     fn seen(&self) -> Vec<u8> {
@@ -772,7 +809,7 @@ fn listening(port: u16, since: Instant, check: impl Fn()) -> Duration {
 
 #[test]
 fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
-    let dir = folder();
+    let dir = alone();
     service(&dir, |_| {});
     let watched = watched(&dir);
     let mut app = Link::app(watched.port);
@@ -781,24 +818,33 @@ fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
     let state = app.until(|s| s["live"]["index"] == 1 && in_step(s));
     watched.shows(&state["screens"]["room"]);
 
+    // Drawn before the clock runs: what the test draws is not the program's time.
+    let wanted = drawn(&state["screens"]["room"]);
     let pid = watched.started();
     kill(pid);
     let since = Instant::now();
     std::fs::remove_file(&watched.picture).unwrap();
-    watched.shows(&state["screens"]["room"]);
-    assert!(
-        since.elapsed() < Duration::from_secs(3),
-        "{:?}",
-        since.elapsed()
-    );
     let again = watched.started();
+    let started = since.elapsed();
+    while !watched.picture.exists() {
+        assert!(since.elapsed() < LONG, "no picture at all");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let first = since.elapsed();
+    comes(&watched.picture, &wanted);
+    let back = since.elapsed();
+    // Where the time went, also on a runner (FIX-117).
+    note(format_args!(
+        "ENG-07: started after {started:?}, a first picture after {first:?}, the slide after {back:?}"
+    ));
+    assert!(back < Duration::from_secs(3), "{back:?}");
     assert_ne!(again, pid);
     app.until(|s| lines(s) == ["The output stopped and was started again."] && in_step(s));
 }
 
 #[test]
 fn eng_06_the_output_starts_a_killed_daemon_again_within_2_s_and_the_picture_stays() {
-    let dir = folder();
+    let dir = alone();
     service(&dir, |_| {});
     let watched = watched(&dir);
     watched.started();
@@ -818,6 +864,7 @@ fn eng_06_the_output_starts_a_killed_daemon_again_within_2_s_and_the_picture_sta
     let since = Instant::now();
     let unchanged = || assert!(watched.seen() == on, "the picture changed");
     let took = listening(watched.port, since, unchanged);
+    note(format_args!("ENG-06: the daemon is back after {took:?}"));
     assert!(took < Duration::from_secs(2), "{took:?}");
     first_daemon(&dir);
     assert_eq!(daemons(&dir).len(), 1, "{}", output_log(&dir));
@@ -840,7 +887,8 @@ fn eng_06_the_output_starts_a_killed_daemon_again_within_2_s_and_the_picture_sta
 
 #[test]
 fn eng_06_a_daemon_that_comes_back_by_itself_is_not_started_twice() {
-    let dir = folder();
+    // Also a time limit: the daemon must be back before the output's second is over.
+    let dir = alone();
     service(&dir, |_| {});
     let mut watched = watched(&dir);
     watched.started();
@@ -875,12 +923,17 @@ fn eng_05_quit_ends_the_output_by_itself_and_nothing_starts_again() {
         std::thread::sleep(Duration::from_millis(10));
     };
     assert!(ended.success(), "{ended}");
-    // The daemon saw its output stop before it would have stopped it.
+    // It says how its output went, never nothing (FIX-105): by itself, or stopped by the daemon when the machine was too
+    // busy to clear it away within its second. That it goes by itself, however slow the machine, is the next test.
     let said: Vec<String> = watched.said.iter().collect();
-    assert!(
-        said.iter().any(|l| l.contains("the output stopped")),
-        "{said:?}"
+    let left = |l: &&String| l.contains("the output stopped: ") && l.ends_with(": 0");
+    let forced =
+        |l: &&String| l.contains("the output did not leave within a second and was stopped");
+    let ways = (
+        said.iter().filter(left).count(),
+        said.iter().filter(forced).count(),
     );
+    assert!(matches!(ways, (1, 0) | (0, 1)), "{said:?}");
     std::thread::sleep(Duration::from_millis(2500));
     assert!(TcpStream::connect(("127.0.0.1", watched.port)).is_err());
     assert!(daemons(&dir).is_empty(), "{}", output_log(&dir));
@@ -925,7 +978,7 @@ fn eng_05_quit_ends_the_output_also_while_it_cannot_start_the_daemon() {
 
 #[test]
 fn lay_10_each_slide_reaches_the_app_as_the_picture_the_output_drew_within_200_ms() {
-    let dir = folder();
+    let dir = alone();
     // FIX-51: the slide after the last one shown is long, so it is made ready after the one before it is on: that
     // one's picture comes before the state that says the output is ready, as on a slow runner.
     service(&dir, |f| {
@@ -1376,7 +1429,7 @@ fn wide(x: f64) -> Value {
 
 #[test]
 fn lay_08_the_picture_of_a_change_of_a_layout_is_there_within_half_a_second_and_on_no_screen() {
-    let dir = folder();
+    let dir = alone();
     service(&dir, |_| {});
     let (_daemon, port) = daemon(0, &dir);
     let output = output(port, &dir, &[]);

@@ -29,6 +29,9 @@ Way Home* has blank lines and a `/`.
       (`CMVERSE_KEEP=1 scripts/try.sh window`): it is still there, on no slide. Give it the new label: it is under its slide.
 - [ ] `[Chorus]` twice, only the second with a translation: take the second out of the song's text. The translation is named and on no
       slide, also after *Save*.
+- [ ] `[Chorus]` twice, both with a translation: take the first out of the text. The second keeps its own; the first one's is named. The same
+      after *Save*, after another song and back, and on the slides. Change its first word: it stays. ⌘V the first one back in front, before the
+      song was left: both are right. After it was left, the first one's stays named until it is put in its place in the tab.
 
 ## 4. While live
 - [ ] Make a slide of the song live, change that song and *Save*: the room, the previews and the place's words stay, and the
@@ -43,6 +46,8 @@ Way Home* has blank lines and a `/`.
 - [ ] With a change: ⌘Q, *Quit* in the menu and closing the window ask, with *Save*, *Don't Save* and *Cancel*, and say that the screens go
       dark while an output is on. Return and *Cancel* leave everything open, with what was typed.
 - [ ] *Don't Save* quits; after a start on the same data (`CMVERSE_KEEP=1 scripts/try.sh window`) the change is not there. *Save* quits; it is there.
+- [ ] After *Quit* no engine and no output runs, and `~/Library/Logs/CMVERSE/daemon.log` ends with how the output went: `the output stopped: …`, or that it was
+      stopped after a second.
 - [ ] No title: *Save* is off in the question, with the reason. A layout with a change while *Lock screens* is on: the same.
 
 ## 6. A new song

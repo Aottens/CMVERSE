@@ -1,8 +1,8 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
 use cmverse_core::{
-    without_chords, Air, Command, Content, CoreError, Item, Layout, LiveSlide, Monitor, Output,
-    Part, PartLabel, Show, Song, Typed,
+    without_chords, Air, Command, Content, CoreError, Item, Known, Layout, LiveSlide, Monitor,
+    Output, Part, PartLabel, Show, Song, Typed,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -153,6 +153,7 @@ pub fn song(song: &Song) -> String {
 pub fn broken(
     song: &Song,
     wrong: &[(String, CoreError)],
+    known: &Known,
     parts: Vec<Vec<Part>>,
     refused: Option<String>,
     there: Option<&str>,
@@ -191,7 +192,7 @@ pub fn broken(
     notes.extend(wrong.iter().map(|(language, e)| {
         let text = match e {
             CoreError::NoPart(label) if song.parts.iter().any(|p| p.label == *label) => {
-                format!("{label} is more often in {language} than in this song: what is over is kept, and no screen shows it.")
+                format!("Some of {label} in {language} belongs to no {label} of this song: it is kept, and no screen shows it.")
             }
             CoreError::NoPart(label) => {
                 format!("{label} in {language} has no part in this song: it is kept, and no screen shows it.")
@@ -201,7 +202,7 @@ pub fn broken(
         json!({"text": text, "language": language})
     }));
     json!({"v": VERSION, "type": "broken", "song": song.id, "slides": slides, "refused": refused,
-        "labels": labels, "order": order, "notes": notes, "headings": song.translation_text("")})
+        "labels": labels, "order": order, "notes": notes, "headings": song.translation_text(""), "known": known})
     .to_string()
 }
 

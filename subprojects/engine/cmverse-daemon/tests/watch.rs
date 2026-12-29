@@ -25,6 +25,9 @@ const RESTARTED: &str = "The output stopped and was started again.";
 const KEEPS_STOPPING: &str =
     "The output keeps stopping: it is started again less often, at most every 30 s.";
 
+/// Generous, for what is waited for and has no limit of its own: the machine may be busy.
+const LONG: Duration = Duration::from_secs(20);
+
 /// A daemon that came this far in the service, with the fake output following it.
 fn live_at(data: &Path, index: usize) -> (Daemon, Output, Value) {
     let daemon = Daemon::start_in(data, Some(&fixture()));
@@ -138,6 +141,7 @@ fn eng_06_a_picture_that_is_not_the_saved_one_makes_the_screens_black() {
 
 /// A daemon that watches the fake output program, which writes what it shows in `file`.
 fn watching(port: u16, data: &Path, file: &Path, more: &[&str]) -> Daemon {
+    let log = std::fs::File::create(log(file)).unwrap();
     let program = fake_program();
     let mut args: Vec<&OsStr> = vec![
         OsStr::new("--output"),
@@ -150,7 +154,12 @@ fn watching(port: u16, data: &Path, file: &Path, more: &[&str]) -> Daemon {
     for arg in more {
         args.extend([OsStr::new("--output-arg"), OsStr::new(arg)]);
     }
-    Daemon::run(port, data, Some(&fixture()), &args)
+    Daemon::run_into(port, data, Some(&fixture()), &args, log.into())
+}
+
+/// What the daemon of `watching` says.
+fn log(file: &Path) -> PathBuf {
+    file.with_extension("log")
 }
 
 fn picture() -> (PathBuf, PathBuf) {
@@ -374,7 +383,7 @@ fn eng_05_quit_tells_the_output_to_stop_and_ends_the_daemon() {
     output.follow();
     app.send(json!({"cmd": "quit"}));
     assert_eq!(output.link.next(), json!({"v": 1, "type": "quit"}));
-    assert_eq!(daemon.ended(Duration::from_secs(3)), Some(0));
+    assert_eq!(daemon.ended(LONG), Some(0));
 }
 
 #[test]
@@ -386,9 +395,20 @@ fn eng_05_quit_stops_the_output_it_started_for_good() {
         let mut app = daemon.app();
         app.state();
         app.until(Duration::from_secs(5), |s| s["output"]["on"] == true);
+        let since = Instant::now();
         app.send(json!({"cmd": "quit"}));
-        assert_eq!(daemon.ended(Duration::from_secs(3)), Some(0), "{more:?}");
+        assert_eq!(daemon.ended(LONG), Some(0), "{more:?}");
+        let took = since.elapsed();
         assert!(stopped(&file), "{more:?}");
         assert_eq!(starts(&file).len(), 1, "{more:?}");
+        // The log says which of the two it was, never neither (FIX-105): also one that goes by itself may need longer
+        // than its second on a busy machine.
+        let said = std::fs::read_to_string(log(&file)).unwrap();
+        let left = said.contains("the output stopped");
+        let forced = said.contains("the output did not leave within a second and was stopped");
+        assert!(left != forced, "{more:?}: {said}");
+        if !more.is_empty() {
+            assert!(forced && took >= Duration::from_secs(1), "{took:?}: {said}");
+        }
     }
 }

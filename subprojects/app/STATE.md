@@ -67,8 +67,9 @@ What is true now, for the next build. History is in git.
   answer comes, never a state. Every change of `breaking` sends `break_song`; `EngineClient.broken` has the slides, labels, notes, headings
   and why *Save* would be refused, all the engine's. `UIState.type(in:)` is the only way to type: a song that was left takes nothing.
   `SongEditor.swift` is the page beside the 160 pt list; its chips drag as `SongDraft.Chip`, a type that is no text, so that one dropped
-  on a text field puts nothing there. `SongDraft.saw` counts the parts
-  each label had since *Save* and sends them as `most` (SNG-02).
+  on a text field puts nothing there. `SongDraft.saw` keeps the engine's opaque
+  `known`, which goes back with the next text (SNG-02); *revert* returns to what went with the last *Save*. The page asks for
+  new slides when `sung`, the song without it, changes.
   A field here reads `now`, not the `draft` the page was drawn with: one key behind, a `TextEditor` refills and its cursor jumps to the
   end. Notes are a `TextEditor` too, as Return in a `TextField` selects it all. Tried by hand: `tests/manual/runs/2026-12-28-VSA-04f.md`.
   About 20 ms from a key to the slides (SNG-05). The keys go to the text by AppKit (`KeysInText`): `@FocusState` did not reach a text view

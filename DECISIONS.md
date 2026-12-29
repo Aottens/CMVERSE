@@ -5,6 +5,36 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-29 — A test with a time limit runs alone and times the program only (FIX-117, FIX-105)
+
+**Decision:** in the output's tests of the real programs, one with the limit of a criterion (ENG-06, ENG-07, LAY-08, LAY-10) takes its
+turn alone; what the test itself draws is outside its clock. The limits are those of the spec, and what it measured is in CI's log. What has no
+limit in the spec is waited for, with a generous end.
+**Why:** a runner of GitHub has a few slow cores and no graphics card, and there the clock also counted the work of the test and its
+neighbours. The program needs 0.06 s here, and about 1 s on a Mac slowed down on purpose.
+**Alternatives considered:** higher limits: they then test nothing. Leaving the limits out in CI: ENG-07 would be tested nowhere by itself.
+**Reversal trigger:** a limit that fails while its test runs alone: then the program or the runner is slow, and CI's log says where.
+
+## 2026-12-29 — A translation remembers its part, and the app carries that memory (FIX-114, SNG-02)
+
+**Decision:** each section of a language's text remembers the part it was typed for. A change of the song matches parts by their words, a change
+of a language's text matches sections. The engine gives what it knows to the app in `broken` and gets it back with the next text (`known`),
+in the place of `most`. It is not saved with the song: opened again, the translations are with their parts already.
+**Why:** counting headings from the top was guessed anew at every key and went wrong in FIX-107, 108, 113 and 114, each repaired on its own.
+**Alternatives considered:** matching only by words at each key: half-typed headings run two parts together and lose the way back. Keeping it
+in the daemon: a daemon that comes back would have forgotten it, and the app sends the whole song anyway. Hidden marks in the text: the user
+would copy them along.
+**Reversal trigger:** an editor in which each part has a field of its own; then the app knows whose a translation is.
+
+## 2026-12-29 — *Save* at *Quit* counts only once the library is on the disk (FIX-115, UI-14, ENG-09)
+
+**Decision:** the owner: yes, warn. *Save* in the question of *Quit* counts only once the library has been written to the disk. When that
+fails, as with a full disk, *Quit* says so in plain words and CMVERSE stays open. UI-14 gets its sentence in the build that makes it.
+**Why:** now the engine answers *saved* before it is on the disk, and after 3 s it ends without it: the text would be lost while the
+app said that it was saved.
+**Alternatives considered:** leave it: the line in `messages` is there, but nobody reads it while quitting.
+**Reversal trigger:** a disk that fails for so long that *Quit* is in the way; *Don't Save* is the way out then.
+
 ## 2026-12-29 — A slide's picture is known by its scene, and shows what a click on the slide would bring (UI-08, SNG-05)
 
 **Decision:** the daemon tells an app which scene each slide in sight is on the leading screen; the app asks for the pictures of the scenes

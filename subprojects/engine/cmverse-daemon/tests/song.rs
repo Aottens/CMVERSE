@@ -486,8 +486,12 @@ fn sng_02_a_language_being_typed_goes_with_the_slides_and_names_a_label_the_song
     // One more than the song has is named in other words.
     song["translations"] = json!({"Dutch": "[Verse 1]\nDe morgen\n\n[Verse 1]\nWeg"});
     assert_eq!(
-        broken(&mut app, &song)["notes"].as_array().unwrap().last().unwrap()["text"],
-        "V1 is more often in Dutch than in this song: what is over is kept, and no screen shows it."
+        broken(&mut app, &song)["notes"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["text"],
+        "Some of V1 in Dutch belongs to no V1 of this song: it is kept, and no screen shows it."
     );
     // A language left empty is no language of the song.
     song["translations"] = json!({"Dutch": "[Verse 1]\n\n[Chorus]"});
@@ -543,6 +547,33 @@ fn sng_02_a_renamed_parts_translation_is_kept_over_a_start_and_shown_nowhere() {
         opened(&mut app)["translations"]["Dutch"],
         "[Verse 1]\nDe morgen\n\n[Bridge]\nDe haven"
     );
+}
+
+/// FIX-114: `broken` says what the engine knows of the song, and with that sent along a translation follows its own part, also in
+/// a song the library does not have; it is saved so.
+#[test]
+fn sng_02_what_broken_knows_goes_back_so_that_a_translation_follows_its_part() {
+    let data = folder();
+    let daemon = Daemon::start_in(&data, Some(&fixture()));
+    let mut app = daemon.app();
+    app.state();
+    let both = "[Chorus]\nSing for the light\n\n[Chorus]\nThe evening falls";
+    let mut song = json!({"id": "new", "title": "Quiet Harbour", "text": both,
+        "translations": {"Dutch": "[Chorus]\nZing voor het licht"}});
+    let whole = broken(&mut app, &song);
+    assert!(whole["known"].is_object(), "{whole}");
+    song["known"] = whole["known"].clone();
+    song["text"] = json!("[Chorus]\nThe evening falls");
+    let left = broken(&mut app, &song);
+    assert!(left["slides"][0].get("translations").is_none(), "{left}");
+    assert_eq!(left["notes"][0]["language"], "Dutch");
+    app.send(json!({"cmd": "song", "song": song}));
+    let saved = answer(&mut app, "song")["song"].clone();
+    assert_eq!(
+        saved["translations"]["Dutch"],
+        "[Chorus]\n\n[Chorus]\nZing voor het licht"
+    );
+    assert!(saved.get("known").is_none());
 }
 
 /// SNG-15: a new song is only broken until *Save*; then it is in the library, for every app and after a start, in no service.

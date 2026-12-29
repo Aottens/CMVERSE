@@ -200,8 +200,10 @@ enum Command: Equatable {
         let notes: [Note]
         /// The text a new language begins with (SNG-02).
         let headings: String
+        /// What the engine knows of the typed song (SNG-02), for the next text.
+        let known: EngineState.JSON?
 
-        private enum Key: String, CodingKey { case song, slides, refused, labels, order, notes, headings }
+        private enum Key: String, CodingKey { case song, slides, refused, labels, order, notes, headings, known }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
             song = try c.decode(String.self, forKey: .song)
@@ -212,6 +214,7 @@ enum Command: Equatable {
             order = try c.decodeIfPresent([String].self, forKey: .order) ?? labels
             notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
             headings = try c.decodeIfPresent(String.self, forKey: .headings) ?? ""
+            known = try c.decodeIfPresent(EngineState.JSON.self, forKey: .known)
         }
     }
     private struct SongMessage: Decodable { let song: EngineState.JSON }
