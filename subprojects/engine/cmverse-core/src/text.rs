@@ -36,7 +36,7 @@ struct KnownPart {
     label: PartLabel,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     text: String,
-    /// Its words when one of its translations last changed: half-typed headings drift them, and back.
+    /// The words it is found by when its own do not tell: see `match_parts`. Half-typed headings drift them, and back.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     first: String,
     /// No longer in the song, but remembered.
@@ -295,9 +295,10 @@ fn pair_parts(old: &[Old], ghosts: &[Old], firsts: &[Old], new: &[&str]) -> Vec<
         }
     }
     add(&mut got, new, ghosts, like);
-    // Two without words in the same place are the same.
+    // Two without words in the same place are the same, unless its words are in another place now.
+    let taken = got.clone();
     for (got, (words, o)) in got.iter_mut().zip(new.iter().zip(old)) {
-        if got.is_none() && words.is_empty() && o.1.is_empty() {
+        if got.is_none() && words.is_empty() && o.1.is_empty() && !taken.contains(&Some(o.0)) {
             *got = Some(o.0);
         }
     }
@@ -348,6 +349,8 @@ fn own(
                 .collect()
         };
         let (was, gone) = (under(false), under(true));
+        // Sections that were gone and are back beside another of their part: nobody's.
+        let mut beside: Vec<usize> = Vec::new();
         let new: Vec<&str> = at
             .iter()
             .filter_map(|k| words.get(*k).map(String::as_str))
@@ -367,7 +370,9 @@ fn own(
                 let owner = old.get(j.0).and_then(|s| s.of);
                 owner.is_some() && owner == ids.get(k).copied()
             })
-            && (at.len() == was.len() || prefix || was.iter().all(|j| text(j).is_empty()));
+            && (at.len() == was.len() || prefix || was.iter().all(|j| text(j).is_empty()))
+            // One that was cut out and comes back is still its own part's.
+            && !gone.iter().any(|g| new.contains(&g.1) && !was.iter().any(|j| j.1 == g.1));
         if law {
             for (n, k) in at.iter().enumerate() {
                 if let (Some(of), Some(from)) = (of.get_mut(*k), from.get_mut(*k)) {
@@ -386,13 +391,18 @@ fn own(
                     }
                 }
             }
+            let owner = |j: &Option<usize>| j.and_then(|j| old.get(j)).and_then(|s| s.of);
             let live_ones = got.clone();
+            let mut taken: Vec<usize> = live_ones.iter().filter_map(owner).collect();
             add(&mut got, &new, &gone, same);
             for ((k, got), before) in at.iter().zip(got).zip(live_ones) {
-                let owner = got.and_then(|j| old.get(j)).and_then(|s| s.of);
-                // One that was gone does not come back beside another of its part.
-                if before.is_none() && owner.is_some() && of.contains(&owner) {
-                    continue;
+                let owner = owner(&got);
+                if let (None, Some(o)) = (before, owner) {
+                    if taken.contains(&o) {
+                        beside.push(*k);
+                        continue;
+                    }
+                    taken.push(o);
                 }
                 if let (Some(of), Some(from)) = (of.get_mut(*k), from.get_mut(*k)) {
                     (*of, *from) = (owner, got);
@@ -415,13 +425,9 @@ fn own(
                 live,
                 |k| {
                     // Words that were nobody's already: they may be any part's.
-                    !typed_at(&k).is_empty()
-                        && from
-                            .get(k)
-                            .copied()
-                            .flatten()
-                            .and_then(|j| old.get(j))
-                            .is_some_and(|s| s.of.is_none())
+                    let was = from.get(k).copied().flatten().and_then(|j| old.get(j));
+                    let nobodys = was.is_some_and(|s| s.of.is_none()) || beside.contains(&k);
+                    nobodys && !typed_at(&k).is_empty()
                 },
                 |k| typed_at(&k).is_empty(),
             );
@@ -929,10 +935,23 @@ impl Song {
         let mut parts: Vec<KnownPart> = Vec::new();
         for (i, (part, was)) in self.parts.iter().zip(&was).enumerate() {
             let before = was.and_then(|k| known.parts.get(k));
+            // The words it is found by when it is empty: those it had when a translation changed, or, without one, the
+            // last it had. Cut out whole it had newer ones; taken away letter by letter it has none.
+            let first = before.map_or(&part.text, |p| {
+                let bare = was
+                    .and_then(|k| carried.get(k))
+                    .is_none_or(String::is_empty);
+                let cut = !p.text.is_empty() && !plain(&p.first).contains(&plain(&p.text));
+                match part.text.is_empty() {
+                    false if bare => &part.text,
+                    true if cut => &p.text,
+                    _ => &p.first,
+                }
+            });
             parts.push(KnownPart {
                 label: part.label,
                 text: part.text.clone(),
-                first: before.map_or(&part.text, |p| &p.first).clone(),
+                first: first.clone(),
                 gone: false,
             });
             if let Some(moved) = was.and_then(|k| moved.get_mut(k)) {

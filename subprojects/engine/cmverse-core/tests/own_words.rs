@@ -334,6 +334,84 @@ fn sng_02_after_save_the_tab_as_it_was_typed_is_still_read_right() {
     assert_eq!(told, (vec![X.into(), "".into()], 0));
 }
 
+/// A translation cut out and pasted back above the one typed in its place: the part keeps one, the other is kept and named.
+#[test]
+fn sng_02_a_translation_that_comes_back_beside_the_new_one_is_not_lost() {
+    for (tab, own, kept) in [([X, Z], Z, X), ([Z, X], Z, X)] {
+        let mut editor = Editor::open(&c(&[A]), &c(&[X]));
+        editor.types(&c(&[A]), "");
+        editor.types(&c(&[A]), &c(&[Z]));
+        let (song, named) = editor.read(&c(&[A]), &c(&tab));
+        assert_eq!(
+            (words(&song), named.len()),
+            (vec![own.into()], 1),
+            "{tab:?}"
+        );
+        assert_eq!(song.kept["Dutch"].len(), 1, "{tab:?}");
+        assert_eq!(song.kept["Dutch"][0].1, kept, "{tab:?}");
+    }
+}
+
+/// Two parts emptied, the words of the second typed under the first: it is the second, so the other is a new part.
+#[test]
+fn sng_02_two_new_parts_are_never_one_part_of_before() {
+    for (tab, own, named) in [(["", Y], Y, 0), ([X, Y], Y, 1)] {
+        let mut editor = Editor::open(&c(&[A, B]), &c(&tab));
+        for text in [["", B], ["", ""], [B, ""]] {
+            editor.types(&c(&text), &c(&tab));
+        }
+        let told = editor.types(&c(&[B, D]), &c(&tab));
+        assert_eq!(told, (vec![own.into(), "".into()], named), "{tab:?}");
+    }
+}
+
+/// Any text after any other, also of parts and translations that are there twice, cut and pasted back or empty: every
+/// translation in the tab is with a part or kept, as often as it is there.
+#[test]
+fn sng_02_no_translation_is_ever_lost() {
+    let mut seed = 7u32;
+    let mut any = move |n: usize| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 16) as usize % n
+    };
+    for round in 0..4000 {
+        let mut editor = Editor::default();
+        let (mut text, mut dutch) = (String::new(), String::new());
+        let mut before = Vec::new();
+        for _ in 0..8 {
+            let of = if any(2) == 0 {
+                [A, B, D, ""]
+            } else {
+                [X, Y, Z, ""]
+            };
+            let pieces: Vec<(&str, &str)> = (0..any(5))
+                .map(|_| (["Chorus", "Chorus", "Bridge"][any(3)], of[any(4)]))
+                .collect();
+            let all = pieces.iter().map(|(l, w)| format!("[{l}]\n{w}"));
+            let all = all.collect::<Vec<_>>().join("\n\n");
+            if of[0] == A {
+                text = all;
+            } else {
+                dutch = all;
+            }
+            before.push(format!("{text}\n--\n{dutch}"));
+            let (song, named) = editor.read(&text, &dutch);
+            if any(4) == 0 {
+                editor.library.songs.insert("s".into(), song.clone());
+            }
+            let kept = song.kept.get("Dutch").cloned().unwrap_or_default();
+            for w in [X, Y, Z] {
+                let there = dutch.matches(w).count();
+                let shown = words(&song).iter().filter(|has| *has == w).count();
+                let kept = kept.iter().filter(|k| k.1 == w).count();
+                let case = || format!("round {round}, {w}:\n{}", before.join("\n====\n"));
+                assert_eq!(there, shown + kept, "{}", case());
+                assert!(kept == 0 || !named.is_empty(), "{}", case());
+            }
+        }
+    }
+}
+
 /// Whatever is taken out, put in, moved, changed, saved and opened again, in any order: a translation is with the part it was
 /// typed for or with none, and one that is with none is named. One that is kept while its part is gone may go to a new part, when
 /// its label is back (SNG-02).
@@ -344,6 +422,15 @@ fn sng_02_no_translation_is_ever_with_a_part_it_was_not_typed_for() {
         label: &'static str,
         words: String,
     }
+    // What was kept is the part's that has it, once its label is back: the user sees it there (SNG-02).
+    let given = |parts: &[Piece], tab: &mut Vec<Piece>, song: &Song| {
+        for (part, w) in parts.iter().zip(words(song)).filter(|p| !p.1.is_empty()) {
+            let kept = |t: &&mut Piece| t.words == w && t.id == usize::MAX;
+            if let Some(t) = tab.iter_mut().find(kept) {
+                t.id = part.id;
+            }
+        }
+    };
     let mut seed = 11u32;
     let mut any = move |n: usize| {
         seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
@@ -367,7 +454,7 @@ fn sng_02_no_translation_is_ever_with_a_part_it_was_not_typed_for() {
         let (mut parts, mut tab): (Vec<Piece>, Vec<Piece>) = (vec![], vec![]);
         let mut steps = Vec::new();
         for id in 0..14 {
-            let step = any(9);
+            let step = any(11);
             steps.push(step);
             let at = any(parts.len().max(1));
             match step {
@@ -384,16 +471,7 @@ fn sng_02_no_translation_is_ever_with_a_part_it_was_not_typed_for() {
                         },
                     );
                     let (song, _) = editor.read(&text(&parts), &text(&tab));
-                    for (part, w) in parts
-                        .iter()
-                        .zip(words(&song))
-                        .filter(|(_, w)| !w.is_empty())
-                    {
-                        let back = tab.iter_mut().find(|t| t.words == w && t.id == usize::MAX);
-                        if let Some(t) = back {
-                            t.id = part.id;
-                        }
-                    }
+                    given(&parts, &mut tab, &song);
                     if any(4) > 0 {
                         // The tab gets the song's headings first: an empty one for each part that has no words there, at
                         // its place. Nobody can tell one empty heading from another.
@@ -484,17 +562,35 @@ fn sng_02_no_translation_is_ever_with_a_part_it_was_not_typed_for() {
                     }
                     tab = opened;
                 }
+                9 if parts.len() > 1 => {
+                    // The words of two parts change places by cut and paste, the headings stay: the parts moved.
+                    let other = any(parts.len());
+                    if other == at || parts[other].label != parts[at].label {
+                        continue;
+                    }
+                    let (one, two) = (parts[at].words.clone(), parts[other].words.clone());
+                    for (k, words) in [(at, ""), (other, ""), (at, &two), (other, &one)] {
+                        parts[k].words = words.to_string();
+                        editor.read(&text(&parts), &text(&tab));
+                    }
+                    let id = parts[at].id;
+                    parts[at].id = std::mem::replace(&mut parts[other].id, id);
+                }
+                10 if !tab.is_empty() => {
+                    // A translation cut out and pasted back, anywhere.
+                    let cut = tab.remove(any(tab.len()));
+                    let (song, _) = editor.read(&text(&parts), &text(&tab));
+                    given(&parts, &mut tab, &song);
+                    // What was kept may have come in its place: then nobody can tell whose this one is.
+                    let taken = tab.iter().any(|t| t.id == cut.id && !t.words.is_empty());
+                    let id = if taken { usize::MAX } else { cut.id };
+                    tab.insert(any(tab.len() + 1), Piece { id, ..cut });
+                }
                 _ => {}
             }
             let (song, named) = editor.read(&text(&parts), &text(&tab));
             let has = words(&song);
-            // What was kept is the part's that has it, once its label is back: the user sees it there (SNG-02).
-            for (part, w) in parts.iter().zip(&has).filter(|(_, w)| !w.is_empty()) {
-                let back = tab.iter_mut().find(|t| t.words == *w && t.id == usize::MAX);
-                if let Some(t) = back {
-                    t.id = part.id;
-                }
-            }
+            given(&parts, &mut tab, &song);
             let case = || {
                 format!(
                     "round {round}, steps {steps:?}\n{}\n--\n{}\n{has:?}",

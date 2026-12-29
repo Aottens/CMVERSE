@@ -85,8 +85,8 @@ What is true now, for the next build. History is in git.
   sections with their part (`of`). A change of the song's text only matches parts (`match_parts`, `pair_parts`), a change
   of a tab only sections (`own`); then `fill` and `relabel` give unowned ones a part where the words or the order say so.
   Where nothing tells, it is kept (SNG-02). Only sections with words remember their part: empty ones are placed by the order, each time
-  anew. Without `Typed.known` it is the song as saved. The property test in `tests/own_words.rs` runs one seed; over 200 seeds it found 3
-  translations with another part in 300 000 rounds, all in a tab in another order than the song with four or more parts of one label.
+  anew. Without `Typed.known` it is the song as saved. The property tests in `tests/own_words.rs` run one seed; over 240 seeds
+  6 of 360 000 rounds had a translation with another part, all in a tab in another order than the song (FIX-118), and none lost a text.
   `check_arrangement` returns `NotALabel`, `NoPart`, `NeverSung` and `LaterPart` (a label in the line that a later part has with other
   words, `other_words`, with a free one) as warnings. All change a `Song` only: into the library
   through `Command::SetSong`, so the search index and the breaks follow.
