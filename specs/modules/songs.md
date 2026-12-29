@@ -110,7 +110,8 @@ One database for all songs: every song once, found at once, right everywhere aft
   counts along while it reads, and until *Import* is pressed *Cancel* works at once, also when a disk does not answer. After it there is no *Cancel*. Each
   song is in the library whole or not at all; the sheet says *imported* only when the songs are on the disk, and names those that are not, as
   when the disk is full. When the engine stops, the sheet says so, and the same import again shows what is there as *the same*. When
-  the app goes, the engine finishes a saving and forgets a list. *Quit* during a saving says so and waits for it. Tests `sng_18_…`.
+  the app goes, the engine finishes a saving and forgets a list. *Quit* during a saving says so and waits for it;
+  when the songs cannot be saved it says why, and *Quit* or *Cancel* is chosen. Tests `sng_18_…`.
 - **SNG-19** **Take theirs.** A changed song can also take what the file gives in place of yours, as an edit that can be taken back. Not
   built before undo (ENG-10) or earlier versions (SNG-12) are in the app. What it does with an order of your own, with chords and key and with
   slide breaks is the owner's to choose (`STATE.md`). Tests `sng_19_…`.

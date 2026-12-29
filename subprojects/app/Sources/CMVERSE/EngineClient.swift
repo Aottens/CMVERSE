@@ -26,6 +26,8 @@ enum Command: Equatable {
     case openSong(String), breakSong(EngineState.JSON), song(EngineState.JSON)
     /// The slides in sight, and of those the ones to draw (UI-08, SNG-05).
     case watchSlides(SlidePictures.Of, [Int]), drawSlides([String])
+    /// SNG-10: a command of an import: its name, the import's id and what goes with it (`SongImport`).
+    case importing(String, String, [String: EngineState.JSON])
 
     var text: String {
         var body: [String: Any] = ["v": 1]
@@ -62,6 +64,9 @@ enum Command: Equatable {
             case .song(let song): body["song"] = song
             }
         case .drawSlides(let ids): body["cmd"] = "draw_slides"; body["ids"] = ids
+        case .importing(let command, let id, let rest):
+            body["cmd"] = command; body["import"] = id
+            body.merge(rest.mapValues(\.any)) { _, new in new }
         case .drawLayout(let layout, let item, let index):
             body["cmd"] = "draw_layout"; body["layout"] = layout.whole.any
             body["slide"] = item.map { ["item": $0, "index": index] as [String: Any] } ?? NSNull()
@@ -87,6 +92,8 @@ enum Command: Equatable {
     @Published private(set) var broken: Broken?
     /// A song the engine sent: an event and no value, so that an old one is never opened again.
     let songOpened = PassthroughSubject<SongDraft, Never>()
+    /// What the engine says of an import (SNG-10); an event too.
+    let importHeard = PassthroughSubject<SongImport.Message, Never>()
     /// The last state could not be read: a line for the operator, the last good state stays.
     @Published private var unreadable = false
 
@@ -244,6 +251,10 @@ enum Command: Equatable {
         }
         if head.type == "song" {
             if head.v == 1, let m = try? JSONDecoder().decode(SongMessage.self, from: data), let song = SongDraft(m.song) { songOpened.send(song) }
+            return
+        }
+        if head.type?.hasPrefix("import") == true {
+            if let message = SongImport.Message(text) { importHeard.send(message) }
             return
         }
         if head.type == "slide_ids" || head.type == "slide_picture" { slidePictures.receive(text); return }

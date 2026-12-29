@@ -90,9 +90,14 @@ struct SongsPage: View {
                 .accessibilityLabel(Words.songList)
             }
             HLine()
-            Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
-                .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg).off(engine.commandsOff)
-                .padding(8).frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 14) {
+                Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
+                    .buttonStyle(FlatButton()).off(engine.commandsOff)
+                Button(Words.importSomething) { ui.go(.importing) }
+                    .buttonStyle(FlatButton()).off(engine.commandsOff)
+            }
+            .font(Typo.legend()).foregroundStyle(t.fg).lineLimit(1)
+            .padding(8).frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }

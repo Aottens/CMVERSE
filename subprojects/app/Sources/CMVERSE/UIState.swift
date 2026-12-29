@@ -15,6 +15,9 @@ import Foundation
     @Published var page: Page = .service
     /// SNG-05: the song open in the editor; it goes when the page is left.
     @Published var songDraft: SongDraft?
+    /// SNG-10: the import on the Songs page; only *Cancel*, *Done* or a new one takes it away. `quitWaits`: *Quit* waits for its saving.
+    @Published var importing: SongImport?
+    @Published var quitWaits = false
 
     /// UI-14: what has changes that are not saved.
     enum Unsaved { case song, layout }
@@ -23,7 +26,7 @@ import Foundation
     /// LAY-08: the layout open on the Layouts page; undo lasts until the page is left.
     @Published var draft: LayoutDraft?
     /// Where the operator is going, or what to open, and what the changes of the draft would lose.
-    enum Away: Equatable { case page(Page), draft(LayoutDraft), song(String), newSong(SongDraft) }
+    enum Away: Equatable { case page(Page), draft(LayoutDraft), song(String), newSong(SongDraft), importing }
     @Published private(set) var asking: Away?
 
     /// For the alert. The setter does nothing on purpose: only the buttons answer, through `leave()` or `stay()`.
@@ -53,6 +56,7 @@ import Foundation
         case .song(let id): songDraft?.revert(); song = id
         // SNG-15: it is there at once; no row of the list is its.
         case .newSong(let new): page = .songs; song = nil; songDraft = new; draft = nil
+        case .importing: page = .songs; song = nil; songDraft = nil; draft = nil; importing = SongImport()
         }
     }
 
