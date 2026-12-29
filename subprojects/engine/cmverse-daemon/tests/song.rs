@@ -455,6 +455,12 @@ fn sng_02_a_language_being_typed_goes_with_the_slides_and_names_a_label_the_song
         opened(&mut app)["translations"],
         json!({"Dutch": "[Verse 1]\nDe [G]morgen\n\nover het water\n\n[Chorus]\n\n[Verse 3]\nWeg", "Frisian": "[Verse 1]\n\n[Chorus]\nSjong"})
     );
+    // One more than the song has is named in other words.
+    song["translations"] = json!({"Dutch": "[Verse 1]\nDe morgen\n\n[Verse 1]\nWeg"});
+    assert_eq!(
+        broken(&mut app, &song)["notes"].as_array().unwrap().last().unwrap()["text"],
+        "V1 is more often in Dutch than in this song: what is over is kept, and no screen shows it."
+    );
     // A language left empty is no language of the song.
     song["translations"] = json!({"Dutch": "[Verse 1]\n\n[Chorus]"});
     app.send(json!({"cmd": "song", "song": song}));

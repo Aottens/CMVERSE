@@ -139,6 +139,135 @@ fn sng_02_a_kept_translation_given_another_label_stays_that_parts_after_save() {
     }
 }
 
+/// Saves the texts as the editor sends them, and gives the song and what is named.
+fn save(library: &mut Library, text: &str, dutch: &str) -> (Song, Vec<CoreError>) {
+    let sent =
+        json!({"id": "s", "title": "Morning", "text": text, "translations": {"Dutch": dutch}});
+    let (song, named) = from_value::<Typed>(sent).unwrap().read(library);
+    library.songs.insert("s".into(), song.clone());
+    (song, named.into_iter().map(|(_, e)| e).collect())
+}
+
+fn dutch(song: &Song) -> Vec<&str> {
+    let of = |p| Option::map_or(p, "", String::as_str);
+    let parts = song.parts.iter();
+    parts.map(|p| of(p.translations.get("Dutch"))).collect()
+}
+
+/// The second review of #84. What is in the song, what its parts are renamed to, the Dutch with its labels changed, whose it is.
+#[test]
+fn sng_02_a_kept_translation_given_another_label_goes_to_the_part_that_misses_one() {
+    let table = [
+        // Another part still has the old label.
+        (
+            "C:\na\nC:\nb",
+            "C:\nX\nC:\nY",
+            "C:\na\nC2:\nb",
+            "C:\nX\nC2:\nC2:\nY",
+            ["X", "Y"],
+            0,
+        ),
+        // Two renamed, in their order.
+        (
+            "C:\na\nC:\nb",
+            "C:\nX\nC:\nY",
+            "B:\na\nB:\nb",
+            "B:\nB:\nB:\nX\nB:\nY",
+            ["X", "Y"],
+            0,
+        ),
+        // The part with the label already has its own.
+        (
+            "V1:\na\nB:\nb",
+            "V1:\nX\nB:\nY",
+            "B:\na\nB:\nb",
+            "B:\nY\nB:\nB:\nX",
+            ["Y", "X"],
+            0,
+        ),
+        // Two miss one and there is one: nothing tells whose it is, so it is named and on no slide.
+        (
+            "V1:\na\nB:\nb",
+            "V1:\nX",
+            "B:\na\nB:\nb",
+            "B:\nB:\nB:\nX",
+            ["", ""],
+            1,
+        ),
+        (
+            "B:\nb\nV1:\na",
+            "V1:\nX",
+            "B:\nb\nB:\na",
+            "B:\nB:\nB:\nX",
+            ["", ""],
+            1,
+        ),
+    ];
+    for (text, first, renamed, given, whose, named) in table {
+        let mut library = Library::default();
+        save(&mut library, text, first);
+        // The rename saved first, as the tab of the language still has the old labels.
+        save(&mut library, renamed, first);
+        // Saved twice the same: the editor keeps the text as it was typed.
+        for _ in 0..2 {
+            let (song, found) = save(&mut library, renamed, given);
+            assert_eq!(dutch(&song), whose, "{given:?}");
+            assert_eq!(found.len(), named, "{given:?}");
+        }
+    }
+}
+
+/// Whatever is typed: every word of a language is with one part or kept, once, and what is kept is named; the same text saved again
+/// changes nothing; and opened and saved is no change.
+#[test]
+fn sng_02_no_word_of_a_language_is_lost_and_saving_twice_is_saving_once() {
+    let mut seed = 7u32;
+    let mut any = |n: usize| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 16) as usize % n
+    };
+    for _ in 0..20_000 {
+        let mut library = Library::default();
+        for _ in 0..3 {
+            let mut text = String::new();
+            for n in 0..any(4) {
+                text += &format!("{}:\npart {n}\n", ["C", "B", "V2"][any(3)]);
+            }
+            let (mut typed, mut words) = (String::new(), Vec::new());
+            for n in 0..any(5) {
+                typed += &format!("{}:\n", ["C", "B", "V2"][any(3)]);
+                if any(3) > 0 {
+                    typed += &format!("woord {n}\n");
+                    words.push(format!("woord {n}"));
+                }
+            }
+            let (song, named) = save(&mut library, &text, &typed);
+            let kept = song.kept.get("Dutch").into_iter().flatten();
+            let mut there: Vec<String> = kept.map(|(_, words)| words.clone()).collect();
+            assert!(there.is_empty() || !named.is_empty(), "{text:?} {typed:?}");
+            there.extend(
+                dutch(&song)
+                    .iter()
+                    .filter(|w| !w.is_empty())
+                    .map(|w| w.to_string()),
+            );
+            there.sort();
+            assert_eq!(there, words, "{text:?} {typed:?}");
+            assert_eq!(
+                save(&mut library, &text, &typed).0,
+                song,
+                "{text:?} {typed:?}"
+            );
+            let opened = song.translation_text("Dutch");
+            assert_eq!(
+                save(&mut library, &text, &opened).0,
+                song,
+                "{text:?} {typed:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn sng_05_only_a_title_an_id_and_a_text_make_a_typed_song() {
     let typed: Typed =

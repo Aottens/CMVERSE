@@ -188,6 +188,9 @@ pub fn broken(
     }));
     notes.extend(wrong.iter().map(|(language, e)| {
         let text = match e {
+            CoreError::NoPart(label) if song.parts.iter().any(|p| p.label == *label) => {
+                format!("{label} is more often in {language} than in this song: what is over is kept, and no screen shows it.")
+            }
             CoreError::NoPart(label) => {
                 format!("{label} in {language} has no part in this song: it is kept, and no screen shows it.")
             }

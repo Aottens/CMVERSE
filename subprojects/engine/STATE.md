@@ -75,8 +75,9 @@ What is true now, for the next build. History is in git.
   per part (`[Verse 1]`, `[Refrein]`, `V1:`; the names in `NAMES`), chords and inner blank lines kept, nothing dropped;
   `translation_text`/`set_translation_text` do one language the same way and return a label the song lacks as `NoPart`; what is under
   it goes to `Song.kept` (language to label and text, never a slide), stands at the end of the language's text and is the part's again
-  when the label is back, or when its label is made that of a part that has none (SNG-02). A part taken out leaves the same text
-  as such a change, so `Typed::read(library)` begins with the song as saved: what stood under the label before is nobody's;
+  when the label is back, or when its label is made that of the part that has none; with two such parts and one text nothing tells
+  whose it is, so it stays kept (SNG-02). A part taken out leaves the same text as such a change, so `Typed::read(library)` begins
+  with the song as saved: what stood under the label before is nobody's;
   `check_arrangement` returns `NotALabel`, `NoPart` and `NeverSung` as warnings. All change a `Song` only: into the library
   through `Command::SetSong`, so the search index and the breaks follow.
 - The song editor (SNG-05): `Typed` (`text.rs`) is a song as the editor has it, its parts as `text` and `translations`, always with a
