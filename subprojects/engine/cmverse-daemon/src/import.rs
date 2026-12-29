@@ -40,6 +40,14 @@ mod lines {
         format!("Also like it in your library: {titles}.")
     }
 
+    pub fn copy(title: &str, file: &str) -> String {
+        if file.is_empty() {
+            format!("The same as “{title}”, which is in this import too.")
+        } else {
+            format!("The same as “{title}” ({file}), which is in this import too.")
+        }
+    }
+
     pub fn alike(title: &str, file: &str) -> String {
         if file.is_empty() {
             format!("Like “{title}”, which is in this import too.")
@@ -329,7 +337,7 @@ impl Imports {
                 let row = json!({"row": 0, "is": "unread", "title": "Import", "file": "", "format": null,
                     "against": null, "differs": [], "says": [], "why": lines::STOPPED});
                 let list = json!({"v": VERSION, "type": "import_list", "import": current.import,
-                    "rows": [row], "passed": 0, "more": 0});
+                    "rows": [row], "passed": 0, "more": 0, "deeper": 0});
                 self.due.push((app, list.to_string()));
             }
         }
@@ -359,6 +367,8 @@ struct Files {
     read: Vec<(PathBuf, String)>,
     passed: usize,
     unread: Vec<String>,
+    /// Folders below the deepest level.
+    deeper: usize,
 }
 
 /// A song or a file that could not be read, before the rows are sorted and numbered.
@@ -474,7 +484,7 @@ fn difference(differs: Differs) -> &'static str {
     }
 }
 
-/// The songs judged so far: the library's, and those of this import that are new.
+/// The songs judged so far: the library's, and those of this import that are new or changed.
 struct Judge<'a> {
     library: &'a Library,
     there: Known,
@@ -501,7 +511,7 @@ impl Judge<'_> {
         self.library.songs.get(id).map_or("", |s| s.title.as_str())
     }
 
-    /// A song that is new against the library, against those of this import; its group.
+    /// A song the library has not got as it is, against those of this import; `New` when none of them is it.
     fn among_new(
         &mut self,
         song: &Song,
@@ -512,9 +522,9 @@ impl Judge<'_> {
         let here = self.here.judge(song);
         let alike = here.against.and_then(|id| id.parse::<usize>().ok());
         match here.is {
-            Is::Same { nearly } => {
-                if nearly {
-                    says.push(lines::NEARLY.into());
+            Is::Same { .. } => {
+                if let Some((title, other)) = alike.and_then(|n| self.new.get(n)) {
+                    says.push(lines::copy(title, other));
                 }
                 return Group::Same;
             }
@@ -541,13 +551,13 @@ impl Judge<'_> {
         } = found;
         let Verdict {
             is,
-            against,
+            mut against,
             others,
             other_words,
             same_title,
         } = self.there.judge(&song);
         let mut differs = Vec::new();
-        let group = match is {
+        let mut group = match is {
             Is::New => {
                 if same_title.is_some() {
                     look.push(lines::SAME_TITLE.into());
@@ -565,6 +575,14 @@ impl Judge<'_> {
                 Group::Changed
             }
         };
+        // A second file of one changed song is not a second choice.
+        if group == Group::Changed
+            && self.among_new(&song, file, &mut says, &mut look) == Group::Same
+        {
+            group = Group::Same;
+            differs.clear();
+            against = None;
+        }
         if other_words {
             look.push(lines::OTHER_WORDS.into());
         }
@@ -668,6 +686,8 @@ impl Job {
             if kind.is_dir() {
                 if deep < DEEPEST {
                     self.walk(root, &path, deep + 1, files);
+                } else {
+                    files.deeper += 1;
                 }
             } else if song_file() {
                 let file = from_root(root, &path);
@@ -722,11 +742,11 @@ impl Job {
                 Err(why) => rows.push(Judged::unread(file, why)),
             }
         }
-        (!self.stopped()).then(|| self.listed(rows, files.passed, more))
+        (!self.stopped()).then(|| self.listed(rows, files.passed, more, files.deeper))
     }
 
     /// Sorted, numbered and written out.
-    fn listed(&self, mut rows: Vec<Judged>, passed: usize, more: usize) -> Listed {
+    fn listed(&self, mut rows: Vec<Judged>, passed: usize, more: usize, deeper: usize) -> Listed {
         rows.sort_by_cached_key(|r| (r.group, phrase(&r.title), r.title.clone(), r.file.clone()));
         let mut said = Vec::with_capacity(rows.len());
         let mut kept = Vec::with_capacity(rows.len());
@@ -754,7 +774,7 @@ impl Job {
             kept.push(Row { texts, song });
         }
         let list = json!({"v": VERSION, "type": "import_list", "import": self.import,
-            "rows": said, "passed": passed, "more": more});
+            "rows": said, "passed": passed, "more": more, "deeper": deeper});
         Listed {
             list: list.to_string(),
             rows: kept,

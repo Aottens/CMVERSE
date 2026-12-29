@@ -93,8 +93,8 @@ One database for all songs: every song once, found at once, right everywhere aft
   the same when it is one of the song's titles, the order when it is one of its arrangements, by the words of the parts,
   or by their names when the words differ. A row with the
   same number and no five words in a row in common says *same number, other words*; a new song with a title that is there says so. Of
-  songs in one import that are the same as each other, one from which nothing differs is imported once; the others are new, and their
-  rows say that they are alike. Tests `sng_16_…`.
+  songs in one import that are the same as each other, one from which nothing differs is imported once and the row of its copy names it; the
+  others are apart, and their rows say that they are alike. Tests `sng_16_…`.
 - **SNG-17** **What a file gives.** Plain text, ChordPro, OpenLyrics and OpenSong are read as the table below says; the content of a file says
   what it is, not its name. ProPresenter 7 (`.pro`, `.proBundle`) comes in a build of its own; until then such a file is *not read*, and says
   so. **Nothing is dropped in silence:** what a file holds and a song has no place for goes into the song's notes when it is text for
@@ -104,7 +104,7 @@ One database for all songs: every song once, found at once, right everywhere aft
   fixtures written for this repo.
 - **SNG-18** **Large, broken or halfway.** A file that cannot be read stops only itself: its row says why. No file, however damaged,
   crashes the import. A file over 5 MB, a pasted text over 500 kB and a song over 2 000 lines are *not read*, whole; an import takes at
-  most 10 000 files, in folders at most 8 deep, and says how many it left. In a folder, files that end in `.txt`, `.xml`, `.cho`, `.crd`, `.chopro`,
+  most 10 000 files, in folders at most 8 deep, and says how many files and how many deeper folders it left. In a folder, files that end in `.txt`, `.xml`, `.cho`, `.crd`, `.chopro`,
   `.chordpro`, `.pro` or in nothing are read; hidden files and links are passed by and the others counted in one row. XML is not
   followed to other files, and names it defines itself are not filled in. Go is never held up: reading, comparing and saving are done
   beside the live commands. 1 000 files against a library of 10 000 songs are listed within 10 s and saved within 10 s; the sheet
