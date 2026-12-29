@@ -12,6 +12,7 @@ On one display: `scripts/try.sh window`. The songs in `subprojects/engine/cmvers
 
 ## 2. Changed against yours
 - [ ] Change a word in one file and import again: one row under *Changed against yours*, *Keep yours* chosen; it names what differs.
+- [ ] The same changed file twice in one folder: one is *Changed*, its copy is under *The same* and names the other.
 - [ ] Click the row: both texts side by side, yours left, the lines that differ marked by more than a colour.
 - [ ] *Keep both* and *Import*: two songs of that title; yours is as it was. The control above the group sets all changed ones at once.
 
@@ -27,6 +28,8 @@ On one display: `scripts/try.sh window`. The songs in `subprojects/engine/cmvers
 
 ## 5. Interrupted
 - [ ] Stop the engine while the list is there (`pkill -9 cmverse-daemon`): the line says so, and *Read again* gives the list.
+- [ ] The disk full (a small disk image as data folder): the songs that are not saved are named and the list scrolls. *Done*, then *Quit*: it
+  says why, and *Quit* or *Cancel* is chosen. *Import…* shows the sheet again.
 - [ ] ⌘Q right after *Import* of many songs: it says that it is saving, then quits. After a new start with `CMVERSE_KEEP=1` the songs are there.
 
 ## 6. Large
