@@ -25,8 +25,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   chords typed `[G]` over their letter, in the key of the service item; other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The library is SQLite, copied daily, each edit also a file in `Library/Edits`; a damaged one gives way to a copy.
-  The *Songs* page (⌘2) searches it as one types, 10 000 songs in 12 ms, and makes and edits songs: one text, a tab per
-  language, the order typed or dragged, the slides beside; it names a second chorus that is not sung. What is on waits.
+  The *Songs* page (⌘2) searches as one types, makes and edits songs: one text, a tab per language, the order typed or
+  dragged, the slides beside. *Import…* lists what text, ChordPro, OpenLyrics and OpenSong files hold; yours stays.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
@@ -41,15 +41,15 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Next
 1. HAR-07: the first operator run on `main`, two scenarios, a session of its own (the skill `operator`).
 2. With its outcome the owner decides on the order towards a version that can be used at the desk.
-3. The fix rows wait for that version's block (ARV-14): FIX-115 with 116 (decided), 61, 67, 68, 71 to 74, 79 to 81, 83,
+3. The fix rows wait for that version's block (ARV-14): FIX-115 with 116 (decided), 61, 68, 71 to 74, 79 to 81, 83,
    106, 118, 119, 125. FIX-121, FIX-122: after SNG-02 below. Before the first service: FIX-104 (a blocker) with FIX-102.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
-- SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac; before sharing, not before VSA-04.
-- SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
+- Import: folders on the Desktop and in iCloud, one real SongSelect text file (`tests/manual/import-songs.md`).
+- SPK-04: OneDrive or Google Drive, with a Windows computer. SPK-03: CM-NDItoSDI, card and mixer, transparent NDI.
 - Ask CCLI what must be shown and reported (SNG-08, 09); VSA-04j need not wait.
 
 ## Blocked

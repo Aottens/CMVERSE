@@ -16,7 +16,8 @@ On one display: `scripts/try.sh window`. The songs in `subprojects/engine/cmvers
 - [ ] *Keep both* and *Import*: two songs of that title; yours is as it was. The control above the group sets all changed ones at once.
 
 ## 3. Pasted text
-- [ ] Paste a song with `[Verse 1]` and `[Chorus]`: one new song. Paste one without headings: a verse per block, and the row says so.
+- [ ] Paste a song with `[Verse 1]` and `[Chorus]`: one new song. Paste one without headings: a verse per block.
+- [ ] A text file downloaded from SongSelect: title, authors, copyright and number in their fields, the parts named.
 - [ ] Type in the field: space, `1`, `v` and Return type, and nothing goes live.
 
 ## 4. While live
