@@ -42,21 +42,21 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 1. HAR-07: the first operator run on `main`, two scenarios, a session of its own (the skill `operator`).
 2. With its outcome the owner decides on the order towards a version that can be used at the desk.
 3. The fix rows wait for that version's block (ARV-14): FIX-115 with 116 (decided), 61, 68, 71 to 74, 79 to 81, 83,
-   106, 118, 119, 125. FIX-121, FIX-122: after SNG-02 below. Before the first service: FIX-104 (a blocker) with FIX-102.
+   106, 118, 119, 125, 131 to 134. Before a first service: FIX-104 (a blocker), 102; before an OpenSong import: FIX-130.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
 - Import: folders on the Desktop and in iCloud, one real SongSelect text file (`tests/manual/import-songs.md`).
-- SPK-04: OneDrive or Google Drive, with a Windows computer. SPK-03: CM-NDItoSDI, card and mixer, transparent NDI.
-- Ask CCLI what must be shown and reported (SNG-08, 09); VSA-04j need not wait.
+- SPK-04: OneDrive or Google Drive, with Windows. SPK-03: CM-NDItoSDI, transparent NDI. CCLI: what to show (SNG-08, 09).
 
 ## Blocked
 - Nothing.
 
 ## Owner to decide
 - SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
+- SNG-17: a heading in a ChordPro remark, nothing under it: that part again? Advice: not in a section (FIX-128, 129).
 - SNG-02: a field per part for a translation, so nothing guesses whose it is? A card first (FIX-121, FIX-122; ARV-21).
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
