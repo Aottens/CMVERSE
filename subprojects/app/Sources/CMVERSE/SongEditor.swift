@@ -329,9 +329,11 @@ struct KeysInText: NSViewRepresentable {
     /// SwiftUI can give them back to the search.
     private static func take(_ view: NSView, tries: Int) {
         if had(view) || tries == 0 { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak view] in
+        // A timer, not the main queue: that one stands still while a run loop turns inside work of its own.
+        let again = Timer(timeInterval: 0.05, repeats: false) { [weak view] _ in
             MainActor.assumeIsolated { if let view { take(view, tries: tries - 1) } }
         }
+        RunLoop.main.add(again, forMode: .common)
     }
 
     /// Whether the text had the keys already; if not, it gets them.

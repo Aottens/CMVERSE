@@ -98,8 +98,11 @@ import XCTest
         XCTAssertEqual(engine.orderNotes(draft), ["This song has no V9."])
     }
 
+    /// These two are `async` as the click below is: the main queue then stands still, as it does while any work on it waits.
+    private func spin(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
     /// On a slow Mac the title is there later than the asking for its keys: it gets them all the same, with the cursor at its end.
-    func test_sng_15_the_title_gets_the_keys_also_when_it_is_there_late() throws {
+    func test_sng_15_the_title_gets_the_keys_also_when_it_is_there_late() async throws {
         let frame = CGRect(x: 0, y: 0, width: 300, height: 60)
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -107,18 +110,18 @@ import XCTest
         let view = NSHostingView(rootView: TextField("Title", text: .constant("Quiet")).background(KeysInText(asked: [], atFirst: true)))
         view.frame = frame
         view.layoutSubtreeIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        spin(0.3)
         XCTAssertFalse(window.firstResponder is NSTextView)
         window.contentView = view
         let end = Date().addingTimeInterval(5)
-        while !(window.firstResponder is NSTextView), Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        while !(window.firstResponder is NSTextView), Date() < end { spin(0.05) }
         let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
         XCTAssertEqual(editor.string, "Quiet")
         XCTAssertEqual(editor.selectedRange(), NSRange(location: 5, length: 0))
     }
 
     /// On macOS 15 SwiftUI can give the keys back to the search right after the title got them (CI's runner): the title takes them again.
-    func test_sng_15_the_title_keeps_the_keys_when_the_search_takes_them_back() throws {
+    func test_sng_15_the_title_keeps_the_keys_when_the_search_takes_them_back() async throws {
         let frame = CGRect(x: 0, y: 0, width: 300, height: 90)
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -136,18 +139,18 @@ import XCTest
         let search = try XCTUnwrap(fields.first { $0.stringValue == "Search" })
         let end = Date().addingTimeInterval(5)
         while !taken, Date() < end {
-            RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
+            spin(0.01)
             if typed == "Quiet" { taken = window.makeFirstResponder(search) }
         }
         XCTAssertTrue(taken)
         XCTAssertEqual(typed, "Search")
-        while typed != "Quiet", Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        while typed != "Quiet", Date() < end { spin(0.05) }
         XCTAssertEqual(typed, "Quiet")
         XCTAssertEqual((window.firstResponder as? NSTextView)?.selectedRange(), NSRange(location: 5, length: 0))
         // Then it is the user's to go elsewhere.
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        spin(0.3)
         XCTAssertTrue(window.makeFirstResponder(search))
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        spin(0.3)
         XCTAssertEqual(typed, "Search")
     }
 
