@@ -17,8 +17,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - A look gives each screen a layout per kind of item and the layers it shows. *Looks* in the status bar chooses another,
   live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06's fades.
 - A part may carry a translation per language; a box shows the first, the second, or both line by line or under each
-  other, the second with its own type and shrinking with the first. CMVERSE begins with five layouts and the looks
-  *Service* and *Two languages*; a service without a look starts with *Service*.
+  other, the second in its own type. It stays with its part when parts go, come or move; what nothing tells is kept and
+  named. CMVERSE begins with five layouts and the looks *Service* (the first one) and *Two languages*.
 - A part is as many slides as the leading screen's layout needs, or where the user typed a blank line or a `/`. An edit
   or a new break of what is live moves no screen; the place moves along with the words sung, so Go passes none by.
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
@@ -40,9 +40,10 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. FIX-114 (a translation left with the wrong chorus) and the time limits FIX-105 and FIX-117. Then VSA-04h, undo.
-2. Before the first service: FIX-104 (a blocker) with FIX-102, in one block; only with two displays of one kind.
-3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 106, 112, 116: later.
+1. VSA-04h, undo.
+2. FIX-115 with FIX-116, one small block: *Save* at *Quit* counts only once the library is on the disk (decided).
+3. Before the first service: FIX-104 (a blocker) with FIX-102, in one block; only with two displays of one kind.
+4. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 106, 118, 119: later.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -58,7 +59,6 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Owner to decide
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
-- FIX-115: does *Quit* also ask when the library cannot be written, a full disk (advice: yes)?
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
 - IDEA-03, editing looks: phase and page (`IDEAS.md`). The price of the family; contributor agreement (`DECISIONS.md`).
 - IDEA-05: *Fill the box*, one size per item, opacity and radius in the editor; does LAY-08 name them (`IDEAS.md`).
