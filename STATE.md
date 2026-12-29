@@ -41,7 +41,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Next
 1. VSA-04g, pictures of slides that are not on, for the slides zone and the song editor.
 2. Before the first service: FIX-104 (a blocker) with FIX-102, in one block; only with two displays of one kind.
-3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 105, 106, 109 and 110: later. FIX-111 goes with VSA-04g's hand check.
+3. FIX-61, 67, 68, 71 to 74, 79 to 81, 83, 105, 106, 109, 110, 112: later. FIX-111 goes with VSA-04g's hand check.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
