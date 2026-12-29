@@ -399,8 +399,9 @@ The operator quits CMVERSE (ENG-05): the output ends at once with exit code 0, a
   its own, so it outlives the output, and its words go where the output's own go: to `output.log` when the daemon started the output.
   The output never waits for it on the thread that draws. Without `--daemon` the output starts no daemon.
 - **Quit.** The command `quit` sends `quit` to every output and starts no output any more. An output that the daemon started and that
-  is still there after a second is stopped. Then the daemon writes what was saved to the library, for 3 s at most (UI-14), and ends with
-  exit code 0.
+  is still there after a second is stopped. The daemon's log says which of the two it was:
+  `the output stopped: <status>` or `the output did not leave within a second and was stopped`. Then the daemon writes what was saved to
+  the library, for 3 s at most (UI-14), and ends with exit code 0.
 
 # The daemon itself
 

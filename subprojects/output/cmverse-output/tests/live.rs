@@ -875,12 +875,17 @@ fn eng_05_quit_ends_the_output_by_itself_and_nothing_starts_again() {
         std::thread::sleep(Duration::from_millis(10));
     };
     assert!(ended.success(), "{ended}");
-    // The daemon saw its output stop before it would have stopped it.
+    // It says how its output went, never nothing (FIX-105): by itself, or stopped by the daemon when the machine was too
+    // busy to clear it away within its second. That it goes by itself, however slow the machine, is the next test.
     let said: Vec<String> = watched.said.iter().collect();
-    assert!(
-        said.iter().any(|l| l.contains("the output stopped")),
-        "{said:?}"
+    let left = |l: &&String| l.contains("the output stopped: ") && l.ends_with(": 0");
+    let forced =
+        |l: &&String| l.contains("the output did not leave within a second and was stopped");
+    let ways = (
+        said.iter().filter(left).count(),
+        said.iter().filter(forced).count(),
     );
+    assert!(matches!(ways, (1, 0) | (0, 1)), "{said:?}");
     std::thread::sleep(Duration::from_millis(2500));
     assert!(TcpStream::connect(("127.0.0.1", watched.port)).is_err());
     assert!(daemons(&dir).is_empty(), "{}", output_log(&dir));
