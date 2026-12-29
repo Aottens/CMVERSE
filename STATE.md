@@ -60,9 +60,9 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
-- The phases and questions of IDEA-02 and IDEA-03 (`IDEAS.md`). The price of the family; contributor agreement.
+- A part shown beside the order, then put in it: does Go go on after it (advice) or go back (FIX-126; ARV-21)?
+- IDEA-02, IDEA-03 and IDEA-05: phases and questions (`IDEAS.md`). The price of the family; contributor agreement.
 - ENG-07's 3 s: do GitHub's machines judge it at all? First what took 6.8 s on Windows once (FIX-124; ARV-21).
-- IDEA-05: *Fill the box*, one size per item, opacity and radius in the editor; does LAY-08 name them (`IDEAS.md`).
 - LAY-08 says *Add box* has every kind of LAY-01; image, clock, countdown and rights come with their builds (VSA-02d).
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
 
