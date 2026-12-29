@@ -42,7 +42,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 1. HAR-07: the first operator run on `main`, two scenarios, a session of its own (the skill `operator`).
 2. With its outcome the owner decides on the order towards a version that can be used at the desk.
 3. The fix rows wait for that version's block (ARV-14): FIX-115 with 116 (decided), 61, 67, 68, 71 to 74, 79 to 81, 83,
-   106, 118, 119. FIX-121, FIX-122: after SNG-02 below. Before the first service: FIX-104 (a blocker) with FIX-102.
+   106, 118, 119, 125. FIX-121, FIX-122: after SNG-02 below. Before the first service: FIX-104 (a blocker) with FIX-102.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -60,11 +60,11 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
-- IDEA-03, editing looks: phase and page (`IDEAS.md`). The price of the family; contributor agreement (`DECISIONS.md`).
+- The phases and questions of IDEA-02 and IDEA-03 (`IDEAS.md`). The price of the family; contributor agreement.
+- ENG-07's 3 s: do GitHub's machines judge it at all? First what took 6.8 s on Windows once (FIX-124; ARV-21).
 - IDEA-05: *Fill the box*, one size per item, opacity and radius in the editor; does LAY-08 name them (`IDEAS.md`).
 - LAY-08 says *Add box* has every kind of LAY-01; image, clock, countdown and rights come with their builds (VSA-02d).
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
-- IDEA-02, a guest source plugged into the room's picture: its phase and its open questions (`IDEAS.md`).
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.

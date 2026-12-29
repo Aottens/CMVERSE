@@ -117,4 +117,5 @@ What is true now, for the next build. History is in git.
 
 ## Checks
 `swift build`, `swift test` (about a minute: it draws some eighty windows in memory), `scripts/bundle-app.sh debug`, then
-`../../scripts/check-brand.sh`. The icon in `brand/` is a copy from the brand repo (BRD-01); the bundle script stops without it.
+`../../scripts/check-brand.sh`. Run the tests as one: three `xctest` processes at once failed three tests on pixels, as they
+probably share the setting `dayTheme`. The icon in `brand/` is a copy from the brand repo (BRD-01); the bundle script stops without it.
