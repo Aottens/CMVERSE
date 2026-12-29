@@ -20,7 +20,7 @@ pub use model::{
     Library, Look, Outline, Part, PartLabel, Plate, ScreenLook, Service, Shadow, Slide, Song,
     TextStyle, VerticalAlign, Zone, ZoneOf,
 };
-pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
+pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, Taken, TextBox};
 pub use show::{Air, Command, Place, Show, Shown};
 pub use text::{Known, Typed};
 

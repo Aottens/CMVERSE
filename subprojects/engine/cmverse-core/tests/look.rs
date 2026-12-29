@@ -323,9 +323,9 @@ fn lay_05_choosing_a_look_is_a_live_command_that_takes_the_black_of_a_start_away
     let mut desk = Desk::new("service");
     desk.run(Command::Go).unwrap();
     let mut desk = started_again(&desk);
-    assert!(desk.show.live().black);
+    assert!(desk.show.live().after_start());
     desk.choose("sermon");
-    assert!(!desk.show.live().black);
+    assert!(!desk.show.live().after_start());
     assert_eq!(desk.screens(), ["-", "hello 1 | Hello"]);
 }
 

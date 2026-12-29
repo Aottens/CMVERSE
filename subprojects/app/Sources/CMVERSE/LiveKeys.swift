@@ -42,7 +42,7 @@ struct PartKeys {
     }
 }
 
-/// The keys of a service (LIV-01, 02, 04, 05): Go, Back and parts. Which slide they bring is the engine's.
+/// The keys of a service (LIV-01, 02, 04..08): Go, Back, parts, the clears and Black. Which slide they bring is the engine's.
 @MainActor final class LiveKeys {
     private let send: (Command) -> Void
     private let ui: UIState
@@ -54,8 +54,10 @@ struct PartKeys {
     /// `true`: the key was ours and the Mac gets nothing.
     func handle(_ event: NSEvent, in window: NSWindow?, state: EngineState?) -> Bool {
         guard let window, NSApplication.shared.modalWindow == nil, !window.isSheet, window.attachedSheet == nil else { return false }
-        if let text = window.firstResponder as? NSText, text.isEditable { return false }
         let flags = event.modifierFlags
+        // LIV-06: the clears work while a text is typed too.
+        let clear = flags.intersection([.command, .option, .control, .shift]).isEmpty ? Self.clears[event.keyCode] : nil
+        if clear == nil, let text = window.firstResponder as? NSText, text.isEditable { return false }
         let character = event.characters?.uppercased().first
         let part = flags.intersection([.command, .option, .control]).isEmpty ? character.flatMap { PartKeys.digits.contains($0) || PartKeys.letters.contains($0) ? $0 : nil } : nil
         // LAY-08: with a box chosen on the Layouts page the arrows are the box's, never Go or Back.
@@ -65,7 +67,12 @@ struct PartKeys {
             return true
         }
         let command: Command?
-        if flags.intersection([.command, .option, .control, .shift]).isEmpty, let go = Self.navigation[event.keyCode] {
+        if let clear {
+            command = clear
+        } else if flags.intersection([.command, .option, .control]).isEmpty, event.characters == "." {
+            // By its character: with Shift on a French keyboard, and the one of the numeric pad.
+            command = state?.blackSwitch ?? .black(true)
+        } else if flags.intersection([.command, .option, .control, .shift]).isEmpty, let go = Self.navigation[event.keyCode] {
             command = go
         } else if ui.prepare, flags.intersection([.command, .option, .control, .shift]).isEmpty, event.keyCode == 36 || event.keyCode == 76 {
             // Enter makes the chosen slide live (UI-09); nothing chosen is nothing, but still ours.
@@ -102,5 +109,7 @@ struct PartKeys {
     }
 
     private static let steps: [UInt16: (Double, Double)] = [123: (-1, 0), 124: (1, 0), 125: (0, 1), 126: (0, -1)]
+    /// F1 and F2; F3 to F5 are the Mac's until their layers exist.
+    private static let clears: [UInt16: Command] = [122: .clearAll, 120: .clearSlide]
     private static let navigation: [UInt16: Command] = [49: .go, 124: .go, 121: .go, 123: .back, 116: .back]
 }

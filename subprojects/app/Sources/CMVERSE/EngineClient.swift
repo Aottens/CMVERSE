@@ -6,6 +6,8 @@ import Foundation
 enum Command: Equatable {
     /// `quit` stops the output and the engine for good (ENG-05); the app asks first (UI-14).
     case go, back, slide(item: String, index: Int), part(String), quit
+    /// The clears, *Restore*, and *Black* on or off (LIV-06, LIV-07, LIV-08).
+    case clearSlide, clearAll, restore, black(Bool)
     /// Edits of the service (SVC-13, SVC-14): `after` nil is the top.
     case add(id: String, EngineState.New, after: String?)
     case move(item: String, after: String?)
@@ -34,6 +36,10 @@ enum Command: Equatable {
         case .back: body["cmd"] = "back"
         case .slide(let item, let index): body["cmd"] = "slide"; body["item"] = item; body["index"] = index
         case .part(let part): body["cmd"] = "part"; body["part"] = part
+        case .clearSlide: body["cmd"] = "clear"; body["layer"] = "slide"
+        case .clearAll: body["cmd"] = "clear"
+        case .restore: body["cmd"] = "restore"
+        case .black(let on): body["cmd"] = "black"; body["on"] = on
         case .quit: body["cmd"] = "quit"
         case .add(let id, let new, let after):
             body["cmd"] = "add"; body["after"] = after ?? NSNull()
@@ -133,6 +139,9 @@ enum Command: Equatable {
 
     /// Why no command can be given now.
     var commandsOff: String? { link == .online ? nil : Words.commandsOff }
+
+    /// Why *Restore* brings nothing back (LIV-07).
+    var restoreOff: String? { commandsOff ?? (state?.canRestore == true ? nil : Words.nothingToRestore) }
 
     /// Why Go brings nothing: no engine, or the engine's own words.
     var goOff: String? {

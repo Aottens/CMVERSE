@@ -22,7 +22,7 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
 ## The main window
 - **UI-05** **Zones** as in the sketch. Top: the status bar (service, saved, outputs, link, signals, lock, clock). Left: the
   rail and the service. Middle: the slides. Right: the screens as they are now, under each other, the room largest.
-  Bottom: search, layers with their clears, Black and Logo, Back, and the **GO block** with now and next.
+  Bottom: search, layers with their clears, Restore, Black and Logo, Back, and the **GO block** with now and next.
 - **UI-06** **The rail:** Service, Songs, Media, Layouts, Screens, Control (⌘1–⌘6). Choosing one changes the middle only; the
   service, the screens and the GO block always stay.
 - **UI-07** **The service** shows per item its kind, name, key, number of slides and signals; the live one has a green edge

@@ -127,7 +127,7 @@ import Foundation
             || old.map({ $0.service.id != new.service.id }) == true { self.looking = nil }
         if let song, !new.found.contains(where: { $0.id == song }) { self.song = nil }
         guard let chosen else { return }
-        let live = new.live == chosen && !new.isBlack
+        let live = new.live == chosen && !new.isBlack && !new.isCleared
         // Another item edited, moved or added does not take the choice away; its own change or the service's does.
         let own = { (s: EngineState) in s.service.items.first { $0.id == chosen.item } }
         let changed = old.map { $0.service.id != new.service.id || own($0) != own(new) } ?? false

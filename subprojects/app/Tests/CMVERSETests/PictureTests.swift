@@ -81,8 +81,8 @@ import XCTest
         XCTAssertEqual(try decoded(running).outputSays("room").word, Words.noOutput)
         // An engine older than OUT-09 says only that there is an output.
         XCTAssertEqual(try decoded(try withOutput()).outputSays("room").word, Words.onOutput)
-        XCTAssertNil(try decoded(running).covers)
-        XCTAssertEqual(try decoded(try changed(["black": true])).covers, Words.black)
+        XCTAssertNil(try decoded(running).covers("room"))
+        XCTAssertEqual(try decoded(try changed(["black": true])).covers("room"), Words.black)
     }
 
     func test_ui_11_a_screen_opens_large_in_a_window_of_its_own() throws {

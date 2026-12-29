@@ -79,7 +79,8 @@ pub fn state(
     let mut messages: Vec<String> = Vec::new();
     let place = show.place();
     // LIV-09: an edit took the slide that is on away. After a start the screens are black, so nothing is on.
-    let gone = (place.as_ref().is_some_and(|p| p.gone) && !show.live().black)
+    let kept = !show.live().after_start() && !show.live().cleared();
+    let gone = (place.as_ref().is_some_and(|p| p.gone) && kept)
         .then(|| show.live_item())
         .flatten()
         .map(|item| {
@@ -95,6 +96,12 @@ pub fn state(
         }
         live
     });
+    // Before the first live command the screens are those Go would bring.
+    let covered = if show.screens().next().is_none() {
+        ahead.as_ref().map(Air::covered).unwrap_or_default()
+    } else {
+        show.air().covered()
+    };
     let screen_errors = show.screens().filter_map(|name| show.scene(name).err());
     for line in lines
         .iter()
@@ -124,7 +131,11 @@ pub fn state(
         "saved": saved,
         "locked": locked,
         "live": live,
-        "black": show.live().black,
+        "black": show.live().after_start(),
+        "black_on": show.live().black(),
+        "covered": covered,
+        "cleared": show.live().cleared(),
+        "restore": show.can_restore(),
         "next": show.next().ok(),
         "why": show.next().err().map(|e| e.to_string()),
         "screens": screens,
@@ -213,6 +224,9 @@ enum Cmd {
     Back,
     Slide { item: String, index: usize },
     Part { part: PartLabel },
+    Clear { layer: Option<Clear> },
+    Restore,
+    Black { on: bool },
     Look { look: String },
     Add { item: Item, after: Option<String> },
     Move { item: String, after: Option<String> },
@@ -231,6 +245,13 @@ enum Cmd {
     BreakSong { song: Typed },
     Song { song: Typed },
     Quit,
+}
+
+/// The one layer that can be cleared alone, so far (LIV-06).
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Clear {
+    Slide,
 }
 
 /// The slides in sight (UI-08): of an item, or of the song being typed.
@@ -359,6 +380,12 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },
         Cmd::Part { part } => Command::ToPart(part),
+        Cmd::Clear { layer: None } => Command::ClearAll,
+        Cmd::Clear {
+            layer: Some(Clear::Slide),
+        } => Command::ClearSlide,
+        Cmd::Restore => Command::Restore,
+        Cmd::Black { on } => Command::Black(on),
         Cmd::Look { look } => Command::ChooseLook(look),
         Cmd::Quit => return Ok(Asked::Quit),
     }))

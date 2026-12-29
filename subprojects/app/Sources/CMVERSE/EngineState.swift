@@ -111,6 +111,14 @@ struct EngineState: Decodable, Equatable {
     let live, next: Place?
     /// After a start (ENG-08): `live` says where the service was, and every screen is black until a live command.
     let black: Bool?
+    /// LIV-06..08: *Black* and the screens it covers now, the cleared slide, and whether *Restore* has something; an older engine has none.
+    private let blackOn: Bool?
+    private let covered: [String]?
+    private let cleared: Bool?
+    private let restore: Bool?
+    var isBlackOn: Bool { blackOn == true }
+    var isCleared: Bool { cleared == true }
+    var canRestore: Bool { restore == true }
     let why: String?
     /// Both are newer than the first engines, so an older one is still read.
     let saved: Bool?
@@ -173,12 +181,14 @@ struct EngineState: Decodable, Equatable {
     var layouts: [Layout] { layoutList ?? [] }
 
     private enum CodingKeys: String, CodingKey {
-        case service, live, next, black, why, saved, leading, songs, search, foundIDs = "found", screens, messages, output, displays, outputs, routes, locked, look, looks
+        case service, live, next, black, blackOn = "black_on", covered, cleared, restore, why, saved, leading, songs, search, foundIDs = "found", screens, messages, output, displays, outputs, routes, locked, look, looks
         case names = "screen_names", layoutList = "layouts"
     }
     var lockSwitch: Command { .lock(!isLocked) }
+    var blackSwitch: Command { .black(!isBlackOn) }
 
-    enum Mark { case live, next }
+    /// `cleared` is the live place with its words off every screen (LIV-06).
+    enum Mark { case live, cleared, next }
     /// What the GO block says of a place: where, which part, and the first words.
     struct Words: Equatable { let place: String; let label: String?; let first: String }
     struct Screen { let name: String; let scene: Scene? }
@@ -228,7 +238,11 @@ struct EngineState: Decodable, Equatable {
                              display: displays?.first { $0.display == o.display }?.name ?? CMVERSE.Words.notThere, screens: o.screens)
         }
     }
-    var covers: String? { isBlack ? CMVERSE.Words.black : nil }
+    /// LIV-08: what a preview says covers its screen; black hides that the slide is cleared.
+    func covers(_ screen: String) -> String? {
+        if isBlack || covered?.contains(screen) == true { return CMVERSE.Words.black }
+        return isCleared ? CMVERSE.Words.cleared : nil
+    }
 
     /// SVC-13: the new item goes below `below`, else at the end; `nil` is the top of an empty service.
     func adding(_ new: New, below: String?, id: String) -> Command {
@@ -274,12 +288,12 @@ struct EngineState: Decodable, Equatable {
     var itemCount: Int { service.items.filter { $0.kind != "heading" }.count }
 
     func mark(_ item: Item, _ index: Int) -> Mark? {
-        if isLive(item), let live, live.index == index, live.aside == nil, live.gone != true { return .live }
+        if !isBlack, let live, live.item == item.id, live.index == index, live.aside == nil, live.gone != true { return isCleared ? .cleared : .live }
         if let next, next.item == item.id, next.index == index, next.aside == nil { return .next }
         return nil
     }
 
-    func isLive(_ item: Item) -> Bool { !isBlack && live?.item == item.id }
+    func isLive(_ item: Item) -> Bool { !isBlack && !isCleared && live?.item == item.id }
 
     /// How far the live item is: `1/4`, or the part's name when it is shown beside the arrangement.
     func progress(_ item: Item) -> String? {

@@ -14,7 +14,7 @@ use crate::breaks::{break_song, mark};
 use crate::search::{phrase, Entry, Query};
 use crate::{
     scene, Content, CoreError, Item, Kind, Layer, LayerKind, Layout, Library, LiveSlide, LiveState,
-    Look, Part, PartLabel, Scene, ScreenLook, Service, Slide, Song,
+    Look, Part, PartLabel, Scene, ScreenLook, Service, Slide, Song, Taken,
 };
 
 /// The text a layout is drawn with when the open service has no slide (LAY-08): neutral words, no song.
@@ -29,6 +29,14 @@ pub enum Command {
         index: usize,
     },
     ToPart(PartLabel),
+    /// F2: the slide layer (LIV-06).
+    ClearSlide,
+    /// F1: all layers; a second one brings them back (LIV-06, LIV-07).
+    ClearAll,
+    /// Brings back what was taken away last (LIV-07).
+    Restore,
+    /// *Black* on or off (LIV-08).
+    Black(bool),
     SetSong(Song),
     RemoveSong(String),
     SetLayout(Layout),
@@ -62,6 +70,15 @@ fn place(items: &[Item], after: &Option<String>) -> Result<usize, CoreError> {
             .map(|p| p.saturating_add(1))
             .ok_or(CoreError::NoItem),
     }
+}
+
+/// A second F1 or `.` within this many ms of the first is ignored (LIV-07).
+const SECOND_PRESS: u64 = 500;
+
+/// Whether `now` is within `time` ms of `last`. A clock that started again (now before `last`) is not.
+fn within(last: Option<u64>, now: u64, time: u64) -> bool {
+    last.and_then(|last| now.checked_sub(last))
+        .is_some_and(|ms| ms < time)
 }
 
 /// What the screens draw from. Never edited, only replaced as a whole. It is saved with the service (ENG-08).
@@ -124,6 +141,16 @@ impl Air {
     pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
         scene(&self.library, &self.service, &self.look, &self.live, screen)
     }
+
+    /// The screens *Black* covers now, by name; none when it is off (LIV-08).
+    pub fn covered(&self) -> Vec<&str> {
+        if !self.live.black() {
+            return Vec::new();
+        }
+        self.screens()
+            .filter(|s| self.look.covered(s, &self.library))
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -132,6 +159,9 @@ pub struct Show {
     service: Service,
     go_guard: u64,
     last_go: Option<u64>,
+    /// The last F1 and the last `.` that counted (LIV-07); not saved.
+    last_clear_all: Option<u64>,
+    last_black: Option<u64>,
     air: Air,
     /// The folded songs, by id, for `search` (SNG-04); shared, so a copy of the show stays cheap.
     index: Arc<BTreeMap<String, Entry>>,
@@ -163,6 +193,8 @@ fn shown_of(
             let text = texts.get(index)?.clone();
             let scene = air.as_mut().and_then(|air| {
                 air.live.slide = Some(LiveSlide::at(item, index));
+                // This slide is not on: nothing covers or clears it.
+                air.live.taken.clear();
                 let leading = air.leading()?.to_string();
                 air.scene(&leading).ok().filter(|s| s.slide.is_some())
             });
@@ -413,6 +445,8 @@ impl Show {
             service,
             go_guard: 150,
             last_go: None,
+            last_clear_all: None,
+            last_black: None,
             air: Air::default(),
             index: Arc::new(index),
             measured: None,
@@ -423,7 +457,12 @@ impl Show {
     /// when the saved place is not in the saved service.
     pub fn restore(library: Library, service: Service, mut air: Air) -> Result<Show, CoreError> {
         let mut show = Show::new(library, service)?;
-        air.live.black = air.live.slide.is_some();
+        let live = air.live.slide.is_some();
+        // The black of a start goes on top, once.
+        air.live.taken.retain(|t| *t != Taken::Start);
+        if live {
+            air.live.taken.push(Taken::Start);
+        }
         show.air = air;
         show.here()?;
         Ok(show)
@@ -431,7 +470,36 @@ impl Show {
 
     /// Takes the black of a start away and changes nothing else: an output still shows the saved place (ENG-06).
     pub fn keep(&mut self) {
-        self.air.live.black = false;
+        self.air.live.taken.retain(|t| *t != Taken::Start);
+    }
+
+    /// Whether *Restore* has something to bring back (LIV-07).
+    pub fn can_restore(&self) -> bool {
+        !self.air.live.taken.is_empty()
+    }
+
+    fn clear(&mut self, all: bool) {
+        let live = &self.air.live;
+        if live.slide.is_none() || live.after_start() {
+            return;
+        }
+        match live.taken.last() {
+            // F1 after F1 is *Restore*.
+            Some(Taken::All) if all => self.bring_back(),
+            _ if all && !live.taken.contains(&Taken::All) => {
+                // F2 before it and F1 are one clear.
+                self.air.live.taken.retain(|t| *t != Taken::Slide);
+                self.air.live.taken.push(Taken::All);
+            }
+            _ if !all && !live.cleared() => self.air.live.taken.push(Taken::Slide),
+            _ => {}
+        }
+    }
+
+    /// The last thing taken away comes back, and the black of a start goes with it (LIV-07).
+    fn bring_back(&mut self) {
+        self.air.live.taken.pop();
+        self.keep();
     }
 
     /// What the screens draw from, for saving.
@@ -700,8 +768,37 @@ impl Show {
                 } else {
                     self.air.clone()
                 };
+                // Another look takes away the black of a start and nothing else.
+                air.live.taken = self.air.live.taken.clone();
+                air.live.taken.retain(|t| *t != Taken::Start);
                 air.chosen = Some(chosen);
                 self.air = air;
+                return Ok(());
+            }
+            Command::ClearSlide => {
+                self.clear(false);
+                return Ok(());
+            }
+            Command::ClearAll => {
+                if !within(self.last_clear_all, now, SECOND_PRESS) {
+                    self.last_clear_all = Some(now);
+                    self.clear(true);
+                }
+                return Ok(());
+            }
+            Command::Restore => {
+                self.bring_back();
+                return Ok(());
+            }
+            Command::Black(on) => {
+                if !within(self.last_black, now, SECOND_PRESS) {
+                    self.last_black = Some(now);
+                    if !on {
+                        self.air.live.taken.retain(|t| *t != Taken::Black);
+                    } else if !self.air.live.black() {
+                        self.air.live.taken.push(Taken::Black);
+                    }
+                }
                 return Ok(());
             }
             Command::AddItem { item, after } => {
@@ -741,9 +838,7 @@ impl Show {
                 return Ok(());
             }
             Command::Go => {
-                // A clock that started again (now before the last Go) does not block Go.
-                let since = self.last_go.and_then(|last| now.checked_sub(last));
-                if since.is_some_and(|ms| ms < self.go_guard) {
+                if within(self.last_go, now, self.go_guard) {
                     return Ok(());
                 }
                 self.go()?
@@ -842,13 +937,16 @@ impl Show {
             take(item);
         }
         let look = look.clone();
+        // A slide that is brought ends the clears and the black of a start; *Black* stays on (LIV-08).
+        let mut taken = self.air.live.taken.clone();
+        taken.retain(|t| *t == Taken::Black);
         Ok(Air {
             library,
             service,
             look,
             live: LiveState {
                 slide: Some(slide),
-                black: false,
+                taken,
             },
             chosen,
         })
@@ -1042,7 +1140,7 @@ impl Show {
         };
         let live = LiveState {
             slide: Some(slide),
-            black: false,
+            taken: Vec::new(),
         };
         scene(&library, &service, &look, &live, "edited")
     }

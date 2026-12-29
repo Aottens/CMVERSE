@@ -1185,7 +1185,7 @@ fn eng_08_a_place_saved_before_a_part_had_more_slides_opens_where_it_was() {
         let air = serde_json::from_str(&serde_json::to_string(old.air()).unwrap()).unwrap();
         let mut show = Show::restore(library.clone(), new.service().clone(), air).unwrap();
         show.break_songs(&mut fits);
-        assert!(show.live().black);
+        assert!(show.live().after_start());
         assert!(!show.place().unwrap().gone, "place {index}");
         let mut now = 0;
         assert_eq!(

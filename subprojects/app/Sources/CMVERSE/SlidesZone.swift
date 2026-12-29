@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// UI-08: the slides of what the middle shows, as cells. The live one has a 2 pt green edge, the next a 1 pt one.
+/// UI-08: the slides of what the middle shows, as cells. The live one has a 2 pt green edge (red when cleared, LIV-06), the next a 1 pt one.
 struct SlidesZone: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
@@ -76,12 +76,23 @@ struct SlidesZone: View {
         let past: Bool
         let chosen: Bool
 
+        private var word: String? {
+            switch mark {
+            case .live: return Words.live
+            case .cleared: return Words.cleared
+            case .next: return Words.next
+            case nil: return nil
+            }
+        }
+        /// Green is on, red is the live place cleared; `nil` for the others.
+        private var onTint: Color? { mark == .live ? t.green : mark == .cleared ? t.red : nil }
+
         var body: some View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Text(String(number)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3)
                     if let label = slide.label { Text(label).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(past ? t.fg2 : t.fg) }
-                    if let mark { Text(mark == .live ? Words.live : Words.next).font(Typo.mono(Typo.small, .semibold)).foregroundStyle(mark == .live ? t.green : t.fg) }
+                    if let word { Text(word).font(Typo.mono(Typo.small, .semibold)).foregroundStyle(onTint ?? t.fg) }
                     if chosen { Text(Words.chosen).font(Typo.mono(Typo.small, .semibold)).foregroundStyle(t.blue) }
                     Spacer(minLength: 0)
                     if let key = Words.partKey(slide.label) { Text(key).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3) }
@@ -105,15 +116,15 @@ struct SlidesZone: View {
             }
             .padding(.bottom, 4)
             .background(past ? t.bg : t.surf)
-            .overlay(alignment: .bottom) { Rectangle().fill(mark == .live ? t.green : t.line2).frame(height: 3) }
-            .overlay(Rectangle().strokeBorder(mark == nil ? t.line : t.green, lineWidth: mark == .live ? 2 : 1))
+            .overlay(alignment: .bottom) { Rectangle().fill(onTint ?? t.line2).frame(height: 3) }
+            .overlay(Rectangle().strokeBorder(onTint ?? (mark == .next ? t.green : t.line), lineWidth: onTint == nil ? 1 : 2))
             .overlay { if chosen { Rectangle().strokeBorder(t.blue, lineWidth: 2) } }
             .clipped()
             .onAppear { pictures.see(of, number - 1, true) }
             .onDisappear { pictures.see(of, number - 1, false) }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Words.slideLabel(number, slide.label, slide.text))
-            .accessibilityValue([mark == .live ? Words.live : mark == .next ? Words.next : nil, chosen ? Words.chosen : nil].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityValue([word, chosen ? Words.chosen : nil].compactMap { $0 }.joined(separator: ", "))
         }
     }
 }

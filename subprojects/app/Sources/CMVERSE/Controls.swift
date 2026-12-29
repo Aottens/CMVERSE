@@ -74,24 +74,27 @@ struct KeyButton: View {
     @Environment(\.theme) private var t
     let name: String
     let spec: String
+    /// What the key does is on now: a red edge and name (LIV-06, LIV-08).
+    var armed = false
     var off: String?
     var action: () -> Void = {}
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(t.fg).lineLimit(1)
+                Text(name).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(armed ? t.red : t.fg).lineLimit(1)
                 Spacer(minLength: 0)
                 Text(spec).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3).lineLimit(1)
             }
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(RoundedRectangle(cornerRadius: radius).fill(t.surf2))
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(t.line, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(armed ? t.red : t.line, lineWidth: armed ? 2 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatButton())
         .off(off)
+        .accessibilityAddTraits(armed ? .isSelected : [])
     }
 }
 

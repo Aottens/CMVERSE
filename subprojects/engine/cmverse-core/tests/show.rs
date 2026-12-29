@@ -486,7 +486,11 @@ fn not_live() -> Vec<Command> {
             | Command::Back
             | Command::ToSlide { .. }
             | Command::ToPart(_)
-            | Command::ChooseLook(_) => {
+            | Command::ChooseLook(_)
+            | Command::ClearSlide
+            | Command::ClearAll
+            | Command::Restore
+            | Command::Black(_) => {
                 panic!("live")
             }
             Command::SetSong(_)
@@ -697,14 +701,14 @@ fn eng_08_after_a_start_the_place_is_there_and_the_screens_are_black() {
         let before = Desk::at(item, index);
         let mut desk = started_again(&before);
         assert_eq!(desk.show.live().slide, before.show.live().slide);
-        assert!(desk.show.live().black);
+        assert!(desk.show.live().after_start());
         assert_eq!(desk.show.next(), before.show.next());
         for scene in desk.scenes() {
             assert_eq!(scene, Ok(Scene::default()));
         }
         // Go brings the next slide as it would have (LIV-06), on every screen.
         assert_eq!(desk.go(), next);
-        assert!(!desk.show.live().black);
+        assert!(!desk.show.live().after_start());
         let mut without = before;
         without.go();
         assert_eq!(desk.scenes(), without.scenes());
@@ -741,7 +745,7 @@ fn eng_08_any_live_command_takes_the_black_away_and_a_refused_one_does_not() {
 #[test]
 fn eng_08_before_the_first_go_there_is_nothing_to_cover() {
     let mut desk = started_again(&Desk::sunday());
-    assert!(!desk.show.live().black);
+    assert!(!desk.show.live().after_start());
     assert_eq!(desk.go(), "hello 1");
 }
 
@@ -1071,7 +1075,7 @@ fn svc_03_an_edit_is_no_live_command_and_takes_no_black_away() {
         .unwrap();
     desk.run(move_to("x", Some("b"))).unwrap();
     desk.run(Command::RemoveItem("x".into())).unwrap();
-    assert!(desk.show.live().black);
+    assert!(desk.show.live().after_start());
     assert_eq!(desk.room(), "-");
 }
 

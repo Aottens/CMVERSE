@@ -11,9 +11,38 @@ use crate::{CoreError, Rect};
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct LiveState {
     pub slide: Option<LiveSlide>,
-    /// Every screen is black although `slide` is live: set after a start (ENG-08), taken away by any live command.
-    #[serde(default)]
-    pub black: bool,
+    /// What was taken away and not brought back (LIV-07), the last one at the end.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taken: Vec<Taken>,
+}
+
+/// One thing that takes a picture away: the black of a start (ENG-08), *Black* (LIV-08) and the clears (LIV-06).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Taken {
+    Start,
+    Black,
+    /// F2: the slide.
+    Slide,
+    /// F1: all layers.
+    All,
+}
+
+impl LiveState {
+    /// Every screen is black although a slide is live, since a start.
+    pub fn after_start(&self) -> bool {
+        self.taken.contains(&Taken::Start)
+    }
+
+    /// *Black* is on.
+    pub fn black(&self) -> bool {
+        self.taken.contains(&Taken::Black)
+    }
+
+    /// The slide layer is cleared.
+    pub fn cleared(&self) -> bool {
+        self.taken.contains(&Taken::Slide) || self.taken.contains(&Taken::All)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -337,8 +366,23 @@ pub(crate) fn measured(
     layer(layout, vec![shown])
 }
 
-/// What `screen` shows now. Order of checks: nothing live, item and slide, then look and layout.
+/// What `screen` shows now. Order of checks: the black of a start and *Black*, then what `uncovered` checks.
 pub fn scene(
+    library: &Library,
+    service: &Service,
+    look: &Look,
+    live: &LiveState,
+    screen: &str,
+) -> Result<Scene, CoreError> {
+    // Decided for the screen asked, not again for the one a zone shows, and before anything can fail.
+    if live.after_start() || (live.black() && look.covered(screen, library)) {
+        return Ok(Scene::default());
+    }
+    uncovered(library, service, look, live, screen)
+}
+
+/// The scene of a screen that nothing covers. Order of checks: nothing live, item and slide, then look and layout.
+fn uncovered(
     library: &Library,
     service: &Service,
     look: &Look,
@@ -350,9 +394,7 @@ pub fn scene(
         look.check_zone(screen, zone)?;
         return seen_through(library, service, look, live, &zone.screen, &zone.zone);
     }
-    if live.black {
-        return Ok(Scene::default());
-    }
+    let cleared = live.cleared();
     let Some(live) = &live.slide else {
         return Ok(Scene::default());
     };
@@ -417,6 +459,10 @@ pub fn scene(
             screen: screen.to_string(),
             layout: layout_id.to_string(),
         })?;
+    // A clear takes the slide away; a stage keeps what comes (LIV-06).
+    if cleared && !layout.stage {
+        return Ok(Scene::default());
+    }
     let boxes = layout
         .boxes
         .iter()
@@ -427,6 +473,7 @@ pub fn scene(
             let mut fill = None;
             let mut chords = None;
             let text = match &b.content {
+                BoxContent::Slide if cleared => String::new(),
                 BoxContent::Slide => {
                     let shown = current.show(b, look);
                     chords = current.asks(b);
@@ -448,6 +495,7 @@ pub fn scene(
                     }
                     _ => String::new(),
                 },
+                BoxContent::Part if cleared => String::new(),
                 BoxContent::Part => part_label.map(|l| l.to_string()).unwrap_or_default(),
                 BoxContent::Arrangement => {
                     mark = place.map(|(start, end)| {
@@ -491,7 +539,7 @@ fn seen_through(
     screen: &str,
     zone: &str,
 ) -> Result<Scene, CoreError> {
-    let mut scene = scene(library, service, look, live, screen)?;
+    let mut scene = uncovered(library, service, look, live, screen)?;
     let kind = live
         .slide
         .as_ref()

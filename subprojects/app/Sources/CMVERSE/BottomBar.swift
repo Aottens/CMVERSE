@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// UI-05: search, the messages of the engine, and the keys for the layers, Logo, Black and Back. Back works (LIV-04); the other keys are off until their build.
+/// UI-05: search, the messages of the engine, and the keys for the clears, *Restore*, Logo, Black and Back (LIV-04, 06..08).
+/// The keys of layers that do not exist yet, and Logo, are off until their build.
 struct BottomBar: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
@@ -20,15 +21,19 @@ struct BottomBar: View {
             }
             .frame(height: 36)
             HStack(spacing: 4) {
-                ForEach(Array(Words.keys.enumerated()), id: \.offset) { index, key in
-                    // Gaps after the layers and after Black.
-                    if index == 5 || index == 7 { Color.clear.frame(width: 10) }
-                    if key.name == Words.back {
-                        KeyButton(name: key.name, spec: key.spec, off: engine.commandsOff) { engine.send(.back) }
-                    } else {
-                        KeyButton(name: key.name, spec: key.spec, off: Words.notBuilt)
-                    }
-                }
+                KeyButton(name: Words.clearAll, spec: Words.clearAllKey, off: engine.commandsOff) { engine.send(.clearAll) }
+                KeyButton(name: Words.clearSlide, spec: Words.clearSlideKey, armed: engine.state?.isCleared == true,
+                          off: engine.commandsOff) { engine.send(.clearSlide) }
+                KeyButton(name: Words.background, spec: Words.backgroundKey, off: Words.notBuilt)
+                KeyButton(name: Words.overlay, spec: Words.overlayKey, off: Words.notBuilt)
+                KeyButton(name: Words.message, spec: Words.messageKey, off: Words.notBuilt)
+                Color.clear.frame(width: 10)
+                KeyButton(name: Words.restore, spec: "", off: engine.restoreOff) { engine.send(.restore) }
+                KeyButton(name: Words.logo, spec: Words.logoKey, off: Words.notBuilt)
+                KeyButton(name: Words.black, spec: Words.blackKey, armed: engine.state?.isBlackOn == true,
+                          off: engine.commandsOff) { engine.send(engine.state?.blackSwitch ?? .black(true)) }
+                Color.clear.frame(width: 10)
+                KeyButton(name: Words.back, spec: Words.backKey, off: engine.commandsOff) { engine.send(.back) }
             }
             .frame(maxHeight: .infinity)
         }
@@ -89,9 +94,11 @@ struct GoBlock: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(state?.now?.place ?? "").font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1).truncationMode(.middle).frame(height: 14)
             if let state, let now = state.now, !state.isBlack {
-                Text(Words.nowLine(now.label, now.first)).font(Typo.legend(Typo.large, .semibold)).foregroundStyle(t.green).lineLimit(1)
+                let tint = state.isCleared ? t.red : t.green
+                Text(state.isCleared ? Words.clearedLine(now.label, now.first) : Words.nowLine(now.label, now.first))
+                    .font(Typo.legend(Typo.large, .semibold)).foregroundStyle(tint).lineLimit(1)
                     .padding(.leading, 8).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                    .overlay(alignment: .leading) { Rectangle().fill(t.green).frame(width: 3) }
+                    .overlay(alignment: .leading) { Rectangle().fill(tint).frame(width: 3) }
             } else {
                 Text(state?.isBlack == true ? Words.allBlack : Words.nothingOn).font(Typo.legend(Typo.large)).foregroundStyle(t.fg2).lineLimit(1)
                     .padding(.leading, 8).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)

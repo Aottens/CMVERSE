@@ -29,7 +29,7 @@ draws that.
  "found": ["morning"],
  "saved": true,
  "live": {"item": "song1", "index": 0, "aside": null},
- "black": false,
+ "black": false, "black_on": false, "covered": [], "cleared": false, "restore": false,
  "next": {"item": "song1", "index": 1, "aside": null},
  "why": null,
  "screens": {"room": {"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": [{"x": 160, "y": 140, "w": 1600, "h": 800, "text": "The morning …", "opacity": 1, …}]}}},
@@ -66,7 +66,10 @@ draws that.
   not in the item any more; `index` is then the slide Go brings, or the number of slides when Go leaves the item, and `messages` says so
   while it is on. What the screens show is in `screens`, never in the item's `slides`.
 - `black`: `true` after a start that found a live slide (ENG-08) and no output that still shows it (ENG-06): `live` says where the
-  service was and every screen is black, until a live command works. Go then brings `next`; `live` itself comes back with the command `slide`, until *Restore* is there (VSA-06).
+  service was and every screen is black, until a live command works. Go then brings `next`; `live` itself comes back with the command `restore` or `slide`.
+- `black_on`: *Black* is on (LIV-08), also before the first Go; `covered`: the screens it covers now, by name, `[]` while it is off.
+- `cleared`: the live slide was cleared (LIV-06): `live` says where the service is, its words are on no screen.
+- `restore`: there is something for the command `restore` to bring back (LIV-07).
 - `next`: what Go will bring, with `aside` and `piece` as in `live`. `null` when it brings nothing; `why` then says why, in words for the operator.
 - `look`: the id of the look on the screens while a slide is live; else the one the next live command brings: the chosen one, else the service's own, else `service` when the service names none or the library lacks it (LAY-05, LAY-09).
 - `looks`: every look of the library as `{"id", "name"}`, by id: what the command `look` can take.
@@ -184,6 +187,10 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
 | `{"v": 1, "cmd": "back"}` | The slide before (LIV-04). |
 | `{"v": 1, "cmd": "slide", "item": "song1", "index": 2}` | Any slide of the service (LIV-02). |
 | `{"v": 1, "cmd": "part", "part": "V2"}` | A part of the live song (LIV-02). |
+| `{"v": 1, "cmd": "clear", "layer": "slide"}` | Takes the words of the live slide away on every screen (LIV-06); a stage layout keeps its next slide, title, arrangement and note. The place stays, and any slide that is brought ends it. `slide` is the only layer there is yet; another is a fault of the app. |
+| `{"v": 1, "cmd": "clear"}` | Clears everything (LIV-06). Sent again when it was the last to take something away it is *Restore* (LIV-07), but within 0.5 s it is ignored. |
+| `{"v": 1, "cmd": "restore"}` | Brings back what the last clear, `black` or start took away, and only that (LIV-07). |
+| `{"v": 1, "cmd": "black", "on": true}` | *Black* on or off (LIV-08): covers the screens in `covered`; Go goes on under it. A second one within 0.5 s is ignored. |
 | `{"v": 1, "cmd": "look", "look": "sermon"}` | Chooses a look: every screen shows the live slide in it at once and the place stays (LAY-05). It stays until another is chosen or another service is opened, and is saved with the place (ENG-08). With nothing live, the first Go brings it. A look that is not in the library is refused with a line in `messages`. |
 | `{"v": 1, "cmd": "add", "item": {"id": "x1", "kind": "heading", "title": "Prayer"}, "after": "song1"}` | Puts an item right after `after`; `null` puts it first (SVC-13). The app chooses the new `id`; one that is there already is refused. `item` is as in the file: `{"kind": "song", "song": "<id of the library>"}`, `{"kind": "blank", "title": "…"}` and so on. |
 | `{"v": 1, "cmd": "move", "item": "song1", "after": null}` | Moves an item right after `after`, or first (SVC-14). |
