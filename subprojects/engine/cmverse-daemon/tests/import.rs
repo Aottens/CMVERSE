@@ -306,8 +306,7 @@ fn sng_18_go_is_never_held_up_by_a_thousand_songs() {
     });
     // Ten thousand edits at a first start take their time (FIX-67): only the import is measured.
     let daemon = Daemon::start(&file);
-    let (mut app, mut desk) = (daemon.app(), daemon.app());
-    app.state();
+    let mut desk = daemon.app();
     desk.state();
     // Past the first slide, so that Back has where to go.
     for _ in 0..2 {
@@ -329,17 +328,26 @@ fn sng_18_go_is_never_held_up_by_a_thousand_songs() {
     for _ in 0..3 {
         go(&mut desk, &mut idle);
     }
+    let mut app = daemon.app();
+    app.state();
     let began = Instant::now();
     app.send(json!({"cmd": "import", "import": "i1", "paths": [dir]}));
-    go(&mut desk, &mut slowest);
-    let found = wait(&mut app, "import_list");
+    // Both apps read all the time, as the real one does: the engine lets one go that does not keep up.
+    let found = std::thread::scope(|s| {
+        let list = s.spawn(|| wait(&mut app, "import_list"));
+        go(&mut desk, &mut slowest);
+        list.join().unwrap()
+    });
     let listed = began.elapsed();
     assert_eq!(rows(&found, "new").len(), 1000);
     let began = Instant::now();
     app.send(json!({"cmd": "import_save", "import": "i1", "leave": [], "both": []}));
-    go(&mut desk, &mut slowest);
-    go(&mut desk, &mut slowest);
-    let done = wait(&mut app, "imported");
+    let done = std::thread::scope(|s| {
+        let done = s.spawn(|| wait(&mut app, "imported"));
+        go(&mut desk, &mut slowest);
+        go(&mut desk, &mut slowest);
+        done.join().unwrap()
+    });
     let saved = began.elapsed();
     println!("listed in {listed:?}, saved in {saved:?}, slowest Go {slowest:?}, without an import {idle:?}");
     assert_eq!(
