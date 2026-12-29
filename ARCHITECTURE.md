@@ -31,7 +31,8 @@ Approved 2026-12-16 with the first specs (ADR-001). Mac and Windows, the Mac fir
 ## Subprojects
 - `subprojects/engine/`
   - `cmverse-core`: pure. Songs, arrangements, slides, service, layouts, looks, live state, scenes. No I/O, no clock.
-  - `cmverse-import`: pure parsers (text, OpenLyrics, ProPresenter). Bytes in, songs and warnings out.
+  - `cmverse-import`: pure readers (text, ChordPro, OpenLyrics, OpenSong; later ProPresenter) and the comparing with a library. Bytes in,
+    songs and what was not understood out.
   - `cmverse-control`: pure. MIDI and OSC encode, decode and mappings.
   - `cmverse-daemon`: the only Rust crate with I/O: SQLite, sockets, MIDI, files, the watch over the output process. It measures
     slide breaks with `cmverse-draw`'s text layout, so that they are what the screens can hold (SNG-06).

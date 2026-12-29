@@ -1,0 +1,32 @@
+# Checklist: importing songs by hand (SNG-10, SNG-16 to 18, UI-14)
+
+What the tests cannot: the panel that chooses files, reading a folder the system guards, how clear the list is, and that the screens stay.
+On one display: `scripts/try.sh window`. The songs in `subprojects/engine/cmverse-import/tests/songs` are made up; use a copy of that folder.
+
+## 1. Files and folders
+- [ ] *Songs* (⌘2), *Import…*: the middle of the window changes; GO, the service and the screens stay where they are.
+- [ ] *Choose files or a folder…*, choose the copied folder: a list with *New* and *Not read*, each with a number and a reason.
+- [ ] The same with a folder on the Desktop, in Documents and in iCloud Drive: the system may ask once; the songs are read, or the row says why not.
+- [ ] *Leave out* one new song: the button counts one less. *Import*: the number is said, *Done* goes to *Songs*, and the songs are found there.
+- [ ] The same folder again: all are *The same*, and the button is off and says why.
+
+## 2. Changed against yours
+- [ ] Change a word in one file and import again: one row under *Changed against yours*, *Keep yours* chosen; it names what differs.
+- [ ] Click the row: both texts side by side, yours left, the lines that differ marked by more than a colour.
+- [ ] *Keep both* and *Import*: two songs of that title; yours is as it was. The control above the group sets all changed ones at once.
+
+## 3. Pasted text
+- [ ] Paste a song with `[Verse 1]` and `[Chorus]`: one new song. Paste one without headings: a verse per block, and the row says so.
+- [ ] Type in the field: space, `1`, `v` and Return type, and nothing goes live.
+
+## 4. While live
+- [ ] A slide is live; import: the room, the previews and the place stay. Go and Back work while the list is open and while it saves.
+- [ ] Another page of the rail and back: the list is still there. *Cancel*: nothing was saved.
+- [ ] *Lock screens* on: an import works all the same.
+
+## 5. Interrupted
+- [ ] Stop the engine while the list is there (`pkill -9 cmverse-daemon`): the line says so, and *Read again* gives the list.
+- [ ] ⌘Q right after *Import* of many songs: it says that it is saving, then quits. After a new start with `CMVERSE_KEEP=1` the songs are there.
+
+## 6. Large
+- [ ] A folder of a thousand files: progress is seen, *Cancel* works at once, and the list scrolls without a hitch.

@@ -1184,3 +1184,34 @@ OpenLP has one part per tag. With the n-th rule a chorus sung three times would 
 from the line which one is meant.
 
 **Reversal trigger:** an import (SNG-10) that brings many songs with two parts of one label: then the import names them apart.
+
+## 2026-12-29 — An import lists first, keeps yours, and sits in the middle of the window (VSA-11a, SNG-10, SNG-16 to 19)
+
+**Decision:** the open formats come first (text, ChordPro, OpenLyrics, OpenSong), ProPresenter's files after them. Nothing is saved before
+*Import* is pressed in the list. A song that differs from yours stays yours, or its file's version comes beside it. *Take theirs*, which writes
+over yours, is not built before there is a way back. The list takes the middle of the window and is no modal sheet.
+
+**Alternatives considered:** saving at once with a report afterwards; the file's version wins; *Take theirs* now with only the daily copy to go
+back to; a modal sheet.
+
+**Why:** the formats, the list and that yours stays are the owner's word (2026-12-29); the rest is the session's. A library of years is worth more
+than a quick import, and a daily copy brings back a whole day, not one song. A modal sheet would take GO and the keys away during a service.
+
+**Reversal trigger:** undo (ENG-10) or earlier versions of a song (SNG-12): then *Take theirs* can be built (VSA-11d).
+
+## 2026-12-29 — An import names two parts of one label apart (SNG-17, after FIX-110)
+
+**Decision:** two parts of one label with other words get the next free number (`Chorus`, `Chorus 2`), and the row says so. The same part written
+out twice is kept once, and the order sings it twice. In the editor nothing is renamed; that stays as FIX-110 decided.
+
+**Why:** FIX-110 named this import as its reversal trigger: with many songs at once nobody reads every one, and a second chorus that is
+silently not sung would show up in the service.
+
+## 2026-12-29 — `roxmltree` reads the XML of an import (SNG-17)
+
+**Decision:** `cmverse-import` uses `roxmltree` (MIT or Apache-2.0), with document types refused.
+
+**Alternatives considered:** a parser of our own; `quick-xml`, which gives events and leaves the tree to us.
+
+**Why:** a song file is small and is read as a tree. The crate has no unsafe code and no I/O, and without document types a file cannot make it
+fetch or unfold anything.
