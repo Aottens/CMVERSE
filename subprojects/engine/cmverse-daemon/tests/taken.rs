@@ -110,10 +110,12 @@ fn out_09_black_and_a_clear_leave_an_opened_lock_open_and_restore_after_a_start_
             json!({"cmd": "restore"}),
             json!({"cmd": "black", "on": true}),
             json!({"cmd": "restore"}),
+            // A slide of its own: the save with *Black* still on must not pass for the last one.
+            json!({"cmd": "slide", "item": "song1", "index": 1}),
         ] {
             assert_eq!(app.after(command.clone())["locked"], false, "{command}");
         }
-        common::saved_at(&data, &json!({"item": "song1", "index": 0, "aside": null}));
+        common::saved_at(&data, &json!({"item": "song1", "index": 1, "aside": null}));
     }
     let daemon = Daemon::start_in(&data, Some(&file()));
     let mut app = daemon.app();
