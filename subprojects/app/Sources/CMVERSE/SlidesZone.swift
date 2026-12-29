@@ -27,7 +27,7 @@ struct SlidesZone: View {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: columns), spacing: 2) {
                             ForEach(Array(item.slides.enumerated()), id: \.offset) { index, slide in
                                 Button { if let command = ui.click(item.id, index) { engine.send(command) } } label: {
-                                    Cell(number: index + 1, slide: slide, mark: state.mark(item, index), past: state.isPast(item, index),
+                                    Cell(of: .item(item.id), number: index + 1, slide: slide, mark: state.mark(item, index), past: state.isPast(item, index),
                                          chosen: ui.chosen?.item == item.id && ui.chosen?.index == index)
                                 }
                                 .buttonStyle(FlatButton())
@@ -36,6 +36,8 @@ struct SlidesZone: View {
                             }
                         }
                         .padding(3)
+                        // New cells for another item, so that each says which slide is in sight.
+                        .id(item.id)
                     }
                     // UI-08: what comes into view; a hand that scrolls is left alone until this changes.
                     .onAppear { proxy.scrollTo(target(state, item), anchor: .center) }
@@ -65,6 +67,8 @@ struct SlidesZone: View {
 
     private struct Cell: View {
         @Environment(\.theme) private var t
+        @EnvironmentObject private var pictures: SlidePictures
+        let of: SlidePictures.Of
         let number: Int
         let slide: EngineState.Slide
         let mark: EngineState.Mark?
@@ -73,7 +77,7 @@ struct SlidesZone: View {
         let chosen: Bool
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Text(String(number)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3)
                     if let label = slide.label { Text(label).font(Typo.legend(Typo.body, .semibold)).foregroundStyle(past ? t.fg2 : t.fg) }
@@ -83,17 +87,30 @@ struct SlidesZone: View {
                     if let key = Words.partKey(slide.label) { Text(key).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3) }
                 }
                 .lineLimit(1)
-                Text(slide.text).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg2).lineLimit(4)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                Spacer(minLength: 0)
+                .padding(.horizontal, 8)
+                .frame(height: 24)
+                // The slide's picture inside the edge, its words until that comes.
+                Color.clear.aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay {
+                        if let picture = pictures.picture(of, number - 1, slide.text) {
+                            SlidePicture(image: picture).overlay { if past { Theme.pictureVeil } }
+                        } else {
+                            Text(slide.text).font(Typo.legend(Typo.body, .regular)).foregroundStyle(t.fg2).lineLimit(4)
+                                .padding(.horizontal, 6).padding(.top, 4)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        }
+                    }
+                    .clipped()
+                    .padding(.horizontal, 2)
             }
-            .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 9)
-            .frame(height: 96)
+            .padding(.bottom, 4)
             .background(past ? t.bg : t.surf)
             .overlay(alignment: .bottom) { Rectangle().fill(mark == .live ? t.green : t.line2).frame(height: 3) }
             .overlay(Rectangle().strokeBorder(mark == nil ? t.line : t.green, lineWidth: mark == .live ? 2 : 1))
             .overlay { if chosen { Rectangle().strokeBorder(t.blue, lineWidth: 2) } }
             .clipped()
+            .onAppear { pictures.see(of, number - 1, true) }
+            .onDisappear { pictures.see(of, number - 1, false) }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Words.slideLabel(number, slide.label, slide.text))
             .accessibilityValue([mark == .live ? Words.live : mark == .next ? Words.next : nil, chosen ? Words.chosen : nil].compactMap { $0 }.joined(separator: ", "))

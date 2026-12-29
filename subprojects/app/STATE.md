@@ -15,6 +15,11 @@ What is true now, for the next build. History is in git.
 - A click on an item only looks at it; from then on the middle stays there until *Go to live*, or until that item is live.
 - The screens zone shows each screen's picture as the output drew it (UI-11): `picture` messages, kept in `EngineClient.pictures`,
   shown while the state has an output. A click opens `ScreenWindow` in a window of its own.
+- The pictures of slides (UI-08, SNG-05): `SlidePictures`, an object of its own in `EngineClient.slidePictures`, so that a picture redraws the
+  cells and not the window. The cells of `SlidesZone` and `SongEditor` say when they are in sight (`see`); it sends `watch_slides`, gets
+  `slide_ids`, asks what it lacks by the 16 (`draw_slides`; for a song when the keys rest 0.3 s) and keeps 100 by scene id. `picture(of,
+  index, text)` gives one only while the slide has that text; else the cell shows its words. A cell is 24 + 16:9 + 4 high (`Desk.cellSize`).
+  In the tests `FakeEngine.asked` has what the pages ask for pictures; `heard` leaves it out.
 - The rail's *Screens* (⌘5) puts `ScreensPage` in the middle, *Service* (⌘1) the slides (`UIState.page`): every display and each output
   with its state (OUT-02, OUT-09). Each preview says the worst state of the outputs that carry it (`outputSays`, UI-11).
 - The routes are edited there (OUT-13): *Make output* on a free display (`freeDisplays`: not the main one, not a mirror), then per
@@ -105,7 +110,6 @@ What is true now, for the next build. History is in git.
 - VSA-09: an item's signals (UI-07) and keys that can be changed (UI-12).
 - A part beside the arrangement has no cell: the GO block and the item say its name. A key brings it.
 - `--output` and `--output-arg` go to the daemon as `--file` and `--data` do; `scripts/try.sh` at the root uses them.
-- The cells of the slides (UI-08) are still text: their real pictures need the output to draw slides that are not on (VSA-05f, the editor, or earlier).
 - The main window's close goes through `QuitOnClose`, found in `Root.onAppear` by the identifier that SwiftUI gives `main`.
 - The click on a picture and the large window were tried by hand on the bundle; `Desk` cannot open a SwiftUI window.
 - VSA-13: VoiceOver names are there, but nobody has listened to them.

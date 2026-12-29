@@ -30,10 +30,12 @@ import XCTest
                     .routes([EngineState.RouteOutput(name: "Wall", display: "0610-a050-00000001-1", width: 3840, height: 1080,
                                                       routes: [EngineState.Route(screen: "room", part: nil, place: nil)])]),
                     .layout(full), .removeLayout("full"), .drawLayout(full, item: "song1", index: 2),
+                    .watchSlides(.item("song1"), [0, 1, 2]), .drawSlides(["5d1e…"]),
                     .lock(true), .test(output: "Wall", on: true), .identify("0610-a050-00000001-1"), .search("morn"),
                     .openSong("morning"), .breakSong(typed), .song(typed), .quit]
         XCTAssertEqual(rows.map(json), ours.map { json($0.text) })
-        XCTAssertEqual(rows.count, 20)
+        XCTAssertEqual(rows.count, 22)
+        XCTAssertEqual(json(Command.watchSlides(.song("morning"), []).text), ["v": 1, "cmd": "watch_slides", "song": "morning", "slides": []])
     }
 
     /// What is typed while nobody listens is not kept: a Go that comes a minute late is a wrong slide.

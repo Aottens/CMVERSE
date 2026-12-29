@@ -30,6 +30,8 @@ struct Theme {
 
     /// Inside a picture of a screen black and white are the picture's own, in both themes.
     static let pictureBlack = Color(hex: 0x000000)
+    /// Over the picture of a slide that is past (UI-08): darker, not gone.
+    static let pictureVeil = Color(hex: 0x000000).opacity(0.4)
 
     /// A colour at the off level, for the parts of a control that are off while the rest stays readable.
     func dim(_ color: Color) -> Color { color.opacity(disabled) }

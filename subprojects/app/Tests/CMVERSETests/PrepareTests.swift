@@ -97,7 +97,7 @@ import XCTest
             // The chosen cell has a blue edge of 2, and its word; the live one keeps its green.
             let desk = Desk(engine, ui), (x, y) = desk.cell(3, under: 23)
             desk.close()
-            let cell = CGRect(x: x - 106, y: y - 48, width: 212, height: 96)
+            let cell = CGRect(x: x - Desk.cellSize.width / 2, y: y - Desk.cellSize.height / 2, width: Desk.cellSize.width, height: Desk.cellSize.height)
             XCTAssertEqual(on.count(blue, in: cell), 0, "day \(day)")
             _ = ui.click(song, 2)
             XCTAssertGreaterThan(try picture(of: engine, ui, day: day).count(blue, in: cell), 900, "day \(day)")

@@ -116,7 +116,7 @@ enum Words {
     static let next = "NEXT"
     static let slidesZone = "Slides"
     static let nothingToShow = "Nothing to show yet."
-    static func slideLabel(_ n: Int, _ label: String?, _ text: String) -> String { "Slide \(n)\(label.map { ", " + $0 } ?? ""): \(text)" }
+    static func slideLabel(_ n: Int, _ label: String?, _ text: String, _ second: String? = nil) -> String { "Slide \(n)\(label.map { ", " + $0 } ?? ""): \(text)\(second.map { ". " + $0 } ?? "")" }
     // Screens
     static let onScreen = "On screen"
     static let noScreens = "No screens."

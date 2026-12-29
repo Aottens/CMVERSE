@@ -24,6 +24,8 @@ enum Command: Equatable {
     case search(String)
     /// The song editor (SNG-05): a song asked for, one being typed to be broken into slides, one to save. Whole as it came.
     case openSong(String), breakSong(EngineState.JSON), song(EngineState.JSON)
+    /// The slides in sight, and of those the ones to draw (UI-08, SNG-05).
+    case watchSlides(SlidePictures.Of, [Int]), drawSlides([String])
 
     var text: String {
         var body: [String: Any] = ["v": 1]
@@ -53,6 +55,13 @@ enum Command: Equatable {
         case .openSong(let song): body["cmd"] = "open_song"; body["song"] = song
         case .breakSong(let song): body["cmd"] = "break_song"; body["song"] = song.any
         case .song(let song): body["cmd"] = "song"; body["song"] = song.any
+        case .watchSlides(let of, let slides):
+            body["cmd"] = "watch_slides"; body["slides"] = slides
+            switch of {
+            case .item(let item): body["item"] = item
+            case .song(let song): body["song"] = song
+            }
+        case .drawSlides(let ids): body["cmd"] = "draw_slides"; body["ids"] = ids
         case .drawLayout(let layout, let item, let index):
             body["cmd"] = "draw_layout"; body["layout"] = layout.whole.any
             body["slide"] = item.map { ["item": $0, "index": index] as [String: Any] } ?? NSNull()
@@ -72,6 +81,8 @@ enum Command: Equatable {
     @Published private(set) var pictures: [String: NSImage] = [:]
     /// The output's last picture of each layout being edited (LAY-08), by layout id.
     @Published private(set) var layoutPictures: [String: NSImage] = [:]
+    /// The pictures of slides in sight (UI-08). Not published: the whole window observes this object.
+    private(set) lazy var slidePictures = SlidePictures { [weak self] in self?.send($0) }
     /// The slides of the song last broken (SNG-05), which may be another one than the open one.
     @Published private(set) var broken: Broken?
     /// A song the engine sent: an event and no value, so that an old one is never opened again.
@@ -232,6 +243,7 @@ enum Command: Equatable {
             if head.v == 1, let m = try? JSONDecoder().decode(SongMessage.self, from: data), let song = SongDraft(m.song) { songOpened.send(song) }
             return
         }
+        if head.type == "slide_ids" || head.type == "slide_picture" { slidePictures.receive(text); return }
         guard head.type == "state" else { return }
         guard head.v == 1 else { link = .otherVersion(head.v ?? 0); return }
         do {
@@ -240,7 +252,9 @@ enum Command: Equatable {
         } catch {
             unreadable = true
         }
+        let connected = link != .online
         link = .online
+        if connected { slidePictures.connected() }
     }
 
     // MARK: Connecting
