@@ -21,8 +21,11 @@ struct SongDraft: Equatable {
     private var open: String?
     /// What the last Save sent, until the engine answers.
     private var sent: [String: JSON]?
-    /// The most parts each label had since Save (SNG-02): sent along, and no part of the song.
-    private var most: [String: Int] = [:]
+    /// What the engine knows of the song as typed (SNG-02): sent back to it untouched, and no part of the song.
+    private var known: JSON?
+    /// What went along with the Save on its way, and with the last one answered.
+    private var sentKnown: JSON?
+    private var savedKnown: JSON?
     /// A song the library does not have yet (SNG-15), until a Save is answered.
     private(set) var isNew = false
 
@@ -213,17 +216,17 @@ struct SongDraft: Equatable {
         return o
     }
 
-    /// The parts the engine says the typed song has, one label each.
-    mutating func saw(_ order: [String]) {
-        most.merge(order.reduce(into: [:]) { $0[$1, default: 0] += 1 }, uniquingKeysWith: max)
-    }
+    /// What the engine says it knows of the typed song, with each broken answer.
+    mutating func saw(_ known: JSON?) { self.known = known }
 
     private func told(_ song: [String: JSON]) -> JSON {
         var o = song
-        if !most.isEmpty { o["most"] = .object(most.mapValues { .number(Double($0)) }) }
+        o["known"] = known
         return .object(o)
     }
 
+    /// The song as typed, without what the engine knows of it: a change of this asks for new slides.
+    var sung: [String: JSON] { whole }
     var changed: Bool { whole != base }
     /// Has the song broken into slides (SNG-05).
     var breaking: Command { .breakSong(told(whole)) }
@@ -231,6 +234,7 @@ struct SongDraft: Equatable {
     mutating func save() -> Command {
         let now = whole
         sent = now
+        sentKnown = known
         return .song(told(now))
     }
 
@@ -239,10 +243,9 @@ struct SongDraft: Equatable {
     mutating func saved() {
         guard let sent else { return }
         base = sent
+        savedKnown = sentKnown
         self.sent = nil
         isNew = false
-        // A part typed since is not in the library: what was seen still counts.
-        if !changed { most = [:] }
     }
 
     mutating func revert() {
@@ -250,7 +253,7 @@ struct SongDraft: Equatable {
         arranged = nil
         translated = nil
         open = nil
-        most = [:]
+        known = savedKnown
         layout = Self.string(base["layout"])
         text = Self.string(base["text"]) ?? ""
     }

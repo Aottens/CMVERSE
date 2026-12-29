@@ -16,20 +16,57 @@ pub struct Typed {
     text: String,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     translations: BTreeMap<String, String>,
-    /// The most parts each label had in the editor since *Save*, the label as it is shown (SNG-02). The engine sends none.
+    /// What the engine knew of the song at an earlier text, sent back untouched (SNG-02); none is the song as saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    known: Option<Known>,
+}
+
+/// The song as the engine knew it, which tells whose a translation is (SNG-02): its parts, then those that were taken
+/// out, and each language's sections, each with the part it is of.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Known {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    parts: Vec<KnownPart>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    most: BTreeMap<String, usize>,
+    tabs: BTreeMap<String, Vec<Section>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct KnownPart {
+    label: PartLabel,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    text: String,
+    /// Its words when one of its translations last changed: half-typed headings drift them, and back.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    first: String,
+    /// No longer in the song, but remembered.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    gone: bool,
+}
+
+/// One heading of a language's text with what stands under it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Section {
+    label: PartLabel,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    text: String,
+    /// The part it is of, by its place in `Known::parts`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    of: Option<usize>,
+    /// No longer in the text, but remembered.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    gone: bool,
 }
 
 impl Typed {
-    /// The song that is typed, and what is wrong with its languages (SNG-02): each with the language, as
-    /// `set_translation_text` says it. Parts sent beside the text count for nothing. The song as the library has it tells
-    /// whose a translation was. A label with fewer parts than there, or than `most` says, lost one: no kept word moves under it.
-    pub fn read(self, library: &Library) -> (Song, Vec<(String, CoreError)>) {
+    /// The song that is typed, what is wrong with its languages (SNG-02), each with the language, as
+    /// `set_translation_text` says it, and what to send with the next text. Parts sent beside the text count for nothing.
+    pub fn read(self, library: &Library) -> (Song, Vec<(String, CoreError)>, Known) {
         let mut song = self.song;
         let was = library.songs.get(&song.id);
-        song.parts = was.map(|s| s.parts.clone()).unwrap_or_default();
-        song.kept = was.map(|s| s.kept.clone()).unwrap_or_default();
+        let known = self
+            .known
+            .unwrap_or_else(|| was.map(Song::known).unwrap_or_default());
         // The editor's empty one is no change: the order of the text either way (SNG-03).
         if song
             .arrangements
@@ -38,25 +75,16 @@ impl Typed {
         {
             song.arrangements.remove(STANDARD);
         }
-        let mut most = self.most;
-        for part in &song.parts {
-            let had = song.parts.iter().filter(|p| p.label == part.label).count();
-            let seen = most.entry(part.label.to_string()).or_default();
-            *seen = had.max(*seen);
-        }
-        song.set_text(&self.text);
+        song.parts = parts(&self.text);
         // A language that is no longer sent was taken out.
-        let sent = |language: &String| self.translations.contains_key(language);
-        song.kept.retain(|l, _| sent(l));
-        for part in &mut song.parts {
-            part.translations.retain(|l, _| sent(l));
-        }
-        let mut wrong = Vec::new();
-        for (language, text) in &self.translations {
-            let found = song.replace_translation(language, text, &most);
-            wrong.extend(found.into_iter().map(|e| (language.clone(), e)));
-        }
-        (song, wrong)
+        song.kept.clear();
+        let tabs = self
+            .translations
+            .iter()
+            .map(|(language, text)| (language.clone(), read(text)))
+            .collect();
+        let (wrong, known) = song.retype(&known, &tabs);
+        (song, wrong, known)
     }
 }
 
@@ -127,6 +155,461 @@ fn read(text: &str) -> Vec<(PartLabel, String)> {
             (label, lines.get(start..end).unwrap_or_default().join("\n"))
         })
         .collect()
+}
+
+/// The parts a text holds, with no translation yet.
+fn parts(text: &str) -> Vec<Part> {
+    read(text)
+        .into_iter()
+        .map(|(label, text)| Part {
+            label,
+            text,
+            translations: BTreeMap::new(),
+        })
+        .collect()
+}
+
+/// Words as the search sees them, chords out.
+fn plain(text: &str) -> String {
+    phrase(&without_chords(text))
+}
+
+/// Whether more than half of the words of the longer text are in the other too.
+fn alike(a: &str, b: &str) -> bool {
+    let mut left: Vec<&str> = b.split_whitespace().collect();
+    let most = left.len().max(a.split_whitespace().count());
+    let shared = a
+        .split_whitespace()
+        .filter(|w| {
+            let at = left.iter().position(|l| l == w);
+            at.map(|at| left.swap_remove(at)).is_some()
+        })
+        .count();
+    shared * 2 > most
+}
+
+/// Which of equal texts each new one is. `old` is the words (`plain`) and what goes along with them: of equal texts of
+/// which some are gone, one is only picked when all that go along with something go along with the same.
+fn same(old: &[(&str, &str)], new: &[&str]) -> Vec<Option<usize>> {
+    let mut got: Vec<Option<usize>> = vec![None; new.len()];
+    for (i, words) in new.iter().enumerate() {
+        if words.is_empty() || new.iter().take(i).any(|w| w == words) {
+            continue;
+        }
+        let mut olds: Vec<(usize, &str)> = (0..)
+            .zip(old)
+            .filter(|(_, o)| o.0 == *words)
+            .map(|(n, o)| (n, o.1))
+            .collect();
+        if olds.len() > new.iter().filter(|w| *w == words).count() {
+            let mut carried = olds.iter().map(|o| o.1).filter(|c| !c.is_empty());
+            let first = carried.next();
+            if carried.any(|c| Some(c) != first) {
+                continue;
+            }
+            olds.sort_by_key(|o| o.1.is_empty());
+        }
+        let mut olds = olds.into_iter();
+        for (got, w) in got.iter_mut().zip(new) {
+            if w == words {
+                *got = olds.next().map(|o| o.0);
+            }
+        }
+    }
+    got
+}
+
+/// Which old text each new one is alike, where that is so of no other, on both sides.
+fn like(old: &[(&str, &str)], new: &[&str]) -> Vec<Option<usize>> {
+    new.iter()
+        .map(|words| {
+            let mut olds = (0..).zip(old).filter(|(_, o)| alike(o.0, words));
+            let (Some((n, o)), None) = (olds.next(), olds.next()) else {
+                return None;
+            };
+            (new.iter().filter(|w| alike(o.0, w)).count() == 1).then_some(n)
+        })
+        .collect()
+}
+
+/// An old text a new one may be: its place, its words and what goes along with them.
+type Old<'a> = (usize, &'a str, &'a str);
+
+/// How old texts are told in new ones: `same` or `like`.
+type How = fn(&[(&str, &str)], &[&str]) -> Vec<Option<usize>>;
+
+/// Gives the new texts that have none yet one of the old that is not taken, by `how`.
+fn add(got: &mut [Option<usize>], new: &[&str], old: &[Old], how: How) {
+    let open: Vec<&Old> = old.iter().filter(|o| !got.contains(&Some(o.0))).collect();
+    let texts: Vec<(&str, &str)> = open.iter().map(|o| (o.1, o.2)).collect();
+    let words: Vec<&str> = new
+        .iter()
+        .zip(got.iter())
+        .map(|(w, g)| if g.is_none() { *w } else { "" })
+        .collect();
+    for (got, found) in got.iter_mut().zip(how(&texts, &words)) {
+        if got.is_none() {
+            *got = found.and_then(|f| open.get(f)).map(|o| o.0);
+        }
+    }
+}
+
+/// One place on both sides is left, and all others stayed: it is that one, typed anew.
+fn typed_anew(got: &mut [Option<usize>], old: &[Old]) {
+    if old.len() != got.len() {
+        return;
+    }
+    let mut open = got
+        .iter()
+        .zip(old)
+        .enumerate()
+        .filter(|(_, (g, o))| **g != Some(o.0));
+    if let (Some((k, (None, o))), None) = (open.next(), open.next()) {
+        let (id, taken) = (o.0, got.contains(&Some(o.0)));
+        if let (Some(got), false) = (got.get_mut(k), taken) {
+            *got = Some(id);
+        }
+    }
+}
+
+/// Which known part each new part with a label is (SNG-02). `old`: the known ones that are there; `ghosts`: those
+/// taken out; `firsts`: both, by their `first` words.
+fn pair_parts(old: &[Old], ghosts: &[Old], firsts: &[Old], new: &[&str]) -> Vec<Option<usize>> {
+    if old.iter().map(|o| o.1).eq(new.iter().copied()) {
+        return old.iter().map(|o| Some(o.0)).collect();
+    }
+    let mut got = vec![None; new.len()];
+    add(&mut got, new, old, same);
+    add(&mut got, new, ghosts, same);
+    add(&mut got, new, firsts, same);
+    let exact = got.clone();
+    add(&mut got, new, old, like);
+    // Words that now hold another part's too are two parts run together, not one that is alike.
+    for ((got, before), words) in got.iter_mut().zip(exact).zip(new) {
+        let Some(was) = old.iter().find(|o| Some(o.0) == *got) else {
+            continue;
+        };
+        let also = |o: &Old| o.0 != was.0 && !o.1.is_empty() && words.contains(o.1);
+        if before.is_none() && old.iter().any(|o| also(o) && !was.1.contains(o.1)) {
+            *got = None;
+        }
+    }
+    add(&mut got, new, ghosts, like);
+    // Two without words in the same place are the same.
+    for (got, (words, o)) in got.iter_mut().zip(new.iter().zip(old)) {
+        if got.is_none() && words.is_empty() && o.1.is_empty() {
+            *got = Some(o.0);
+        }
+    }
+    typed_anew(&mut got, old);
+    got
+}
+
+/// Whose each section of one language's new text is (SNG-02). `old`: the known sections, their owners already places
+/// in `parts`, of which the first `live` are the song's; `typed`: the new text; `labels`: per label whether the song
+/// kept its parts, and whether it had none before.
+fn own(
+    parts: &[KnownPart],
+    live: usize,
+    old: &[Section],
+    typed: &[(PartLabel, String)],
+    labels: &[(PartLabel, bool, bool)],
+) -> Vec<Section> {
+    let words: Vec<String> = typed.iter().map(|t| plain(&t.1)).collect();
+    let had: Vec<String> = old.iter().map(|s| plain(&s.text)).collect();
+    let carried: Vec<String> = old
+        .iter()
+        .map(|s| s.of.map_or(String::new(), |o| o.to_string()))
+        .collect();
+    let mine = |label: PartLabel| -> Vec<usize> {
+        let parts = (0..).zip(parts.iter().take(live));
+        parts.filter(|p| p.1.label == label).map(|p| p.0).collect()
+    };
+    let mut of: Vec<Option<usize>> = vec![None; typed.len()];
+    // The known section each new one goes on from.
+    let mut from: Vec<Option<usize>> = vec![None; typed.len()];
+    let mut seen: Vec<PartLabel> = Vec::new();
+    for (label, _) in typed {
+        let label = *label;
+        if seen.contains(&label) {
+            continue;
+        }
+        seen.push(label);
+        let at: Vec<usize> = (0..)
+            .zip(typed)
+            .filter(|(_, t)| t.0 == label)
+            .map(|t| t.0)
+            .collect();
+        let under = |gone: bool| -> Vec<Old> {
+            let under = (0..).zip(old.iter().zip(had.iter().zip(&carried)));
+            under
+                .filter(|(_, (s, _))| s.label == label && s.gone == gone)
+                .map(|(j, (_, (words, of)))| (j, words.as_str(), of.as_str()))
+                .collect()
+        };
+        let (was, gone) = (under(false), under(true));
+        let new: Vec<&str> = at
+            .iter()
+            .filter_map(|k| words.get(*k).map(String::as_str))
+            .collect();
+        let ids = mine(label);
+        let (unchanged, fresh) = labels
+            .iter()
+            .find(|l| l.0 == label)
+            .map_or((true, true), |l| (l.1, l.2));
+        let text = |j: &Old| old.get(j.0).map_or("", |s| s.text.as_str());
+        let typed_at = |k: &usize| typed.get(*k).map_or("", |t| t.1.as_str());
+        let prefix =
+            at.len() >= was.len() && was.iter().zip(&at).all(|(j, k)| text(j) == typed_at(k));
+        // The tab was in step with the song and still is: section k is part k's.
+        let law = (unchanged || fresh)
+            && was.iter().enumerate().all(|(k, j)| {
+                let owner = old.get(j.0).and_then(|s| s.of);
+                owner.is_some() && owner == ids.get(k).copied()
+            })
+            && (at.len() == was.len() || prefix || was.iter().all(|j| text(j).is_empty()));
+        if law {
+            for (n, k) in at.iter().enumerate() {
+                if let (Some(of), Some(from)) = (of.get_mut(*k), from.get_mut(*k)) {
+                    (*of, *from) = (ids.get(n).copied(), was.get(n).map(|j| j.0));
+                }
+            }
+        } else {
+            let mut got = vec![None; new.len()];
+            add(&mut got, &new, &was, same);
+            add(&mut got, &new, &was, like);
+            // What the words do not tell is what was in its place.
+            if new.len() == was.len() {
+                for (k, j) in was.iter().enumerate() {
+                    if let (false, Some(got @ None)) = (got.contains(&Some(j.0)), got.get_mut(k)) {
+                        *got = Some(j.0);
+                    }
+                }
+            }
+            let live_ones = got.clone();
+            add(&mut got, &new, &gone, same);
+            for ((k, got), before) in at.iter().zip(got).zip(live_ones) {
+                let owner = got.and_then(|j| old.get(j)).and_then(|s| s.of);
+                // One that was gone does not come back beside another of its part.
+                if before.is_none() && owner.is_some() && of.contains(&owner) {
+                    continue;
+                }
+                if let (Some(of), Some(from)) = (of.get_mut(*k), from.get_mut(*k)) {
+                    (*of, *from) = (owner, got);
+                }
+            }
+        }
+        // Neither the parts nor the text changed: nor does whose it is.
+        let still = unchanged && prefix && at.len() == was.len();
+        if !law && !still {
+            // Nothing tells one empty section from another: only the order says whose it is, each time anew.
+            for k in at.iter().filter(|k| typed_at(k).is_empty()) {
+                if let Some(of) = of.get_mut(*k) {
+                    *of = None;
+                }
+            }
+            fill(
+                &mut of,
+                &at,
+                &ids,
+                live,
+                |k| {
+                    // Words that were nobody's already: they may be any part's.
+                    !typed_at(&k).is_empty()
+                        && from
+                            .get(k)
+                            .copied()
+                            .flatten()
+                            .and_then(|j| old.get(j))
+                            .is_some_and(|s| s.of.is_none())
+                },
+                |k| typed_at(&k).is_empty(),
+            );
+        }
+    }
+    relabel(&mut of, typed, &words, old, &had, &from, mine);
+    let mut sections: Vec<Section> = typed
+        .iter()
+        .zip(of)
+        .map(|((label, text), of)| Section {
+            label: *label,
+            text: text.clone(),
+            of,
+            gone: false,
+        })
+        .collect();
+    let mut gone: Vec<Section> = Vec::new();
+    for (j, s) in old.iter().enumerate() {
+        let s = Section {
+            gone: true,
+            ..s.clone()
+        };
+        if !from.contains(&Some(j)) && !s.text.is_empty() && s.of.is_some() && !gone.contains(&s) {
+            gone.push(s);
+        }
+    }
+    sections.append(&mut gone);
+    sections
+}
+
+/// Gives sections of one label that have no owner a part that has no section. Words that were nobody's before (`kept`)
+/// go only to the part in their own place, when there are as many sections as parts and none is `empty`. Of the others a
+/// run between two owned ones goes to as many parts between those two. Both only while the owned ones are in the song's
+/// order. Then one left goes to one left.
+fn fill(
+    of: &mut [Option<usize>],
+    at: &[usize],
+    ids: &[usize],
+    live: usize,
+    kept: impl Fn(usize) -> bool,
+    empty: impl Fn(usize) -> bool,
+) {
+    let owner = |of: &[Option<usize>], k: usize| of.get(k).copied().flatten();
+    let free = |of: &[Option<usize>]| -> Vec<usize> {
+        let none = |id: &usize| !at.iter().any(|k| owner(of, *k) == Some(*id));
+        ids.iter().copied().filter(none).collect()
+    };
+    let give = |of: &mut [Option<usize>], k: usize, id: usize| {
+        if let Some(of) = of.get_mut(k) {
+            *of = Some(id);
+        }
+    };
+    let owned: Vec<usize> = at
+        .iter()
+        .filter_map(|k| owner(of, *k))
+        .filter(|o| *o < live)
+        .collect();
+    if owned.iter().zip(owned.iter().skip(1)).all(|(a, b)| a < b) {
+        if at.len() == ids.len() && !at.iter().any(|k| empty(*k)) {
+            for (k, id) in at.iter().zip(ids) {
+                if owner(of, *k).is_none() && kept(*k) && free(of).contains(id) {
+                    give(of, *k, *id);
+                }
+            }
+        }
+        let (mut low, mut run) = (None, Vec::new());
+        for k in at.iter().copied().map(Some).chain([None]) {
+            let high = k.and_then(|k| owner(of, k));
+            match (k, high) {
+                (Some(k), None) if kept(k) => {}
+                (Some(k), None) => run.push(k),
+                (Some(_), Some(o)) if o >= live => {}
+                _ => {
+                    let between: Vec<usize> = free(of)
+                        .into_iter()
+                        .filter(|id| Some(*id) > low && high.is_none_or(|h| *id < h))
+                        .collect();
+                    if between.len() == run.len() {
+                        for (k, id) in run.iter().zip(between) {
+                            give(of, *k, id);
+                        }
+                    }
+                    run.clear();
+                    low = high;
+                }
+            }
+        }
+    }
+    let left: Vec<usize> = at
+        .iter()
+        .copied()
+        .filter(|k| owner(of, *k).is_none() && !kept(*k))
+        .collect();
+    if let ([k], [id]) = (left.as_slice(), free(of).as_slice()) {
+        give(of, *k, *id);
+    }
+}
+
+/// A translation that was given another label: its words say which it is. Those go to the parts of the new label that
+/// have no words, in order, when there are as many.
+fn relabel(
+    of: &mut [Option<usize>],
+    typed: &[(PartLabel, String)],
+    words: &[String],
+    old: &[Section],
+    had: &[String],
+    from: &[Option<usize>],
+    mine: impl Fn(PartLabel) -> Vec<usize>,
+) {
+    let mut seen: Vec<PartLabel> = Vec::new();
+    for (label, _) in typed {
+        let label = *label;
+        if seen.contains(&label) {
+            continue;
+        }
+        seen.push(label);
+        let lost: Vec<Old> = (0..)
+            .zip(old.iter().zip(had))
+            .filter(|(j, (s, _))| s.label != label && !from.contains(&Some(*j)))
+            .map(|(j, (_, words))| (j, words.as_str(), ""))
+            .collect();
+        let open: Vec<(usize, &str)> = (0..)
+            .zip(typed.iter().zip(words))
+            .filter(|(k, (t, _))| {
+                // Words that were nobody's here before say nothing new.
+                let before = from.get(*k).copied().flatten().and_then(|j| old.get(j));
+                t.0 == label
+                    && !t.1.is_empty()
+                    && of.get(*k).is_some_and(Option::is_none)
+                    && before.is_none_or(|b| b.text != t.1)
+            })
+            .map(|(k, (_, words))| (k, words.as_str()))
+            .collect();
+        let new: Vec<&str> = open.iter().map(|o| o.1).collect();
+        let mut got = vec![None; new.len()];
+        add(&mut got, &new, &lost, same);
+        add(&mut got, &new, &lost, like);
+        let moved: Vec<usize> = open
+            .iter()
+            .zip(got)
+            .filter(|(_, got)| got.is_some())
+            .map(|(o, _)| o.0)
+            .collect();
+        let free: Vec<usize> = mine(label)
+            .into_iter()
+            .filter(|id| {
+                !typed
+                    .iter()
+                    .zip(of.iter())
+                    .any(|(t, o)| *o == Some(*id) && !t.1.is_empty())
+            })
+            .collect();
+        if free.len() != moved.len() {
+            continue;
+        }
+        for (k, id) in moved.into_iter().zip(free) {
+            // The empty one such a part had is nobody's now.
+            for of in of.iter_mut().filter(|o| **o == Some(id)) {
+                *of = None;
+            }
+            if let Some(of) = of.get_mut(k) {
+                *of = Some(id);
+            }
+        }
+    }
+}
+
+/// Takes out the parts that are gone and of which nothing tells any more.
+fn forget(known: &mut Known) {
+    let mut at = Vec::new();
+    let mut parts = Vec::new();
+    for (k, part) in known.parts.drain(..).enumerate() {
+        let mut sections = known.tabs.values().flatten();
+        let has_words = !part.text.is_empty() || !part.first.is_empty();
+        if !part.gone || (has_words && sections.any(|s| s.of == Some(k))) {
+            at.push(Some(parts.len()));
+            parts.push(part);
+        } else {
+            at.push(None);
+        }
+    }
+    known.parts = parts;
+    for sections in known.tabs.values_mut() {
+        for s in sections.iter_mut() {
+            s.of = s.of.and_then(|o| at.get(o).copied().flatten());
+        }
+        sections.retain(|s| !s.gone || s.of.is_some());
+    }
 }
 
 /// A label as its heading says it: `Chorus`, `Chorus 2`, `Verse 1`.
@@ -240,7 +723,34 @@ impl Song {
             song,
             text: self.text(),
             translations,
-            most: BTreeMap::new(),
+            known: None,
+        }
+    }
+
+    /// What the engine knows of this song as it is saved: each part's text in a language is its own.
+    fn known(&self) -> Known {
+        let part = |p: &Part| KnownPart {
+            label: p.label,
+            text: p.text.clone(),
+            first: p.text.clone(),
+            gone: false,
+        };
+        let sections = |text: String| {
+            let section = |(k, (label, text))| Section {
+                label,
+                text,
+                of: (k < self.parts.len()).then_some(k),
+                gone: false,
+            };
+            read(&text).into_iter().enumerate().map(section).collect()
+        };
+        Known {
+            parts: self.parts.iter().map(part).collect(),
+            tabs: self
+                .translation_texts()
+                .into_iter()
+                .map(|(l, text)| (l, sections(text)))
+                .collect(),
         }
     }
 
@@ -271,120 +781,177 @@ impl Song {
             .collect()
     }
 
-    /// Replaces the parts by what the text holds. Each language is read again as its text was (SNG-02): a part keeps the
-    /// translation under its label (the n-th with it takes the n-th's), and one whose label is gone is kept.
+    /// Replaces the parts by what the text holds. Each language is read again as its text was (SNG-02): a translation
+    /// stays with its part, and one whose part is gone is kept.
     pub fn set_text(&mut self, text: &str) {
-        let translations = self.translation_texts();
-        self.parts = read(text)
+        let known = self.known();
+        let tabs = self
+            .translation_texts()
             .into_iter()
-            .map(|(label, text)| Part {
-                label,
-                text,
-                translations: BTreeMap::new(),
+            .map(|(language, text)| (language, read(&text)))
+            .collect();
+        self.parts = parts(text);
+        self.kept.clear();
+        self.retype(&known, &tabs);
+    }
+
+    /// Sets one language from a text, read against the song as it is (SNG-02). What gets no part is kept, and its label
+    /// returned, once.
+    pub fn set_translation_text(&mut self, language: &str, text: &str) -> Vec<CoreError> {
+        let known = self.known();
+        let tabs = BTreeMap::from([(language.to_string(), read(text))]);
+        let (wrong, _) = self.retype(&known, &tabs);
+        wrong.into_iter().map(|w| w.1).collect()
+    }
+
+    /// Gives this song's parts, as just typed, the translations of the languages in `tabs`, by what was known. Says
+    /// what is wrong, and what is known now.
+    fn retype(
+        &mut self,
+        known: &Known,
+        tabs: &BTreeMap<String, Vec<(PartLabel, String)>>,
+    ) -> (Vec<(String, CoreError)>, Known) {
+        let (mut now, moved, labels) = self.match_parts(known);
+        let live = self.parts.len();
+        let mut wrong = Vec::new();
+        for (language, typed) in tabs {
+            let mut old = known.tabs.get(language).cloned().unwrap_or_default();
+            for s in &mut old {
+                s.of = s.of.and_then(|o| moved.get(o).copied());
+            }
+            let sections = own(&now.parts, live, &old, typed, &labels);
+            self.kept.remove(language);
+            for part in &mut self.parts {
+                part.translations.remove(language);
+            }
+            let mut left = Vec::new();
+            let mut missing = Vec::new();
+            for (k, s) in sections.iter().filter(|s| !s.gone).enumerate() {
+                let owner = s.of.filter(|o| *o < live);
+                if let Some(part) = owner.and_then(|o| self.parts.get_mut(o)) {
+                    if s.text.is_empty() {
+                        continue;
+                    }
+                    part.translations.insert(language.clone(), s.text.clone());
+                    // Its words changed: from here on it is also found by the words it has now.
+                    let had = old.iter().any(|h| h.of == s.of && h.text == s.text);
+                    if let (false, Some(p)) = (had, s.of.and_then(|o| now.parts.get_mut(o))) {
+                        p.first.clone_from(&p.text);
+                    }
+                    continue;
+                }
+                let before = typed.iter().take(k).filter(|t| t.0 == s.label).count();
+                let parts = self.parts.iter().filter(|p| p.label == s.label).count();
+                if s.text.is_empty() && before < parts {
+                    continue;
+                }
+                let error = CoreError::NoPart(s.label);
+                if !missing.contains(&error) {
+                    missing.push(error);
+                }
+                if !s.text.is_empty() {
+                    left.push((s.label, s.text.clone()));
+                }
+            }
+            if !left.is_empty() {
+                self.kept.insert(language.clone(), left);
+            }
+            wrong.extend(missing.into_iter().map(|e| (language.clone(), e)));
+            now.tabs.insert(language.clone(), sections);
+        }
+        forget(&mut now);
+        (wrong, now)
+    }
+
+    /// Which part each of this song's parts was (SNG-02): what is known of the parts now, where each known one went,
+    /// and per label whether it kept its parts and whether it had none.
+    fn match_parts(&self, known: &Known) -> (Known, Vec<usize>, Vec<(PartLabel, bool, bool)>) {
+        // All translations of a known part together.
+        let carried: Vec<String> = (0..known.parts.len())
+            .map(|k| {
+                let of = |s: &&Section| !s.gone && s.of == Some(k) && !s.text.is_empty();
+                let tabs = known.tabs.iter();
+                tabs.flat_map(|(l, sections)| {
+                    sections
+                        .iter()
+                        .filter(of)
+                        .map(move |s| format!("{l}\n{}\n", s.text))
+                })
+                .collect()
             })
             .collect();
-        self.kept.clear();
-        for (language, text) in translations {
-            self.set_translation_text(&language, &text);
-        }
-    }
-
-    /// Sets one language from a text: the text under a label is the translation of the n-th part with it. What is over is
-    /// kept, and its label returned, once (SNG-02), unless it is a kept translation that was given the label of a part: that
-    /// part's own empty label stands in the text too, so its words come after it. They go to the parts of that label that
-    /// miss one, in their order, when there are as many; else nothing tells whose they are. A part taken out leaves words
-    /// over as well, but under a label that they had before: those are nobody's.
-    pub fn set_translation_text(&mut self, language: &str, text: &str) -> Vec<CoreError> {
-        self.replace_translation(language, text, &BTreeMap::new())
-    }
-
-    /// `set_translation_text`, where a label with fewer parts than `most` says lost one: its words may be that part's, so
-    /// none of them moves.
-    fn replace_translation(
-        &mut self,
-        language: &str,
-        text: &str,
-        most: &BTreeMap<String, usize>,
-    ) -> Vec<CoreError> {
-        let typed = read(text);
-        let kept = self.kept.remove(language).unwrap_or_default();
-        let had: Vec<bool> = self
+        let words: Vec<(String, String)> = known
             .parts
-            .iter_mut()
-            .map(|p| p.translations.remove(language).is_some())
+            .iter()
+            .map(|p| (plain(&p.text), plain(&p.first)))
             .collect();
-        // Some kept label stands there fewer times than before: it was made another.
-        let changed = kept.iter().any(|(old, _)| {
-            let now = typed.iter().filter(|(l, _)| l == old).count();
-            let parts = self.parts.iter().filter(|p| p.label == *old).count();
-            now < parts + kept.iter().filter(|(l, _)| l == old).count()
-        });
-        let mut over: Vec<(PartLabel, String)> = Vec::new();
-        let mut seen: Vec<PartLabel> = Vec::new();
-        for (label, text) in typed {
-            let n = seen.iter().filter(|l| **l == label).count();
-            seen.push(label);
-            match self.parts.iter_mut().filter(|p| p.label == label).nth(n) {
-                Some(part) if !text.is_empty() => {
-                    part.translations.insert(language.to_string(), text);
-                }
-                Some(_) => {}
-                None => over.push((label, text)),
-            }
-        }
-        let mut placed: Vec<usize> = Vec::new();
-        for label in seen {
-            let parts = self.parts.iter().filter(|p| p.label == label).count();
-            if most.get(&label.to_string()).is_some_and(|m| parts < *m) {
+        let mut was: Vec<Option<usize>> = vec![None; self.parts.len()];
+        let mut labels: Vec<(PartLabel, bool, bool)> = Vec::new();
+        let all = self.parts.iter().map(|p| p.label);
+        for label in all.chain(known.parts.iter().map(|p| p.label)) {
+            if labels.iter().any(|l| l.0 == label) {
                 continue;
             }
-            let free: Vec<usize> = (0..)
-                .zip(&self.parts)
-                .filter(|(_, p)| p.label == label && !p.translations.contains_key(language))
-                .map(|(i, _)| i)
-                .collect();
-            let before: Vec<&String> = kept.iter().filter(|k| k.0 == label).map(|k| &k.1).collect();
-            let words = || {
-                (0..)
-                    .zip(&over)
-                    .filter(|(_, o)| o.0 == label && !o.1.is_empty())
+            let olds = |gone: Option<bool>, first: bool| -> Vec<Old> {
+                let olds = (0..).zip(known.parts.iter().zip(words.iter().zip(&carried)));
+                olds.filter(|(_, (p, _))| p.label == label && gone.is_none_or(|g| p.gone == g))
+                    .map(|(k, (_, (w, c)))| {
+                        (
+                            k,
+                            if first { w.1.as_str() } else { w.0.as_str() },
+                            c.as_str(),
+                        )
+                    })
+                    .collect()
             };
-            let new: Vec<usize> = words()
-                .filter(|(_, o)| !before.contains(&&o.1))
-                .map(|(i, _)| i)
+            let (old, ghosts) = (olds(Some(false), false), olds(Some(true), false));
+            let at: Vec<usize> = (0..)
+                .zip(&self.parts)
+                .filter(|(_, p)| p.label == label)
+                .map(|p| p.0)
                 .collect();
-            // Those same words were that part's already: the editor keeps its text as it was typed after a save.
-            let again = free.iter().all(|i| had.get(*i) == Some(&true));
-            if words().count() != before.len() + new.len()
-                || new.len() != free.len()
-                || !(changed || again)
-            {
-                continue;
-            }
-            for (from, to) in new.into_iter().zip(free) {
-                if let (Some((_, text)), Some(part)) = (over.get(from), self.parts.get_mut(to)) {
-                    part.translations.insert(language.to_string(), text.clone());
-                    placed.push(from);
+            let new: Vec<String> = at
+                .iter()
+                .filter_map(|i| self.parts.get(*i))
+                .map(|p| plain(&p.text))
+                .collect();
+            let new: Vec<&str> = new.iter().map(String::as_str).collect();
+            let got = pair_parts(&old, &ghosts, &olds(None, true), &new);
+            let unchanged = got.iter().copied().eq(old.iter().map(|o| Some(o.0)));
+            labels.push((label, unchanged, old.is_empty()));
+            for (i, got) in at.into_iter().zip(got) {
+                if let Some(was) = was.get_mut(i) {
+                    *was = got;
                 }
             }
         }
-        let mut missing: Vec<CoreError> = Vec::new();
-        let mut left = Vec::new();
-        for (i, (label, text)) in over.into_iter().enumerate() {
-            if placed.contains(&i) {
-                continue;
-            }
-            let error = CoreError::NoPart(label);
-            if !missing.contains(&error) {
-                missing.push(error);
-            }
-            if !text.is_empty() {
-                left.push((label, text));
+        let mut moved = vec![0; known.parts.len()];
+        let mut parts: Vec<KnownPart> = Vec::new();
+        for (i, (part, was)) in self.parts.iter().zip(&was).enumerate() {
+            let before = was.and_then(|k| known.parts.get(k));
+            parts.push(KnownPart {
+                label: part.label,
+                text: part.text.clone(),
+                first: before.map_or(&part.text, |p| &p.first).clone(),
+                gone: false,
+            });
+            if let Some(moved) = was.and_then(|k| moved.get_mut(k)) {
+                *moved = i;
             }
         }
-        if !left.is_empty() {
-            self.kept.insert(language.to_string(), left);
+        for (k, (part, moved)) in known.parts.iter().zip(&mut moved).enumerate() {
+            if !was.contains(&Some(k)) {
+                *moved = parts.len();
+                parts.push(KnownPart {
+                    gone: true,
+                    ..part.clone()
+                });
+            }
         }
-        missing
+        let now = Known {
+            parts,
+            tabs: BTreeMap::new(),
+        };
+        (now, moved, labels)
     }
 }

@@ -457,44 +457,49 @@ import XCTest
 
     // MARK: Languages (SNG-02)
 
-    /// FIX-113: the engine has only the saved song and what is typed now. The editor says how many parts each label had since *Save*, so
-    /// that words typed for a part that was taken out before it was saved go to no other.
-    func test_sng_02_the_engine_hears_how_many_parts_a_label_had_since_save() throws {
+    /// FIX-114: whose a translation is, the engine says in each answer (`known`), and the next text takes it back to it, untouched.
+    func test_sng_02_what_the_engine_knows_goes_back_with_the_next_text() throws {
         var draft = try Self.draft()
-        let most = { (d: SongDraft) in try Self.song(d.breaking)["most"] as? NSDictionary }
-        XCTAssertNil(try most(draft), "nothing seen yet")
-        draft.saw(["V1", "C"])
-        draft.saw(["V1", "C", "C"])
-        draft.saw(["C"])
-        XCTAssertEqual(try most(draft), ["V1": 1, "C": 2])
-        XCTAssertFalse(draft.changed, "seeing is no change")
+        let known = { (c: Command) in (try Self.song(c)["known"] as? NSDictionary)?["n"] as? Int }
+        XCTAssertNil(try known(draft.breaking), "nothing said yet: the library's song")
+        draft.saw(.object(["n": .number(1)]))
+        XCTAssertEqual(try known(draft.breaking), 1)
+        XCTAssertFalse(draft.changed, "knowing is no change")
         draft.text += "\nmore"
-        XCTAssertEqual(try Self.song(draft.save())["most"] as? NSDictionary, ["V1": 1, "C": 2], "Save too")
+        XCTAssertEqual(try known(draft.save()), 1, "Save too")
+        draft.saw(.object(["n": .number(2)]))
         draft.saved()
         XCTAssertFalse(draft.changed)
-        XCTAssertNil(try most(draft), "saved: the library has the parts there are")
-        // A part typed and seen while Save is on its way is not in the library.
-        _ = draft.save()
-        draft.text += "\nC:\nyet more"
-        draft.saw(["C", "C"])
-        draft.saved()
-        XCTAssertEqual(try most(draft), ["C": 2])
+        XCTAssertEqual(try known(draft.breaking), 2, "the text stays as it was typed, and so what is known of it")
+        // Back to what was saved, and to what was known when it was.
+        draft.text += "\nyet more"
+        draft.saw(.object(["n": .number(3)]))
         draft.revert()
-        XCTAssertNil(try most(draft))
+        XCTAssertEqual(try known(draft.breaking), 1)
+        var opened = try Self.draft()
+        opened.saw(.object(["n": .number(4)]))
+        opened.revert()
+        XCTAssertNil(try known(opened.breaking))
+        opened.saw(nil)
+        XCTAssertNil(try known(opened.breaking), "an older engine says nothing")
     }
 
-    func test_sng_02_the_page_keeps_what_the_engine_answers_about_the_parts() async throws {
+    func test_sng_02_the_page_keeps_what_the_engine_knows_and_asks_nothing_for_it() async throws {
         let (fake, engine, ui, desk, run) = try await open()
         defer { run.cancel(); fake.stop(); desk.close() }
-        let answer = { (song: String, order: String) in #"{"v":1,"type":"broken","song":"\#(song)","slides":[],"refused":null,"labels":["C"],"order":\#(order)}"# }
-        fake.say(answer("morning", #"["C","C"]"#))
-        await eventually("seen") { ((try? ui.songDraft.map { try Self.song($0.breaking)["most"] }) as? NSDictionary) == ["C": 2] }
-        fake.say(answer("dawn", #"["B"]"#))
-        fake.say(answer("morning", #"["C"]"#))
-        await eventually("the last answer") { engine.broken?.order == ["C"] }
-        desk.wait()
-        let draft = try XCTUnwrap(ui.songDraft)
-        XCTAssertEqual(try Self.song(draft.breaking)["most"] as? NSDictionary, ["C": 2], "the most, and of this song only")
+        let answer = { (song: String, n: Int) in #"{"v":1,"type":"broken","song":"\#(song)","slides":[],"refused":null,"labels":["C"],"known":{"n":\#(n)}}"# }
+        let known = { ((try? ui.songDraft.map { try Self.song($0.breaking)["known"] }) as? NSDictionary)?["n"] as? Int }
+        desk.wait { Self.breaks(fake).count == 1 }
+        fake.say(answer("morning", 1))
+        await eventually("known") { known() == 1 }
+        fake.say(answer("dawn", 2))
+        await eventually("the last answer") { engine.broken?.song == "dawn" }
+        desk.wait(0.1)
+        XCTAssertEqual(known(), 1, "of this song only")
+        XCTAssertEqual(Self.breaks(fake).count, 1, "no text changed")
+        ui.type(in: "morning") { $0.text += "\nmore" }
+        desk.wait { Self.breaks(fake).count == 2 }
+        XCTAssertTrue(fake.heard.last?.contains(#""known":{"n":1}"#) ?? false, "the next one takes it along: \(fake.heard.last ?? "")")
     }
 
     func test_sng_02_each_language_has_a_tab_beside_the_songs_text() throws {

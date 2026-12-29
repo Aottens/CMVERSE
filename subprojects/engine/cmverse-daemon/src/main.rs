@@ -654,12 +654,13 @@ fn main() -> ExitCode {
                         },
                         // A song being typed is only broken: nothing changes.
                         Ok(Asked::BreakSong(song)) => {
-                            let (song, wrong) = song.read(show.library());
+                            let (song, wrong, known) = song.read(show.library());
                             let parts = show
                                 .broken(&song, &mut |layer, size| fits(&mut painter, layer, size));
                             let why = show.check_song(&song).err().map(|e| e.to_string());
                             let there = show.same_title(&song);
-                            let answer = state::broken(&song, &wrong, parts.clone(), why, there);
+                            let answer =
+                                state::broken(&song, &wrong, &known, parts.clone(), why, there);
                             tell(&mut clients, |c| {
                                 (c.id == id).then(|| Message::text(answer.clone()))
                             });
@@ -678,7 +679,7 @@ fn main() -> ExitCode {
                         }
                         // The editor's *Save* is not refused while locked. Its answer goes before the state.
                         Ok(Asked::Song(song)) => {
-                            let (song, _) = song.read(show.library());
+                            let (song, ..) = song.read(show.library());
                             let saved = song.id.clone();
                             refused = show.save_song(song).err().map(|e| e.to_string());
                             if refused.is_none() {
