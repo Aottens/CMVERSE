@@ -56,14 +56,14 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - Nothing.
 
 ## Owner to decide
+- SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
 - SNG-02: a field per part for a translation, so nothing guesses whose it is? A card first (FIX-121, FIX-122; ARV-21).
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
 - The phases and questions of IDEA-02 and IDEA-03 (`IDEAS.md`). The price of the family; contributor agreement.
 - ENG-07's 3 s: do GitHub's machines judge it at all? First what took 6.8 s on Windows once (FIX-124; ARV-21).
-- IDEA-05: *Fill the box*, one size per item, opacity and radius in the editor; does LAY-08 name them (`IDEAS.md`).
-- LAY-08 says *Add box* has every kind of LAY-01; image, clock, countdown and rights come with their builds (VSA-02d).
+- LAY-08: *Fill the box*, opacity, radius in the editor (IDEA-05)? Image, clock, countdown, rights come with VSA-02d.
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
 
 ## Good to know

@@ -33,7 +33,7 @@ Builds: each apart; they share nothing.
 ## Phase 1: a whole service, at the desk
 
 Built beside CMDMX (`specs/PRD.md`, 5). Each row is a build of its own unless a `Builds:` line
-says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) came first; they, VSA-04 and VSA-05 have their own tables below.
+says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) came first; they, VSA-04, VSA-05 and VSA-11 have their own tables below.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
@@ -42,12 +42,25 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
 | VSA-08 | NDI out with transparency, and in. `scripts/latency.sh` again, with an NDI output: the whole of ENG-03. | OUT-06, 07, MED-07, ENG-03 | M | todo |
 | VSA-09 | Control and signals, with a run beside CMDMX on Art-Net. | LNK-01..06, UI-12 | M | todo |
-| VSA-11 | Imports and export of songs. | SNG-10, 11 | L | todo |
 | VSA-12 | The rest of the service: adding by typing, per item settings, piles, from an earlier one, export, *Ready?*. | SVC-02, 04..08 | L | todo |
 | VSA-13 | Easy, both languages, VoiceOver, the CPU budget. | LIV-14, UI-15..17 | M | todo |
 | VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; its licence is decided (GPL-3.0-or-later with the NDI and Blackmagic exception). | new REL | M | todo |
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |
 | VSA-17 | The app icon and the README lockup: copies of the brand repo's masters (`Aottens/colourmotion`), the icon in the bundle, `scripts/check-brand.sh` in CI. After CMDMX's VS8-02 (#604). Hand check: `tests/manual/runs/2026-12-22-VSA-17.md`. | BRD-01..03 | S | done (2026-12-22, #67) |
+
+### Import and export (VSA-11, split 2026-12-29)
+
+VSA-11 was an L. Research: `docs/research/song-import.md`. The open formats come first, because they need nothing from outside; ProPresenter's
+files are read only by a schema others worked out, so that build waits for real ones to try it on.
+Builds: VSA-11a; VSA-11b; VSA-11c; VSA-11d. Each a build of its own, in this order: the first is one behaviour across layers (reading, comparing, choosing),
+the second adds a reader to it, and the third needs neither but uses the first's reader for its round trip. VSA-11d is apart because it changes songs, and waits.
+
+| Id | Task | Spec | Size | Status |
+| --- | --- | --- | --- | --- |
+| VSA-11a | Import from open formats. Tasks: the readers for text, ChordPro, OpenLyrics and OpenSong in a new pure crate `subprojects/engine/cmverse-import`, bytes in, songs and what was not understood out (M); the engine reads files and folders on a thread of its own, compares with the library and saves what was chosen, with FIX-67's one sync for many files (M); the sheet on the *Songs* page (S). One behaviour, two M: an L, so a build of its own. | SNG-10, 16 to 18 (without ProPresenter), FIX-67 | L | doing |
+| VSA-11b | Import from ProPresenter 7: `.pro` and `.proBundle`, reading only. Waits for real exports of the owner's, which stay out of the repo; the fixtures are made up. | SNG-17 (ProPresenter) | M | todo |
+| VSA-11c | Export of one song or all as OpenLyrics, with the round trip through VSA-11a's reader. | SNG-11 | S | todo |
+| VSA-11d | *Take theirs*: a changed song takes what the file gives. After VSA-04h or VSA-04i, so that it can be taken back, and after the owner's choice about the order (*Owner to decide* in `STATE.md`). | SNG-19 | M | todo |
 
 ### The library (VSA-04, split 2026-12-21)
 
