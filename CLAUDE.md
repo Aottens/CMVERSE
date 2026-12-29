@@ -14,8 +14,9 @@ The harness is ported from CMDMX (`../ColourmotionDMX`). Where this file is sile
 1. **Spec first.** Every feature has a spec in `specs/modules/<module>.md` with numbered acceptance criteria (`SNG-01`,
    `OUT-03`, …). No code for a criterion that has no number. If the spec is missing or unclear, write or extend it. The
    owner answers choices and does not approve whole specs (gate 1, `specs/modules/choices.md`): the `spec-reader` agent
-   reads the text, you mend it, then put at most three questions in plain Dutch and stop until they are answered. Nothing an
-   operator notices means no card. A PR that changes a criterion has `## Choices` (checked). Before writing criteria, judge whether field research is needed
+   reads the text, you mend it, then put at most three questions in plain Dutch; only what depends on an answer waits for it
+   (CHO-12). No card only when neither an operator nor, in how we work together, the owner notices anything (CHO-01).
+   A PR that changes a criterion has `## Choices` (checked). Before writing criteria, judge whether field research is needed
    (`specs/modules/research.md`); a `specs:` PR names its research file, or says why none was needed, under `## Research`.
 2. **Test second.** Each criterion gets a test carrying its id in the test name (`fn sng_04_search_…`), or a scenario
    file `tests/scenarios/<id>-*.json`. Write the failing test before the implementation. Drawing is tested on pictures

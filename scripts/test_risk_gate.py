@@ -703,6 +703,9 @@ def test_arv_21_a_design_row_is_the_owners():
     for findings in ([], [f("minor", file=app[0][2])]):
         lane, reasons = gate.decide(app, findings, recorded=row)
         assert lane == "red" and any("ARV-21" in r for r in reasons), reasons
+    # Open is every status before the choice is built, not `todo` alone.
+    for status in ("doing", "blocked: the owner's choice"):
+        assert gate.decide(app, [], recorded=row.replace("todo", status))[0] == "red", status
     # A row that is done, one without the word in bold, or the word elsewhere stops nothing.
     for other in (row.replace("todo", "done (2026-12-29, #300)"), RECORDED.replace("thing", "design"), "- **design** of the page"):
         assert not any("ARV-21" in r for r in gate.decide(app, [], recorded=other)[1]), other

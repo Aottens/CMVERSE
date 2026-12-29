@@ -172,7 +172,7 @@ def decide(rows, findings, review_round=1, failed_checks=(), title="", body="", 
         red.append(f"fix rounds used up: review round {review_round} still has findings")
     if re.search(r"sub-release|(?<![\w.])v?\d+\.\d+\.0(?![\w.])", title):
         red.append("names a sub-release")
-    if re.search(r"^\| FIX-\d+ \|.*\*\*design\*\*.*\| todo[^|]*\|\s*$", recorded, re.M):
+    if re.search(r"^\| FIX-\d+ \|.*\*\*design\*\*.*\| (?:todo|doing|blocked)[^|]*\|\s*$", recorded, re.M):
         red.append("the same place twice: its design is the owner's choice (ARV-21)")
     # ARV-18: every finding must be recorded by file:line in the PR's added BACKLOG.md/STATE.md lines.
     where = [f"{x['file']}:{x['line']}" for x in findings or []]
