@@ -270,6 +270,35 @@ def cho_10_other_prs_need_no_choices():
         assert "tracking ok" in out, out
 
 
+OPR_SECTIONS = ["Build", "Scenarios", "What the operator tried", "Where it got stuck", "What it could not find",
+                "Manual and app disagree", "Safety", "Open points"]
+
+
+def run_file(sections, name="2026-12-30-OPR-5274f60.md"):
+    """The check's output with a run file of this name that has these sections."""
+    def prepare(folder):
+        runs = folder / "tests/manual/runs"
+        runs.mkdir(parents=True)
+        (runs / name).write_text("# Run\n\n" + "".join(f"## {s}\n- none\n\n" for s in sections))
+    return check_with(lambda s: s, prepare=prepare)
+
+
+def opr_16_run_with_all_sections_passes():
+    out = run_file(OPR_SECTIONS)
+    assert "tracking ok" in out, out
+
+
+def opr_16_every_missing_section_is_named():
+    for missing in OPR_SECTIONS:
+        out = run_file([s for s in OPR_SECTIONS if s != missing])
+        assert "2026-12-30-OPR-5274f60.md" in out and f"## {missing}" in out, (missing, out)
+
+
+def opr_16_other_run_files_need_no_operator_sections():
+    out = run_file(["Open points"], "2026-12-30-VSA-99.md")
+    assert "tracking ok" in out, out
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in list(globals().items()) if n.startswith(("trk_", "rsc_", "cho_", "opr_"))]
     failed = 0
