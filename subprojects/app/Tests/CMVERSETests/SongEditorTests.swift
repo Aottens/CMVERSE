@@ -432,6 +432,22 @@ import XCTest
         XCTAssertEqual(draft.order, "V1 V2 C")
     }
 
+    /// FIX-110: the line that a chip writes on an empty order is asked about at once, and the note of the engine stands under it.
+    func test_sng_03_a_line_written_by_a_chip_is_asked_about_at_once() async throws {
+        let (fake, engine, ui, desk, run) = try await open()
+        defer { run.cancel(); fake.stop(); desk.close() }
+        ui.songDraft?.order = ""
+        fake.say(#"{"v":1,"type":"broken","song":"morning","slides":[],"refused":null,"notes":[],"labels":["V1","C"],"order":["V1","C","C"]}"#)
+        await eventually("the order of the text") { engine.broken?.order == ["V1", "C", "C"] }
+        // What a click on a part does.
+        ui.type(in: "morning") { $0.drop(.part("V1"), at: 3, ["V1", "C", "C"]) }
+        await eventually("asked") { fake.heard.last?.contains(#""Standard":"V1 C C V1""#) == true }
+        let note = "A later C with other words is not sung: give it its own label, such as Chorus 2, sung with C2."
+        fake.say(#"{"v":1,"type":"broken","song":"morning","slides":[],"refused":null,"notes":[{"text":"\#(note)","arrangement":"Standard"}],"labels":["V1","C"],"order":["V1","C","C"]}"#)
+        await eventually("the note") { ui.songDraft.map(engine.orderNotes) == [note] }
+        XCTAssertNil(ui.songDraft.flatMap(engine.saveOff), "it stops no save")
+    }
+
     /// An engine from before this one sends no order: its parts are.
     func test_sng_03_an_older_engine_gives_its_parts_as_the_order() throws {
         let engine = EngineClient(port: 0)

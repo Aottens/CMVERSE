@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{CoreError, Library, Part, PartLabel, Song};
+use crate::search::phrase;
+use crate::{without_chords, CoreError, Library, Part, PartLabel, Song};
 
 /// A song as the editor has it (SNG-05): every field, its parts as one text and each language as another.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -128,20 +129,38 @@ fn read(text: &str) -> Vec<(PartLabel, String)> {
         .collect()
 }
 
+/// A label as its heading says it: `Chorus`, `Chorus 2`, `Verse 1`.
+fn name(label: PartLabel) -> String {
+    let name = NAMES
+        .iter()
+        .find(|n| n.0 == label.kind())
+        .map_or("Other", |n| n.1);
+    let number = label.number();
+    if number == 1 && label.kind() != 'V' {
+        name.to_string()
+    } else {
+        format!("{name} {number}")
+    }
+}
+
+/// Whether `later` has words, in any language, that `first` does not have, compared as the search does.
+fn other_words(first: &Part, later: &Part) -> bool {
+    let other = |first: &str, later: &str| {
+        let later = phrase(&without_chords(later));
+        !later.is_empty() && later != phrase(&without_chords(first))
+    };
+    other(&first.text, &later.text)
+        || later
+            .translations
+            .iter()
+            .any(|(l, text)| other(first.translations.get(l).map_or("", String::as_str), text))
+}
+
 /// Parts as one text: a heading line, then the part's text; a blank line between parts.
 fn write<'a>(parts: impl Iterator<Item = (&'a PartLabel, &'a str)>) -> String {
     let parts: Vec<String> = parts
         .map(|(label, text)| {
-            let name = NAMES
-                .iter()
-                .find(|n| n.0 == label.kind())
-                .map_or("Other", |n| n.1);
-            let number = label.number();
-            let head = if number == 1 && label.kind() != 'V' {
-                format!("[{name}]")
-            } else {
-                format!("[{name} {number}]")
-            };
+            let head = format!("[{}]", name(*label));
             if text.is_empty() {
                 head
             } else {
@@ -153,8 +172,9 @@ fn write<'a>(parts: impl Iterator<Item = (&'a PartLabel, &'a str)>) -> String {
 }
 
 impl Song {
-    /// What is wrong with an arrangement line (SNG-03): words that are no label, labels without a part, then parts
-    /// never sung. Each once; a blank line is the order of the text. It refuses nothing and changes nothing.
+    /// What is wrong with an arrangement line (SNG-03): words that are no label, labels without a part, parts
+    /// never sung, then labels in the line that a later part has with other words. Each once; a blank line is the
+    /// order of the text. It refuses nothing and changes nothing.
     pub fn check_arrangement(&self, line: &str) -> Vec<CoreError> {
         let mut found = Vec::new();
         let mut named = Vec::new();
@@ -177,6 +197,33 @@ impl Song {
                 if !named.contains(&p.label) && !found.contains(&e) {
                     found.push(e);
                 }
+            }
+        }
+        // A blank line names nothing, so it gets none of these.
+        for (i, first) in self.parts.iter().enumerate() {
+            let label = first.label;
+            let is_first = !self.parts.iter().take(i).any(|p| p.label == label);
+            let differs = self
+                .parts
+                .iter()
+                .skip(i + 1)
+                .any(|p| p.label == label && other_words(first, p));
+            if !is_first || !named.contains(&label) || !differs {
+                continue;
+            }
+            let taken = |l: PartLabel| {
+                self.parts.iter().any(|p| p.label == l)
+                    || self.kept.values().flatten().any(|k| k.0 == l)
+            };
+            let free = (label.number()..=u32::MAX)
+                .map(|n| label.numbered(n))
+                .find(|l| !taken(*l));
+            if let Some(free) = free {
+                found.push(CoreError::LaterPart {
+                    label,
+                    name: name(free),
+                    free,
+                });
             }
         }
         found

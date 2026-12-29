@@ -146,7 +146,7 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
   them now (SNG-06), without chord marks, each with its part's `label`
   and its lines per language in `translations`, left out when it has none (SNG-02). `refused`: why the song cannot be saved as it is, in words for the operator, else `null`.
   `labels`: its parts without repeats, in the order of the text, to make an arrangement of. `order`: every part in the order of the text, repeats included: what an empty arrangement line stands for (SNG-03). `notes`: what is wrong with an arrangement (SNG-03), by name of
-  the arrangement and then in the order of its line: a word that is no label, a label without a part, a part never sung; then what is wrong with a
+  the arrangement and then in the order of its line: a word that is no label, a label without a part, a part never sung, a label in the line that a later part has with other words (it gives a free one); then what is wrong with a
   language, with `language` in place of `arrangement`: a label the song lacks, or has fewer times, whose lines are kept with the song under it and are on no
   slide (SNG-02). Before all of these, for a new song whose title a library song has already (as its title or another one, folded as the
   search folds): a note with `"field": "title"` (SNG-15). They stop no save. A language's text in `translations` of the `song` message may end with such labels.

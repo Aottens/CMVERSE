@@ -408,6 +408,34 @@ fn sng_03_a_part_that_comes_twice_is_twice_in_the_order_of_the_text() {
     assert_eq!(answer["order"], json!(["V1", "C", "V2", "C"]));
 }
 
+/// FIX-110: a line that sings the first chorus twice says so; it is the line that a chip on an empty order writes. It is saved all the
+/// same and no label changes.
+#[test]
+fn sng_03_a_second_chorus_with_other_words_is_named_as_soon_as_the_order_has_a_line() {
+    let daemon = Daemon::start(&fixture());
+    let mut app = daemon.app();
+    app.state();
+    let mut song = opened(&mut app);
+    song["text"] = json!(
+        "[Verse 1]\nThe morning\n\n[Chorus]\nSing\n\n[Verse 2]\nThe harbour\n\n[Chorus]\nSing again"
+    );
+    song["arrangements"] = json!({"Standard": ""});
+    let answer = broken(&mut app, &song);
+    assert_eq!(answer["notes"], json!([]), "an empty order sings both");
+    song["arrangements"] = json!({"Standard": "V1 C V2 C V1"});
+    let answer = broken(&mut app, &song);
+    assert_eq!(
+        answer["notes"],
+        json!([{"text": "A later C with other words is not sung: give it its own label, such as Chorus 2, sung with C2.",
+            "arrangement": "Standard"}])
+    );
+    assert_eq!(answer["refused"], Value::Null);
+    assert!(lines(&saved(&mut app, &song)).is_empty());
+    let again = opened(&mut app);
+    assert_eq!(again["text"], song["text"], "nothing is renamed");
+    assert_eq!(again["arrangements"], song["arrangements"]);
+}
+
 /// SNG-02: a language is typed beside the song's text. Its lines go with the slides as the engine pairs them, and a label
 /// that the song lacks is named and stops nothing.
 #[test]

@@ -130,6 +130,11 @@ impl PartLabel {
     pub(crate) fn number(&self) -> u32 {
         self.number
     }
+
+    /// The same kind with another number.
+    pub(crate) fn numbered(self, number: u32) -> PartLabel {
+        PartLabel { number, ..self }
+    }
 }
 
 impl FromStr for PartLabel {
