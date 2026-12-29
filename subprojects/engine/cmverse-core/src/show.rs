@@ -1082,7 +1082,7 @@ impl Show {
         };
         let mut service = self.live_service(&self.air).clone();
         let off = self.air.off.clone();
-        let after = off.as_ref().and_then(|off| self.follow(&mut service, off));
+        let mut after = off.as_ref().and_then(|off| self.follow(&mut service, off));
         let mut library = Library {
             layouts: self.air.library.layouts.clone(),
             ..Library::default()
@@ -1095,6 +1095,14 @@ impl Show {
                     Some(b) => library.breaks.insert(id.clone(), b.clone()),
                     None => library.breaks.remove(id),
                 };
+            }
+        }
+        // What Go returns to is counted in the breaks as they are now: here in those that go on.
+        if let Some((slide, item)) = after.as_mut().zip(service.items.get(1)) {
+            if let (Content::Song { .. }, None) = (&item.content, slide.aside) {
+                let (Ok(at) | Err(at)) =
+                    found(&self.slides(item), slide.index, &item.slides(&library));
+                slide.index = at;
             }
         }
         let content = |s: &Service, l: &Library| {

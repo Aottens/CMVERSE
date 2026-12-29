@@ -645,6 +645,37 @@ fn eng_02_a_new_break_changes_no_screen() {
     assert_eq!(show.air(), &air);
 }
 
+/// While a song is off the list the stage's next box has the slide Go returns to, also after a new break: counted in the
+/// breaks that are on, not in the new ones that wait for Go (found in the review of #90).
+#[test]
+fn liv_09_a_new_break_under_a_song_off_the_list_is_nothing_to_update() {
+    for (from, to, index) in [(4, 2, 0), (2, 4, 0), (2, 4, 1), (4, 2, 1)] {
+        let parts = json!([{"label": "V1", "text": verse(0..4)}, {"label": "C", "text": "sing"}, {"label": "V2", "text": verse(4..8)}]);
+        let mut show = show_with(&[high(from)], look(), song(parts, "V1 C V2 C"));
+        let mut other = song(json!([{"label": "V1", "text": "the old word"}]), "V1");
+        other.id = "x".into();
+        show.apply(0, Command::SetSong(other.clone())).unwrap();
+        let mut now = 0;
+        let item = "a".into();
+        run(&mut show, &mut now, Command::ToSlide { item, index });
+        let next = slides(&show)[index + 1].clone();
+        run(&mut show, &mut now, Command::ShowSong("x".into()));
+        let (air, after) = (show.air().clone(), show.live().after.clone());
+        make_high(&mut show, to);
+        assert!(!show.changed(), "{from} to {to}, slide {index}");
+        show.apply(now, Command::UpdateLive).unwrap();
+        assert_eq!(show.air(), &air);
+        // With an edit too: the new word, and still the same next slide.
+        other.parts[0].text = "the new word".into();
+        show.apply(now, Command::SetSong(other)).unwrap();
+        show.break_songs(&mut fits);
+        assert!(show.changed());
+        show.apply(now, Command::UpdateLive).unwrap();
+        assert_eq!(live(&show), "the new word");
+        assert_eq!(show.live().after, after, "{next}");
+    }
+}
+
 /// LAY-05: another look shows the live slide at once; its own breaks come with the next slides.
 #[test]
 fn lay_05_another_look_keeps_the_live_slide_as_it_is() {
