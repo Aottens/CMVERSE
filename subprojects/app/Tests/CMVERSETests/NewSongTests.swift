@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 import XCTest
 @testable import CMVERSE
 
@@ -98,6 +98,25 @@ import XCTest
         XCTAssertEqual(engine.orderNotes(draft), ["This song has no V9."])
     }
 
+    /// On a slow Mac the title is there later than the asking for its keys: it gets them all the same, with the cursor at its end.
+    func test_sng_15_the_title_gets_the_keys_also_when_it_is_there_late() throws {
+        let frame = CGRect(x: 0, y: 0, width: 300, height: 60)
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = NSHostingView(rootView: TextField("Title", text: .constant("Quiet")).background(KeysInText(asked: [], atFirst: true)))
+        view.frame = frame
+        view.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertFalse(window.firstResponder is NSTextView)
+        window.contentView = view
+        let end = Date().addingTimeInterval(5)
+        while !(window.firstResponder is NSTextView), Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
+        XCTAssertEqual(editor.string, "Quiet")
+        XCTAssertEqual(editor.selectedRange(), NSRange(location: 5, length: 0))
+    }
+
     /// A click on *New song*: the empty song is there, its title has the keys with the cursor after what was searched, and nothing
     /// but the asking for its slides goes to the engine until *Save*.
     func test_sng_15_new_song_puts_the_cursor_in_the_title() async throws {
@@ -116,7 +135,8 @@ import XCTest
         let id = try XCTUnwrap(ui.songDraft?.id, "New song is under the list")
         var editor: NSTextView? { desk.window.firstResponder as? NSTextView }
         desk.wait { editor?.isFieldEditor == true && editor?.string == "Quiet" && editor?.selectedRange().length == 0 }
-        XCTAssertEqual(editor?.selectedRange(), NSRange(location: 5, length: 0))
+        let field = (editor?.delegate as? NSTextField)?.placeholderString ?? "none"
+        XCTAssertEqual(editor?.selectedRange(), NSRange(location: 5, length: 0), "the keys are in: \(field)")
         let search = try XCTUnwrap(engine.state?.search)
         editor?.insertText(" Harbour", replacementRange: NSRange(location: NSNotFound, length: 0))
         desk.wait { ui.songDraft?[.title] == "Quiet Harbour" }

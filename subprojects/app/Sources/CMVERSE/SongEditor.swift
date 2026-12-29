@@ -309,7 +309,7 @@ struct SongEditor: View {
 
 /// Behind a text: gives it the keys when `asked` changes, and when it first appears only with `atFirst`. By AppKit, as SwiftUI's
 /// `@FocusState` did not reach a text view that is new in the same turn on macOS 15.
-private struct KeysInText: NSViewRepresentable {
+struct KeysInText: NSViewRepresentable {
     let asked: [String]
     var atFirst = false
 
@@ -322,11 +322,19 @@ private struct KeysInText: NSViewRepresentable {
         context.coordinator.asked = asked
         guard before == nil ? atFirst : before != asked else { return }
         // The next turn of the run loop, when the new text view is in the window.
-        RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view) } }
+        RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view, tries: 40) } }
     }
 
-    private static func take(_ view: NSView) {
-        guard let window = view.window else { return }
+    /// A slow Mac has the text there later than that: it is tried again for 2 s, or the keys stay in the search.
+    private static func take(_ view: NSView, tries: Int) {
+        if taken(view) || tries == 0 { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak view] in
+            MainActor.assumeIsolated { if let view { take(view, tries: tries - 1) } }
+        }
+    }
+
+    private static func taken(_ view: NSView) -> Bool {
+        guard let window = view.window else { return false }
         let here = view.convert(view.bounds, to: nil)
         var views = [window.contentView].compactMap { $0 }
         while let v = views.popLast() {
@@ -338,9 +346,10 @@ private struct KeysInText: NSViewRepresentable {
                 if v is NSTextField, let editor = window.firstResponder as? NSTextView {
                     editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
                 }
-                return
+                return true
             }
             views += v.subviews
         }
+        return false
     }
 }
