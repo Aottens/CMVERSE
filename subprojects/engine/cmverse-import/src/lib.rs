@@ -74,6 +74,10 @@ pub fn read(name: &str, bytes: &[u8]) -> Result<Vec<Found>, String> {
         None if chordpro::is_chordpro(&text) => chordpro::read(name, &text)?,
         None => vec![text::read(name, &text)?],
     };
+    // ChordPro uses the ending too; words that are only text in such a file are ProPresenter's.
+    if pro && found.iter().all(|f| f.format == Format::Text) {
+        return Err(PROPRESENTER.into());
+    }
     if guessed {
         for f in &mut found {
             f.says

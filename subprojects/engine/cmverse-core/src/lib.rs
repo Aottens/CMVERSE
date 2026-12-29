@@ -22,7 +22,7 @@ pub use model::{
 };
 pub use scene::{scene, Layer, LiveSlide, LiveState, Mark, Scene, Second, TextBox};
 pub use search::phrase;
-pub use show::{Air, Command, Place, Show, Shown};
+pub use show::{Air, Command, Place, Prepared, Show, Shown};
 pub use text::{heading, Known, Typed};
 
 use thiserror::Error;

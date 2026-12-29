@@ -103,6 +103,7 @@ version = "0.1.0"
 dependencies = [
  "cmverse-core",
  "cmverse-draw",
+ "cmverse-import",
  "rusqlite",
  "serde",
  "serde_json",

@@ -1,5 +1,7 @@
 //! The messages of `INTERFACE.md`: the state out, commands in.
 
+use std::path::PathBuf;
+
 use cmverse_core::{
     without_chords, Air, Command, Content, CoreError, Item, Known, Layout, LiveSlide, Monitor,
     Output, Part, PartLabel, Show, Song, Typed,
@@ -7,6 +9,7 @@ use cmverse_core::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use crate::import;
 use crate::slides::What;
 
 pub const VERSION: u64 = 1;
@@ -211,25 +214,80 @@ pub fn broken(
 enum Cmd {
     Go,
     Back,
-    Slide { item: String, index: usize },
-    Part { part: PartLabel },
-    Look { look: String },
-    Add { item: Item, after: Option<String> },
-    Move { item: String, after: Option<String> },
-    Remove { item: String },
-    Routes { outputs: Vec<Output> },
-    Layout { layout: Layout },
-    RemoveLayout { layout: String },
-    Lock { on: bool },
-    Search { text: String },
-    Test { output: String, on: bool },
-    Identify { display: String },
+    Slide {
+        item: String,
+        index: usize,
+    },
+    Part {
+        part: PartLabel,
+    },
+    Look {
+        look: String,
+    },
+    Add {
+        item: Item,
+        after: Option<String>,
+    },
+    Move {
+        item: String,
+        after: Option<String>,
+    },
+    Remove {
+        item: String,
+    },
+    Routes {
+        outputs: Vec<Output>,
+    },
+    Layout {
+        layout: Layout,
+    },
+    RemoveLayout {
+        layout: String,
+    },
+    Lock {
+        on: bool,
+    },
+    Search {
+        text: String,
+    },
+    Test {
+        output: String,
+        on: bool,
+    },
+    Identify {
+        display: String,
+    },
     DrawLayout(Drawn),
     WatchSlides(Watch),
-    DrawSlides { ids: Vec<String> },
-    OpenSong { song: String },
-    BreakSong { song: Typed },
-    Song { song: Typed },
+    DrawSlides {
+        ids: Vec<String>,
+    },
+    OpenSong {
+        song: String,
+    },
+    BreakSong {
+        song: Typed,
+    },
+    Song {
+        song: Typed,
+    },
+    Import {
+        import: String,
+        paths: Option<Vec<PathBuf>>,
+        text: Option<String>,
+    },
+    ImportRow {
+        import: String,
+        row: usize,
+    },
+    ImportSave {
+        import: String,
+        leave: Vec<usize>,
+        both: Vec<usize>,
+    },
+    ImportCancel {
+        import: String,
+    },
     Quit,
 }
 
@@ -281,6 +339,8 @@ pub enum Asked {
     BreakSong(Typed),
     /// A song saved in the editor (SNG-01): what is on waits (LIV-09).
     Song(Typed),
+    /// Importing songs (SNG-10).
+    Import(import::Ask),
     /// Stop the outputs and the daemon (ENG-05).
     Quit,
 }
@@ -355,6 +415,33 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::OpenSong { song } => return Ok(Asked::OpenSong(song)),
         Cmd::BreakSong { song } => return Ok(Asked::BreakSong(song)),
         Cmd::Song { song } => return Ok(Asked::Song(song)),
+        Cmd::Import {
+            import,
+            paths,
+            text,
+        } => {
+            let paths = paths.unwrap_or_default();
+            return Ok(Asked::Import(import::Ask::Read {
+                import,
+                paths,
+                text,
+            }));
+        }
+        Cmd::ImportRow { import, row } => {
+            return Ok(Asked::Import(import::Ask::Row { import, row }))
+        }
+        Cmd::ImportSave {
+            import,
+            leave,
+            both,
+        } => {
+            return Ok(Asked::Import(import::Ask::Save {
+                import,
+                leave,
+                both,
+            }))
+        }
+        Cmd::ImportCancel { import } => return Ok(Asked::Import(import::Ask::Cancel { import })),
         Cmd::Go => Command::Go,
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },

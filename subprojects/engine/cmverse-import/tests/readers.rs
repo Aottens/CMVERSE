@@ -323,8 +323,15 @@ fn sng_18_what_is_not_read_says_why() {
             "{name}: {why}"
         );
     }
-    let why = read("Someday.pro", b"\x0a\x05hello").unwrap_err();
-    assert!(why.contains("ProPresenter"), "{why}");
+    for bytes in [b"\x0a\x05hello".as_slice(), b"not yet"] {
+        let why = read("Someday.pro", bytes).unwrap_err();
+        assert!(why.contains("ProPresenter"), "{why}");
+    }
+    // ChordPro uses the ending too.
+    assert_eq!(
+        one("a.pro", b"{title: A}\nWords\n").format,
+        Format::ChordPro
+    );
 }
 
 #[test]

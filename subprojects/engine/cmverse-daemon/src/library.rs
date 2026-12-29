@@ -516,10 +516,11 @@ fn attempt(
         let made = make(written, &target, &round.who);
         round.tried = Some((target.clone(), made));
     }
-    let made = round.tried.iter().flat_map(|(_, made)| made);
+    let made: Vec<&Edit> = round.tried.iter().flat_map(|(_, made)| made).collect();
+    // Every file is on the disk before the transaction that names it.
+    edits::write_all(&round.dir, &made).map_err(|e| format!("{}: {e}", round.dir.display()))?;
     let mut done = target;
     for edit in made {
-        edits::write(&round.dir, edit).map_err(|e| format!("{}: {e}", round.dir.display()))?;
         done.known.insert(edit.name.clone());
         done.heads.insert(
             (edit.kind.clone(), edit.id.clone()),
@@ -734,16 +735,22 @@ pub fn start(
             round.folder = folder;
             let mut failing = pending.is_some();
             let mut since: Option<Instant> = None;
+            // How many snapshots came, so that the main loop knows which of them are written (SNG-18).
+            let mut received = 0u64;
             let mut next = match pending {
                 Some(first) => first,
                 None => match rx.recv() {
-                    Ok(first) => first,
+                    Ok(first) => {
+                        received += 1;
+                        first
+                    }
                     Err(_) => return,
                 },
             };
             loop {
                 while let Ok(newer) = rx.try_recv() {
                     next = newer;
+                    received += 1;
                 }
                 let failed = match attempt(&mut conn, &written, &next, &mut round) {
                     Ok(done) => {
@@ -771,15 +778,24 @@ pub fn start(
                         Duration::from_secs(1)
                     };
                     match rx.recv_timeout(wait) {
-                        Ok(newer) => next = newer,
+                        Ok(newer) => {
+                            next = newer;
+                            received += 1;
+                        }
                         Err(RecvTimeoutError::Timeout) => {}
                         // Quit: what failed is still to be written.
                         Err(RecvTimeoutError::Disconnected) => std::thread::sleep(wait),
                     }
                 } else {
                     since = None;
+                    if events.send(Event::LibraryWritten(received)).is_err() {
+                        return;
+                    }
                     match rx.recv() {
-                        Ok(newer) => next = newer,
+                        Ok(newer) => {
+                            next = newer;
+                            received += 1;
+                        }
                         Err(_) => return,
                     }
                 }
@@ -788,17 +804,20 @@ pub fn start(
     Ok((tx, thread))
 }
 
-/// At Quit: lets the writer write what it was sent last, and waits for that, `FINISH` at most (UI-14).
-pub fn finish(writer: Option<Sender<Snapshot>>, thread: Option<JoinHandle<()>>) {
+/// At Quit: lets the writer write what it was sent last, and waits for that, `FINISH` at most (UI-14); with an
+/// import being saved, `FINISH_IMPORT` (SNG-18).
+pub fn finish(writer: Option<Sender<Snapshot>>, thread: Option<JoinHandle<()>>, importing: bool) {
     drop(writer);
     let Some(thread) = thread else { return };
     let began = Instant::now();
-    while !thread.is_finished() && began.elapsed() < FINISH {
+    let most = if importing { FINISH_IMPORT } else { FINISH };
+    while !thread.is_finished() && began.elapsed() < most {
         std::thread::sleep(Duration::from_millis(10));
     }
 }
 
 const FINISH: Duration = Duration::from_secs(3);
+const FINISH_IMPORT: Duration = Duration::from_secs(60);
 
 /// The operator's line when the library cannot be saved.
 pub fn failing_line(data: &Path) -> String {

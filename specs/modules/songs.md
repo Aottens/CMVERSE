@@ -107,7 +107,7 @@ One database for all songs: every song once, found at once, right everywhere aft
   `.chordpro`, `.pro` or in nothing are read; hidden files and links are passed by and the others counted in one row. XML is not
   followed to other files, and names it defines itself are not filled in. Go is never held up: reading, comparing and saving are done
   beside the live commands. 1 000 files against a library of 10 000 songs are listed within 10 s and saved within 10 s; the sheet
-  counts along, and until *Import* is pressed *Cancel* works at once, also when a disk does not answer. After it there is no *Cancel*. Each
+  counts along while it reads, and until *Import* is pressed *Cancel* works at once, also when a disk does not answer. After it there is no *Cancel*. Each
   song is in the library whole or not at all; the sheet says *imported* only when the songs are on the disk, and names those that are not, as
   when the disk is full. When the engine stops, the sheet says so, and the same import again shows what is there as *the same*. When
   the app goes, the engine finishes a saving and forgets a list. *Quit* during a saving says so and waits for it. Tests `sng_18_…`.

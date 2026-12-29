@@ -33,6 +33,10 @@ lto = "thin"
 [profile.dev.package.cmverse-core]
 opt-level = 2
 
+# SNG-18: an import's 10 s are measured on the real reader too.
+[profile.dev.package.cmverse-import]
+opt-level = 2
+
 # SNG-06: the daemon measures the slides with the screens' text layout, which the tests use too: dependencies optimized,
 # as in the output's workspace.
 [profile.dev.package."*"]

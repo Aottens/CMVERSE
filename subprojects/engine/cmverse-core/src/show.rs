@@ -126,6 +126,20 @@ impl Air {
     }
 }
 
+/// A new song with its search entry made, so that the thread that made it took that time (SNG-18).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Prepared {
+    song: Song,
+    entry: Entry,
+}
+
+impl Prepared {
+    pub fn new(song: Song) -> Prepared {
+        let entry = Entry::new(&song);
+        Prepared { song, entry }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Show {
     library: Library,
@@ -529,6 +543,22 @@ impl Show {
     pub fn save_song(&mut self, song: Song) -> Result<(), CoreError> {
         self.check_song(&song)?;
         self.apply(0, Command::SetSong(song))
+    }
+
+    /// Takes many new songs into the library at once (SNG-18); how many. One whose id is there or was used before
+    /// is left out: no song is replaced.
+    pub fn add_songs(&mut self, songs: Vec<Prepared>) -> usize {
+        let index = Arc::make_mut(&mut self.index);
+        let mut added = 0;
+        for Prepared { song, entry } in songs {
+            if self.library.songs.contains_key(&song.id) || self.library.gone.contains(&song.id) {
+                continue;
+            }
+            index.insert(song.id.clone(), entry);
+            self.library.songs.insert(song.id.clone(), song);
+            added += 1;
+        }
+        added
     }
 
     /// Saves a layout from the editor (LAY-08) when it is whole; the air stays, so the screens change at the next
