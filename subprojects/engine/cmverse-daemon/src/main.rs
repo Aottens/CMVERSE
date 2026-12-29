@@ -395,11 +395,13 @@ fn main() -> ExitCode {
         let _ = tx.send(started.waiting());
         Some(tx)
     });
-    let library_saver = started.and_then(|started| {
-        library::start(started, folder_saver, events.clone())
-            .map_err(|e| log(format_args!("cannot start the library writer: {e}")))
-            .ok()
-    });
+    let (library_saver, library_writer) = started
+        .and_then(|started| {
+            library::start(started, folder_saver, events.clone())
+                .map_err(|e| log(format_args!("cannot start the library writer: {e}")))
+                .ok()
+        })
+        .unzip();
     let saver = match save::start(data.clone(), "live.json", events, Event::Saving) {
         Ok(saver) => Some(saver),
         Err(e) => {
@@ -468,7 +470,10 @@ fn main() -> ExitCode {
             Event::Watch(Notice::Restarted) => restarted = true,
             Event::Watch(Notice::Keeps(now)) => keeps = now,
             Event::Watch(Notice::Cannot(line)) => cannot = line,
-            Event::Done => return ExitCode::SUCCESS,
+            Event::Done => {
+                library::finish(library_saver, library_writer);
+                return ExitCode::SUCCESS;
+            }
             Event::Message(id, message) => {
                 let is_output = clients.iter().any(|c| c.id == id && c.output.is_some());
                 let text = match &message {
@@ -656,6 +661,7 @@ fn main() -> ExitCode {
                             });
                             // Without a watch there is no output of ours to wait for.
                             if !watch.as_ref().is_some_and(|w| w.send(Tell::Quit).is_ok()) {
+                                library::finish(library_saver, library_writer);
                                 return ExitCode::SUCCESS;
                             }
                             continue;

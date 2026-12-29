@@ -1,6 +1,6 @@
 # Module spec: the app (UI)
 
-Owner: `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1.
+Owner: `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1); UI-14 and 18 extended 2026-12-29 (owner, FIX-109). Phase 1.
 Sketch: `specs/ux/main-screen.html` (picture: `specs/ux/main-screen.png`). The look is CMDMX's (its `ui.md` UI-02..05,
 UI-28): who knows one knows the other.
 
@@ -40,7 +40,11 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
 - **UI-12** **Keys for everything** needed during a service, shown on the control they belong to, changeable under Control.
   Function keys do layers as in ProPresenter; CMDMX's F1–F5 for workspaces are ⌘1–⌘6 here.
 - **UI-13** **Off looks the same everywhere:** one dim level, as CMDMX, with the reason in the help tag.
-- **UI-14** **Quitting asks** while an output is on, and says that the screens go dark.
+- **UI-14** **Quitting asks** while an output is on, and says that the screens go dark. It also asks when a song or a layout has changes
+  that are not saved, as leaving its page does (LAY-08), with *Save*, *Don't Save* and *Cancel*; both at once is one question. *Cancel*
+  leaves everything as it is. *Save* quits only after the engine has answered that it is saved, and the engine writes it to the library
+  before it ends. Refused, or without an answer within 3 s, the app stays open with the changes and says why. What cannot be saved now
+  (a song without a title, a layout while *Lock screens* is on) has *Save* off, with the reason in the question. Tests `ui_14_…`.
 - **UI-15** **Readable for all.** Every control has a name for VoiceOver, and the window works from 1280 × 800. The
   colours are CMDMX's (UI-01, owner 2026-12-17). In both themes its two main text colours have a
   contrast of 4.5 : 1 or more on every surface. Its faintest grey has 1.6 to 2.8 : 1, so that one is only for what nobody has to
@@ -50,5 +54,6 @@ CMDMX's look and feel, turned towards presenting: what is on the screens is the 
   output process is counted apart. `scripts/app-cpu.sh` measures it, as in CMDMX.
 - **UI-18** **One way out.** *Quit CMVERSE* in the app menu, ⌘Q and closing the main window are one and the same *Quit*:
   they ask UI-14's question, whose default button is *Cancel*, so Return never quits. After *Quit* the app sends `quit`
-  (ENG-05) and starts no engine again. With no engine to reach it closes without a question. Closing another window closes
-  only that one. *Borrowed:* CMDMX (its UI-36).
+  (ENG-05) and starts no engine again. With no engine to reach it closes without a question, unless a song or a layout is not
+  saved: then it asks UI-14's question all the same, with *Save* off and the reason. Closing another window closes only that
+  one. *Borrowed:* CMDMX (its UI-36).

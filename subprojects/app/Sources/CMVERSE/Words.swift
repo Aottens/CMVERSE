@@ -7,6 +7,12 @@ enum Words {
     static let quitQuestion = "Quit CMVERSE?"
     static let screensGoDark = "The screens go dark: the output and the engine stop."
     static let quit = "Quit"
+    static let songNotSaved = "This song has changes that are not saved."
+    static let layoutNotSaved = "This layout has changes that are not saved."
+    static let dontSave = "Don’t Save"
+    static func cannotSave(_ why: String) -> String { "It cannot be saved now: \(why)" }
+    static let notSavedStays = "Not saved: CMVERSE stays open."
+    static let noAnswer = "The engine did not say that it is saved."
     // Status bar
     static let noService = "No service"
     static let engine = "Engine"

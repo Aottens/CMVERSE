@@ -119,7 +119,7 @@ struct LayoutsPage: View {
         }
 
         var body: some View {
-            let saveOff = engine.commandsOff ?? engine.state?.layoutsOff ?? (draft.changed ? nil : Words.nothingToSave)
+            let saveOff = engine.saveOff(draft)
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Button(Words.undo) { ui.draft?.undo() }

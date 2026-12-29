@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender, SyncSender};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use cmverse_core::{Layout, Library, Look, Service, Song};
@@ -714,13 +715,14 @@ pub fn take_in(data: &Path, library: &mut Library) -> Result<Option<PathBuf>, St
 /// Starts the thread that writes what it is sent to the library file, the difference to what it wrote before, in one
 /// transaction. After a failure it tries again soon, 50 ms later for the first second, then
 /// every second; it tells the main loop only when it starts failing or works again. Only a commit counts as written.
+/// It ends when the sender is dropped, once what it was sent last is written (`finish`).
 pub fn start(
     started: Started,
     folder: Option<Sender<Vec<String>>>,
     events: SyncSender<Event>,
-) -> std::io::Result<Sender<Snapshot>> {
+) -> std::io::Result<(Sender<Snapshot>, JoinHandle<()>)> {
     let (tx, rx) = channel::<Snapshot>();
-    std::thread::Builder::new()
+    let thread = std::thread::Builder::new()
         .name("library".into())
         .spawn(move || {
             let Started {
@@ -771,7 +773,8 @@ pub fn start(
                     match rx.recv_timeout(wait) {
                         Ok(newer) => next = newer,
                         Err(RecvTimeoutError::Timeout) => {}
-                        Err(RecvTimeoutError::Disconnected) => return,
+                        // Quit: what failed is still to be written.
+                        Err(RecvTimeoutError::Disconnected) => std::thread::sleep(wait),
                     }
                 } else {
                     since = None;
@@ -782,8 +785,20 @@ pub fn start(
                 }
             }
         })?;
-    Ok(tx)
+    Ok((tx, thread))
 }
+
+/// At Quit: lets the writer write what it was sent last, and waits for that, `FINISH` at most (UI-14).
+pub fn finish(writer: Option<Sender<Snapshot>>, thread: Option<JoinHandle<()>>) {
+    drop(writer);
+    let Some(thread) = thread else { return };
+    let began = Instant::now();
+    while !thread.is_finished() && began.elapsed() < FINISH {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+const FINISH: Duration = Duration::from_secs(3);
 
 /// The operator's line when the library cannot be saved.
 pub fn failing_line(data: &Path) -> String {
@@ -830,7 +845,7 @@ mod tests {
         );
         assert!(ok);
         let (events, _heard) = sync_channel(16);
-        let writer = start(started, None, events).unwrap();
+        let (writer, _) = start(started, None, events).unwrap();
         let mut library = Library::default();
         let song: Song = serde_json::from_str(r#"{"id": "dawn", "title": "Dawn"}"#).unwrap();
         library.songs.insert(song.id.clone(), song);

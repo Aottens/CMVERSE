@@ -1,25 +1,20 @@
 import AppKit
 import SwiftUI
 
-/// Closing the window, ⌘Q and the menu are one *Quit* (UI-18): it asks while an output is on (UI-14), tells the
-/// engine to stop (ENG-05) and starts none again.
+/// Closing the window, ⌘Q and the menu are one *Quit* (UI-18): it asks while an output is on or something is not saved
+/// (UI-14), tells the engine to stop (ENG-05) and starts none again.
 private final class AppDelegate: NSObject, NSApplicationDelegate {
     var engine: EngineClient?
     var launcher: DaemonLauncher?
+    var ui: UIState?
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated {
-            // With no engine to reach there is nothing to stop or to ask about (UI-18).
-            guard let engine, engine.link == .online else { return .terminateNow }
-            if Quitting.asks(engine), Quitting.question().runModal() != .alertFirstButtonReturn { return .terminateCancel }
-            launcher?.quit()
-            var replied = false
-            let reply = { if !replied { replied = true; NSApp.reply(toApplicationShouldTerminate: true) } }
-            engine.quit(then: reply)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { reply() }   // the send may never complete
-            return .terminateLater
+            // The window is not there yet: nothing is typed and there is no engine to stop.
+            guard let engine, let ui else { return .terminateNow }
+            return Quitting.begin(engine, ui, launcher: launcher) { NSApp.reply(toApplicationShouldTerminate: $0) }
         }
     }
 }
@@ -74,6 +69,7 @@ private struct Root: View {
             .task { await engine.run() }
             .onAppear {
                 delegate.engine = engine
+                delegate.ui = ui
                 delegate.launcher = launcher
                 // The main window's close is *Quit*; the window exists once the first run loop turn is over.
                 DispatchQueue.main.async {
