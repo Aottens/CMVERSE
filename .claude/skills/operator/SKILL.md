@@ -16,7 +16,10 @@ Beforehand, once, by its owner; do not work around any of it, and stop with a pl
 - The Claude desktop app, signed in, with computer use on and the permissions that macOS asks for it (Accessibility, Screen Recording).
 - `git`, Rust (the version in `rust-toolchain.toml` comes by itself), Xcode with its command line tools, `/usr/bin/python3`, and `gh` signed in.
 - About 2 GB of free disk, and nothing on port 7330.
-- Logged in, the screen unlocked, a display on: it was only tried so. Whether it goes without is not known.
+- Logged in and the screen unlocked. No display is needed: a Mac mini without one makes a virtual display of 1920 x 1080 by itself, also with nobody connected
+  through Screen Sharing. The app was seen and clicked there in the background, and `swift test` passes (2026-12-29). Its lock, screen saver and sleep
+  are off; it stayed unlocked in the minutes after Screen Sharing closed, and hours were not watched.
+- Not known: a locked screen, control of the whole screen on such a Mac, and a permission dialog with nobody connected.
 
 What asks for a person, and what was seen of it so far, is in `tests/manual/runs/2026-12-29-HAR-06.md`. Each run adds what it saw under *Safety*.
 Without a person there, do not start a run: the operator would wait at the first dialog.
