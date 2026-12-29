@@ -15,7 +15,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - A look gives each screen a layout per kind of item and the layers it shows. *Looks* in the status bar chooses another,
   live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06b's fades.
 - *Black* (`.`) leaves the stage on and Go goes on under it; F2 clears the slide, F1 all; *Restore*, also after a start.
-  *Update live* puts a corrected text on; ⌘Return shows a song off the list and Go returns. All cut (VSA-06a).
+  *Update live* puts a corrected text on; ⌘Return shows a song off the list and Go returns. All of it cuts.
 - A part may carry a translation per language; a box shows the first, the second, or both line by line or under each
   other, the second in its own type. It stays with its part when parts go, come or move; what nothing tells is kept and
   named. CMVERSE begins with five layouts and the looks *Service* (the first one) and *Two languages*.

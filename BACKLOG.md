@@ -109,7 +109,7 @@ draw from; the others hold an M, or a thing of their own that may have to be rev
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-06a | What takes away and brings back. Tasks: *Black* per screen, the clears and *Restore*, also after a start (M); *Update live* (S); a song off the list with ⌘Enter (S). Everything cuts; no *Logo*. | LIV-03, LIV-06, LIV-07, LIV-08 (but *Logo*), LIV-09, ENG-08 | M | doing |
+| VSA-06a | What takes away and brings back. Tasks: *Black* per screen, the clears and *Restore*, also after a start (M); *Update live* (S); a song off the list with ⌘Enter (S). Everything cuts; no *Logo*. | LIV-03, LIV-06, LIV-07, LIV-08 (but *Logo*), LIV-09, ENG-08 | M | done (2026-12-29, #90) |
 | VSA-06b | Transitions: cut or dissolve per look, item and kind, also of the clears, *Restore*, *Black* and another look. `scripts/latency.sh` again. | LIV-11, LIV-06 (its fade) | M | todo |
 | VSA-06c | Messages with blanks to fill in, and a countdown, over the slide; F5. | LIV-12, LIV-13 | M | todo |
 | VSA-06d | Rehearsal: the app's previews and the stage run, the audience and the stream stay. | LIV-10 | M | todo |
