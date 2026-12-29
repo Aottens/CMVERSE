@@ -245,3 +245,26 @@ fn sng_16_authors_copyright_tempo_a_number_and_chords_alone() {
         ])
     );
 }
+
+/// An order the file states is compared, also when it is the one the text is written in; one it does not state is not.
+#[test]
+fn sng_16_an_order_that_is_as_written_is_compared_when_the_file_states_it() {
+    let lyrics = "[V1]\n Lamps along the harbour burn for every boat\n[C]\n Come home, come home\n[V2]\n The wind may turn";
+    let file = |order: &str| {
+        let xml = format!("<song><title>Lamps</title>{order}<lyrics>{lyrics}</lyrics></song>");
+        read("x", xml.as_bytes()).unwrap().remove(0).song
+    };
+    let mut yours = file("");
+    yours.id = "a".into();
+    let plain = yours.clone();
+    yours
+        .arrangements
+        .insert("Standard".into(), "V1 C V2 C".into());
+    let stated = file("<presentation>V1 C V2</presentation>");
+    assert_eq!(
+        judge(&[yours.clone()], &stated).is,
+        Is::Changed(vec![Differs::Order])
+    );
+    assert_eq!(judge(&[plain], &stated).is, Is::Same { nearly: false });
+    assert_eq!(judge(&[yours], &file("")).is, Is::Same { nearly: false });
+}

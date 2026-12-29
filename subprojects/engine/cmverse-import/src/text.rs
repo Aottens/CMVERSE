@@ -81,7 +81,9 @@ fn footer<'a, 'b>(lines: &'a [&'b str], draft: &mut Draft) -> &'a [&'b str] {
         .iter()
         .any(|w| l.contains(w))
     };
-    let names = block.iter().position(|l| l.contains('|') && !left_out(l));
+    let names = block
+        .iter()
+        .position(|l| l.contains('|') && !left_out(l) && !rights(l));
     let names = names.or_else(|| {
         let before = at.checked_sub(1)?;
         let line = block.get(before)?;

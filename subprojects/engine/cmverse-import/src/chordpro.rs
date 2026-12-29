@@ -56,6 +56,14 @@ fn directive(line: &str) -> Option<(String, &str)> {
     Some((name.trim().to_ascii_lowercase(), value.trim()))
 }
 
+/// What comes twice: the first that is not empty stays. Gives a later one that differs, to be kept elsewhere.
+fn another<'a>(field: &mut String, value: &'a str) -> Option<&'a str> {
+    if field.is_empty() {
+        *field = value.to_string();
+    }
+    (!value.is_empty() && field != value).then_some(value)
+}
+
 /// Whether a line of the text is a directive of ChordPro.
 pub(crate) fn is_chordpro(text: &str) -> bool {
     const KNOWN: [&str; 24] = [
@@ -240,17 +248,42 @@ impl Reading {
         }
         let draft = &mut self.draft;
         match name {
-            "title" | "t" => draft.title = value.to_string(),
+            "title" | "t" => {
+                if let Some(other) = another(&mut draft.title, value) {
+                    draft.other_titles.push(other.to_string());
+                    draft
+                        .says
+                        .say("Another title is kept with the other titles.");
+                }
+            }
             "composer" | "lyricist" => draft.authors.push(value.to_string()),
             "artist" => self.artists.push(value.to_string()),
-            "copyright" => draft.copyright = value.to_string(),
-            "ccli" => draft.ccli = value.to_string(),
-            "key" if draft.key.is_none() && !value.is_empty() => {
-                draft.key = Some(value.to_string());
+            "copyright" => {
+                if let Some(other) = another(&mut draft.copyright, value) {
+                    let say = "Another copyright line is in the notes.";
+                    draft.note(format!("Copyright: {other}"), say);
+                }
             }
-            "key" => draft.note(format!("Key: {value}"), "Another key is in the notes."),
-            "tempo" => match value.parse() {
-                Ok(tempo) => draft.tempo = Some(tempo),
+            "ccli" => {
+                if let Some(other) = another(&mut draft.ccli, value) {
+                    let say = "Another CCLI number is in the notes.";
+                    draft.note(format!("CCLI: {other}"), say);
+                }
+            }
+            "key" => {
+                let mut key = draft.key.take().unwrap_or_default();
+                if let Some(other) = another(&mut key, value) {
+                    draft.note(format!("Key: {other}"), "Another key is in the notes.");
+                }
+                draft.key = (!key.is_empty()).then_some(key);
+            }
+            "tempo" if value.is_empty() => {}
+            "tempo" => match value.parse::<u32>() {
+                Ok(tempo) => {
+                    if *draft.tempo.get_or_insert(tempo) != tempo {
+                        draft.note(format!("Tempo: {tempo}"), "Another tempo is in the notes.");
+                    }
+                }
                 Err(_) => draft.note(format!("Tempo: {value}"), "The tempo is in the notes."),
             },
             "tag" => draft.tag(value),

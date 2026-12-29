@@ -527,3 +527,74 @@ fn sng_17_chordpro_a_comment_that_numbers_its_verse() {
     assert_eq!(labels(&f.song), ["V2"]);
     assert!(f.look.is_empty(), "{:?}", f.look);
 }
+
+#[test]
+fn sng_17_a_copyright_line_with_a_bar_is_no_authors() {
+    let text =
+        "T\n\n[Verse 1]\nSome words here\n\nAda Smith\nCCLI Song # 123\n© 2004 A Music | B Music\n";
+    let f = one("t.txt", text.as_bytes());
+    assert_eq!(f.song.authors, ["Ada Smith"]);
+    assert_eq!(f.song.copyright, "2004 A Music | B Music");
+}
+
+#[test]
+fn sng_17_opensong_numbered_lines_under_their_own_tag_are_sung_once() {
+    let xml = "<song><title>T</title><presentation>V1 C V1</presentation><lyrics>[V1]\n1Aaa bbb\n[C]\n Ccc</lyrics></song>";
+    let f = one("t", xml.as_bytes());
+    assert_eq!(f.song.arrangements["Standard"], "V1 C V1");
+}
+
+#[test]
+fn sng_17_openlyrics_a_verse_and_its_other_half_keep_their_places_in_the_order() {
+    let verse = |n: &str| format!("<verse name=\"{n}\"><lines>Words of {n}</lines></verse>");
+    for names in [["v1", "c", "v1a"], ["v1a", "c", "v1"]] {
+        let xml = format!(
+            "<song xmlns=\"http://openlyrics.info/namespace/2009/song\" version=\"0.9\"><properties><titles><title>T</title></titles>\
+             <verseOrder>v1 c v1a c</verseOrder></properties><lyrics>{}</lyrics></song>",
+            names.map(verse).concat()
+        );
+        let f = one("t.xml", xml.as_bytes());
+        let label = |words: &str| {
+            let part = f.song.parts.iter().find(|p| p.text == words).unwrap();
+            part.label.to_string()
+        };
+        let (one, half) = (label("Words of v1"), label("Words of v1a"));
+        assert_eq!(
+            f.song.arrangements["Standard"],
+            format!("{one} C {half} C"),
+            "{names:?}"
+        );
+    }
+}
+
+#[test]
+fn sng_17_chordpro_what_comes_twice_is_kept_and_told() {
+    let text = "{title: One}\n{title: Two}\n{copyright: 2020 Words House}\n{copyright: 2021 Music House}\n{copyright}\n\
+        {ccli: 11}\n{ccli: 22}\n{tempo: 80}\n{tempo: 90}\n{tempo: 80}\nSome words\n";
+    let f = one("t.cho", text.as_bytes());
+    let s = &f.song;
+    assert_eq!(
+        (s.title.as_str(), s.copyright.as_str()),
+        ("One", "2020 Words House")
+    );
+    assert_eq!((s.ccli.as_str(), s.tempo), ("11", Some(80)));
+    assert_eq!(s.other_titles, ["Two"]);
+    for kept in ["2021 Music House", "22", "90"] {
+        assert!(s.notes.contains(kept), "{kept}: {}", s.notes);
+    }
+    assert!(
+        !s.notes.contains("80"),
+        "the same once more is nothing new: {}",
+        s.notes
+    );
+    assert!(says(&f, "notes"), "{:?}", f.says);
+}
+
+#[test]
+fn sng_17_opensong_words_beside_numbered_ones_are_in_the_order() {
+    let xml = "<song><title>T</title><presentation>V1 C</presentation><lyrics>[V1]\n Aaa\n1Bbb\n[C]\n Ccc</lyrics></song>";
+    let f = one("t", xml.as_bytes());
+    let order = &f.song.arrangements["Standard"];
+    let sung: Vec<&str> = order.split(' ').map(|l| part(&f.song, l)).collect();
+    assert_eq!(sung, ["Aaa", "Bbb", "Ccc"], "{order}");
+}

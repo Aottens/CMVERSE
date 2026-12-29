@@ -71,6 +71,8 @@ impl Block {
         }
         let letters = self.tag.trim_end_matches(|c: char| c.is_ascii_digit());
         if !plain.trim().is_empty() {
+            // Words beside numbered ones are sung first when the order asks for this tag.
+            named.entry(tag.clone()).or_default().push(at);
             draft
                 .sections
                 .push(Section::new(section_name(&self.tag), &plain));
@@ -80,7 +82,11 @@ impl Block {
             let letters = if letters.is_empty() { "V" } else { letters };
             let own = format!("{letters}{number}");
             named.entry(own.to_lowercase()).or_insert_with(|| vec![at]);
-            named.entry(tag.clone()).or_default().push(at);
+            // `own` can be the tag itself: the order would then sing it twice.
+            let all = named.entry(tag.clone()).or_default();
+            if !all.contains(&at) {
+                all.push(at);
+            }
             draft
                 .sections
                 .push(Section::new(section_name(&own), &lines.join("\n")));
@@ -196,6 +202,7 @@ pub(crate) fn read(name: &str, song: Node) -> Result<Found, String> {
             )),
         }
     }
+    draft.ordered = !draft.sung.is_empty();
     if draft.sung.is_empty() {
         draft.sung = (0..draft.sections.len()).collect();
     }

@@ -128,6 +128,8 @@ pub(crate) struct Draft {
     pub sections: Vec<Section>,
     /// The sections as they are sung, by their place; none is each once, as written.
     pub sung: Vec<usize>,
+    /// The file states the order: it is kept even when it is as written.
+    pub ordered: bool,
     pub kept: BTreeMap<String, Vec<(PartLabel, String)>>,
     pub says: Says,
 }
@@ -285,7 +287,8 @@ impl Draft {
             return Err("There are no words in it.".into());
         }
         let mut arrangements = BTreeMap::new();
-        if !sung.is_empty() && !sung.iter().eq(parts.iter().map(|p| &p.label)) {
+        let as_written = sung.iter().eq(parts.iter().map(|p| &p.label));
+        if !sung.is_empty() && (self.ordered || !as_written) {
             let line: Vec<String> = sung.iter().map(PartLabel::to_string).collect();
             arrangements.insert("Standard".to_string(), line.join(" "));
         }

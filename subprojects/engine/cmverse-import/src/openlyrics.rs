@@ -364,10 +364,12 @@ fn sections(draft: &mut Draft, all: Vec<Verse>, order: &[String]) {
             named.insert(base, vec![at]);
             draft.sections.push(section);
         } else {
+            // A verse of that very name is what the order means by it, not its other halves too.
+            let exact = verses.iter().any(|v| v.name == base);
             for v in verses {
                 let at = draft.sections.len();
                 named.entry(v.name.clone()).or_insert_with(|| vec![at]);
-                if v.name != base {
+                if !exact {
                     named.entry(base.clone()).or_default().push(at);
                 }
                 let mut section = Section::new(verse_name(&v.name).1, &v.text);
@@ -387,6 +389,7 @@ fn sections(draft: &mut Draft, all: Vec<Verse>, order: &[String]) {
             )),
         }
     }
+    draft.ordered = !draft.sung.is_empty();
     if draft.sung.is_empty() {
         draft.sung = (0..draft.sections.len()).collect();
     }
