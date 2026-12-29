@@ -117,6 +117,40 @@ import XCTest
         XCTAssertEqual(editor.selectedRange(), NSRange(location: 5, length: 0))
     }
 
+    /// On macOS 15 SwiftUI can give the keys back to the search right after the title got them (CI's runner): the title takes them again.
+    func test_sng_15_the_title_keeps_the_keys_when_the_search_takes_them_back() throws {
+        let frame = CGRect(x: 0, y: 0, width: 300, height: 90)
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = NSHostingView(rootView: VStack {
+            TextField("Search", text: .constant("Search"))
+            TextField("Title", text: .constant("Quiet")).background(KeysInText(asked: [], atFirst: true))
+        })
+        view.frame = frame
+        window.contentView = view
+        var typed: String? { (window.firstResponder as? NSTextView)?.string }
+        var views: [NSView] = [view], fields: [NSTextField] = [], taken = false
+        view.layoutSubtreeIfNeeded()
+        while let v = views.popLast() { if let field = v as? NSTextField { fields.append(field) }; views += v.subviews }
+        let search = try XCTUnwrap(fields.first { $0.stringValue == "Search" })
+        let end = Date().addingTimeInterval(5)
+        while !taken, Date() < end {
+            RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
+            if typed == "Quiet" { taken = window.makeFirstResponder(search) }
+        }
+        XCTAssertTrue(taken)
+        XCTAssertEqual(typed, "Search")
+        while typed != "Quiet", Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        XCTAssertEqual(typed, "Quiet")
+        XCTAssertEqual((window.firstResponder as? NSTextView)?.selectedRange(), NSRange(location: 5, length: 0))
+        // Then it is the user's to go elsewhere.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertTrue(window.makeFirstResponder(search))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(typed, "Search")
+    }
+
     /// A click on *New song*: the empty song is there, its title has the keys with the cursor after what was searched, and nothing
     /// but the asking for its slides goes to the engine until *Save*.
     func test_sng_15_new_song_puts_the_cursor_in_the_title() async throws {

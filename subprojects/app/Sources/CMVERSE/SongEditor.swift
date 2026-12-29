@@ -325,15 +325,17 @@ struct KeysInText: NSViewRepresentable {
         RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view, tries: 40) } }
     }
 
-    /// A slow Mac has the text there later than that: it is tried again for 2 s, or the keys stay in the search.
+    /// Until the text still has the keys at the next look, for 2 s at most: a slow Mac has the text there later, and on macOS 15
+    /// SwiftUI can give them back to the search.
     private static func take(_ view: NSView, tries: Int) {
-        if taken(view) || tries == 0 { return }
+        if had(view) || tries == 0 { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak view] in
             MainActor.assumeIsolated { if let view { take(view, tries: tries - 1) } }
         }
     }
 
-    private static func taken(_ view: NSView) -> Bool {
+    /// Whether the text had the keys already; if not, it gets them.
+    private static func had(_ view: NSView) -> Bool {
         guard let window = view.window else { return false }
         let here = view.convert(view.bounds, to: nil)
         var views = [window.contentView].compactMap { $0 }
@@ -341,12 +343,14 @@ struct KeysInText: NSViewRepresentable {
             let editable = (v as? NSTextView).map { $0.isEditable && !$0.isFieldEditor } ?? (v as? NSTextField)?.isEditable ?? false
             // Its own bounds too: since macOS 14 what is visible of a view can be more than the view.
             if editable, here.intersects(v.convert(v.visibleRect.intersection(v.bounds), to: nil)) {
+                if window.firstResponder === v { return true }
+                if let editor = (v as? NSTextField)?.currentEditor(), window.firstResponder === editor { return true }
                 window.makeFirstResponder(v)
                 // A field takes all its text in hand: the cursor goes after it instead (SNG-15).
                 if v is NSTextField, let editor = window.firstResponder as? NSTextView {
                     editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
                 }
-                return true
+                return false
             }
             views += v.subviews
         }
