@@ -441,6 +441,46 @@ import XCTest
 
     // MARK: Languages (SNG-02)
 
+    /// FIX-113: the engine has only the saved song and what is typed now. The editor says how many parts each label had since *Save*, so
+    /// that words typed for a part that was taken out before it was saved go to no other.
+    func test_sng_02_the_engine_hears_how_many_parts_a_label_had_since_save() throws {
+        var draft = try Self.draft()
+        let most = { (d: SongDraft) in try Self.song(d.breaking)["most"] as? NSDictionary }
+        XCTAssertNil(try most(draft), "nothing seen yet")
+        draft.saw(["V1", "C"])
+        draft.saw(["V1", "C", "C"])
+        draft.saw(["C"])
+        XCTAssertEqual(try most(draft), ["V1": 1, "C": 2])
+        XCTAssertFalse(draft.changed, "seeing is no change")
+        draft.text += "\nmore"
+        XCTAssertEqual(try Self.song(draft.save())["most"] as? NSDictionary, ["V1": 1, "C": 2], "Save too")
+        draft.saved()
+        XCTAssertFalse(draft.changed)
+        XCTAssertNil(try most(draft), "saved: the library has the parts there are")
+        // A part typed and seen while Save is on its way is not in the library.
+        _ = draft.save()
+        draft.text += "\nC:\nyet more"
+        draft.saw(["C", "C"])
+        draft.saved()
+        XCTAssertEqual(try most(draft), ["C": 2])
+        draft.revert()
+        XCTAssertNil(try most(draft))
+    }
+
+    func test_sng_02_the_page_keeps_what_the_engine_answers_about_the_parts() async throws {
+        let (fake, engine, ui, desk, run) = try await open()
+        defer { run.cancel(); fake.stop(); desk.close() }
+        let answer = { (song: String, order: String) in #"{"v":1,"type":"broken","song":"\#(song)","slides":[],"refused":null,"labels":["C"],"order":\#(order)}"# }
+        fake.say(answer("morning", #"["C","C"]"#))
+        await eventually("seen") { ((try? ui.songDraft.map { try Self.song($0.breaking)["most"] }) as? NSDictionary) == ["C": 2] }
+        fake.say(answer("dawn", #"["B"]"#))
+        fake.say(answer("morning", #"["C"]"#))
+        await eventually("the last answer") { engine.broken?.order == ["C"] }
+        desk.wait()
+        let draft = try XCTUnwrap(ui.songDraft)
+        XCTAssertEqual(try Self.song(draft.breaking)["most"] as? NSDictionary, ["C": 2], "the most, and of this song only")
+    }
+
     func test_sng_02_each_language_has_a_tab_beside_the_songs_text() throws {
         var draft = try Self.draft()
         XCTAssertEqual(draft.languages, ["Dutch"])

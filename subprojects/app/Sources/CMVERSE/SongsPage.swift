@@ -31,6 +31,7 @@ struct SongsPage: View {
         // The keys go to its title (SNG-15): the search does not ask for them any more.
         .onChange(of: ui.songDraft?.id) { _, _ in if ui.songDraft?.isNew == true { focused = false } }
         .onChange(of: ui.songDraft?.breaking) { _, new in if let new { engine.send(new) } }
+        .onChange(of: engine.broken) { _, new in if let new, new.song == ui.songDraft?.id { ui.songDraft?.saw(new.order) } }
         .onChange(of: engine.link) { _, new in if new == .online { open(); ask() } }
         // Another look or layout breaks the songs anew.
         .onChange(of: engine.state?.look) { _, _ in ask() }

@@ -15,12 +15,15 @@ pub struct Typed {
     text: String,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     translations: BTreeMap<String, String>,
+    /// The most parts each label had in the editor since *Save*, the label as it is shown (SNG-02). The engine sends none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    most: BTreeMap<String, usize>,
 }
 
 impl Typed {
     /// The song that is typed, and what is wrong with its languages (SNG-02): each with the language, as
     /// `set_translation_text` says it. Parts sent beside the text count for nothing. The song as the library has it tells
-    /// whose a translation was.
+    /// whose a translation was. A label with fewer parts than there, or than `most` says, lost one: no kept word moves under it.
     pub fn read(self, library: &Library) -> (Song, Vec<(String, CoreError)>) {
         let mut song = self.song;
         let was = library.songs.get(&song.id);
@@ -34,6 +37,12 @@ impl Typed {
         {
             song.arrangements.remove(STANDARD);
         }
+        let mut most = self.most;
+        for part in &song.parts {
+            let had = song.parts.iter().filter(|p| p.label == part.label).count();
+            let seen = most.entry(part.label.to_string()).or_default();
+            *seen = had.max(*seen);
+        }
         song.set_text(&self.text);
         // A language that is no longer sent was taken out.
         let sent = |language: &String| self.translations.contains_key(language);
@@ -43,7 +52,7 @@ impl Typed {
         }
         let mut wrong = Vec::new();
         for (language, text) in &self.translations {
-            let found = song.set_translation_text(language, text);
+            let found = song.replace_translation(language, text, &most);
             wrong.extend(found.into_iter().map(|e| (language.clone(), e)));
         }
         (song, wrong)
@@ -184,6 +193,7 @@ impl Song {
             song,
             text: self.text(),
             translations,
+            most: BTreeMap::new(),
         }
     }
 
@@ -238,6 +248,17 @@ impl Song {
     /// miss one, in their order, when there are as many; else nothing tells whose they are. A part taken out leaves words
     /// over as well, but under a label that they had before: those are nobody's.
     pub fn set_translation_text(&mut self, language: &str, text: &str) -> Vec<CoreError> {
+        self.replace_translation(language, text, &BTreeMap::new())
+    }
+
+    /// `set_translation_text`, where a label with fewer parts than `most` says lost one: its words may be that part's, so
+    /// none of them moves.
+    fn replace_translation(
+        &mut self,
+        language: &str,
+        text: &str,
+        most: &BTreeMap<String, usize>,
+    ) -> Vec<CoreError> {
         let typed = read(text);
         let kept = self.kept.remove(language).unwrap_or_default();
         let had: Vec<bool> = self
@@ -266,6 +287,10 @@ impl Song {
         }
         let mut placed: Vec<usize> = Vec::new();
         for label in seen {
+            let parts = self.parts.iter().filter(|p| p.label == label).count();
+            if most.get(&label.to_string()).is_some_and(|m| parts < *m) {
+                continue;
+            }
             let free: Vec<usize> = (0..)
                 .zip(&self.parts)
                 .filter(|(_, p)| p.label == label && !p.translations.contains_key(language))

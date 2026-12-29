@@ -8,7 +8,7 @@
     clippy::indexing_slicing
 )]
 
-use cmverse_core::{Command, CoreError, Library, Service, Show, Song, Typed};
+use cmverse_core::{Command, CoreError, Library, Part, Service, Show, Song, Typed};
 use serde_json::{from_value, json, to_value, Value};
 
 fn whole() -> Value {
@@ -217,6 +217,78 @@ fn sng_02_a_kept_translation_given_another_label_goes_to_the_part_that_misses_on
     }
 }
 
+/// FIX-113: several edits come together without *Save* between them. Words typed for a part that was taken out are named and
+/// nobody's; they never go to a part that is left. `most` is what the editor saw: how many parts a label had since *Save*.
+#[test]
+fn sng_02_words_for_a_part_taken_out_before_save_never_go_to_another_with_its_label() {
+    let two = "C:\na\nC:\nb";
+    let table = [
+        // The first one's translation cleared, one typed under the second, the second taken out.
+        (two, "C:\nX\nC:", "C:\na", "C:\n\nC:\nZ", json!({})),
+        (two, "C:\nX\nC:\nY", "C:\na", "C:\n\nC:\nZ", json!({})),
+        // The first one taken out: nothing tells whose the words are.
+        (two, "C:\nX\nC:\nY", "C:\nb", "C:\n\nC:\nZ", json!({})),
+        // An unrelated kept translation taken away, one typed under the second, the second taken out.
+        (two, "C:\n\nC:\n\nB:\nW", "C:\na", "C:\n\nC:\nZ", json!({})),
+        // The same with a second part that was never saved: only the editor knows that it was there.
+        ("C:\na", "C:\nX", "C:\na", "C:\n\nC:\nZ", json!({"C": 2})),
+        (
+            "C:\na",
+            "C:\n\nB:\nW",
+            "C:\na",
+            "C:\n\nC:\nZ",
+            json!({"C": 2, "B": 1}),
+        ),
+        // Three, and two are left.
+        (
+            "C:\na\nC:\nb\nC:\nc",
+            "C:\nX\nC:\nY\nC:",
+            "C:\na\nC:\nb",
+            "C:\nX\nC:\n\nC:\nZ",
+            json!({}),
+        ),
+    ];
+    for (text, first, left, typed, most) in table {
+        let mut library = Library::default();
+        save(&mut library, text, first);
+        let read = |library: &Library| {
+            let sent = json!({"id": "s", "title": "Morning", "text": left, "translations": {"Dutch": typed}, "most": most});
+            from_value::<Typed>(sent).unwrap().read(library)
+        };
+        let (song, named) = read(&library);
+        assert!(!dutch(&song).contains(&"Z"), "{first:?} {typed:?} {most}");
+        let c: CoreError = CoreError::NoPart("C".parse().unwrap());
+        assert_eq!(named, [("Dutch".to_string(), c)], "{first:?} {typed:?}");
+        assert!(song.translation_text("Dutch").ends_with("[Chorus]\nZ"));
+        // Saved, and the text sent again as it was typed: still nobody's.
+        library.songs.insert("s".into(), song.clone());
+        assert_eq!(
+            save(&mut library, left, typed).0,
+            song,
+            "{first:?} {typed:?}"
+        );
+    }
+}
+
+/// `most` only holds words back: a label that lost no part takes a kept translation as before, and it is not saved nor sent back.
+#[test]
+fn sng_02_what_the_editor_saw_changes_nothing_else() {
+    let mut library = Library::default();
+    save(&mut library, "V1:\na\nB:\nb", "V1:\nX\nV2:\nY");
+    for most in [
+        json!({"V1": 1, "B": 1, "V2": 3}),
+        json!({"B": 0, "nonsense": 9}),
+    ] {
+        let sent = json!({"id": "s", "title": "Morning", "text": "V1:\na\nB:\nb",
+            "translations": {"Dutch": "V1:\nX\nB:\n\nB:\nY"}, "most": most});
+        let (song, named) = from_value::<Typed>(sent).unwrap().read(&library);
+        assert!(named.is_empty(), "{named:?}");
+        assert_eq!(dutch(&song), ["X", "Y"]);
+        assert!(to_value(song.typed()).unwrap().get("most").is_none());
+        assert!(to_value(&song).unwrap().get("most").is_none());
+    }
+}
+
 /// Whatever is typed: every word of a language is with one part or kept, once, and what is kept is named; the same text saved again
 /// changes nothing; and opened and saved is no change.
 #[test]
@@ -241,7 +313,26 @@ fn sng_02_no_word_of_a_language_is_lost_and_saving_twice_is_saving_once() {
                     words.push(format!("woord {n}"));
                 }
             }
+            let before = library.songs.get("s").cloned();
             let (song, named) = save(&mut library, &text, &typed);
+            // Under a label that lost a part no words move: the n-th part has the n-th text, or none (FIX-113).
+            for (n, part) in song.parts.iter().enumerate() {
+                let is = |l: &str| l == format!("{}:", part.label);
+                let of = |parts: &[Part]| parts.iter().filter(|p| p.label == part.label).count();
+                if before
+                    .as_ref()
+                    .is_some_and(|b| of(&song.parts) < of(&b.parts))
+                {
+                    let place = of(&song.parts[..n]);
+                    let lines: Vec<&str> = typed.lines().collect();
+                    let own = (0..lines.len()).filter(|i| is(lines[*i])).nth(place);
+                    let words = own
+                        .and_then(|i| lines.get(i + 1))
+                        .filter(|w| w.starts_with("woord"));
+                    let has = part.translations.get("Dutch").map(String::as_str);
+                    assert_eq!(has, words.copied(), "{text:?} {typed:?}");
+                }
+            }
             let kept = song.kept.get("Dutch").into_iter().flatten();
             let mut there: Vec<String> = kept.map(|(_, words)| words.clone()).collect();
             assert!(there.is_empty() || !named.is_empty(), "{text:?} {typed:?}");
