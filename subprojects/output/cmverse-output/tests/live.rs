@@ -1338,9 +1338,8 @@ fn edited_size(w: f64, h: f64) -> (u32, u32) {
     )
 }
 
-/// The size and the RGB pixels of a `layout_picture` message.
+/// The size and the RGB pixels of a picture message.
 fn decoded(message: &Value) -> ((u32, u32), Vec<u8>) {
-    assert_eq!(message["type"], "layout_picture", "{message}");
     let text = message["png"].as_str().unwrap();
     let bytes = data_encoding::BASE64.decode(text.as_bytes()).unwrap();
     let mut reader = png::Decoder::new(std::io::Cursor::new(bytes))
@@ -1505,6 +1504,154 @@ fn lay_08_of_layouts_asked_quickly_the_newest_is_drawn_last() {
         .collect();
     assert!(numbers.windows(2).all(|p| p[0] < p[1]), "{numbers:?}");
     daemon.silent(Duration::from_millis(300));
+}
+
+/// What the picture of a slide that is not on holds: its size inside 480 x 270, and the same painter's pixels.
+fn slide_drawn(scene: &Value) -> ((u32, u32), Vec<u8>) {
+    let scene: Scene = serde_json::from_value(scene.clone()).unwrap();
+    let layer = scene.slide.as_ref().unwrap();
+    let (w, h) = layer
+        .view
+        .as_ref()
+        .map_or((layer.width, layer.height), |v| (v.w, v.h));
+    let scale = (480.0 / f64::from(w)).min(270.0 / f64::from(h));
+    let side = |v: f32| (f64::from(v) * scale).round().max(1.0) as u16;
+    let drawing = Painter::new().draw(&scene, side(w), side(h));
+    let rgb = drawing.pixels.chunks(4).flat_map(|p| [p[0], p[1], p[2]]);
+    ((drawing.width.into(), drawing.height.into()), rgb.collect())
+}
+
+/// The next `slide_picture`; anything else that comes first is passed by.
+fn slide_picture(link: &mut Link) -> Value {
+    loop {
+        let message = link.message();
+        if message["type"] == "slide_picture" {
+            return message;
+        }
+    }
+}
+
+fn ready(id: &str, scene: &Value) -> Value {
+    json!({"id": id, "scene": scene})
+}
+
+#[test]
+fn ui_08_the_pictures_of_slides_are_the_painters_small_ones_in_the_order_asked_and_on_no_screen() {
+    let dir = folder();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let output = output(listener.local_addr().unwrap().port(), &dir, &[]);
+    let mut daemon = Link::output(&listener);
+    daemon.next();
+    let on = scene("On the screen");
+    daemon.send(
+        json!({"v": 1, "type": "scenes", "leading": "room", "screens": {
+        "room": {"now": {"id": "a", "scene": on}, "next": null}}}),
+    );
+    output.shows(&on);
+    daemon.until(|m| m["on"] == json!({"room": "a"}));
+    // A wide canvas, a tall one, and a zone of a wide one, as a leading screen may show it.
+    let of = |w: f64, h: f64| {
+        json!({"slide": {"width": w, "height": h, "safe": 0.05, "boxes": [
+            {"x": w * 0.1, "y": h * 0.1, "w": w * 0.8, "h": h * 0.8, "text": "Not on"}]}})
+    };
+    let mut zone = of(3840.0, 1080.0);
+    zone["slide"]["view"] = json!({"x": 1920.0, "y": 0.0, "w": 1920.0, "h": 1080.0});
+    let asked = [
+        ("s1", scene("The first"), (480, 270)),
+        ("s2", of(5760.0, 1080.0), (480, 90)),
+        ("s3", of(1080.0, 1920.0), (152, 270)),
+        ("s4", zone, (480, 270)),
+    ];
+    let slides: Vec<Value> = asked.iter().map(|(id, s, _)| ready(id, s)).collect();
+    daemon.send(json!({"v": 1, "type": "draw_slides", "slides": slides}));
+    for (id, scene, size) in &asked {
+        let picture = slide_picture(&mut daemon);
+        assert_eq!((&picture["v"], &picture["id"]), (&json!(1), &json!(id)));
+        let seen = decoded(&picture);
+        assert_eq!(seen.0, *size, "{id}");
+        assert!(
+            seen == slide_drawn(scene),
+            "{id}: not the painter's picture"
+        );
+    }
+    // The screen still shows its scene, and the answer names nothing of the slides.
+    daemon.silent(Duration::from_millis(300));
+    assert!(output.seen() == drawn(&on), "the screen changed");
+}
+
+#[test]
+fn ui_08_newer_slides_take_the_place_of_those_not_drawn_yet() {
+    let dir = folder();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let _output = output(listener.local_addr().unwrap().port(), &dir, &[]);
+    let mut daemon = Link::output(&listener);
+    daemon.next();
+    // Slow ones: each is fitted with all the texts of a long item.
+    let texts: Vec<String> = (0..40)
+        .map(|n| format!("{n} {}", "a long line of the slide ".repeat(12)))
+        .collect();
+    let slow = |n: usize| {
+        json!({"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": [
+            {"x": 160, "y": 140, "w": 1600, "h": 800, "text": texts[n], "style": {"same_size": true, "fill_box": true},
+             "same_size_as": texts}]}})
+    };
+    let many: Vec<Value> = (0..16)
+        .map(|n| ready(&format!("old{n}"), &slow(n)))
+        .collect();
+    daemon.send(json!({"v": 1, "type": "draw_slides", "slides": many}));
+    assert_eq!(slide_picture(&mut daemon)["id"], "old0");
+    daemon.send(json!({"v": 1, "type": "draw_slides", "slides": [ready("new", &scene("New"))]}));
+    let mut old = 0;
+    while slide_picture(&mut daemon)["id"] != "new" {
+        old += 1;
+    }
+    // Those on their way when the newer came, not the row.
+    assert!(old < 8, "{old} of the old ones came first");
+    daemon.silent(Duration::from_millis(500));
+    // None wanted any more ends it too.
+    daemon.send(json!({"v": 1, "type": "draw_slides", "slides": many}));
+    assert_eq!(slide_picture(&mut daemon)["id"], "old0");
+    daemon.send(json!({"v": 1, "type": "draw_slides", "slides": []}));
+    daemon.send(json!({"v": 1, "type": "draw_slides", "slides": [ready("end", &scene("End"))]}));
+    let mut old = 0;
+    while slide_picture(&mut daemon)["id"] != "end" {
+        old += 1;
+    }
+    assert!(old < 8, "{old} of the old ones came first");
+}
+
+#[test]
+fn lay_08_a_layout_being_edited_goes_before_the_slides_that_wait() {
+    let dir = folder();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let _output = output(listener.local_addr().unwrap().port(), &dir, &[]);
+    let mut daemon = Link::output(&listener);
+    daemon.next();
+    let many: Vec<Value> = (0..16)
+        .map(|n| {
+            ready(
+                &format!("s{n}"),
+                &scene(&"a long line of the slide ".repeat(40 + n)),
+            )
+        })
+        .collect();
+    daemon.send(json!({"v": 1, "type": "draw_slides", "slides": many}));
+    daemon.send(
+        json!({"v": 1, "type": "draw_layout", "layout": "l", "id": "e", "scene": scene("Edited")}),
+    );
+    let (mut before, mut slides) = (None, 0);
+    while slides < 16 {
+        let message = daemon.message();
+        match message["type"].as_str() {
+            Some("layout_picture") => before = Some(slides),
+            Some("slide_picture") => slides += 1,
+            _ => {}
+        }
+    }
+    assert!(
+        before.is_some_and(|n| n < 8),
+        "{before:?} slides came before the layout"
+    );
 }
 
 /// FIX-89: the log is read while it is written, and a line goes into it in pieces.

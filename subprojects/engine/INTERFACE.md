@@ -122,6 +122,28 @@ that comes later has none until it asks again.
 - `layout`: the id of the layout being edited, as `draw_layout` gave it. `id`: the scene drawn, as in *Scenes*.
 - `png`: the layout at its real proportion, as large as fits in 1920 × 1080, as an RGB PNG in base64.
 
+## The pictures of slides, from the daemon
+The pictures of slides that are not on (UI-08, SNG-05, LAY-10): what a click on each would put on the leading screen, in the look of the
+open service. Two messages, no state, and nothing on a screen changes for them.
+
+```json
+{"v": 1, "type": "slide_ids", "item": "song1", "song": null, "slides": [{"index": 0, "text": "The morning …", "id": "5d1e…"}]}
+```
+
+- The answer to `watch_slides`, to the app that sent it alone, and again each time one of these slides would be drawn otherwise or has
+  another text: an edit, another break, look or layout. It comes after the `state` or the `broken` of the same change.
+- `item` or `song`: as asked, the other `null`. `slides`: those asked that are there, in the order asked. `text`: as in the `state` or the
+  `broken`; a picture belongs to a slide only while this is its text. `id`: the scene, as in *Scenes*; `null` when the leading screen
+  shows no slide (a blank, a look without the slide layer) or cannot draw it: it has no picture.
+- Slides with the same `id` have the same picture, and an `id` always means the same picture: an app may keep it, also while there is no output.
+
+```json
+{"v": 1, "type": "slide_picture", "id": "5d1e…", "png": "iVBORw0KGgo…"}
+```
+
+- The output's message (below), passed on unchanged to every app that asked for this `id` with `draw_slides` and has not had it. Not
+  kept. `png`: the slide at its real proportion, as large as fits in 480 × 270, as an RGB PNG in base64; `null` when it cannot be drawn.
+
 ## A song being edited, from the daemon
 Two answers for the song editor (SNG-05), each to the app that asked alone; they are no state and nothing on a screen changes for them.
 
@@ -168,6 +190,8 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
 | `{"v": 1, "cmd": "layout", "layout": {"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}}` | Saves a whole layout from the editor (LAY-08), in place of the one of that id. A layout the core refuses (a size outside 16 to 16384, a zone outside the layout, boxes over each other on a stage layout) is a line in `messages` and nothing is saved; one that works takes the line away. Refused while *Lock screens* is on. A malformed layout is a fault of the app. Changes nothing that is live: the screens draw it from the next live command (ENG-02). Goes to the library (ENG-09) within a second. |
 | `{"v": 1, "cmd": "remove_layout", "layout": "full"}` | Removes the layout of that id (LAY-08), unless a look uses it: that is a line in `messages` naming the look. An id that is not there changes nothing. Refused while *Lock screens* is on. Goes to the library, and its id is never begun again (LAY-09). |
 | `{"v": 1, "cmd": "draw_layout", "layout": {"id": "full", "name": "Full text", "width": 1920, "height": 1080, "boxes": []}, "slide": {"item": "song1", "index": 2}}` | Has the output draw a layout being edited, for the editor's picture (LAY-08): with that slide of the open service, or, with `slide` `null` or left out or a slide the service does not have, the slide of the open service with the most characters (chord marks of a song not counted, the first of equal ones), or without any slide a made-up text. The layout is not checked, saved or put in the library, and nothing on a screen changes; also while *Lock screens* is on. Its picture comes as `layout_picture`. Not answered; without an output nothing happens. A malformed layout is a fault of the app. |
+| `{"v": 1, "cmd": "watch_slides", "item": "song1", "slides": [0, 1, 2]}` | Names the slides this app has in sight, counted from 0: of an item of the open service, or with `"song": "morning"` in place of `item` those of the song this app last sent with `break_song`, as typed there. Answered by a `slide_ids` to this app, now and after each change of them. In place of the slides it named before; `[]` ends it. Of more than 200 the first 200 count. An item or song that is not there has no slides. Also while *Lock screens* is on. |
+| `{"v": 1, "cmd": "draw_slides", "ids": ["5d1e…"]}` | Has the output draw these of the last `slide_ids`, in this order: each comes as a `slide_picture`. In place of what this app asked before and has not had. Of more than 16 the first 16 count: ask the next when these are there. An id that is not in the last `slide_ids` is left out. Without an output they are drawn when there is one. Not answered. Also while *Lock screens* is on. |
 | `{"v": 1, "cmd": "lock", "on": true}` | Closes (`true`) or opens (`false`) *Lock screens* (OUT-09). While it is on, `routes`, `layout`, `remove_layout`, `test` and `identify` are refused with a line in `messages`. |
 | `{"v": 1, "cmd": "test", "output": "Wall", "on": true}` | Puts the test picture on an output of `outputs` in place of its routes, or takes it away (OUT-08); `""` is the one output until a route is set. Go goes on underneath. An output that is not there changes nothing; one that goes from the routes loses its test picture. Not saved: after a start every test picture is off. Changes nothing that is live. |
 | `{"v": 1, "cmd": "identify", "display": "0610-a050-00000001-1"}` | Puts the number of a display of `displays`, with its name, size and rate, in the middle of it for 5 s (OUT-02): passed on to every output as `identify`. Changes no state, so it is not answered. |
@@ -310,6 +334,26 @@ new connection. It changes nothing the output says in its answer.
 `layout` and `id` as in `draw_layout`. `png`: the scene at its real proportion, as large as fits in 1920 × 1080 (a 3840 × 1080 layout is
 1920 × 540; each side at least 1 pixel, rounded), as an RGB PNG in base64. A picture of more than 768 KiB is not sent. A `layout_picture`
 without a `layout`, `id` or `png` gets an `error`.
+
+## Slides to draw small, from the daemon
+
+```json
+{"v": 1, "type": "draw_slides", "slides": [{"id": "5d1e…", "scene": {"slide": {"width": 1920, "height": 1080, "safe": 0.05, "boxes": […]}}}]}
+```
+
+The pictures of slides that are not on (UI-08, SNG-05): scenes as in *Scenes*, of all apps that asked. The output draws them one by one in
+this order to memory, with the same painter as the screens (LAY-10), never on a display and never on a thread that feeds one. A newer
+message takes the place of what is not drawn yet; `[]` ends it. A `draw_layout` goes first. Sent again to an output that connects,
+after its first answer, for what is still asked. It changes nothing the output says in its answer.
+
+## The picture of a slide, from the output
+
+```json
+{"v": 1, "type": "slide_picture", "id": "5d1e…", "png": "iVBORw0KGgo…"}
+```
+
+`png`: the scene (its `view` when it has one) at its real proportion, as large as fits in 480 × 270 (each side at least 1 pixel, rounded),
+as an RGB PNG in base64; `null` when it cannot be drawn, so that nobody waits for it. Without an `id` or a `png` it gets an `error`.
 
 ## Identify, from the daemon
 

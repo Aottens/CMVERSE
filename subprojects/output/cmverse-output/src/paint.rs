@@ -54,17 +54,20 @@ pub fn size(width: f32, height: f32, limit: u32) -> (u16, u16) {
     (fit(w), fit(h))
 }
 
-/// The size the picture of a layout being edited is drawn at (LAY-10): its own shape, scaled to fit inside 1920 x 1080.
-/// A scene with no slide is 1920 x 1080.
-pub fn edit_size(scene: &Scene) -> (u16, u16) {
+/// The size a picture for the apps is drawn at: the scene's own shape (its view's when it has one), as large as fits
+/// inside `bounds`: 1920 x 1080 for a layout being edited (LAY-10), 480 x 270 for a slide that is not on (UI-08). A scene
+/// with no slide is 16:9.
+pub fn size_within(scene: &Scene, bounds: (u16, u16)) -> (u16, u16) {
     let (w, h) = scene.slide.as_ref().map_or((1920.0, 1080.0), |l| {
-        (f64::from(l.width), f64::from(l.height))
+        let (w, h) = l.view.as_ref().map_or((l.width, l.height), |v| (v.w, v.h));
+        (f64::from(w), f64::from(h))
     });
     let ok = |v: f64| if v.is_finite() && v > 0.0 { v } else { 1.0 };
     let (w, h) = (ok(w), ok(h));
-    let scale = (1920.0 / w).min(1080.0 / h);
-    let fit = |v: f64| (v * scale).round().clamp(1.0, 1920.0) as u16;
-    (fit(w), fit(h))
+    let (bw, bh) = (f64::from(bounds.0), f64::from(bounds.1));
+    let scale = (bw / w).min(bh / h);
+    let fit = |v: f64, most: f64| (v * scale).round().clamp(1.0, most) as u16;
+    (fit(w, bw), fit(h, bh))
 }
 
 /// The size to draw a scene at, and the line for the operator when that is smaller than its canvas. A scene with no
