@@ -189,6 +189,24 @@ fn sing(order: &str, named: &HashMap<String, Vec<usize>>, draft: &mut Draft) {
             )),
         }
     }
+    // An order that names nothing is not followed: every part is then sung.
+    if draft.sung.is_empty() {
+        return;
+    }
+    let label_at = |i: &usize| of.get(*i).copied().flatten().map(|l| l.to_string());
+    // Sung ones first, so that what is left is new: each part once, as written.
+    let mut told: HashSet<String> = draft.sung.iter().filter_map(label_at).collect();
+    let left: Vec<String> = of
+        .iter()
+        .flatten()
+        .map(ToString::to_string)
+        .filter(|l| told.insert(l.clone()))
+        .collect();
+    if !left.is_empty() {
+        draft
+            .says
+            .look(format!("The order leaves out {}.", left.join(", ")));
+    }
 }
 
 pub(crate) fn read(name: &str, song: Node) -> Result<Found, String> {

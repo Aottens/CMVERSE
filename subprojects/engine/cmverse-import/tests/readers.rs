@@ -647,3 +647,23 @@ fn sng_17_opensong_the_order_takes_the_tag_as_typed_first() {
     assert_eq!(order(&f.song), "V1");
     assert!(look(&f, "C2"), "{:?}", f.look);
 }
+
+/// FIX-139: a part with words that the order never sings is named.
+#[test]
+fn sng_17_opensong_a_part_the_order_leaves_out_is_named() {
+    let f = opensong("V C V C", "[V]\n One\n[C]\n Sing\n[V]\n Two");
+    assert_eq!(order(&f.song), "V1 C V1 C");
+    assert!(look(&f, "order leaves out V2."), "{:?}", f.look);
+    let f = opensong("V1", "[V1]\n One\n[C]\n Sing\n[B]\n Hold\n[T]\n");
+    assert!(look(&f, "order leaves out C, B."), "{:?}", f.look);
+    for (order, lyrics) in [
+        ("V1 C", "[V1]\n One\n[C]\n Sing"),
+        // The same words twice are one part; without an order every part is sung.
+        ("V1 C", "[V1]\n One\n[C]\n Sing\n[C]\n Sing"),
+        ("", "[V1]\n One\n[C]\n Sing"),
+        ("X", "[V1]\n One\n[C]\n Sing"),
+    ] {
+        let f = opensong(order, lyrics);
+        assert!(!look(&f, "leaves out"), "{order}: {:?}", f.look);
+    }
+}
