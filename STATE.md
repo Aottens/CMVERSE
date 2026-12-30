@@ -40,8 +40,9 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 
 ## Next
 1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
-2. The fix rows wait for that version's block (ARV-14): FIX-115 with 116 (decided), 61, 68, 71 to 74, 79 to 81, 83,
-   106, 118, 119, 125, 131 to 134. Before a first service: FIX-104 (a blocker), 102; before an OpenSong import: FIX-130.
+2. The fix rows wait for that version's block (ARV-14): FIX-115 with 116, 126 and 127 (decided), 61, 68, 71 to 74,
+   79 to 81, 83, 106, 118, 119, 125, 131 to 134. Before a first service: FIX-104 (a blocker), 102; before an OpenSong
+   import: FIX-130.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -60,7 +61,6 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
-- A part beside the order, then put in it: Go on after it (advice) or back (FIX-126)? A copy of what follows (FIX-127)?
 - IDEA-02, IDEA-03 and IDEA-05: phases and questions (`IDEAS.md`). The price of the family; contributor agreement.
 - ENG-07's 3 s: do GitHub's machines judge it at all? First what took 6.8 s on Windows once (FIX-124; ARV-21).
 - LAY-08: *Fill the box*, opacity, radius? Image, clock, countdown, rights come with VSA-02d.
