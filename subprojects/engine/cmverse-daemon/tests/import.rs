@@ -319,6 +319,26 @@ fn sng_18_a_title_with_a_dot_in_it_is_no_ending() {
     assert_eq!(rows(&found, "new").len(), 1, "{found}");
 }
 
+/// FIX-145: two files without a title, called alike but for the number after the dot, are two songs by name.
+#[test]
+fn sng_18_a_title_from_a_name_keeps_the_number_after_its_dot() {
+    let dir = folder();
+    for name in ["Psalm 119.1", "Psalm 119.2"] {
+        let song = format!("<song><lyrics>[V1]\n The words of {name} go on</lyrics></song>");
+        std::fs::write(dir.join(name), song).unwrap();
+    }
+    let daemon = Daemon::start(&fixture());
+    let mut app = daemon.app();
+    app.state();
+    let found = list(&mut app, &[&dir]);
+    let mut names: Vec<&str> = rows(&found, "new")
+        .iter()
+        .map(|r| r["title"].as_str().unwrap())
+        .collect();
+    names.sort_unstable();
+    assert_eq!(names, ["Psalm 119.1", "Psalm 119.2"], "{found}");
+}
+
 /// A thousand files against ten thousand songs: listed and saved within 10 s each, and Go as fast as ever meanwhile.
 #[test]
 fn sng_18_go_is_never_held_up_by_a_thousand_songs() {

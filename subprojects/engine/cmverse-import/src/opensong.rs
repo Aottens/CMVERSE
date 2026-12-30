@@ -189,13 +189,17 @@ fn sing(order: &str, named: &HashMap<String, Vec<usize>>, draft: &mut Draft) {
             )),
         }
     }
-    // An order that names nothing is not followed: every part is then sung.
-    if draft.sung.is_empty() {
-        return;
-    }
     let label_at = |i: &usize| of.get(*i).copied().flatten().map(|l| l.to_string());
     // Sung ones first, so that what is left is new: each part once, as written.
     let mut told: HashSet<String> = draft.sung.iter().filter_map(label_at).collect();
+    // An order that finds no words is not followed: every part is then sung.
+    if told.is_empty() {
+        // One that is too long stays, so that the song is refused.
+        if draft.sung.len() <= LINE_LIMIT {
+            draft.sung.clear();
+        }
+        return;
+    }
     let left: Vec<String> = of
         .iter()
         .flatten()

@@ -5,6 +5,27 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-30 — An import names what it passes by in a song's order (FIX-147, FIX-148, owner)
+
+**Decision:** as advised (owner: "Akkoord, meld het voortaan bij de import"). In OpenLyrics the row names each name of the order that is passed by and
+each part with words that is never sung, as OpenSong's does (FIX-147). An order that finds no words is not followed and the row says so, in both
+formats by the same rule (FIX-148). The order itself stays as it is. Built in a PR of its own.
+**Why:** nothing is dropped in silence (SNG-17), and naming needs no guess about what the writer meant.
+**Alternatives considered:** leaving it silent, as the words are in the song.
+**Reversal trigger:** real files in which so much is named that the remark is no longer read.
+
+## 2026-12-30 — Three rare files of an import: an empty whole verse, an order without words, a title from a name (FIX-143 to FIX-145, owner)
+
+**Decision:** the designs of the three rows, as they stood (asked whether to repair them as on the list, the owner: "Ja, repareer die drie in een
+aparte PR, nieuwe sessie ook"). An OpenLyrics `v1` without words beside `v1a` and `v1b` is the whole verse in the order, unless the order also names
+a half with words (FIX-143). An OpenSong order that finds no words is not followed and names nothing as left out (FIX-144). One function says
+what a file's ending is, for reading a folder and for a title taken from the name (FIX-145).
+**Why:** none needs a guess, and the third can no longer differ between its two places.
+**The session's own choices:** a title keeps the dot of `Amen.`, as the file is called so; `St.Patrick` without a title inside is still *St*, as
+`.Patrick` is an ending by that rule.
+**Alternatives considered:** the dot of `Amen.` taken off, which needs a rule of its own beside the one for endings.
+**Reversal trigger:** real files without a title whose names are cut short.
+
 ## 2026-12-30 — What an import does with a part left out, an empty half and a number after a dot (FIX-139, FIX-140, FIX-146, owner)
 
 **Decision:** three answers to choices of ARV-21, all as advised (owner: "Neem de adviezen over"). A part with words that OpenSong's order leaves

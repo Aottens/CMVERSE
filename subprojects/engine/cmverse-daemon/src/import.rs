@@ -680,12 +680,8 @@ impl Job {
                 continue;
             }
             let song_file = || {
-                // OpenSong's files are called as the song is, so a title's dot (`Mt. Zion`, `Psalm 119.1`) starts no
-                // ending: what has a space in it, or is only digits (also: nothing), is none.
-                let ending = path.extension().filter(|e| {
-                    let e = e.to_string_lossy();
-                    !e.contains(' ') && !e.chars().all(|c| c.is_ascii_digit())
-                });
+                let name = path.file_name().map(|n| n.to_string_lossy());
+                let ending = name.as_deref().and_then(cmverse_import::ending);
                 ending.is_none_or(|e| ENDINGS.iter().any(|x| e.eq_ignore_ascii_case(x)))
             };
             if kind.is_dir() {

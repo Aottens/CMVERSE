@@ -12,6 +12,9 @@ On one display: `scripts/try.sh window`. The songs in `subprojects/engine/cmvers
 - [ ] A folder with OpenSong files named as the song, one with a dot in its title (`1. Amazing Lamp`): each is in the list, none is passed by.
   One without a space after its dot (`St.Patrick`) is counted as passed by; chosen as a file it is read.
 - [ ] An OpenSong song whose order leaves out a part: its row names that part.
+- [ ] An OpenSong song whose order names only a part without words: every part is in the song, and nothing is named as left out.
+- [ ] An OpenLyrics song with an empty `v1` beside `v1a` and `v1b`, order `v1 c1 v1`: after *Import* the order is `V1 C V1`.
+- [ ] `Psalm 119.1`, `Psalm 119.2` and `Amen.`, OpenSong files without a `<title>`: they are listed by those whole names.
 - [ ] An OpenSong song with the tag `[C]` and `C1` in its order: after *Import* the chorus is in the order, each time.
 - [ ] An OpenLyrics song with a translation of `v1b` only, on a screen with two languages: the translation stands under its own words.
 

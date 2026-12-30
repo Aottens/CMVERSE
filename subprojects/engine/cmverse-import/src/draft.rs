@@ -361,13 +361,24 @@ impl Draft {
     }
 }
 
+/// What stands after the last dot of a file's name, a bare name without its folder.
+///
+/// OpenSong's files are called as the song is, so a title's dot (`Mt. Zion`, `Psalm 119.1`) starts no ending: what has
+/// a space in it, or is only digits (also: nothing), is none.
+pub fn ending(name: &str) -> Option<&str> {
+    let (stem, ending) = name.rsplit_once('.')?;
+    let none =
+        stem.is_empty() || ending.contains(' ') || ending.chars().all(|c| c.is_ascii_digit());
+    (!none).then_some(ending)
+}
+
 /// The file's name without its folder and its ending.
 fn file_title(name: &str) -> &str {
     let name = name.rsplit(['/', '\\']).next().unwrap_or(name);
-    match name.rsplit_once('.') {
-        Some((stem, ending)) if !stem.is_empty() && !ending.contains(' ') => stem.trim(),
-        _ => name.trim(),
-    }
+    ending(name)
+        .and_then(|e| name.strip_suffix(e)?.strip_suffix('.'))
+        .unwrap_or(name)
+        .trim()
 }
 
 /// Each word of a line with the column, in characters, where it begins.
