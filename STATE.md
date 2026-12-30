@@ -61,7 +61,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
 - FIX-104 with FIX-102: which of two displays of one kind is an output's, when nothing tells? A card first (ARV-21).
-- ENG-07's 3 s and SNG-18's 10 s: do GitHub's machines judge them at all? First what they wait for (FIX-124, FIX-141).
+- SNG-18's 10 s on GitHub: its disk is the limit, Go is free. Advice: the seconds on the Mac before each PR (FIX-141).
+- ENG-07's 3 s on GitHub: one stall in 400 starts. Advice: it judges on, red after three slow starts (FIX-124).
 - LAY-08: *Fill the box*, opacity, radius? IDEA-02, 03, 05 (`IDEAS.md`). The family's price; contributor agreement.
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
 
