@@ -5,6 +5,18 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-30 — OpenSong's order goes by what a part is read as, and halves with other languages stay apart (FIX-135, FIX-136, owner)
+
+**Decision:** two answers to a choice of ARV-21, both as advised (owner: "Akkoord"). A name in OpenSong's order is the tag typed so, else the
+part that is read as that one: no number is 1, a bare number is a verse (FIX-135). OpenLyrics' `v1a` and `v1b` become one part only when they
+have the same languages; otherwise each stays a part of its own, so a translation never comes under other words (FIX-136).
+**Why:** neither needs a guess. The first left a chorus unsung that was in the song, the second put a translation under the wrong words.
+**The session's own choices:** what a part is read as is the label it gets here, so `V2` finds the second of two `[V]`; a translation without
+words is none; a half that stays apart gets the next free number, as when the order names the halves apart.
+**Alternatives considered:** tags and order spelled alike before they are compared, which loses a song with both `[C]` and `[C1]`; halves
+always joined, with blank lines in place of the missing translation.
+**Reversal trigger:** real files in which one of the two brings a wrong order or too many parts.
+
 ## 2026-12-30 — Where Go goes on after a part from beside the order, and what follows a song off the list (FIX-126, FIX-127, owner)
 
 **Decision:** two answers to a choice of ARV-21, both as advised. A part that is shown from beside the arrangement and is then put in it:
