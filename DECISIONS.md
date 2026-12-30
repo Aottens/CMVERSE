@@ -5,6 +5,15 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-30 — An import names what it passes by in a song's order (FIX-147, FIX-148, owner)
+
+**Decision:** as advised (owner: "Akkoord, meld het voortaan bij de import"). In OpenLyrics the row names each name of the order that is passed by and
+each part with words that is never sung, as OpenSong's does (FIX-147). An order that finds no words is not followed and the row says so, in both
+formats by the same rule (FIX-148). The order itself stays as it is. Built in a PR of its own.
+**Why:** nothing is dropped in silence (SNG-17), and naming needs no guess about what the writer meant.
+**Alternatives considered:** leaving it silent, as the words are in the song.
+**Reversal trigger:** real files in which so much is named that the remark is no longer read.
+
 ## 2026-12-30 — Three rare files of an import: an empty whole verse, an order without words, a title from a name (FIX-143 to FIX-145, owner)
 
 **Decision:** the designs of the three rows, as they stood (asked whether to repair them as on the list, the owner: "Ja, repareer die drie in een
