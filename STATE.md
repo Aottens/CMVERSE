@@ -40,8 +40,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 
 ## Next
 1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
-2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version goes out (ARV-14). First FIX-104 (a
-   blocker) with 102, and FIX-130, 135, 136 (import). Decided: FIX-115 with 116, 126, 127. A choice first: FIX-121, 122, 124.
+2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
+   102; 130, 135, 136 (import). Decided: 115, 116, 126, 127. A choice first, see below: 121, 122, 124, 128, 129, 137.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
