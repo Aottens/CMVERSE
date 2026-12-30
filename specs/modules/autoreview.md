@@ -12,6 +12,7 @@ for the wrong reasons (owner: "ja, alle vier"), **approved by the owner 2026-11-
 added 2026-11-15 after #317, whose reviewers had not reported when the review returned (owner: "ja, bouwen"), **approved by the
 owner 2026-11-15**. ARV-20 added 2026-12-22, after Mac jobs that found no machine made green PRs red (owner: "Ja, maak die PR").
 ARV-14 amended and ARV-21 added 2026-12-29, asked for by the owner; text checked by the spec reader.
+ARV-14 amended again 2026-12-30 (owner: "We moeten fixes ook niet doorschuiven!").
 
 The owner reviews and merges every PR (gate 2) but cannot catch a defect by reading a diff (DECISIONS 2026-10-24).
 A reviewer on GitHub that did not write the code, and a fixed rule that decides from its findings and the paths,
@@ -131,9 +132,16 @@ stays readable afterwards (sources in IDEA-57).
   against the code; one that is no defect is closed `done (<date>, not a defect)` without a change.
   Amended (owner, 2026-12-29): new functions go before small fixes. A row is built at once only when its defect, in
   normal use, puts something wrong on a screen or loses a picture or text, when it blocks the version that can be used
-  at the desk, or when the owner is troubled by it. Every other row waits for the one fix block of a release or trial
-  version: one build of at most three rows, those that weigh most, and the others wait for the next version's. FIX-104 with
-  FIX-102 stays compulsory before the first service, and begins with the choice of ARV-21. This is about rows: what the
+  at the desk, or when the owner is troubled by it. Every other row waits for the fixes before the release or
+  trial version. Amended (owner, 2026-12-30): **no fix moves on to a next version.** The order before a tag is: the functions of that
+  version are in; the operator run (OPR-17), the hand check of the whole version and the checklists of `tests/hardware/` that the owner
+  chooses for it are done; every open row is built, those from the tests and from the reviews of these fixes too, in as many builds of at
+  most three rows as it takes, one after another; then the tag. A row is still open at the tag only when the owner said so for that
+  row, with the date and the reason in it. That goes also for a row that belongs to a later function or waits for something to happen
+  again. A row that waits for a choice (ARV-21) is put to the owner before these builds begin. A `gate3` row is built; it is named
+  to the owner at the tag. An urgent repair may go out alone on the owner's word (OPR-17); the other rows then stay due at the next ordinary
+  tag. FIX-104 with FIX-102 falls under this too, begins with the choice of ARV-21, and is in any case done before the first service.
+  This is about rows: what the
   review of a PR finds in that same PR is still fixed there (ARV-11).
 - **ARV-21** The same place twice. When a second finding or fix lands on the same function or the same behaviour, patching
   stops there. The same behaviour is the same sentence of a criterion; a file or a page is no place. A place is counted over
