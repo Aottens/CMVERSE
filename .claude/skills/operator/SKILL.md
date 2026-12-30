@@ -42,9 +42,11 @@ after it with `release_full_control`.* Without it: *Leave those: write down what
 `<folder>/brief.md`, and check it: `grep -ciE "projects/|backlog|specs|state\.md|FIX-|VSA-" <folder>/brief.md` is 0.
 
 ## 3. The operator
-- `mcp__ccd_session__start_session` with `initiation` "user_asked", `context` "fresh", `cwd` `<folder>/desk` (an empty folder), `use_worktree` false, your own
+- `mcp__ccd_session__start_session` with `initiation` "user_asked", `context` "fresh", `cwd` `/private<folder>/desk` (an empty folder; the app refuses `/tmp`, which is a link), `use_worktree` false, your own
   model, `title` "Operator: <scenario>", the brief as `prompt`, and as `background` only: *You are asked in as an operator for one job at a desk that is not
   yours. All you need is in the text; there is no project to look at, no notes to read, nothing to commit and nobody to ask.*
+- It starts only on a message that the owner types on this Mac itself (Screen Sharing will do): not over Remote Control, and not in the turn that the first
+  operator's report begins. So ask for that message for each scenario, and say that a request for the whole screen waits about five minutes for an answer.
 - Its report comes back when it ends. Do not touch the app meanwhile, and do not help. An "interrupt" that the owner did not make: ask the owner, then tell
   it to go on.
 - Cannot such a session be started? Then the Agent tool, `general-purpose`, the brief as the whole prompt; write under *Safety* that it had the

@@ -39,7 +39,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
+1. The owner orders what follows the first operator run: VSA-04h (undo, Delete), VSA-12 (adding by typing), or fixes.
 2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
 
@@ -54,6 +54,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - Nothing.
 
 ## Owner to decide
+- IDEA-09: say what GO brings next, and from the top again (both operators missed it). IDEA-10: what a save says.
 - SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
 - SNG-17, advice: a ChordPro remark names the section it is in or before, never asks it again (FIX-128, 129, 137).
 - SNG-02: a field per part for a translation, so nothing guesses whose it is? A card first (FIX-121, FIX-122; ARV-21).
