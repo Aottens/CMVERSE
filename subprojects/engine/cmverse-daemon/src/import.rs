@@ -680,7 +680,10 @@ impl Job {
                 continue;
             }
             let song_file = || {
-                let ending = path.extension();
+                // OpenSong's files are called as the song is, so a title's dot (`Mt. Zion`) starts no ending.
+                let ending = path
+                    .extension()
+                    .filter(|e| !e.is_empty() && !e.to_string_lossy().contains(' '));
                 ending.is_none_or(|e| ENDINGS.iter().any(|x| e.eq_ignore_ascii_case(x)))
             };
             if kind.is_dir() {

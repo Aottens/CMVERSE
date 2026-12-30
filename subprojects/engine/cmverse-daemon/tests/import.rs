@@ -277,6 +277,41 @@ fn sng_18_hidden_files_links_and_deep_folders() {
     assert_eq!(found["deeper"], 1, "{found}");
 }
 
+/// FIX-130: OpenSong's files are called as the song is and have no ending, also when the title has a dot.
+#[test]
+fn sng_18_a_title_with_a_dot_in_it_is_no_ending() {
+    let dir = folder();
+    let named = ["1. Amazing Lamp", "St. Patrick", "Mt. Zion No. 2"];
+    // Windows takes no name that ends in a dot.
+    let named = named.into_iter().chain((!cfg!(windows)).then_some("Amen."));
+    let mut titles: Vec<&str> = named.collect();
+    let write = |name: &str| {
+        let song = format!(
+            "<song><title>{name}</title><lyrics>[V1]\n The words of {name} go on</lyrics></song>"
+        );
+        std::fs::write(dir.join(name), song).unwrap();
+    };
+    titles.iter().for_each(|t| write(t));
+    // Without a space what follows the dot is an ending, as `.jpg` is.
+    write("St.Patrick");
+    std::fs::write(dir.join("1. Cover.jpg"), "a picture").unwrap();
+    let daemon = Daemon::start(&fixture());
+    let mut app = daemon.app();
+    app.state();
+    let found = list(&mut app, &[&dir]);
+    let mut names: Vec<&str> = rows(&found, "new")
+        .iter()
+        .map(|r| r["title"].as_str().unwrap())
+        .collect();
+    names.sort_unstable();
+    titles.sort_unstable();
+    assert_eq!(names, titles, "{found}");
+    assert_eq!(found["passed"], 2, "{found}");
+    // Chosen by itself it is read whatever its name.
+    let found = list(&mut app, &[&dir.join("St.Patrick")]);
+    assert_eq!(rows(&found, "new").len(), 1, "{found}");
+}
+
 /// A thousand files against ten thousand songs: listed and saved within 10 s each, and Go as fast as ever meanwhile.
 #[test]
 fn sng_18_go_is_never_held_up_by_a_thousand_songs() {
