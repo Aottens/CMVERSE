@@ -281,7 +281,14 @@ fn sng_18_hidden_files_links_and_deep_folders() {
 #[test]
 fn sng_18_a_title_with_a_dot_in_it_is_no_ending() {
     let dir = folder();
-    let named = ["1. Amazing Lamp", "St. Patrick", "Mt. Zion No. 2"];
+    let named = [
+        "1. Amazing Lamp",
+        "St. Patrick",
+        "Mt. Zion No. 2",
+        // FIX-140: a number is no ending either.
+        "Mt. Zion No.3",
+        "Psalm 119.1",
+    ];
     // Windows takes no name that ends in a dot.
     let named = named.into_iter().chain((!cfg!(windows)).then_some("Amen."));
     let mut titles: Vec<&str> = named.collect();
