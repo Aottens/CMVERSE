@@ -10,6 +10,7 @@
 
 mod common;
 
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -22,7 +23,10 @@ fn songs() -> PathBuf {
 
 /// The next message of this kind, others passed by.
 fn wait(app: &mut App, kind: &str) -> Value {
-    let time = Duration::from_secs(30);
+    wait_for(app, kind, Duration::from_secs(30))
+}
+
+fn wait_for(app: &mut App, kind: &str, time: Duration) -> Value {
     app.0.get_ref().set_read_timeout(Some(time)).unwrap();
     let end = Instant::now() + time;
     loop {
@@ -340,6 +344,8 @@ fn sng_18_a_title_from_a_name_keeps_the_number_after_its_dot() {
 }
 
 /// A thousand files against ten thousand songs: listed and saved within 10 s each, and Go as fast as ever meanwhile.
+/// The seconds are judged on the Mac that runs the gates before a PR, not on GitHub's machines: there the disk alone may
+/// take longer, and stalls (FIX-141). Everywhere every song comes in and Go is answered while they are being saved.
 #[test]
 fn sng_18_go_is_never_held_up_by_a_thousand_songs() {
     let dir = folder();
@@ -402,20 +408,45 @@ fn sng_18_go_is_never_held_up_by_a_thousand_songs() {
     });
     let listed = began.elapsed();
     assert_eq!(rows(&found, "new").len(), 1000);
+    let was = desk_live(&mut desk);
     let began = Instant::now();
     app.send(json!({"cmd": "import_save", "import": "i1", "leave": [], "both": []}));
-    let done = std::thread::scope(|s| {
-        let done = s.spawn(|| wait(&mut app, "imported"));
+    let (done, saved, gone) = std::thread::scope(|s| {
+        // No limit of a criterion: a disk of GitHub's took 43 s once.
+        let done = s.spawn(|| {
+            let done = wait_for(&mut app, "imported", Duration::from_secs(300));
+            (done, began.elapsed())
+        });
+        desk.send(json!({"cmd": "go"}));
+        desk.until(Duration::from_secs(5), |s| s["live"] != was);
+        let gone = began.elapsed();
+        slowest = slowest.max(gone);
+        std::thread::sleep(Duration::from_millis(160));
+        desk.send(json!({"cmd": "back"}));
+        desk.until(Duration::from_secs(5), |s| s["live"] == was);
+        std::thread::sleep(Duration::from_millis(160));
         go(&mut desk, &mut slowest);
-        go(&mut desk, &mut slowest);
-        done.join().unwrap()
+        let (done, saved) = done.join().unwrap();
+        (done, saved, gone)
     });
-    let saved = began.elapsed();
-    println!("listed in {listed:?}, saved in {saved:?}, slowest Go {slowest:?}, without an import {idle:?}");
+    // In CI's log also when the test passes: nobody judges these times there.
+    let _ = writeln!(
+        std::io::stderr(),
+        "SNG-18: listed in {listed:?}, saved in {saved:?}, the first Go meanwhile {gone:?}, the slowest {slowest:?}, without an import {idle:?}"
+    );
     assert_eq!(
         (&done["added"], &done["saved"]),
         (&json!(1000), &json!(true))
     );
+    // A Go that waits for the saving comes just before *imported*, as it was asked first. A quick disk (GitHub's Linux takes
+    // 0.2 s) leaves nothing to tell them apart by.
+    assert!(
+        saved < Duration::from_secs(1) || gone * 2 < saved,
+        "Go waited for the saving: {gone:?}, saved in {saved:?}"
+    );
+    if std::env::var_os("GITHUB_ACTIONS").is_some() {
+        return;
+    }
     assert!(listed < Duration::from_secs(10), "listed in {listed:?}");
     assert!(saved < Duration::from_secs(10), "saved in {saved:?}");
     assert!(

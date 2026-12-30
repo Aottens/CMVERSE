@@ -146,7 +146,7 @@ pub struct App(pub WebSocket<TcpStream>);
 
 impl App {
     pub fn next(&mut self) -> Value {
-        let message = self.0.read().expect("a message within a second");
+        let message = self.0.read().expect("a message in the time set for it");
         let message: Value = serde_json::from_str(message.to_text().unwrap()).unwrap();
         assert_eq!(message["v"], 1, "{message}");
         message

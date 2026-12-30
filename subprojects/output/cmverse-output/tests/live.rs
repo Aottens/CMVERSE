@@ -807,8 +807,28 @@ fn listening(port: u16, since: Instant, check: impl Fn()) -> Duration {
     since.elapsed()
 }
 
+/// A machine of GitHub's stalls now and then (once in some 400 starts, FIX-124): there it may try three times, and only
+/// three slow ones in a row are the program's. Anywhere else the first one counts.
 #[test]
 fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
+    let tries = if std::env::var_os("GITHUB_ACTIONS").is_some() {
+        3
+    } else {
+        1
+    };
+    let mut took = Vec::new();
+    while took.len() < tries {
+        let back = killed_and_back();
+        if back < Duration::from_secs(3) {
+            return;
+        }
+        took.push(back);
+    }
+    panic!("not back within 3 s: {took:?}");
+}
+
+/// How long the picture of a killed output is away, with a daemon of its own: one whose output keeps stopping waits longer.
+fn killed_and_back() -> Duration {
     let dir = alone();
     service(&dir, |_| {});
     let watched = watched(&dir);
@@ -837,9 +857,9 @@ fn eng_07_an_output_that_is_killed_is_back_within_3_s() {
     note(format_args!(
         "ENG-07: started after {started:?}, a first picture after {first:?}, the slide after {back:?}"
     ));
-    assert!(back < Duration::from_secs(3), "{back:?}");
     assert_ne!(again, pid);
     app.until(|s| lines(s) == ["The output stopped and was started again."] && in_step(s));
+    back
 }
 
 #[test]
