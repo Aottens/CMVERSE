@@ -5,6 +5,19 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-30 — Who judges the seconds of an import and of an output that comes back (FIX-141, FIX-124, SNG-18, ENG-07, owner)
+
+**Decision:** the owner, twice as advised. *SNG-18:* its times are judged on the Mac that runs the gates before every PR, not on GitHub's machines.
+There the test still checks that all thousand songs come in and that Go is answered while they are being saved, and CI's log has the times.
+*ENG-07:* GitHub's machines judge the 3 s as before, and may try three times; three slow starts are red. On the Mac the first one counts.
+**Why:** measured on GitHub, 36 imports: each song's edit file waits until the disk confirms it. On Windows that is 94 to 99% of the saving, which took
+7 to 11.5 s, and 43 s once, with nothing beside it; Go took at most 128 ms then. Its other disk took 2 to 3 s, the Mac mini takes 3 s.
+An output was back within 1.08 s in 360 starts of 360 on Windows, so the 6.8 s of FIX-124 was one stall; what stalled is not known.
+**What it costs:** nobody judges SNG-18's times on Windows, and a computer with a slow disk may take longer than its 10 s. Go stays free there.
+**Alternatives considered:** saving faster: the thousand songs in one file take 0.01 s where a thousand files take 4 to 10 s with any number of writers.
+It changes how every song is kept (LIB-03, ENG-09), so it is a build of its own. Leaving it: a red CI at random, which hides what is broken.
+**Reversal trigger:** a user who waits too long for an import: then the saving itself is made faster. Three slow starts in a row in CI.
+
 ## 2026-12-30 — An import names what it passes by in a song's order (FIX-147, FIX-148, owner)
 
 **Decision:** as advised (owner: "Akkoord, meld het voortaan bij de import"). In OpenLyrics the row names each name of the order that is passed by and
