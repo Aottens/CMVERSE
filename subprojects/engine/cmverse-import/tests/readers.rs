@@ -7,7 +7,7 @@
 )]
 
 use cmverse_core::Song;
-use cmverse_import::{read, Format, Found};
+use cmverse_import::{ending, read, Format, Found};
 
 fn one(name: &str, bytes: &[u8]) -> Found {
     let mut all = read(name, bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -756,4 +756,43 @@ fn sng_17_opensong_an_order_without_words_is_not_followed() {
     let f = opensong("C V1", lyrics);
     assert_eq!(order(&f.song), "V1");
     assert!(look(&f, "order leaves out B."), "{:?}", f.look);
+}
+
+/// FIX-145: a title from the file's name loses only what a folder takes for an ending.
+#[test]
+fn sng_17_a_title_from_the_name_of_the_file_loses_only_its_ending() {
+    let xml = b"<song><lyrics>[V1]\n One</lyrics></song>";
+    for (name, title) in [
+        ("Psalm 119.1", "Psalm 119.1"),
+        ("Psalm 119.2", "Psalm 119.2"),
+        ("No.3", "No.3"),
+        ("Amen.", "Amen."),
+        ("1. Amazing Lamp", "1. Amazing Lamp"),
+        ("Psalms/Book 1.5/Psalm 119.1", "Psalm 119.1"),
+        ("Psalms v.b/Amen", "Amen"),
+        ("Harbour.txt", "Harbour"),
+        ("Psalm 119.1.XML", "Psalm 119.1"),
+        ("Amen..xml", "Amen."),
+        ("St.Patrick", "St"),
+    ] {
+        assert_eq!(one(name, xml).song.title, title, "{name}");
+    }
+}
+
+/// FIX-145: the one rule of what an ending is, for a folder and for a title.
+#[test]
+fn sng_18_what_an_ending_is() {
+    for (name, is) in [
+        ("Harbour.txt", Some("txt")),
+        ("Psalm 119.1.xml", Some("xml")),
+        ("St.Patrick", Some("Patrick")),
+        ("Harbour", None),
+        ("St. Patrick", None),
+        ("Psalm 119.1", None),
+        ("Amen.", None),
+        (".txt", None),
+        ("", None),
+    ] {
+        assert_eq!(ending(name), is, "{name}");
+    }
 }

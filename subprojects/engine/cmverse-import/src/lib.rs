@@ -11,6 +11,7 @@ mod text;
 mod xml;
 
 pub use compare::{Differs, Is, Known, Verdict};
+pub use draft::ending;
 
 use cmverse_core::Song;
 
