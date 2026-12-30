@@ -5,6 +5,17 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-30 — Where Go goes on after a part from beside the order, and what follows a song off the list (FIX-126, FIX-127, owner)
+
+**Decision:** two answers to a choice of ARV-21, both as advised. A part that is shown from beside the arrangement and is then put in it:
+the place moves to that part, the first time it comes after where the service was, and Go goes on after it (FIX-126). What follows a song
+off the list is kept as a copy of its own (item, song and breaks), made at a live command, and made again by *Update live* only when its
+words or order were edited (FIX-127). Both are built in the fix block before the release version, not at once (ARV-14).
+**Why:** neither needs a guess, and neither defect shows in the room or on the stream.
+**Alternatives considered:** FIX-126: the place stays beside and Go goes back to where the service was, which may bring that part twice.
+FIX-127: a place converted from one way of breaking to another, which was mended once and missed the other direction.
+**Reversal trigger:** an operator run or a service in which Go after such a part surprises the operator.
+
 ## 2026-12-29 — What takes a picture away is a list, and a song off the list keeps the air it came over (VSA-06a)
 
 **Decision:** three things in the copy the screens draw from (`Air`), so that they are saved and come back with it after a crash.
