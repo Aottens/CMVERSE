@@ -2,6 +2,7 @@
 
 mod edits;
 mod folder;
+mod import;
 mod library;
 mod output;
 mod save;
@@ -16,6 +17,7 @@ use std::io::{ErrorKind, Write};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{sync_channel, Sender, SyncSender};
 use std::time::Instant;
 
@@ -190,12 +192,19 @@ fn read_routes(data: &Path) -> Result<Vec<Output>, String> {
         })
 }
 
+/// How many snapshots the writer was sent; it counts them too (`Event::LibraryWritten`).
+static HANDED: AtomicU64 = AtomicU64::new(0);
+
 /// Hands the library as it is now to its writer; whether it could. Without a writer the line that the library cannot
 /// be opened says it already.
 // ponytail: a whole library is cloned per edit; an Arc per song when 10 000 songs make an edit slow.
 fn hand(writer: &Option<Sender<library::Snapshot>>, show: &Show) -> bool {
     let now = (show.library().clone(), show.service().clone());
-    writer.as_ref().is_none_or(|w| w.send(now).is_ok())
+    writer.as_ref().is_none_or(|w| {
+        let sent = w.send(now).is_ok();
+        HANDED.fetch_add(u64::from(sent), Ordering::Relaxed);
+        sent
+    })
 }
 
 /// Where what is on is saved, unless `--data` says otherwise.
@@ -258,6 +267,15 @@ fn tell(clients: &mut Vec<Client>, mut say: impl FnMut(&mut Client) -> Option<Me
         }
         kept
     });
+}
+
+/// Each message to the app it is for.
+fn say(clients: &mut Vec<Client>, messages: Vec<(u64, String)>) {
+    for (id, message) in messages {
+        tell(clients, |c| {
+            (c.id == id).then(|| Message::text(message.clone()))
+        });
+    }
 }
 
 /// Has the outputs draw what all apps wait for, when an ask changed that; `told` is what they were told last.
@@ -418,6 +436,7 @@ fn main() -> ExitCode {
                 .ok()
         })
         .unzip();
+    let mut imports = import::Imports::new(events.clone());
     let saver = match save::start(data.clone(), "live.json", events, Event::Saving) {
         Ok(saver) => Some(saver),
         Err(e) => {
@@ -485,20 +504,37 @@ fn main() -> ExitCode {
                 continue;
             }
             Event::Gone(id) => {
+                imports.gone(id);
                 clients.retain(|c| c.id != id);
                 redraw(&mut clients, &mut drawing);
                 count(&clients, &mut reported, watch.as_ref());
             }
             Event::Saving(now) => failing = now,
             Event::SavingRoutes(now) => routes_failing = now,
-            Event::SavingLibrary(now) => library_failing = now,
+            Event::SavingLibrary(now) => {
+                library_failing = now;
+                if now {
+                    imports.failing(&library_saving);
+                }
+            }
+            Event::LibraryWritten(n) => {
+                imports.written(n);
+                say(&mut clients, imports.due());
+                continue;
+            }
+            Event::Import(id, serial, said) => {
+                imports.heard(id, serial, said);
+                say(&mut clients, imports.due());
+                continue;
+            }
             Event::Copying(now) => copy_failing = now,
             Event::Folder(now) => folder_failing = now,
             Event::Watch(Notice::Restarted) => restarted = true,
             Event::Watch(Notice::Keeps(now)) => keeps = now,
             Event::Watch(Notice::Cannot(line)) => cannot = line,
             Event::Done => {
-                library::finish(library_saver, library_writer);
+                let importing = imports.saving() && !library_failing;
+                library::finish(library_saver, library_writer, importing);
                 return ExitCode::SUCCESS;
             }
             Event::Message(id, message) => {
@@ -740,6 +776,23 @@ fn main() -> ExitCode {
                             refused = None;
                             None
                         }
+                        Ok(Asked::Import(ask)) => match imports.ask(id, ask, &mut show) {
+                            // Songs came in: the writer gets them, the apps the state and then the answer.
+                            Ok(Some(added)) => {
+                                let kept = hand(&library_saver, &show);
+                                library_failing |= !kept;
+                                let at = (kept && library_saver.is_some())
+                                    .then(|| HANDED.load(Ordering::Relaxed));
+                                let why = library_failing.then_some(library_saving.as_str());
+                                imports.handed(id, added, at, why);
+                                None
+                            }
+                            Ok(None) => {
+                                say(&mut clients, imports.due());
+                                continue;
+                            }
+                            Err(e) => Some(e),
+                        },
                         Ok(Asked::Quit) => {
                             let quit = json!({"v": state::VERSION, "type": "quit"}).to_string();
                             tell(&mut clients, |c| {
@@ -747,7 +800,8 @@ fn main() -> ExitCode {
                             });
                             // Without a watch there is no output of ours to wait for.
                             if !watch.as_ref().is_some_and(|w| w.send(Tell::Quit).is_ok()) {
-                                library::finish(library_saver, library_writer);
+                                let importing = imports.saving() && !library_failing;
+                                library::finish(library_saver, library_writer, importing);
                                 return ExitCode::SUCCESS;
                             }
                             continue;
@@ -856,6 +910,7 @@ fn main() -> ExitCode {
                 c.output.is_none().then(|| Message::Text(last.clone()))
             });
         }
+        say(&mut clients, imports.due());
         // After the state: the slides in sight that would be drawn otherwise now (UI-08).
         if repaint {
             tell(&mut clients, |c| c.slides.say(&show).map(Message::text));

@@ -39,7 +39,7 @@ struct MainScreen: View {
                         switch ui.page {
                         case .screens: ScreensPage()
                         case .layouts: LayoutsPage()
-                        case .songs: SongsPage()
+                        case .songs: if ui.importing == nil { SongsPage() } else { ImportPage() }
                         case .service: SlidesZone(columns: zones.columns)
                         }
                     }
@@ -61,6 +61,9 @@ struct MainScreen: View {
         .environment(\.theme, theme)
         .environmentObject(engine.slidePictures)
         .preferredColorScheme(day ? .light : .dark)
+        // SNG-10: heard on every page, and the engine that goes away is noticed there too.
+        .onReceive(engine.importHeard) { ui.heard($0) }
+        .onChange(of: engine.link) { _, link in if link != .online { ui.importLost() } }
         .onChange(of: engine.state) { old, new in if let new { ui.follow(from: old, to: new) } }
     }
 }

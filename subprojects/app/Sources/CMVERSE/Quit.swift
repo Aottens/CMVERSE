@@ -40,6 +40,7 @@ enum Quitting {
 
     /// Asks, saves when that is chosen, and quits. `reply` is for `.terminateLater` and is called once.
     @MainActor static func begin(_ engine: EngineClient, _ ui: UIState, launcher: DaemonLauncher?, within: TimeInterval = 3,
+                                 importWithin: TimeInterval = 60,
                                  ask: @escaping (NSAlert) -> NSApplication.ModalResponse = { $0.runModal() },
                                  reply: @escaping (Bool) -> Void) -> NSApplication.TerminateReply {
         // With no engine to reach there is nothing to stop, and only what is not saved to ask about (UI-18).
@@ -59,9 +60,24 @@ enum Quitting {
             engine.quit(then: once)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { once() }   // the send may never complete
         }
-        if saves {
+        // SNG-18: a saving of an import is waited for, without a question of its own.
+        if saves || ui.importIsSaving {
+            if ui.importIsSaving {
+                // The sheet says why the app is still there.
+                ui.showUnsavedImport()
+                ui.page = .songs; ui.quitWaits = true
+            }
             Task { @MainActor in
-                guard let why = await save(ui, engine, within: within) else { stop(); return }
+                var why: String?
+                if saves { why = await save(ui, engine, within: within) }
+                if why == nil, let kept = await imported(ui, engine, within: importWithin) {
+                    // A disk that stays full may not keep the app for ever: it says why, and the operator chooses.
+                    ui.quitWaits = false
+                    if ask(notImported(kept)) == .alertFirstButtonReturn { stop() } else { reply(false) }
+                    return
+                }
+                ui.quitWaits = false
+                guard let why else { stop(); return }
                 reply(false)
                 let alert = NSAlert()
                 alert.messageText = Words.notSavedStays
@@ -73,6 +89,31 @@ enum Quitting {
         guard engine.link == .online else { launcher?.quit(); return .terminateNow }
         stop()
         return .terminateLater
+    }
+
+    /// SNG-18: the songs of an import are not on the disk. Return is Cancel, as in the other question.
+    @MainActor static func notImported(_ why: String) -> NSAlert {
+        let alert = NSAlert()
+        alert.messageText = Words.importNotSaved
+        alert.informativeText = why + "\n" + Words.importNotSavedLine
+        alert.addButton(withTitle: Words.quit).keyEquivalent = ""
+        alert.addButton(withTitle: Words.cancel).keyEquivalent = "\r"
+        return alert
+    }
+
+    /// Waits until the songs of an import are on the disk; nil then, or when there is none, else why they are not.
+    @MainActor static func imported(_ ui: UIState, _ engine: EngineClient, within: TimeInterval) async -> String? {
+        guard ui.importIsSaving else { return nil }
+        let end = Date().addingTimeInterval(within)
+        while true {
+            if engine.link != .online { return Words.engineLost }
+            for it in [ui.importing, ui.unsavedImport] {
+                if case .imported(_, false, let why?)? = it?.stage { return why }
+            }
+            if !ui.importIsSaving { return nil }
+            if Date() >= end { return Words.stillSaving }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
     }
 
     /// Sends the open draft's own Save and waits for the engine's word; nil once it is saved, else why it is not.

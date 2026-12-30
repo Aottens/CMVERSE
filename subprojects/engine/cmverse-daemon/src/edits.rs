@@ -103,34 +103,64 @@ impl Edit {
     }
 }
 
-/// Writes the edit as a file in `dir`, whole or not at all; one that is there is never written again. After
-/// `save.rs` `write`.
-pub fn write(dir: &Path, edit: &Edit) -> io::Result<()> {
-    let path = dir.join(format!("{}.json", edit.name));
-    if path.exists() {
+/// How many files of a round are written at once.
+const WRITERS: usize = 16;
+
+/// Writes each edit as a file in `dir`, whole or not at all; one that is there is never written again. After
+/// `save.rs` `write`. The files of a round are written from a few threads and the folder is synced once, after the
+/// last (FIX-67): when this returns without an error, all of them survive a power cut.
+pub fn write_all(dir: &Path, edits: &[&Edit]) -> io::Result<()> {
+    if edits.is_empty() {
         return Ok(());
     }
     fs::create_dir_all(dir)?;
-    write_bytes(
-        dir,
-        &edit.name,
-        &serde_json::to_vec(edit).map_err(io::Error::other)?,
-    )
+    let one = |edit: &&Edit| {
+        if dir.join(format!("{}.json", edit.name)).exists() {
+            return Ok(());
+        }
+        let bytes = serde_json::to_vec(edit).map_err(io::Error::other)?;
+        place(dir, &edit.name, &bytes)
+    };
+    let written = std::thread::scope(|scope| {
+        let mut threads = Vec::new();
+        for some in edits.chunks(edits.len().div_ceil(WRITERS)) {
+            let thread = std::thread::Builder::new().name("edit-writer".into());
+            threads.push(thread.spawn_scoped(scope, move || some.iter().try_for_each(one))?);
+        }
+        threads.into_iter().try_for_each(|thread| {
+            thread
+                .join()
+                .unwrap_or_else(|_| Err(io::Error::other("a writer of edits stopped")))
+        })
+    });
+    sync_folder(dir);
+    written
 }
 
 /// Writes the file of an edit in `dir`, which must be there: a temporary file, synced, renamed.
 pub fn write_bytes(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
+    place(dir, name, bytes)?;
+    sync_folder(dir);
+    Ok(())
+}
+
+/// A temporary file, synced, renamed. The rename survives a power cut once the folder is synced.
+fn place(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
     let path = dir.join(format!("{name}.json"));
     let tmp = dir.join(format!("{name}.json.tmp"));
     let mut file = File::create(&tmp)?;
     file.write_all(bytes)?;
     file.sync_all()?;
     drop(file);
-    fs::rename(&tmp, &path)?;
-    // The rename itself must survive a power cut; not every system lets a folder be synced.
+    fs::rename(&tmp, &path)
+}
+
+/// Not every system lets a folder be synced.
+fn sync_folder(dir: &Path) {
     #[cfg(unix)]
     let _ = File::open(dir).and_then(|folder| folder.sync_all());
-    Ok(())
+    #[cfg(not(unix))]
+    let _ = dir;
 }
 
 /// Removes the file of an edit that was never committed.

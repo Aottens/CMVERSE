@@ -103,6 +103,7 @@ version = "0.1.0"
 dependencies = [
  "cmverse-core",
  "cmverse-draw",
+ "cmverse-import",
  "rusqlite",
  "serde",
  "serde_json",
@@ -120,6 +121,14 @@ dependencies = [
  "thiserror",
  "vello_common",
  "vello_cpu",
+]
+
+[[package]]
+name = "cmverse-import"
+version = "0.1.0"
+dependencies = [
+ "cmverse-core",
+ "roxmltree",
 ]
 
 [[package]]

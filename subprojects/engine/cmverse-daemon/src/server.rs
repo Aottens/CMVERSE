@@ -27,6 +27,10 @@ pub enum Event {
     SavingRoutes(bool),
     /// The writer of the library (ENG-09): the same, for `library.sqlite`.
     SavingLibrary(bool),
+    /// The writer of the library committed: the snapshots up to this number are on the disk (SNG-18).
+    LibraryWritten(u64),
+    /// From the thread of an import: the app's id, which of its imports, and what it says.
+    Import(u64, u64, crate::import::Said),
     /// The folder thread: `true` when edits cannot be delivered to the library folder, `false` when they can again.
     Folder(bool),
     /// The daily copy of the library cannot be made (true) or can again.

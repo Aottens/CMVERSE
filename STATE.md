@@ -25,8 +25,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   chords typed `[G]` over their letter, in the key of the service item; other boxes and the app show the text without.
 - Each screen is drawn at its layout's size up to 8K's pixels, cut 1:1 by routes; named zones, shown on other screens.
 - The library is SQLite, copied daily, each edit also a file in `Library/Edits`; a damaged one gives way to a copy.
-  The *Songs* page (⌘2) searches it as one types, 10 000 songs in 12 ms, and makes and edits songs: one text, a tab per
-  language, the order typed or dragged, the slides beside; it names a second chorus that is not sung. What is on waits.
+  The *Songs* page (⌘2) searches as one types, makes and edits songs: one text, a tab per language, the order typed or
+  dragged, the slides beside. *Import…* lists what text, ChordPro, OpenLyrics and OpenSong files hold; yours stays.
 - The *Layouts* page (⌘4) makes, removes (it asks) and edits layouts: boxes added apart in the safe area, dragged with
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
@@ -39,31 +39,31 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. HAR-07: the first operator run on `main`, two scenarios, a session of its own (the skill `operator`).
-2. With its outcome the owner decides on the order towards a version that can be used at the desk.
-3. The fix rows wait for that version's block (ARV-14): FIX-115 with 116, 126 and 127 (decided), 61, 67, 68,
-   71 to 74, 79 to 81, 83, 106, 118, 119, 125. FIX-121, FIX-122: after SNG-02 below. Before the first service: FIX-104
-   (a blocker) with FIX-102.
+1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
+2. The fix rows wait for that version's block (ARV-14): FIX-115 with 116, 126 and 127 (decided), 61, 68, 71 to 74,
+   79 to 81, 83, 106, 118, 119, 125, 131 to 134, 138. First: FIX-104 (a blocker), 102; FIX-130, 135, 136 (import).
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
-- SPK-04: OneDrive or Google Drive, with a Windows computer beside the Mac; before sharing, not before VSA-04.
-- SPK-03: CM-NDItoSDI on the card and the mixer, with a transparent NDI picture.
-- Ask CCLI what must be shown and reported (SNG-08, 09); VSA-04j need not wait.
+- Import: folders on the Desktop and in iCloud, one real SongSelect text file (`tests/manual/import-songs.md`).
+- SPK-04: OneDrive or Google Drive, with Windows. SPK-03: CM-NDItoSDI, transparent NDI. CCLI: what to show (SNG-08, 09).
 
 ## Blocked
 - Nothing.
 
 ## Owner to decide
+- SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
+- SNG-17, advice: a ChordPro remark names the section it is in or before, never asks it again (FIX-128, 129, 137);
+  OpenSong's `C1` finds `[C]` (135); halves of a verse with other languages stay apart (136).
 - SNG-02: a field per part for a translation, so nothing guesses whose it is? A card first (FIX-121, FIX-122; ARV-21).
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
 - IDEA-02, IDEA-03 and IDEA-05: phases and questions (`IDEAS.md`). The price of the family; contributor agreement.
 - ENG-07's 3 s: do GitHub's machines judge it at all? First what took 6.8 s on Windows once (FIX-124; ARV-21).
-- LAY-08 says *Add box* has every kind of LAY-01; image, clock, countdown and rights come with their builds (VSA-02d).
+- LAY-08: *Fill the box*, opacity, radius? Image, clock, countdown, rights come with VSA-02d.
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
 
 ## Good to know

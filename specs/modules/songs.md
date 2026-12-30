@@ -4,8 +4,10 @@ Owner: `cmverse-core` (songs, arrangements, slide breaks), `cmverse-import`, `cm
 Status: **approved** 2026-12-16 (SPC-01, #1); SNG-13 made precise 2026-12-20 (owner, VSA-05k). Phase 1.
 SNG-02, 05, 09 and 13 made precise 2026-12-21 (owner, the split of VSA-04; SNG-05 and 13 after its review, FIX-54, FIX-58);
 SNG-15 added and SNG-02 made precise 2026-12-28 (owner, VSA-04l); SNG-03 made precise 2026-12-29 (owner, FIX-110);
-SNG-02 worded for a label that stands more than once 2026-12-29 (owner, FIX-114; what is kept and named stays).
-Research: `docs/research/library-and-editor.md`. Sharing it with other computers is `library.md`.
+SNG-02 worded for a label that stands more than once 2026-12-29 (owner, FIX-114; what is kept and named stays);
+SNG-10 made precise and split into SNG-10 and SNG-16 to 19 on 2026-12-29 (VSA-11a; the formats, the list before saving and that yours stays were
+agreed by the owner that day, the details are the session's; text checked by the spec reader). SNG-19 waits for the owner's answer.
+Research: `docs/research/library-and-editor.md`, `docs/research/song-import.md`. Sharing it with other computers is `library.md`.
 
 ## Purpose
 One database for all songs: every song once, found at once, right everywhere after one edit.
@@ -55,11 +57,14 @@ One database for all songs: every song once, found at once, right everywhere aft
 - **SNG-09** **What was sung.** Each song that was live for more than 20 s in a service is logged with date and service
   name, once per service however often it comes back. *Export use…* gives a CSV over a period: title, CCLI number, authors, times used. Rehearsal (LIV-10) does not
   count. Tests `sng_09_…`.
-- **SNG-10** **Import** takes pasted text, text files, ChordPro, OpenLyrics, OpenSong and ProPresenter 7 (`.pro`,
-  `.proBundle`), one or a whole folder. A sheet lists what was found before anything is saved: new, the same, or
-  *changed against yours* with both texts side by side and a choice per song. Unknown content is named, not dropped in
-  silence; a broken file stops only itself. No file, however damaged, crashes the import. Tests `sng_10_…`, with fixtures
-  written for this repo.
+- **SNG-10** **Import.** *Import…* on the *Songs* page takes files, a folder with the folders in it, or pasted text. A sheet lists what was
+  found, and nothing is saved before *Import* in it is pressed. An import never changes a song that is there, puts none in a service
+  and changes no screen (ENG-02). The sheet has a row per song with its title, its file and what it is, in groups with their number:
+  *changed against yours*, *not read*, *new*, *the same* (SNG-16). A new song has *Import* (chosen) or *Leave out*. A changed one shows what
+  differs, both texts side by side, and *Keep yours* (chosen) or *Keep both*, which adds the file's song beside yours with an id of its own;
+  one choice can be set for all changed ones at once. *Take theirs* is SNG-19. The button says what it will do (`Import 312 songs`).
+  *Cancel* saves nothing.
+  The sheet takes the middle of the window (UI-06), so GO, the keys and the screens stay at hand. *Borrowed:* Quelea, OnSong. Tests `sng_10_…`.
 - **SNG-11** **Export** writes OpenLyrics, one song or all: the library can always leave CMVERSE. A round trip keeps titles,
   authors, numbers, parts, arrangements and languages. Tests `sng_11_…`.
 - **SNG-12** **Earlier versions.** Every saved edit keeps the version before it, with date and Mac, 20 per song. Any of them
@@ -78,6 +83,52 @@ One database for all songs: every song once, found at once, right everywhere aft
   searched for and not found is the title already. The whole text can be pasted at once (SNG-05). The song is in the library only
   after *Save*, which needs a title and nothing else. When the library has a song with that title, the editor says so and it does not
   stop saving. It is not put in a service by itself. Tests `sng_15_…`.
+- **SNG-16** **New, the same or changed.** A file's song is the same song as one in the library when both have the same CCLI song number;
+  when either has none, when they have a title in common, other titles counted, and also five words in a row (or one of them has fewer
+  than five words), or when all their words are the same. Two different numbers are two songs. When several fit, it is the one from which
+  nothing differs, else one with the same title, else the first by title, and the row names the others. Compared is only what the file
+  gives: title, authors, copyright, number, key, tempo, words, chords, order and translations; what the library lacks and the file has is a
+  difference. Texts are compared as the search does (SNG-04), so capitals, accents, punctuation, line ends and slide breaks, and also the
+  names of the parts and the order they are written in, make no difference; a row that is *the same* but for those says so. The title is
+  the same when it is one of the song's titles, the order when it is one of its arrangements, by the words of the parts,
+  or by their names when the words differ. A row with the
+  same number and no five words in a row in common says *same number, other words*; a new song with a title that is there says so. Of
+  songs in one import that are the same as each other, one from which nothing differs is imported once and the row of its copy names it; the
+  others are apart, and their rows say that they are alike. Tests `sng_16_…`.
+- **SNG-17** **What a file gives.** Plain text, ChordPro, OpenLyrics and OpenSong are read as the table below says; the content of a file says
+  what it is, not its name. ProPresenter 7 (`.pro`, `.proBundle`) comes in a build of its own; until then such a file is *not read*, and says
+  so. **Nothing is dropped in silence:** what a file holds and a song has no place for goes into the song's notes when it is text for
+  people, and is named in its row either way. Two parts of one name with other words get the next free number (`C`, `C2`), named too.
+  **Letters:** UTF-8 with or without a mark at the start, UTF-16 with one, and what an XML file says of itself (also ISO 8859-1 and
+  Windows-1252); text that is not valid UTF-8 is read as Windows-1252, and its row says to look at the accents. Tests `sng_17_…`, with
+  fixtures written for this repo.
+- **SNG-18** **Large, broken or halfway.** A file that cannot be read stops only itself: its row says why. No file, however damaged,
+  crashes the import. A file over 5 MB, a pasted text over 500 kB and a song over 2 000 lines are *not read*, whole; an import takes at
+  most 10 000 files, in folders at most 8 deep, and says how many files and how many deeper folders it left;
+  more separately chosen files than one message holds (1 MB) are not asked for, and the sheet says to choose their folder. In a folder, files that end in `.txt`, `.xml`, `.cho`, `.crd`, `.chopro`,
+  `.chordpro`, `.pro` or in nothing are read; hidden files and links are passed by and the others counted in one row. XML is not
+  followed to other files, and names it defines itself are not filled in. Go is never held up: reading, comparing and saving are done
+  beside the live commands. 1 000 files against a library of 10 000 songs are listed within 10 s and saved within 10 s; the sheet
+  counts along while it reads, and until *Import* is pressed *Cancel* works at once, also when a disk does not answer. After it there is no *Cancel*. Each
+  song is in the library whole or not at all; the sheet says *imported* only when the songs are on the disk, and names those that are not, as
+  when the disk is full. When the engine stops, the sheet says so, and the same import again shows what is there as *the same*. When
+  the app goes, the engine finishes a saving and forgets a list. *Quit* during a saving says so and waits for it;
+  when the songs cannot be saved it says why, and *Quit* or *Cancel* is chosen. Tests `sng_18_…`.
+- **SNG-19** **Take theirs.** A changed song can also take what the file gives in place of yours, as an edit that can be taken back. Not
+  built before undo (ENG-10) or earlier versions (SNG-12) are in the app. What it does with an order of your own, with chords and key and with
+  slide breaks is the owner's to choose (`STATE.md`). Tests `sng_19_…`.
+
+## What each format gives (SNG-17)
+In every format: a part with the same name and words as one before it is taken once, and the order says that it comes again. Without a title
+the file's name is the title, for pasted text its first line of words. A name of a part is one of SNG-05's, Dutch too; another becomes
+*Other* with a number, and the row names it.
+
+| | Title, authors, rights | Parts and order | Chords, languages | Named, not taken as words |
+| --- | --- | --- | --- | --- |
+| Plain text | The first line, when a blank line or a heading follows it; the row says that it is not sung. The last block, when it has a `CCLI Song #` or `CCLI Song No.` line: that number, the line with © or `Public Domain` as copyright, and as authors the line with bars between names, else the line right before the number. The church's licence number and the line on the terms are left out. | A heading is SNG-05's, or, other than in the editor, the bare name of a part on a line that begins a block and has words under it, with or without a number, a colon or round brackets. Without any heading each block between blank lines is a verse; with headings a blank line is a slide break. | `[G]` as typed; a line of chords only, above a line of words, goes into those words at its columns. | Other lines of the last block, to the notes. |
+| ChordPro | `title`; `composer` and `lyricist` as authors, `artist` only without those; `copyright`, `ccli`, `key` and `tempo`, of each the first: another one goes to the notes, a second title to the other titles; `tag`. `new_song` begins another song. | Sections by their label, else by their kind and place; `{comment: Verse 1}` is a heading; a block outside a section is a verse; `{chorus}` puts the last chorus in the order once more. | As typed, remarks too (SNG-13). | Subtitle, capo and other details, comments: to the notes. Tablature, grids, music, `transpose`, type and colours: left out. `#` lines and `x_…` are passed by without a word. |
+| OpenLyrics to 0.9 | The first title; the rest, and a songbook with its number, as other titles. All authors; copyright, `ccliNo`, key, a tempo in beats; themes and keywords as tags. | `verseOrder`. `v1a` and `v1b` are one part with a slide break between them, or two parts when the order names them apart; `break="optional"` is `/`; `repeat` is written out, at most 10 times. | Both ways of writing chords. The first language is the song's own; every other is a translation by its English name (`nl`: Dutch), a transliteration one of its own. | Comments, to the notes. Who sings a line, instrumental parts, formatting, transposition: left out. |
+| OpenSong | `title`, `aka` and the hymn number as other titles, `author` as one text, `copyright`, `ccli`, `key`, `tempo` when it is a number, themes as tags. | `[V1]`, `[C]`, `[1]`; lines numbered under one `[V]` are a verse each; `presentation` is the order; `\|` a new line, `\|\|` a slide break. | A line with a period goes into the words below it, of numbered lines into each verse; an underscore that only stretches a word is taken out. | Lines with a semicolon, capo and the user's fields, to the notes. Style and backgrounds: left out. |
 
 ## Not now
 A link to SongSelect (CCLI takes no new partners), automatic translation, sheet music.

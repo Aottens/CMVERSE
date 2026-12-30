@@ -32,9 +32,13 @@ import XCTest
                     .layout(full), .removeLayout("full"), .drawLayout(full, item: "song1", index: 2),
                     .watchSlides(.item("song1"), [0, 1, 2]), .drawSlides(["5d1e…"]),
                     .lock(true), .test(output: "Wall", on: true), .identify("0610-a050-00000001-1"), .search("morn"),
-                    .openSong("morning"), .breakSong(typed), .song(typed), .quit]
+                    .openSong("morning"), .breakSong(typed), .song(typed), .quit,
+                    .importing("import", "i1", ["paths": .array([.string("/…/Songs")]), "text": .null]),
+                    .importing("import_row", "i1", ["row": .number(0)]),
+                    .importing("import_save", "i1", ["leave": .array([.number(3)]), "both": .array([.number(0)])]),
+                    .importing("import_cancel", "i1", [:])]
         XCTAssertEqual(rows.map(json), ours.map { json($0.text) })
-        XCTAssertEqual(rows.count, 28)
+        XCTAssertEqual(rows.count, 32)
         XCTAssertEqual(json(Command.watchSlides(.song("morning"), []).text), ["v": 1, "cmd": "watch_slides", "song": "morning", "slides": []])
     }
 

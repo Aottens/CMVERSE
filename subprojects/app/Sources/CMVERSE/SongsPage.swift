@@ -96,6 +96,9 @@ struct SongsPage: View {
                     Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
                         .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg)
                         .padding(.horizontal, 8).frame(minHeight: 28).background(t.surf2).off(engine.commandsOff)
+                    Button(Words.importSomething) { ui.go(.importing) }
+                        .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg)
+                        .padding(.horizontal, 8).frame(minHeight: 28).background(t.surf2).off(engine.commandsOff)
                     // LIV-03: the chosen song on, without putting it in the service.
                     KeyButton(name: Words.showNow, spec: Words.showNowKey, off: engine.showNowOff(ui.openSong)) {
                         if let id = ui.openSong { engine.send(.showSong(id)) }

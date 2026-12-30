@@ -186,6 +186,43 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
   `known`: what the engine knows of the typed song, its parts and each language's sections with the part each is of,
   which tells whose a translation is where a label stands more than once (SNG-02). Opaque to the app: it sends it back, untouched, as `known` in the `song` of the next `break_song` or `song`.
 
+## An import, from the daemon
+Four messages for the sheet of an import (SNG-10, SNG-16 to 18), each to the app that asked alone; they are no state and nothing on a
+screen changes for them. `import` is the id the app gave. An app has one import at a time: a new one takes the place of the one before,
+of which nothing more is heard.
+
+```json
+{"v": 1, "type": "import_progress", "import": "i1", "phase": "reading", "done": 120, "of": 480}
+```
+
+- At most five a second. `phase`: `reading` (the files, and comparing them) or `saving`, which comes once. `of`: `null` while the folders are still being read.
+
+```json
+{"v": 1, "type": "import_list", "import": "i1", "rows": [{"row": 0, "is": "changed", "title": "Morning Over Water", "file": "Songs/morning.xml",
+  "format": "OpenLyrics", "against": "morning", "differs": ["words", "order"], "says": ["The comments are in the notes."], "look": ["Part “Interlude” is now O."], "why": null}],
+  "passed": 28, "more": 0, "deeper": 0}
+```
+
+- What was found, once everything is read. `rows` in the order to show them: `is` first `changed`, then `unread`, `new` and `same`, and in
+  each by title. `row`: its number in the two commands below. `file`: the path from the folder that was chosen, `""` for pasted text.
+  `format`: `Text`, `ChordPro`, `OpenLyrics` or `OpenSong`, `null` for an `unread` one. `against`: the id of the library's song it is
+  compared with, else `null`. `differs`: `title`, `authors`, `copyright`, `number`, `key`, `tempo`, `words`, `chords`, `order`, `translations`. `says`:
+  lines for the operator; `look`: those that ask to be looked at. `why`: why a file is not read. `passed`: files that are no songs. `more`: files beyond the limit, not looked at. `deeper`: folders
+  below the eighth level, not looked into.
+
+```json
+{"v": 1, "type": "import_row", "import": "i1", "row": 0, "theirs": {"id": "", "title": "…", "text": "…"}, "yours": {"id": "morning", "title": "…", "text": "…"}}
+```
+
+- The answer to `import_row`: both as a typed song (above), `yours` `null` when there is none.
+
+```json
+{"v": 1, "type": "imported", "import": "i1", "added": 312, "saved": true, "why": null}
+```
+
+- The answer to `import_save`, after the `state` that has the songs. `saved`: they are on the disk; when that fails it comes with `false` and
+  `why`, the engine keeps trying, and it comes once more with `true` when it succeeded.
+
 ## Commands, from the app
 
 | Command | What it does |
@@ -218,6 +255,10 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
 | `{"v": 1, "cmd": "break_song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Has a song being typed broken into slides (SNG-05), whole as in the `song` message: answered by a `broken` to this app alone. Send it at every change; the answers come in the order asked, so the last one is the newest. A new song, with an id the app chose, is broken the same way. The song is not checked, saved or put in the library, and nothing on a screen changes. A malformed song is a fault of the app. An optional `known` in `song` is what the last `broken` for this song said, untouched; left out, the song is read against the song as saved (SNG-02). |
 | `{"v": 1, "cmd": "song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Saves a whole song from the editor (SNG-01, SNG-05) in place of the one of that id, or as a new song when the library never had the id (the app chooses it, SNG-15), as one edit: answered by a `song` to this app, and the state to every app when that changed. It counts in every service (SNG-07). A song without a title, or one that was removed, is a line in `messages`: nothing is saved and no `song` comes. Not refused while *Lock screens* is on. A malformed song is a fault of the app. Changes nothing that is live: the screens keep their slide, `live` moves along with its words, and Go takes the new text (LIV-09). Takes `known` as `break_song` does. Goes to the library (ENG-09) within a second. |
 | `{"v": 1, "cmd": "quit"}` | Stops the outputs and the daemon for good (ENG-05): see *The watch*. Not answered. The app asks first (UI-14) and starts no daemon after it (UI-18). |
+| `{"v": 1, "cmd": "import", "import": "i1", "paths": ["/…/Songs"], "text": null}` | Reads files and folders, or pasted `text`, and answers with `import_list` (SNG-10). Nothing is saved. The daemon reads the paths itself, beside the live commands. |
+| `{"v": 1, "cmd": "import_row", "import": "i1", "row": 0}` | Both texts of a row: `import_row`. |
+| `{"v": 1, "cmd": "import_save", "import": "i1", "leave": [3], "both": [0]}` | Saves the `new` rows but those in `leave`, and of the `changed` rows those in `both`, each as a new song. No song that is there changes. Not refused while locked. |
+| `{"v": 1, "cmd": "import_cancel", "import": "i1"}` | Forgets the list, also while it is being made. No answer; no effect once it is being saved. |
 
 A command that changes something is answered by the new state, to every app; one that changes nothing is not answered. One that is
 refused changes no screen and gives a line in `messages`, so a refusal that is there already is not answered either. A

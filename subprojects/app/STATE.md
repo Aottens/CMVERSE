@@ -77,6 +77,10 @@ What is true now, for the next build. History is in git.
 - *New song* (SNG-15) under the list of the *Songs* page: `UIState.go(.newSong(.new(title:)))` with `EngineState.newTitle`, what was
   searched and not found. `SongDraft.isNew` until its *Save* is answered: *Save* is on with nothing typed, leaving asks only for what is typed.
   `engine.titleNotes` (a title that is there) stands at the label *Title*. It has no shortcut.
+- *Import…* (SNG-10) beside *New song*: `UIState.importing`, a `SongImport`, is there from the choosing until *Cancel* or *Done*, and `MainScreen` shows
+  `ImportPage` in place of `SongsPage` while it is. `SongImport` is pure: what was found, what is chosen, the texts side by side. The app gives
+  paths, the engine reads. Only messages with its own `id` are heard; *Read again* takes a new one. *Quit* waits for a saving
+  (`Quitting.imported`, 60 s), and lets the operator choose when it fails. Pictures: `CMVERSE_IMPORT_PICTURES=<folder that is there>`.
 - `Desk` cannot drag, click what can be dragged (the mouse down may never return), open a menu, an alert or the colour panel: what needs
   those is in `tests/manual/layouts-page.md` and `song-editor.md`.
 - *Black*, the clears and *Restore* (LIV-06, 07, 08): keys of the bottom bar, `KeyButton` red when armed; F1, F2 and `.` in `LiveKeys`, F1 and F2 also

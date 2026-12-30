@@ -368,4 +368,76 @@ enum Words {
     static let widthShort = "Width"
     static let acrossShort = "x"
     static let downShort = "y"
+    // Import (SNG-10, 16 to 18)
+    static let importSomething = "Import…"
+    static let importTitle = "Import songs"
+    static let importPage = "Import of songs"
+    static let importWord = "Import"
+    static let importLine = "Plain text, ChordPro, OpenLyrics or OpenSong. Nothing is saved before you press Import in the list."
+    static let chooseFiles = "Choose files or a folder…"
+    static let orPaste = "Or paste the text of a song:"
+    static let pasteField = "Pasted text of a song"
+    static let read = "Read"
+    static let readAgain = "Read again"
+    static let nothingPasted = "Nothing is pasted yet."
+    static let pasteTooLong = "That is over 500 kB, too much to paste. Save it as a file and choose that."
+    static let tooManyChosen = "Those are too many files to choose one by one. Choose the folder they are in."
+    static func reading(_ done: Int, _ of: Int?) -> String { of.map { "Reading \(done) of \($0) files…" } ?? "Looking for files…" }
+    static let saving = "Saving the songs…"
+    static let savingBeforeQuit = "Saving first: CMVERSE quits when that is done."
+    static let stillSaving = "The songs are not saved yet."
+    static let importNotSaved = "The imported songs are not saved"
+    static let importNotSavedLine = "The engine keeps trying. When you quit now, they may be gone."
+    static func imported(_ n: Int) -> String { n == 1 ? "1 song imported." : "\(n) songs imported." }
+    static func notOnDisk(_ n: Int) -> String { n == 1 ? "1 song is not on the disk yet." : "\(n) songs are not on the disk yet." }
+    static let keepsTrying = "The engine keeps trying. Leave CMVERSE open."
+    static let done = "Done"
+    static let importLost = "The connection with the engine was lost."
+    static let importLostLine = "Read again: songs that were saved then show as the same."
+    static func importSongs(_ n: Int) -> String { n == 1 ? "Import 1 song" : "Import \(n) songs" }
+    static let nothingToImport = "No song is chosen to import."
+    static func importFound(_ n: Int) -> String { n == 1 ? "1 found" : "\(n) found" }
+    static func group(_ kind: SongImport.Kind) -> String {
+        switch kind {
+        case .changed: return "Changed against yours"
+        case .unread: return "Not read"
+        case .new: return "New"
+        case .same: return "The same"
+        }
+    }
+    static func groupLabel(_ kind: SongImport.Kind, _ n: Int) -> String { "\(group(kind)), \(n)" }
+    static let showRows = "Shows the songs"
+    static let hideRows = "Hides the songs"
+    static let showTexts = "Shows both texts"
+    static let hideTexts = "Hides both texts"
+    static let pastedText = "Pasted text"
+    static let leaveOut = "Leave out"
+    static let keepYours = "Keep yours"
+    static let keepBoth = "Keep both"
+    static let forAll = "For all changed songs"
+    static let allSongs = "all changed songs"
+    static func choiceLabel(_ choice: String, _ of: String) -> String { "\(choice), \(of)" }
+    static func differs(_ what: String) -> String {
+        switch what {
+        case "number": return "CCLI number"
+        case "order": return "Order of the parts"
+        default: return what.prefix(1).uppercased() + what.dropFirst()
+        }
+    }
+    static func differsLine(_ what: [String]) -> String {
+        "Differs: " + what.map { $0 == "number" ? "CCLI number" : $0 }.joined(separator: ", ")
+    }
+    static let importNothing = "none"
+    static let yours = "Yours"
+    static let theirs = "In the file"
+    static let fetching = "…"
+    static let otherSign = "≠"
+    static let onlySign = "+"
+    static func comparedLine(_ side: String, _ text: String, differs: Bool) -> String { "\(side)\(differs ? ", differs" : ""): \(text)" }
+    static let noSongsFound = "No songs were found."
+    static func passedBy(_ n: Int) -> String { n == 1 ? "1 file that is no song was passed by." : "\(n) files that are no songs were passed by." }
+    static func tooDeep(_ n: Int) -> String {
+        n == 1 ? "1 folder lies deeper than 8 folders and was not looked into." : "\(n) folders lie deeper than 8 folders and were not looked into."
+    }
+    static func notLookedAt(_ n: Int) -> String { n == 1 ? "1 file beyond the 10 000 was not looked at." : "\(n) files beyond the 10 000 were not looked at." }
 }

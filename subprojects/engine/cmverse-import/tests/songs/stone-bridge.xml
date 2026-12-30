@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<song xmlns="http://openlyrics.info/namespace/2009/song" version="0.9">
+  <properties>
+    <titles><title>Stone Bridge</title><title lang="nl">Stenen brug</title></titles>
+    <authors><author type="words">Testa Writer</author><author type="music">Probe Composer</author></authors>
+    <copyright>2019 Example Songs</copyright>
+    <ccliNo>9900003</ccliNo>
+    <key>D</key>
+    <tempo type="bpm">76</tempo>
+    <verseOrder>v1 c v2 c</verseOrder>
+    <themes><theme>Journey</theme></themes>
+    <comments><comment>Slowly at first</comment></comments>
+  </properties>
+  <lyrics>
+    <verse name="v1" lang="en"><lines>Stone upon stone<br/>over the water</lines></verse>
+    <verse name="v1" lang="nl"><lines>Steen op steen<br/>over het water</lines></verse>
+    <verse name="c" lang="en"><lines><chord root="D"/>Carry me <chord root="A"/>over</lines></verse>
+    <verse name="c" lang="nl"><lines>Draag mij over</lines></verse>
+    <verse name="v2" lang="en"><lines>Year upon year<br/>under the weather</lines></verse>
+  </lyrics>
+</song>

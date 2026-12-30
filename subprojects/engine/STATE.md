@@ -70,6 +70,12 @@ What is true now, for the next build. History is in git.
   thread `folder`, which copies committed ones to `Library/Edits` and says when it cannot (`Event::Folder`). `main.rs`'s
   `lacking()` reads `Outbox` and the folder (a thread, 500 ms) at the start; `take_in_edits` uses the newest of a thing.
   Measured (release, the owner's Mac): a start taking in 10 000 songs 0.2 s, one with 10 000 known edits 36 ms.
+- Import (SNG-10, SNG-16 to 18): `cmverse-import` is pure: `read(name, bytes)` gives the songs of a file, `Known::judge` says whether one is
+  new, the same or changed. The daemon's `import.rs` has a thread per import (walk, read, judge, make every song and its search entry
+  ready) and `Imports`, what the main loop holds of it, one per app; `Show::add_songs` takes them in and never replaces one.
+  A row has `says` (told) and `look` (asks to be looked at). `imported` is said when the writer has committed the snapshot that has them (`HANDED`, `Event::LibraryWritten`).
+  A round's edit files are written from 16 threads and `Outbox` is synced once after them, before the transaction (`write_all`, FIX-67).
+  Measured (test build, the Mac mini): 1 000 files against 10 000 songs listed in 0.6 s, saved in 2.9 s, the slowest Go 104 ms.
 - Search (SNG-04): `search.rs` folds a song once into an `Entry` (lowercase, Latin accents by a table, punctuation a break, an
   apostrophe word whole and in pieces, chords out, translations in); `Show` keeps them in `index` (`Arc`, by id), built in
   `Show::new` and changed by `SetSong` and `RemoveSong`. `Show::search` ranks title starts, title holds, first line, the rest,
@@ -157,6 +163,8 @@ What is true now, for the next build. History is in git.
 - A song edit goes through `SetSong`, so the index and the breaks follow; any other way of changing `library.songs` must too.
 - VSA-06c, VSA-07: the slides of countdown and media items (`Item::slides`) and their layers; until then Go passes them by.
 - VSA-06b: the fade of a look (a time per look, LIV-11); until then `ChooseLook` cuts. VSA-12: an item's own look (SVC-04).
+- VSA-11b: a `.pro` that is no ChordPro is refused in `cmverse-import/src/lib.rs`; the ProPresenter reader takes that place. VSA-11d: *Take
+  theirs* needs `Imports` to replace a song, which `add_songs` refuses on purpose.
 - VSA-13: messages are English sentences, and the app speaks Dutch too (UI-16). `messages` has objects so that a code can be added.
 
 ## Not in the model yet

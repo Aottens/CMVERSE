@@ -18,7 +18,7 @@ Several screens go to several outputs; the Screens page sets the routes, identif
 Black, clears and Restore work with the stage still on; a corrected text or a song off the list goes on at once.
 Looks are chosen live, songs break into slides that fit, in two languages; the stage has next, note and chords.
 A wide room is drawn sharp and cut for a splitter; the Layouts page makes layouts, their type, size and zones.
-The library is on this Mac, copied daily, each edit a file too; songs are found, made and edited there.
+The library is on this Mac, copied daily, each edit a file too; songs are found, made, edited and imported.
 Next: an independent operator tries it (HAR-07). VSA-05e waits for a run with the splitter at the venue.
 
 ## What it will do

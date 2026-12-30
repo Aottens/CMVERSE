@@ -1,7 +1,7 @@
 # Ported from CMDMX.
 [workspace]
 resolver = "2"
-members = ["cmverse-core", "cmverse-daemon"]
+members = ["cmverse-core", "cmverse-daemon", "cmverse-import"]
 
 [workspace.package]
 version = "0.1.0"
@@ -31,6 +31,10 @@ lto = "thin"
 
 # SNG-04: the core is built optimized in tests too, as it ships, so that its 50 ms of search are measured on the real thing.
 [profile.dev.package.cmverse-core]
+opt-level = 2
+
+# SNG-18: an import's 10 s are measured on the real reader too.
+[profile.dev.package.cmverse-import]
 opt-level = 2
 
 # SNG-06: the daemon measures the slides with the screens' text layout, which the tests use too: dependencies optimized,

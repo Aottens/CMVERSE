@@ -91,7 +91,7 @@ fn spaced(words: &[String]) -> String {
 }
 
 /// A title as one is compared with another: its words, folded.
-pub(crate) fn phrase(title: &str) -> String {
+pub fn phrase(title: &str) -> String {
     words(title, false).join(" ")
 }
 
