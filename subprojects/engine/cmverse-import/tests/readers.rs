@@ -706,3 +706,33 @@ fn sng_17_openlyrics_a_half_without_words_is_no_part() {
     let f = openlyrics("c", &format!("{empty}{c}"));
     assert!(look(&f, "no words"), "{:?}", f.look);
 }
+
+/// FIX-143: `v1` without words beside its halves is the whole verse, unless the order also names a half with words.
+#[test]
+fn sng_17_openlyrics_an_empty_verse_beside_its_halves_is_the_whole_verse() {
+    let verse = |name: &str, lang: &str, words: &str| {
+        format!("<verse name=\"{name}\" lang=\"{lang}\"><lines>{words}</lines></verse>")
+    };
+    let whole = verse("v1", "en", "");
+    let one = verse("v1a", "en", "One");
+    let two = verse("v1b", "en", "Two");
+    let c = verse("c1", "en", "Sing");
+    let joined = format!("{whole}{one}{two}{c}");
+    // Halves with other languages stay apart, and `v1` is both of them.
+    let apart = format!("{joined}{}", verse("v1b", "nl", "Twee"));
+    // The first half has no words either: naming it says nothing about `v1`.
+    let last = format!("{whole}{}{two}{c}", verse("v1a", "en", ""));
+    for (typed, lyrics, sung) in [
+        ("v1 c1 v1", &joined, "V1 C V1"),
+        ("v1 c1 v1", &format!("{one}{two}{whole}{c}"), "V1 C V1"),
+        ("v1 c1 v1", &apart, "V1 V2 C V1 V2"),
+        ("v1 v1a c1", &last, "V1 C"),
+        ("v1 v1a v1b c1", &joined, "V1 C"),
+        ("v1 v1a c1 v1b", &joined, "V1 C V2"),
+    ] {
+        let f = openlyrics(typed, lyrics);
+        assert_eq!(order(&f.song), sung, "{typed}: {lyrics}");
+        assert!(!look(&f, "does not have"), "{typed}: {:?}", f.look);
+        assert!(!look(&f, "no words"), "{typed}: {:?}", f.look);
+    }
+}

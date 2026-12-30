@@ -326,14 +326,17 @@ fn same_languages(a: &Verse, b: &Verse) -> bool {
 /// Verses with one base name.
 struct Group {
     base: String,
-    /// Whether the file has a verse named exactly like the base, with words or without.
+    /// Whether the base's name in the order means one verse of that very name: the file has one with words, or one
+    /// without that was taken out while the order also names a verse of the group with words.
     exact: bool,
     verses: Vec<Verse>,
 }
 
 /// Takes out the halves without words in any language, where another verse of the group has words. Gives back the
-/// names that meant only such a half.
-fn drop_empty_halves(groups: &mut [Group]) -> HashSet<String> {
+/// names that meant only such a half, for the order to skip. An empty verse named like the base is the whole verse
+/// instead, unless the order also names a verse of the group with words.
+fn drop_empty_halves(groups: &mut [Group], order: &[String]) -> HashSet<String> {
+    let ordered: HashSet<&str> = order.iter().map(String::as_str).collect();
     let wordy = |v: &Verse| has_words(&v.text) || v.translations.values().any(|t| has_words(t));
     let mut gone = HashSet::new();
     for group in groups {
@@ -342,8 +345,17 @@ fn drop_empty_halves(groups: &mut [Group]) -> HashSet<String> {
                 .into_iter()
                 .partition(wordy);
             let names: HashSet<&str> = kept.iter().map(|v| v.name.as_str()).collect();
-            let only = empty.into_iter().map(|v| v.name);
-            gone.extend(only.filter(|n| !names.contains(n.as_str())));
+            let halves_named = names.iter().any(|n| ordered.contains(n));
+            for name in empty.into_iter().map(|v| v.name) {
+                if names.contains(name.as_str()) {
+                    continue;
+                }
+                if name == group.base && !halves_named {
+                    group.exact = false;
+                } else {
+                    gone.insert(name);
+                }
+            }
             group.verses = kept;
         }
     }
@@ -372,7 +384,7 @@ fn sections(draft: &mut Draft, all: Vec<Verse>, order: &[String]) {
             }),
         }
     }
-    let gone = drop_empty_halves(&mut groups);
+    let gone = drop_empty_halves(&mut groups, order);
     let order: Vec<&str> = order
         .iter()
         .map(String::as_str)
