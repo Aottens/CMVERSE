@@ -667,3 +667,42 @@ fn sng_17_opensong_a_part_the_order_leaves_out_is_named() {
         assert!(!look(&f, "leaves out"), "{order}: {:?}", f.look);
     }
 }
+
+/// FIX-142: a half without words is no part, and asks for none again.
+#[test]
+fn sng_17_openlyrics_a_half_without_words_is_no_part() {
+    let verse = |name: &str, lang: &str, words: &str| {
+        format!("<verse name=\"{name}\" lang=\"{lang}\"><lines>{words}</lines></verse>")
+    };
+    let one = verse("v1a", "en", "One");
+    let c = verse("c", "en", "Sing");
+    let empty = verse("v1b", "en", "");
+    let een = verse("v1a", "nl", "Een");
+    let leeg = verse("v1b", "nl", "");
+    let last = verse("v1c", "en", "Three");
+    for (typed, lyrics, sung) in [
+        ("v1a v1b c", format!("{one}{empty}{c}"), "V1 C"),
+        ("v1 c", format!("{one}{empty}{c}"), "V1 C"),
+        ("v1a c v1b c", format!("{one}{empty}{c}"), "V1 C C"),
+        ("v1a v1b c", format!("{one}{empty}{c}{een}"), "V1 C"),
+        ("v1a v1b c", format!("{one}{empty}{c}{een}{leeg}"), "V1 C"),
+        // The halves around it are still one part.
+        ("v1a v1b v1c c", format!("{one}{empty}{last}{c}"), "V1 C"),
+        // `v1` itself is without words, not its half.
+        (
+            "v1 v1a c",
+            format!("{}{one}{c}", verse("v1", "en", "")),
+            "V1 C",
+        ),
+    ] {
+        let f = openlyrics(typed, &lyrics);
+        assert_eq!(labels(&f.song), ["V1", "C"], "{typed}: {lyrics}");
+        assert_eq!(order(&f.song), sung, "{typed}: {lyrics}");
+        assert!(!look(&f, "does not have"), "{typed}: {:?}", f.look);
+    }
+    let f = openlyrics("", &format!("{one}{empty}{c}"));
+    assert_eq!(order(&f.song), "", "as it is written");
+    // A verse with no words at all is still named.
+    let f = openlyrics("c", &format!("{empty}{c}"));
+    assert!(look(&f, "no words"), "{:?}", f.look);
+}

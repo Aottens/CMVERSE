@@ -1,6 +1,6 @@
 //! OpenLyrics to 0.9 (SNG-17).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use roxmltree::Node;
 
@@ -323,26 +323,72 @@ fn same_languages(a: &Verse, b: &Verse) -> bool {
     has_words(&a.text) == has_words(&b.text) && translated(a).eq(translated(b))
 }
 
+/// Verses with one base name.
+struct Group {
+    base: String,
+    /// Whether the file has a verse named exactly like the base, with words or without.
+    exact: bool,
+    verses: Vec<Verse>,
+}
+
+/// Takes out the halves without words in any language, where another verse of the group has words. Gives back the
+/// names that meant only such a half.
+fn drop_empty_halves(groups: &mut [Group]) -> HashSet<String> {
+    let wordy = |v: &Verse| has_words(&v.text) || v.translations.values().any(|t| has_words(t));
+    let mut gone = HashSet::new();
+    for group in groups {
+        if group.verses.iter().any(wordy) {
+            let (kept, empty): (Vec<Verse>, Vec<Verse>) = std::mem::take(&mut group.verses)
+                .into_iter()
+                .partition(wordy);
+            let names: HashSet<&str> = kept.iter().map(|v| v.name.as_str()).collect();
+            let only = empty.into_iter().map(|v| v.name);
+            gone.extend(only.filter(|n| !names.contains(n.as_str())));
+            group.verses = kept;
+        }
+    }
+    gone
+}
+
 /// The verses as sections and the order as they are sung. Halves (`v1a`, `v1b`) are one part unless the order names
 /// them apart or they do not have words in the same languages: a joined part pairs each language with the song's own
 /// from the top, so a missing translation would move the next one under other words.
 fn sections(draft: &mut Draft, all: Vec<Verse>, order: &[String]) {
-    let mut groups: Vec<(String, Vec<Verse>)> = Vec::new();
+    let mut groups: Vec<Group> = Vec::new();
     let mut group_of: HashMap<String, usize> = HashMap::new();
     for verse in all {
         let base = verse_name(&verse.name).0.to_string();
         let at = *group_of.entry(base.clone()).or_insert(groups.len());
+        let exact = verse.name == base;
         match groups.get_mut(at) {
-            Some(group) => group.1.push(verse),
-            None => groups.push((base, vec![verse])),
+            Some(group) => {
+                group.exact |= exact;
+                group.verses.push(verse);
+            }
+            None => groups.push(Group {
+                base,
+                exact,
+                verses: vec![verse],
+            }),
         }
     }
+    let gone = drop_empty_halves(&mut groups);
+    let order: Vec<&str> = order
+        .iter()
+        .map(String::as_str)
+        .filter(|token| !gone.contains(*token))
+        .collect();
     let mut named: HashMap<String, Vec<usize>> = HashMap::new();
     let mut in_order: HashMap<&str, Vec<usize>> = HashMap::new();
     for (i, token) in order.iter().enumerate() {
-        in_order.entry(token).or_default().push(i);
+        in_order.entry(*token).or_default().push(i);
     }
-    for (base, verses) in groups {
+    for Group {
+        base,
+        exact,
+        verses,
+    } in groups
+    {
         let names: Vec<&str> = verses.iter().map(|v| v.name.as_str()).collect();
         // Together when every place where the order names one of them names them all in turn.
         let halves = verses.len() > 1 && names.iter().all(|n| *n != base);
@@ -352,7 +398,7 @@ fn sections(draft: &mut Draft, all: Vec<Verse>, order: &[String]) {
             let starts = count.map_or(&[][..], Vec::as_slice);
             let whole = starts.iter().all(|s| {
                 let run = order.get(*s..s + names.len());
-                run.is_some_and(|run| run.iter().map(String::as_str).eq(names.iter().copied()))
+                run.is_some_and(|run| run.iter().eq(names.iter()))
             });
             whole
                 && names
@@ -381,7 +427,6 @@ fn sections(draft: &mut Draft, all: Vec<Verse>, order: &[String]) {
             draft.sections.push(section);
         } else {
             // A verse of that very name is what the order means by it, not its other halves too.
-            let exact = verses.iter().any(|v| v.name == base);
             for v in verses {
                 let at = draft.sections.len();
                 named.entry(v.name.clone()).or_insert_with(|| vec![at]);
