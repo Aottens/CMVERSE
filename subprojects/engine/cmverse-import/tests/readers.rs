@@ -668,7 +668,7 @@ fn sng_17_opensong_a_part_the_order_leaves_out_is_named() {
     }
 }
 
-/// FIX-142: a half without words is no part, and asks for none again.
+/// FIX-146: a half without words is no part, and asks for none again.
 #[test]
 fn sng_17_openlyrics_a_half_without_words_is_no_part() {
     let verse = |name: &str, lang: &str, words: &str| {

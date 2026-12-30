@@ -8,7 +8,7 @@ SNG-02 worded for a label that stands more than once 2026-12-29 (owner, FIX-114;
 SNG-10 made precise and split into SNG-10 and SNG-16 to 19 on 2026-12-29 (VSA-11a; the formats, the list before saving and that yours stays were
 agreed by the owner that day, the details are the session's; text checked by the spec reader). SNG-19 waits for the owner's answer.
 SNG-17 and SNG-18 made precise 2026-12-30 (choices by the owner 2026-12-30, FIX-130, FIX-135, FIX-136; text checked by the spec reader),
-and after its review (owner, 2026-12-30, FIX-139, FIX-140, FIX-142; not read by the spec reader).
+and after its review (owner, 2026-12-30, FIX-139, FIX-140, FIX-146; not read by the spec reader).
 Research: `docs/research/library-and-editor.md`, `docs/research/song-import.md`. Sharing it with other computers is `library.md`.
 
 ## Purpose

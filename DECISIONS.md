@@ -5,10 +5,10 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
-## 2026-12-30 — What an import does with a part left out, an empty half and a number after a dot (FIX-139, FIX-140, FIX-142, owner)
+## 2026-12-30 — What an import does with a part left out, an empty half and a number after a dot (FIX-139, FIX-140, FIX-146, owner)
 
 **Decision:** three answers to choices of ARV-21, all as advised (owner: "Neem de adviezen over"). A part with words that OpenSong's order leaves
-out is named in the row (FIX-139). A half of an OpenLyrics verse without words in any language is no part, also in the order (FIX-142). Digits
+out is named in the row (FIX-139). A half of an OpenLyrics verse without words in any language is no part, also in the order (FIX-146). Digits
 after the last dot of a file's name are no ending, so `Psalm 119.1` is read (FIX-140).
 **Why:** none needs a guess. Naming goes for every part that is left out, also one the writer left out on purpose.
 **Alternatives considered:** the second of two equal tags taken for the second time the order names it, which is a guess; leaving the other two.
@@ -26,12 +26,24 @@ words is none; a half that stays apart gets the next free number, as when the or
 always joined, with blank lines in place of the missing translation.
 **Reversal trigger:** real files in which one of the two brings a wrong order or too many parts.
 
+## 2026-12-30 — No fix moves on to a next version (ARV-14, OPR-17, OPR-18, owner)
+
+**Decision:** before a release or trial version: its functions are in, the operator run and the other tests are done, every open fix row is
+built, also what those tests found, and then the tag. A row stays open at a tag only on the owner's word for that row. The size of a
+build stays three rows at most, so there may be several builds. What shows in normal use is still repaired at once.
+**Why:** the owner's word. On 2026-12-29 ARV-14 got one build of three rows per version, with the rest left for the next. CMDMX has no
+such sentence, and it would let the list grow with every version.
+**The session's own choices:** the repairs get a hand check and no second operator run unless the owner asks; without an order from the
+owner the worst goes first.
+**Alternatives considered:** the rule of 2026-12-29; a second operator run after the repairs, always.
+**Reversal trigger:** a release that waits for weeks on rows nobody notices.
+
 ## 2026-12-30 — Where Go goes on after a part from beside the order, and what follows a song off the list (FIX-126, FIX-127, owner)
 
 **Decision:** two answers to a choice of ARV-21, both as advised. A part that is shown from beside the arrangement and is then put in it:
 the place moves to that part, the first time it comes after where the service was, and Go goes on after it (FIX-126). What follows a song
 off the list is kept as a copy of its own (item, song and breaks), made at a live command, and made again by *Update live* only when its
-words or order were edited (FIX-127). Both are built in the fix block before the release version, not at once (ARV-14).
+words or order were edited (FIX-127). Both are built with the fixes before the release version, not at once (ARV-14).
 **Why:** neither needs a guess, and neither defect shows in the room or on the stream.
 **Alternatives considered:** FIX-126: the place stays beside and Go goes back to where the service was, which may bring that part twice.
 FIX-127: a place converted from one way of breaking to another, which was mended once and missed the other direction.
