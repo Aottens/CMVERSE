@@ -5,6 +5,15 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-30 — What an import does with a part left out, an empty half and a number after a dot (FIX-139, FIX-140, FIX-142, owner)
+
+**Decision:** three answers to choices of ARV-21, all as advised (owner: "Neem de adviezen over"). A part with words that OpenSong's order leaves
+out is named in the row (FIX-139). A half of an OpenLyrics verse without words in any language is no part, also in the order (FIX-142). Digits
+after the last dot of a file's name are no ending, so `Psalm 119.1` is read (FIX-140).
+**Why:** none needs a guess. Naming goes for every part that is left out, also one the writer left out on purpose.
+**Alternatives considered:** the second of two equal tags taken for the second time the order names it, which is a guess; leaving the other two.
+**Reversal trigger:** real files in which so many parts are left out on purpose that the remark is no longer read.
+
 ## 2026-12-30 — OpenSong's order goes by what a part is read as, and halves with other languages stay apart (FIX-135, FIX-136, owner)
 
 **Decision:** two answers to a choice of ARV-21, both as advised (owner: "Akkoord"). A name in OpenSong's order is the tag typed so, else the

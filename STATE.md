@@ -41,7 +41,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Next
 1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
 2. The fix rows wait for that version's block (ARV-14): FIX-115 with 116, 126 and 127 (decided), 61, 68, 71 to 74,
-   79 to 81, 83, 106, 118, 119, 125, 131 to 134, 138. First: FIX-104 (a blocker), 102. New from the import: 139 to 142.
+   79 to 81, 83, 106, 118, 119, 125, 131 to 134, 138. First: FIX-104 (a blocker), 102. New from the import: 141.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -56,7 +56,6 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Owner to decide
 - SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
 - SNG-17, advice: a ChordPro remark names the section it is in or before, never asks it again (FIX-128, 129, 137).
-- Import, advice: a half without words is no part (FIX-142); name parts the order leaves out (139); read `No.2` (140).
 - SNG-02: a field per part for a translation, so nothing guesses whose it is? A card first (FIX-121, FIX-122; ARV-21).
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
