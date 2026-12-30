@@ -8,7 +8,7 @@ The screens go on whatever happens to the rest, and they follow the operator at 
 
 ## Definitions
 - **Live state:** what is on now: the service item, the slide, the media, the message, the countdown, the music,
-  black or logo.
+  black or logo, what was cleared.
 - **Scene:** everything one screen shows, resolved: layers with text, style, media, position and transition.
 - **Live command:** one of `live.md`'s commands. Nothing else changes a screen.
 
@@ -33,7 +33,9 @@ The screens go on whatever happens to the rest, and they follow the operator at 
   picture is back within 3 s, a video at the place where it would be. The app says what happened. Tests `eng_07_…`.
 - **ENG-08** **Nothing is lost.** The service and the live state are saved within 1 s after a change, to a temporary file
   that is then renamed. After a power cut CMVERSE opens the last service where it was, with the screens **black** until
-  the operator presses *Restore* or Go. Tests `eng_08_…`.
+  the operator presses *Restore* or Go. A *Black*, a clear and a song off the list (LIV-03, 06, 08) are part of the live state: after a crash of the
+  engine, the app or the output they are as they were and no screen changes (ENG-06, ENG-07). After a power cut they come back under the black of the start, so that a *Black* that was on stays on after
+  Go. Tests `eng_08_…`.
 - **ENG-09** **The library is safe.** SQLite in `~/Library/Application Support/CMVERSE/`, every edit one transaction; a copy
   a day in `~/Documents/CMVERSE/Backups`, 30 kept. A damaged library is set aside with its name and date, the last good
   copy is opened and the app says so. Tests `eng_09_…`.

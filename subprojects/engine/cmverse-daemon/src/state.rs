@@ -2,7 +2,7 @@
 
 use cmverse_core::{
     without_chords, Air, Command, Content, CoreError, Item, Known, Layout, LiveSlide, Monitor,
-    Output, Part, PartLabel, Show, Song, Typed,
+    Output, Part, PartLabel, Place, Show, Song, Typed,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -10,6 +10,35 @@ use serde_json::{json, Value};
 use crate::slides::What;
 
 pub const VERSION: u64 = 1;
+
+/// An item as the state says it.
+fn item_of(show: &Show, item: &Item) -> Value {
+    let kind = match item.content {
+        Content::Song { .. } => "song",
+        Content::Slides { .. } => "slides",
+        Content::Heading { .. } => "heading",
+        Content::Media { .. } => "media",
+        Content::Countdown { .. } => "countdown",
+        Content::Blank { .. } => "blank",
+    };
+    let shown = |slides: Vec<cmverse_core::Slide>| -> Vec<Value> {
+        slides
+            .iter()
+            .map(|s| json!({"label": s.label, "text": show.shown(item, s.text)}))
+            .collect()
+    };
+    json!({"id": item.id, "kind": kind, "title": show.title(item), "key": show.key(item),
+           "slides": shown(show.slides(item)), "aside": shown(show.aside(item))})
+}
+
+/// A place as `live` says it, with `gone` when the slide is not there any more (LIV-09).
+fn place_of(place: Place) -> Value {
+    let mut live = json!(place.slide);
+    if let (true, Some(live)) = (place.gone, live.as_object_mut()) {
+        live.insert("gone".into(), true.into());
+    }
+    live
+}
 
 /// The whole state as one JSON text. `lines` are those of the daemon itself (the file, the saved state,
 /// saving), `failed` those of the outputs, `refused` that of the last refused command. `output` is whether
@@ -23,28 +52,8 @@ pub fn state(
     (saved, locked, search): (bool, bool, &str),
     (displays, outputs, routes): (&[Monitor], Vec<Value>, &[Output]),
 ) -> String {
-    let items: Vec<Value> = show
-        .service()
-        .items
-        .iter()
-        .map(|item| {
-            let kind = match item.content {
-                Content::Song { .. } => "song",
-                Content::Slides { .. } => "slides",
-                Content::Heading { .. } => "heading",
-                Content::Media { .. } => "media",
-                Content::Countdown { .. } => "countdown",
-                Content::Blank { .. } => "blank",
-            };
-            let shown = |slides: Vec<cmverse_core::Slide>| -> Vec<Value> {
-                slides
-                    .iter()
-                    .map(|s| json!({"label": s.label, "text": show.shown(item, s.text)}))
-                    .collect()
-            };
-            json!({"id": item.id, "kind": kind, "title": show.title(item), "key": show.key(item),
-                   "slides": shown(show.slides(item)), "aside": shown(show.aside(item))})
-        })
+    let items: Vec<Value> = (show.service().items.iter())
+        .map(|i| item_of(show, i))
         .collect();
     let service = show.service();
     // The songs are every song by title; `found` is what the search finds, in its order (SNG-04).
@@ -79,7 +88,8 @@ pub fn state(
     let mut messages: Vec<String> = Vec::new();
     let place = show.place();
     // LIV-09: an edit took the slide that is on away. After a start the screens are black, so nothing is on.
-    let gone = (place.as_ref().is_some_and(|p| p.gone) && !show.live().black)
+    let kept = !show.live().after_start() && !show.live().cleared();
+    let gone = (place.as_ref().is_some_and(|p| p.gone) && kept)
         .then(|| show.live_item())
         .flatten()
         .map(|item| {
@@ -88,13 +98,18 @@ pub fn state(
                 show.title(item)
             )
         });
-    let live = place.map(|p| {
-        let mut live = json!(p.slide);
-        if let (true, Some(live)) = (p.gone, live.as_object_mut()) {
-            live.insert("gone".into(), true.into());
-        }
-        live
-    });
+    let live = place.map(place_of);
+    let off_list = show.off_list().map(|i| item_of(show, i));
+    let service_place = off_list
+        .as_ref()
+        .and_then(|_| show.service_place())
+        .map(place_of);
+    // Before the first live command the screens are those Go would bring.
+    let covered = if show.screens().next().is_none() {
+        ahead.as_ref().map(Air::covered).unwrap_or_default()
+    } else {
+        show.air().covered()
+    };
     let screen_errors = show.screens().filter_map(|name| show.scene(name).err());
     for line in lines
         .iter()
@@ -124,7 +139,15 @@ pub fn state(
         "saved": saved,
         "locked": locked,
         "live": live,
-        "black": show.live().black,
+        "words": show.words().map(|(label, text)| json!({"label": label, "text": text})),
+        "black": show.live().after_start(),
+        "black_on": show.live().black(),
+        "covered": covered,
+        "cleared": show.live().cleared(),
+        "restore": show.can_restore(),
+        "changed": show.changed(),
+        "off_list": off_list,
+        "service_place": service_place,
         "next": show.next().ok(),
         "why": show.next().err().map(|e| e.to_string()),
         "screens": screens,
@@ -213,6 +236,11 @@ enum Cmd {
     Back,
     Slide { item: String, index: usize },
     Part { part: PartLabel },
+    ShowSong { song: String },
+    Clear { layer: Option<Clear> },
+    Restore,
+    Black { on: bool },
+    UpdateLive,
     Look { look: String },
     Add { item: Item, after: Option<String> },
     Move { item: String, after: Option<String> },
@@ -231,6 +259,13 @@ enum Cmd {
     BreakSong { song: Typed },
     Song { song: Typed },
     Quit,
+}
+
+/// The one layer that can be cleared alone, so far (LIV-06).
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Clear {
+    Slide,
 }
 
 /// The slides in sight (UI-08): of an item, or of the song being typed.
@@ -359,6 +394,14 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::Back => Command::Back,
         Cmd::Slide { item, index } => Command::ToSlide { item, index },
         Cmd::Part { part } => Command::ToPart(part),
+        Cmd::ShowSong { song } => Command::ShowSong(song),
+        Cmd::Clear { layer: None } => Command::ClearAll,
+        Cmd::Clear {
+            layer: Some(Clear::Slide),
+        } => Command::ClearSlide,
+        Cmd::Restore => Command::Restore,
+        Cmd::Black { on } => Command::Black(on),
+        Cmd::UpdateLive => Command::UpdateLive,
         Cmd::Look { look } => Command::ChooseLook(look),
         Cmd::Quit => return Ok(Asked::Quit),
     }))

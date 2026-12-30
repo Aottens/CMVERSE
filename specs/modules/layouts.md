@@ -37,7 +37,7 @@ line on the stage. Made once by the builder, right every week.
   last pair. *Borrowed:* Holyrics, Quelea, OpenLyrics (`docs/research/looks-and-languages.md`). Tests `lay_04_…`.
 - **LAY-05** **Looks.** A look gives each screen a layout per kind of item (song, slides, media, countdown, blank), one
   layout for the kinds it does not name, and the layers that screen shows (background, slide, overlay, message; all of them
-  unless it says otherwise). *Service* may put full text in the room and a lower third on the stream; *Sermon* only the
+  unless it says otherwise), and may say whether *Black* covers it (LIV-08). *Service* may put full text in the room and a lower third on the stream; *Sermon* only the
   stream's. The service names the look it starts with. Choosing another look is a live command: every screen shows the live
   slide in the new look at once, the place in the service stays, and the look stays until another is chosen or another
   service is opened. It has its own fade, a time per look, 0 a cut; until the transitions of LIV-11 are built it is a cut.

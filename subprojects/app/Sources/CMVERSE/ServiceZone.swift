@@ -32,8 +32,8 @@ struct ServiceZone: View {
                                     Heading(title: item.title)
                                 } else {
                                     // A tap, not a Button: on the Mac a button keeps a drag from starting (SVC-14).
-                                    Row(item: item, progress: state.progress(item), live: state.isLive(item), past: state.isPast(item),
-                                        shown: ui.shown(state)?.id == item.id, far: far(state, item))
+                                    Row(item: item, progress: state.progress(item), stand: state.stand(item), past: state.isPast(item),
+                                        shown: ui.shown(state)?.id == item.id, far: state.far(item))
                                     .onTapGesture { ui.look(at: item.id, in: state) }
                                     .accessibilityAddTraits(.isButton)
                                     .accessibilityAction { ui.look(at: item.id, in: state) }
@@ -96,12 +96,6 @@ struct ServiceZone: View {
         Button(Words.blank) { engine.send(state.adding(.blank, below: below, id: state.newID())) }
     }
 
-    /// How far the live item is, 0...1.
-    private func far(_ state: EngineState, _ item: EngineState.Item) -> CGFloat {
-        guard state.isLive(item), let live = state.live, !item.slides.isEmpty else { return 0 }
-        return min(1, CGFloat(live.index + (live.gone == true ? 0 : 1)) / CGFloat(item.slides.count))
-    }
-
     private struct Heading: View {
         @Environment(\.theme) private var t
         let title: String
@@ -117,12 +111,13 @@ struct ServiceZone: View {
         @Environment(\.theme) private var t
         let item: EngineState.Item
         let progress: String?
-        let live: Bool
+        let stand: EngineState.Stand?
         /// Before the live item: darker, its words still readable (UI-15).
         let past: Bool
-        /// The item the middle shows: a blue edge, unless it is the live one.
+        /// The item the middle shows: a blue edge, unless the service is in it.
         let shown: Bool
-        let far: CGFloat
+        let far: Double
+        private var mark: Color? { stand.map { [.live: t.green, .cleared: t.red][$0] ?? t.fg2 } }
 
         var body: some View {
             let missing = item.kind == "song" && item.title.isEmpty
@@ -135,20 +130,20 @@ struct ServiceZone: View {
                     Text(Words.itemLine(item)).font(Typo.mono(Typo.small)).foregroundStyle(t.fg2).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if live, let progress {
-                    Text(progress).font(Typo.mono(Typo.small)).foregroundStyle(t.green).lineLimit(1).layoutPriority(1)
+                if let mark, let progress {
+                    Text(progress).font(Typo.mono(Typo.small)).foregroundStyle(mark).lineLimit(1).layoutPriority(1)
                 }
             }
             .padding(.leading, 8).padding(.trailing, 8)
             .frame(height: 48)
             .background(past ? t.bg : t.surf)
-            .overlay(alignment: .leading) { if live { Rectangle().fill(t.green).frame(width: 3) } }
-            .overlay(alignment: .bottomLeading) { if live { Rectangle().fill(t.green).frame(height: 2).scaleEffect(x: far, anchor: .leading) } }
-            .overlay { if shown && !live { Rectangle().strokeBorder(t.blue, lineWidth: 1) } }
+            .overlay(alignment: .leading) { if let mark { Rectangle().fill(mark).frame(width: 3) } }
+            .overlay(alignment: .bottomLeading) { if let mark { Rectangle().fill(mark).frame(height: 2).scaleEffect(x: far, anchor: .leading) } }
+            .overlay { if shown && stand == nil { Rectangle().strokeBorder(t.blue, lineWidth: 1) } }
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Words.itemLabel(title, item.kind, item.slides.count))
-            .accessibilityValue(live ? (progress ?? Words.live) : "")
+            .accessibilityValue(stand == .live ? (progress ?? Words.live) : stand == .cleared ? Words.cleared : "")
             .accessibilityAddTraits(shown ? .isSelected : [])
         }
     }

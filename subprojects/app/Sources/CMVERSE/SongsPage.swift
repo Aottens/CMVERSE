@@ -60,39 +60,53 @@ struct SongsPage: View {
                 .onSubmit { toText += 1 }
                 .accessibilityLabel(Words.findSong)
             HLine()
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(state?.found ?? [], id: \.id) { song in
-                            let on = ui.openSong == song.id
-                            HStack(spacing: 10) {
-                                Text(song.title).font(Typo.legend(Typo.body, on ? .semibold : .regular))
-                                    .foregroundStyle(on ? t.fg : t.fg2).lineLimit(1)
-                                Spacer(minLength: 0)
-                                if let key = song.key { Text(key).font(Typo.mono()).foregroundStyle(t.fg2) }
+            VStack(spacing: 0) {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(state?.found ?? [], id: \.id) { song in
+                                let on = ui.openSong == song.id
+                                HStack(spacing: 10) {
+                                    Text(song.title).font(Typo.legend(Typo.body, on ? .semibold : .regular))
+                                        .foregroundStyle(on ? t.fg : t.fg2).lineLimit(1)
+                                    Spacer(minLength: 0)
+                                    if let key = song.key { Text(key).font(Typo.mono()).foregroundStyle(t.fg2) }
+                                }
+                                .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                                .background(on ? t.surf2 : t.bg)
+                                .overlay(alignment: .leading) { if on { Rectangle().fill(t.blue).frame(width: 3) } }
+                                .contentShape(Rectangle())
+                                .onTapGesture { ui.go(.song(song.id)) }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityLabel(song.key.map { "\(song.title), \($0)" } ?? song.title)
+                                .accessibilityAddTraits(on ? .isSelected : [])
+                                .id(song.id)
+                                HLine()
                             }
-                            .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                            .background(on ? t.surf2 : t.bg)
-                            .overlay(alignment: .leading) { if on { Rectangle().fill(t.blue).frame(width: 3) } }
-                            .contentShape(Rectangle())
-                            .onTapGesture { ui.go(.song(song.id)) }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityLabel(song.key.map { "\(song.title), \($0)" } ?? song.title)
-                            .accessibilityAddTraits(on ? .isSelected : [])
-                            .id(song.id)
-                            HLine()
                         }
                     }
+                    .onChange(of: ui.song) { _, new in if let new { proxy.scrollTo(new) } }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityLabel(Words.songList)
                 }
-                .onChange(of: ui.song) { _, new in if let new { proxy.scrollTo(new) } }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay { if let note = state?.songsNote { Text(note).font(Typo.legend()).foregroundStyle(t.fg2) } }
-                .accessibilityLabel(Words.songList)
-            }
-            HLine()
-            Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
-                .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg).off(engine.commandsOff)
+                HLine()
+                // Beside each other, or under each other in the narrow list beside the editor.
+                let keys = ui.songDraft == nil ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                keys {
+                    Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
+                        .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg)
+                        .padding(.horizontal, 8).frame(minHeight: 28).background(t.surf2).off(engine.commandsOff)
+                    // LIV-03: the chosen song on, without putting it in the service.
+                    KeyButton(name: Words.showNow, spec: Words.showNowKey, off: engine.showNowOff(ui.openSong)) {
+                        if let id = ui.openSong { engine.send(.showSong(id)) }
+                    }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .frame(width: 100, height: 44)
+                }
                 .padding(8).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // Why the list is empty, in the middle of all that is under the search.
+            .overlay { if let note = state?.songsNote { Text(note).font(Typo.legend()).foregroundStyle(t.fg2) } }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }

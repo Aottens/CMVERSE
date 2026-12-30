@@ -1,6 +1,8 @@
 # Module spec: live (LIV)
 
-Owner: `cmverse-core` (the live state), `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1.
+Owner: `cmverse-core` (the live state), `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1); LIV-03 and LIV-06 to LIV-09
+made precise 2026-12-29 (VSA-06a; what they do was agreed by the owner that day, text checked by the spec reader). Phase 1.
+Research: `docs/research/presentation-apps.md`, `docs/research/live-commands.md`.
 
 ## Purpose
 Running the service: one large button, everything else one key away, and every mistake undone with one press.
@@ -18,20 +20,42 @@ Running the service: one large button, everything else one key away, and every m
   from its first slide, else the next one, else the last one before. A part the
   arrangement leaves out is shown too, and Go then goes on from where it was. In a text field
   letters are just letters. Tests `liv_02_…`.
-- **LIV-03** **Off the list.** A song or image found by search can be shown without putting it in the service (⌘Enter). Go
-  then returns to the service where it was. Tests `liv_03_…`.
+- **LIV-03** **Off the list.** A song or image found by search can be shown without putting it in the service (⌘Enter): the chosen song
+  of the *Songs* page, as it is saved, from its first slide, in the live look. Go, Back, a click and the part keys work in it as in any
+  item. After its last slide Go returns to the service: the slide it would have brought had the song not come between, or the first when
+  nothing was on. Back from its first slide brings the slide that was on in the service. The place in the service follows edits of the
+  service meanwhile, and the item it is in cannot be removed (SVC-03). A click on a slide of the service ends it too. Opening another
+  service leaves it on (ENG-02); Go after its last slide then brings the first slide of that service. A second song off the list takes
+  the place of the first; the place in the service stays. The app says that the song is not in the service. *Borrowed:* FreeShow (the
+  key; in ProPresenter it adds to the playlist). Tests `liv_03_…`.
 - **LIV-04** **Back** brings the slide before, over items too. Tests `liv_04_…`.
 - **LIV-05** **Twice is once.** A second Go within 150 ms of the first is ignored, so that a nervous clicker does not skip a
   verse; the time is a setting, 0 turns it off. Tests `liv_05_…`.
-- **LIV-06** **Clear per layer.** F2 the slide, F3 the background, F4 the overlay, F5 the message, F1 all four. Each takes the
-  layer away with its fade and leaves the place in the service: Go brings the next slide as it would have. *Borrowed:*
-  ProPresenter, FreeShow. Tests `liv_06_…`.
-- **LIV-07** **Restore** (F1 again, or the button) brings back what the last clear, *Black* or *Logo* took away. Tests
-  `liv_07_…`.
-- **LIV-08** **Black** (`.`) **and Logo** (`L`) cover the screens the builder ticked for them, audience and stream by default, the stage not.
-  Under them the service can go on; the app says on each preview that it is covered. Tests `liv_08_…`.
-- **LIV-09** **An edit of what is live** waits. The app shows that the live song was changed, with *Update live*, which
-  changes the text in place without a transition. Go to the next slide takes the new text by itself. Tests `liv_09_…`.
+- **LIV-06** **Clear per layer.** F2 the slide, F3 the background, F4 the overlay, F5 the message, F1 all four. Each takes the layer
+  away with its fade and leaves the place in the service: Go brings the next slide as it would have, Back the one before, and any slide
+  that is brought (Go, Back, a click, a part, a song off the list) ends the clear of the slide. Another look does not. A clear reaches
+  every screen; a stage layout loses only the live slide's words and its part, and keeps the next slide, its title, the arrangement and
+  the note. With nothing on, or already cleared, a clear changes nothing, but for F1 as LIV-07 says. The function keys work while a text
+  is typed too. The live slide's cell and the GO block say *Cleared* in red in place of *LIVE*. A key whose layer does not exist yet is
+  off, with the reason. *Borrowed:* ProPresenter (there F5 is the audio and F6 the messages), FreeShow. Tests `liv_06_…`.
+- **LIV-07** **Restore** brings back what the last clear, *Black* or *Logo* took away, and only that; pressed again, what the one before
+  it took. It brings the slide that was on, not the next one. What has come back in another way (*Black* switched off, a slide brought)
+  is not restored again. F1 is *Restore* when F1 was the last to take something away and it is still away; else it clears. After F2, F1
+  counts as one clear with it, so F2, F1, F1 brings the slide back. The black of a start (ENG-08) goes with the first *Restore*. A
+  second F1, or a second `.`, within 0.5 s of the first is ignored, so that a nervous press does not undo it; a key that is held counts
+  once. The button is off when there is nothing to restore. Tests `liv_07_…`.
+- **LIV-08** **Black** (`.`) **and Logo** (`L`) cover the screens the builder ticked for them, audience and stream by default, the stage
+  not. Under them the service can go on; the app says on each preview that it is covered. *Black* is a switch: Go, a click, a clear or
+  another look does not lift it, only `.` again or *Restore*. It can be on before the first Go. In a text field `.` is a full stop
+  (LIV-02); the button always works. The tick is the screen's in a look (LAY-05), so another look brings its own ticks. Without one a
+  screen is covered unless its layout there, the one for the kinds the look does not name, is a stage layout (LAY-08): so the stage
+  stays on for every kind of item. A screen that shows a zone (LAY-07) is as the screen it shows. Tests `liv_08_…`.
+- **LIV-09** **An edit of what is live** waits. The app shows that the live song was changed, with *Update live*, which changes the text
+  in place without a transition. Go to the next slide takes the new text by itself. *Update live* shows when a screen would then look
+  different, counted as if nothing were cleared or covered. It puts on the slide where the live words are now, in the look and layouts
+  that are on: an edited layout waits for the next Go (ENG-02). It lifts no clear and no *Black*: the new words come when those go.
+  *Restore* alone brings the words that were on. When the slide that is on is not in the song any more it is off, with the reason, and
+  Go brings the next one. Tests `liv_09_…`.
 - **LIV-10** **Rehearsal** runs the service in the app's previews and on the stage, and leaves the audience and stream screens
   as they are. The status bar says so in amber the whole time. Tests `liv_10_…`.
 - **LIV-11** **Transitions:** cut or dissolve, 0–5 s, per look, per item and per kind (slide to slide, item to item,

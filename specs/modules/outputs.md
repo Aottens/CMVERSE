@@ -59,7 +59,8 @@ Content goes to a screen with a name. Which plug that is, is set once and can ch
   while it ran (OUT-04). *Lock screens*, a switch in the status bar (UI-05), refuses changes of routes and layouts, the
   test picture and *Identify*, until the operator opens it; what it refuses is off, with the reason in its help tag
   (UI-13). It locks by itself at the live command that brings a slide while none was on, so when a service goes live,
-  and once opened it stays open until the operator closes it or a service goes live again. It is the engine's, so every
+  and once opened it stays open until the operator closes it or a service goes live again. *Black* and a clear do not end
+  a service: when they go, an opened lock stays open. *Restore* after a start (ENG-08) is a service that goes live. It is the engine's, so every
   app shows the same. *Borrowed:* FreeShow (a state per output, a lock), MadMapper (a lock). Tests `out_09_…`.
 - **OUT-10** **After a restart** of CMVERSE or the Mac, all routes are back by themselves and each output shows black, with
   nothing of the Mac visible, until the operator starts (ENG-08). An output whose display is not there yet is *Waiting*

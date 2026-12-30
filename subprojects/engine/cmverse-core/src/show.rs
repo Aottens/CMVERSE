@@ -14,8 +14,11 @@ use crate::breaks::{break_song, mark};
 use crate::search::{phrase, Entry, Query};
 use crate::{
     scene, Content, CoreError, Item, Kind, Layer, LayerKind, Layout, Library, LiveSlide, LiveState,
-    Look, Part, PartLabel, Scene, ScreenLook, Service, Slide, Song,
+    Look, Part, PartLabel, Scene, ScreenLook, Service, Slide, Song, Taken,
 };
+
+/// The id of the service a song off the list is in (LIV-03); no service that is opened has it.
+const OFF: &str = "\u{0}off-list";
 
 /// The text a layout is drawn with when the open service has no slide (LAY-08): neutral words, no song.
 const MADE_UP: &str = "The morning comes slowly\nover the quiet street\nand light fills the window\nbefore anyone wakes";
@@ -29,6 +32,18 @@ pub enum Command {
         index: usize,
     },
     ToPart(PartLabel),
+    /// A song of the library on the screens without being in the service (LIV-03).
+    ShowSong(String),
+    /// F2: the slide layer (LIV-06).
+    ClearSlide,
+    /// F1: all layers; a second one brings them back (LIV-06, LIV-07).
+    ClearAll,
+    /// Brings back what was taken away last (LIV-07).
+    Restore,
+    /// *Black* on or off (LIV-08).
+    Black(bool),
+    /// *Update live*: what was edited in the live slide is put on, in place (LIV-09).
+    UpdateLive,
     SetSong(Song),
     RemoveSong(String),
     SetLayout(Layout),
@@ -64,6 +79,15 @@ fn place(items: &[Item], after: &Option<String>) -> Result<usize, CoreError> {
     }
 }
 
+/// A second F1 or `.` within this many ms of the first is ignored (LIV-07).
+const SECOND_PRESS: u64 = 500;
+
+/// Whether `now` is within `time` ms of `last`. A clock that started again (now before `last`) is not.
+fn within(last: Option<u64>, now: u64, time: u64) -> bool {
+    last.and_then(|last| now.checked_sub(last))
+        .is_some_and(|ms| ms < time)
+}
+
 /// What the screens draw from. Never edited, only replaced as a whole. It is saved with the service (ENG-08).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Air {
@@ -74,6 +98,9 @@ pub struct Air {
     /// The look chosen live, with the service it was chosen in (LAY-05); an older save has none.
     #[serde(default)]
     chosen: Option<Chosen>,
+    /// The air a song off the list came over: the place in the service (LIV-03). Never nested, nothing taken.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    off: Option<Box<Air>>,
 }
 
 /// A look chosen live and the ids of the services it belongs to (each once): the open one and, while a slide is
@@ -124,6 +151,16 @@ impl Air {
     pub fn scene(&self, screen: &str) -> Result<Scene, CoreError> {
         scene(&self.library, &self.service, &self.look, &self.live, screen)
     }
+
+    /// The screens *Black* covers now, by name; none when it is off (LIV-08).
+    pub fn covered(&self) -> Vec<&str> {
+        if !self.live.black() {
+            return Vec::new();
+        }
+        self.screens()
+            .filter(|s| self.look.covered(s, &self.library))
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -132,6 +169,9 @@ pub struct Show {
     service: Service,
     go_guard: u64,
     last_go: Option<u64>,
+    /// The last F1 and the last `.` that counted (LIV-07); not saved.
+    last_clear_all: Option<u64>,
+    last_black: Option<u64>,
     air: Air,
     /// The folded songs, by id, for `search` (SNG-04); shared, so a copy of the show stays cheap.
     index: Arc<BTreeMap<String, Entry>>,
@@ -163,6 +203,8 @@ fn shown_of(
             let text = texts.get(index)?.clone();
             let scene = air.as_mut().and_then(|air| {
                 air.live.slide = Some(LiveSlide::at(item, index));
+                // This slide is not on: nothing covers or clears it.
+                air.live.taken.clear();
                 let leading = air.leading()?.to_string();
                 air.scene(&leading).ok().filter(|s| s.slide.is_some())
             });
@@ -413,6 +455,8 @@ impl Show {
             service,
             go_guard: 150,
             last_go: None,
+            last_clear_all: None,
+            last_black: None,
             air: Air::default(),
             index: Arc::new(index),
             measured: None,
@@ -423,15 +467,52 @@ impl Show {
     /// when the saved place is not in the saved service.
     pub fn restore(library: Library, service: Service, mut air: Air) -> Result<Show, CoreError> {
         let mut show = Show::new(library, service)?;
-        air.live.black = air.live.slide.is_some();
+        let live = air.live.slide.is_some();
+        // The black of a start goes on top, once.
+        air.live.taken.retain(|t| *t != Taken::Start);
+        if live {
+            air.live.taken.push(Taken::Start);
+        }
         show.air = air;
-        show.here()?;
+        show.here(&show.air)?;
+        if let Some(off) = &show.air.off {
+            show.here(off)?;
+        }
         Ok(show)
     }
 
     /// Takes the black of a start away and changes nothing else: an output still shows the saved place (ENG-06).
     pub fn keep(&mut self) {
-        self.air.live.black = false;
+        self.air.live.taken.retain(|t| *t != Taken::Start);
+    }
+
+    /// Whether *Restore* has something to bring back (LIV-07).
+    pub fn can_restore(&self) -> bool {
+        !self.air.live.taken.is_empty()
+    }
+
+    fn clear(&mut self, all: bool) {
+        let live = &self.air.live;
+        if live.slide.is_none() || live.after_start() {
+            return;
+        }
+        match live.taken.last() {
+            // F1 after F1 is *Restore*.
+            Some(Taken::All) if all => self.bring_back(),
+            _ if all && !live.taken.contains(&Taken::All) => {
+                // F2 before it and F1 are one clear.
+                self.air.live.taken.retain(|t| *t != Taken::Slide);
+                self.air.live.taken.push(Taken::All);
+            }
+            _ if !all && !live.cleared() => self.air.live.taken.push(Taken::Slide),
+            _ => {}
+        }
+    }
+
+    /// The last thing taken away comes back, and the black of a start goes with it (LIV-07).
+    fn bring_back(&mut self) {
+        self.air.live.taken.pop();
+        self.keep();
     }
 
     /// What the screens draw from, for saving.
@@ -577,7 +658,12 @@ impl Show {
     /// The slides of an item of the open service as a click on each would put them on the leading screen (UI-08,
     /// LAY-10). Changes nothing.
     pub fn item_scenes(&self, item: &str, slides: &[usize]) -> Vec<Shown> {
-        let Some(it) = self.service.item(item) else {
+        let off = self.off_list().filter(|i| i.id == item);
+        let service = match off {
+            Some(_) => &self.air.service,
+            None => &self.service,
+        };
+        let Some(it) = off.or_else(|| self.service.item(item)) else {
             return Vec::new();
         };
         let texts: Vec<String> = self
@@ -585,7 +671,7 @@ impl Show {
             .iter()
             .map(|s| self.shown(it, s.text))
             .collect();
-        let air = self.air_for(self.service.clone(), LiveSlide::at(item, 0));
+        let air = self.air_for(service.clone(), LiveSlide::at(item, 0));
         shown_of(air, item, &texts, slides)
     }
 
@@ -631,13 +717,13 @@ impl Show {
     /// What the screens will draw from after the next Go (ENG-04), as Go would make it: the guard of LIV-05
     /// does not count. Changes nothing.
     pub fn ahead(&self) -> Result<Air, CoreError> {
-        let (service, slide) = self.go()?;
+        let (service, slide) = self.go(&self.air)?;
         self.air_for(service.clone(), slide)
     }
 
     /// What Go will bring.
     pub fn next(&self) -> Result<LiveSlide, CoreError> {
-        self.go().map(|(_, slide)| slide)
+        self.go(&self.air).map(|(_, slide)| slide)
     }
 
     pub fn apply(&mut self, now: u64, command: Command) -> Result<(), CoreError> {
@@ -683,11 +769,19 @@ impl Show {
                 if self.air.live.slide.is_some() && self.air.service.id != self.service.id {
                     services.push(self.air.service.id.clone());
                 }
+                // LIV-03: Back from a song off the list may bring a service that is not open any more.
+                if let Some(off) = &self.air.off {
+                    if off.live.slide.is_some() && !services.contains(&off.service.id) {
+                        services.push(off.service.id.clone());
+                    }
+                }
                 let chosen = Chosen { services, look: id };
                 let mut air = if let Some(slide) = self.air.live.slide.clone() {
                     // The air keeps its own service and songs: an edit of what is live waits (LIV-09).
                     let service = self.air.service.clone();
                     let mut air = self.air_with(service, slide, &chosen.look)?;
+                    air.service = self.air.service.clone();
+                    air.live.after = self.air.live.after.clone();
                     for (id, song) in &self.air.library.songs {
                         air.library.songs.insert(id.clone(), song.clone());
                         // Its breaks too, also when it had none.
@@ -700,8 +794,43 @@ impl Show {
                 } else {
                     self.air.clone()
                 };
+                // Another look takes away the black of a start and nothing else.
+                air.live.taken = self.air.live.taken.clone();
+                air.live.taken.retain(|t| *t != Taken::Start);
                 air.chosen = Some(chosen);
                 self.air = air;
+                return Ok(());
+            }
+            Command::ClearSlide => {
+                self.clear(false);
+                return Ok(());
+            }
+            Command::ClearAll => {
+                if !within(self.last_clear_all, now, SECOND_PRESS) {
+                    self.last_clear_all = Some(now);
+                    self.clear(true);
+                }
+                return Ok(());
+            }
+            Command::Restore => {
+                self.bring_back();
+                return Ok(());
+            }
+            Command::Black(on) => {
+                if !within(self.last_black, now, SECOND_PRESS) {
+                    self.last_black = Some(now);
+                    if !on {
+                        self.air.live.taken.retain(|t| *t != Taken::Black);
+                    } else if !self.air.live.black() {
+                        self.air.live.taken.push(Taken::Black);
+                    }
+                }
+                return Ok(());
+            }
+            Command::UpdateLive => {
+                if let Some(air) = self.updated()? {
+                    self.air = air;
+                }
                 return Ok(());
             }
             Command::AddItem { item, after } => {
@@ -741,21 +870,26 @@ impl Show {
                 return Ok(());
             }
             Command::Go => {
-                // A clock that started again (now before the last Go) does not block Go.
-                let since = self.last_go.and_then(|last| now.checked_sub(last));
-                if since.is_some_and(|ms| ms < self.go_guard) {
+                if within(self.last_go, now, self.go_guard) {
                     return Ok(());
                 }
-                self.go()?
+                self.go(&self.air)?
             }
-            Command::Back => self.back()?,
+            Command::Back => self.back(&self.air)?,
             Command::ToPart(label) => self.part(label)?,
+            Command::ShowSong(song) => return self.show_song(song),
             Command::ToSlide { item, index } => {
-                let item = self.service.item(&item).ok_or(CoreError::NoItem)?;
+                let (service, item) = match self.off_list().filter(|i| i.id == item) {
+                    Some(off) => (&self.air.service, off),
+                    None => {
+                        let item = self.service.item(&item).ok_or(CoreError::NoItem)?;
+                        (&self.service, item)
+                    }
+                };
                 if index >= self.slides(item).len() {
                     return Err(CoreError::NoSlide);
                 }
-                (&self.service, LiveSlide::at(&item.id, index))
+                (service, LiveSlide::at(&item.id, index))
             }
         };
         let service = service.clone();
@@ -768,10 +902,17 @@ impl Show {
 
     fn set_service(&mut self, service: Service) -> Result<(), CoreError> {
         no_doubles(&service)?;
-        // SVC-03: the live item stays, as the same song or the same kind (what is on may be edited).
-        if let (Some(live), true) = (&self.air.live.slide, service.id == self.air.service.id) {
+        // SVC-03: the live item stays, as the same song or the same kind (what is on may be edited). So does the
+        // item of the place a song off the list came over.
+        for air in [Some(&self.air), self.air.off.as_deref()]
+            .into_iter()
+            .flatten()
+        {
+            let (Some(live), true) = (&air.live.slide, service.id == air.service.id) else {
+                continue;
+            };
             let same = match (
-                self.air.service.item(&live.item).map(|i| &i.content),
+                air.service.item(&live.item).map(|i| &i.content),
                 service.item(&live.item).map(|i| &i.content),
             ) {
                 (Some(Content::Song { song: a, .. }), Some(Content::Song { song: b, .. })) => {
@@ -794,19 +935,88 @@ impl Show {
         Ok(())
     }
 
-    /// The copy the screens would draw from with `slide` live, made without changing anything.
+    /// LIV-03: the first slide of a song of the library, over the place in the service.
+    fn show_song(&mut self, song: String) -> Result<(), CoreError> {
+        if !self.library.songs.contains_key(&song) {
+            return Err(CoreError::NoItem);
+        }
+        let item = Item {
+            id: format!("off-list:{song}"),
+            content: Content::Song {
+                song,
+                key: None,
+                arrangement: None,
+            },
+            note: String::new(),
+        };
+        if self.slides(&item).is_empty() {
+            return Err(CoreError::NoSlides);
+        }
+        // A second song off the list keeps the place the first came over.
+        let off = match &self.air.off {
+            Some(off) => off.clone(),
+            None if self.air.live.slide.is_some() => {
+                let mut air = self.air.clone();
+                air.live.taken.clear();
+                Box::new(air)
+            }
+            None => Box::default(),
+        };
+        let slide = LiveSlide::at(&item.id, 0);
+        let service = Service {
+            id: OFF.into(),
+            name: String::new(),
+            look: String::new(),
+            items: vec![item],
+        };
+        let look = self.look().to_string();
+        self.air = self.air_over(service, slide, &look, Some(off))?;
+        Ok(())
+    }
+
+    /// Gives the service of a song off the list the item Go returns to as its second, for the stage's next box, and
+    /// says which of its slides that is (LIV-03).
+    fn follow(&self, service: &mut Service, off: &Air) -> Option<LiveSlide> {
+        service.items.truncate(1);
+        let (from, slide) = self.go(off).ok()?;
+        service.items.push(from.item(&slide.item)?.clone());
+        Some(slide)
+    }
+
+    /// The copy the screens would draw from with `slide` live, made without changing anything. A song off the list
+    /// keeps the live look.
     fn air_for(&self, service: Service, slide: LiveSlide) -> Result<Air, CoreError> {
-        let id = self.look_for(&service).to_string();
+        let live = self.look();
+        let id = if service.id == OFF && self.library.looks.contains_key(live) {
+            live
+        } else {
+            self.look_for(&service)
+        };
+        let id = id.to_string();
         self.air_with(service, slide, &id)
     }
 
-    /// Like `air_for`, with the look named. The choice goes along only when it belongs to this service.
+    /// Like `air_for`, with the look named.
     fn air_with(&self, service: Service, slide: LiveSlide, id: &str) -> Result<Air, CoreError> {
+        let off = self.air.off.clone().filter(|_| service.id == OFF);
+        self.air_over(service, slide, id, off)
+    }
+
+    /// Like `air_with`, over the air `off`. The choice goes along only when it belongs to this service, or the song
+    /// is off the list.
+    fn air_over(
+        &self,
+        mut service: Service,
+        slide: LiveSlide,
+        id: &str,
+        off: Option<Box<Air>>,
+    ) -> Result<Air, CoreError> {
+        let after = off.as_ref().and_then(|off| self.follow(&mut service, off));
         let chosen = self
             .air
             .chosen
             .clone()
-            .filter(|c| c.services.contains(&service.id));
+            .filter(|c| off.is_some() || c.services.contains(&service.id));
         let look = self
             .library
             .looks
@@ -819,6 +1029,27 @@ impl Show {
                 library.layouts.insert(id.to_string(), layout.clone());
             }
         }
+        self.take_songs(&service, &slide.item, &mut library);
+        let look = look.clone();
+        // A slide that is brought ends the clears and the black of a start; *Black* stays on (LIV-08).
+        let mut taken = self.air.live.taken.clone();
+        taken.retain(|t| *t == Taken::Black);
+        Ok(Air {
+            library,
+            service,
+            look,
+            live: LiveState {
+                slide: Some(slide),
+                taken,
+                after,
+            },
+            chosen,
+            off,
+        })
+    }
+
+    /// Copies into `library` the songs, with their breaks, that the screens need with a slide of `item` live.
+    fn take_songs(&self, service: &Service, item: &str, library: &mut Library) {
         let mut take = |item: &Item| {
             let from = self.library_of(item);
             if let (Content::Song { song: id, .. }, Some(song)) = (&item.content, item.song(from)) {
@@ -828,39 +1059,109 @@ impl Show {
                 }
             }
         };
-        if let Some(item) = service.item(&slide.item) {
-            take(item);
+        if let Some(it) = service.item(item) {
+            take(it);
         }
         // The song of the next slide too: the stage shows it, and it outlives a deletion.
         let after = service
             .items
             .iter()
-            .skip_while(|i| i.id != slide.item)
+            .skip_while(|i| i.id != item)
             .skip(1)
             .find(|i| !self.slides(i).is_empty());
-        if let Some(item) = after {
-            take(item);
+        if let Some(it) = after {
+            take(it);
         }
-        let look = look.clone();
-        Ok(Air {
+    }
+
+    /// What *Update live* would put on (LIV-09): the live service and songs as they are now, with the look, its
+    /// layouts, what was taken away and the chosen look as they are on. `None` when nothing is live.
+    fn updated(&self) -> Result<Option<Air>, CoreError> {
+        let Some(mut place) = self.place() else {
+            return Ok(None);
+        };
+        let mut service = self.live_service(&self.air).clone();
+        let off = self.air.off.clone();
+        let mut after = off.as_ref().and_then(|off| self.follow(&mut service, off));
+        let mut library = Library {
+            layouts: self.air.library.layouts.clone(),
+            ..Library::default()
+        };
+        self.take_songs(&service, &place.slide.item, &mut library);
+        // A song that was not edited keeps its breaks: another layout or language breaks it anew, and waits for Go.
+        for (id, song) in &self.air.library.songs {
+            if library.songs.get(id) == Some(song) {
+                match self.air.library.breaks.get(id) {
+                    Some(b) => library.breaks.insert(id.clone(), b.clone()),
+                    None => library.breaks.remove(id),
+                };
+            }
+        }
+        // What Go returns to is counted in the breaks as they are now: here in those that go on.
+        if let Some((slide, item)) = after.as_mut().zip(service.items.get(1)) {
+            if let (Content::Song { .. }, None) = (&item.content, slide.aside) {
+                let (Ok(at) | Err(at)) =
+                    found(&self.slides(item), slide.index, &item.slides(&library));
+                slide.index = at;
+            }
+        }
+        let content = |s: &Service, l: &Library| {
+            let item = s.item(&place.slide.item)?;
+            Some((item.content.clone(), item.song(l).cloned()))
+        };
+        if content(&service, &library) == content(&self.air.service, &self.air.library) {
+            if let Some(slide) = &self.air.live.slide {
+                place = Place {
+                    slide: slide.clone(),
+                    gone: false,
+                };
+            }
+        }
+        if place.gone {
+            return Err(CoreError::LiveSlideGone);
+        }
+        Ok(Some(Air {
             library,
             service,
-            look,
+            look: self.air.look.clone(),
             live: LiveState {
-                slide: Some(slide),
-                black: false,
+                slide: Some(place.slide),
+                taken: self.air.live.taken.clone(),
+                after,
             },
-            chosen,
-        })
+            chosen: self.air.chosen.clone(),
+            off,
+        }))
+    }
+
+    /// Whether *Update live* has something to say (LIV-09): the live slide is gone, or a screen would look
+    /// different with nothing cleared or covered.
+    pub fn changed(&self) -> bool {
+        let mut new = match self.updated() {
+            Ok(Some(air)) => air,
+            Ok(None) => return false,
+            Err(e) => return e == CoreError::LiveSlideGone,
+        };
+        let mut old = self.air.clone();
+        old.live.taken.clear();
+        new.live.taken.clear();
+        let differs =
+            |screen| matches!((old.scene(screen), new.scene(screen)), (Ok(a), Ok(b)) if a != b);
+        let changed = old.screens().any(differs);
+        changed
     }
 
     /// The library with the item's song, and when it is gone there the air: a live song that is deleted is sung to
     /// its end. The song and its breaks come from the same one.
     fn library_of(&self, item: &Item) -> &Library {
-        match item.song(&self.library) {
-            Some(_) => &self.library,
-            None => &self.air.library,
-        }
+        let kept = [
+            Some(&self.library),
+            Some(&self.air.library),
+            self.air.off.as_ref().map(|off| &off.library),
+        ];
+        (kept.into_iter().flatten())
+            .find(|library| item.song(library).is_some())
+            .unwrap_or(&self.library)
     }
 
     fn song_of(&self, item: &Item) -> Option<&Song> {
@@ -894,31 +1195,39 @@ impl Show {
         break_song(song, layout, &look, fits)
     }
 
-    /// Measures the songs of the open service and of the live one that have no breaks yet; all of them anew when the
-    /// layout or the second language is another one. No screen changes.
+    /// Measures the songs of the open service, of the live one and of the place a song off the list came over that
+    /// have no breaks yet; all of them anew when the layout or the second language is another one. No screen changes.
     pub fn break_songs(&mut self, fits: &mut dyn FnMut(&Layer, f32) -> bool) {
+        let off = self.air.off.iter().flat_map(|off| &off.service.items);
+        let ids: BTreeSet<String> = (self.service.items.iter())
+            .chain(&self.air.service.items)
+            .chain(off)
+            .filter_map(|item| match &item.content {
+                Content::Song { song, .. } => Some(song.clone()),
+                _ => None,
+            })
+            .collect();
+        self.measure(ids, fits);
+    }
+
+    /// The same for one song, before it is shown off the list (LIV-03).
+    pub fn break_one(&mut self, song: &str, fits: &mut dyn FnMut(&Layer, f32) -> bool) {
+        self.measure(BTreeSet::from([song.to_string()]), fits);
+    }
+
+    fn measure(&mut self, ids: BTreeSet<String>, fits: &mut dyn FnMut(&Layer, f32) -> bool) {
         let (look, layout) = self.breaking();
         let now = (layout.cloned(), look.second_language.clone());
         if self.measured.as_ref() != Some(&now) {
             self.library.breaks.clear();
             self.measured = Some(now);
         }
-        let ids: BTreeSet<&String> = self
-            .service
-            .items
-            .iter()
-            .chain(&self.air.service.items)
-            .filter_map(|item| match &item.content {
-                Content::Song { song, .. } => Some(song),
-                _ => None,
-            })
-            .filter(|id| !self.library.breaks.contains_key(*id))
-            .collect();
         let made: Vec<(String, Vec<Vec<Part>>)> = ids
             .into_iter()
+            .filter(|id| !self.library.breaks.contains_key(id))
             .filter_map(|id| {
-                let song = self.library.songs.get(id)?;
-                Some((id.clone(), self.broken(song, fits)))
+                let parts = self.broken(self.library.songs.get(&id)?, fits);
+                Some((id, parts))
             })
             .collect();
         self.library.breaks.extend(made);
@@ -960,6 +1269,21 @@ impl Show {
     /// The leading screen of the live look.
     pub fn leading(&self) -> Option<&str> {
         self.air.leading()
+    }
+
+    /// The part and the words that are on, from the copy the screens draw from: while an edit waits, not those of
+    /// the library (UI-10, LIV-09).
+    pub fn words(&self) -> Option<(Option<PartLabel>, String)> {
+        let live = self.air.live.slide.as_ref()?;
+        let item = self.air.service.item(&live.item)?;
+        let slide = match live.aside {
+            Some(label) => aside_of(item, &self.air.library)
+                .into_iter()
+                .filter(|s| s.label == Some(label))
+                .nth(live.piece),
+            None => item.slides(&self.air.library).into_iter().nth(live.index),
+        }?;
+        Some((slide.label, self.shown(item, slide.text)))
     }
 
     /// The slides of an item in the order Go takes them.
@@ -1042,24 +1366,43 @@ impl Show {
         };
         let live = LiveState {
             slide: Some(slide),
-            black: false,
+            taken: Vec::new(),
+            after: None,
         };
         scene(&library, &service, &look, &live, "edited")
     }
 
     /// The service the live slide is in: the open one, unless another was opened since.
-    fn live_service(&self) -> &Service {
-        if self.service.id == self.air.service.id {
+    fn live_service<'a>(&'a self, air: &'a Air) -> &'a Service {
+        if self.service.id == air.service.id {
             &self.service
         } else {
-            &self.air.service
+            &air.service
+        }
+    }
+
+    /// The song that is on without being in the service (LIV-03).
+    pub fn off_list(&self) -> Option<&Item> {
+        self.air.off.as_ref()?;
+        self.air.service.items.first()
+    }
+
+    /// Where the service is: `place`, and while a song is off the list the place it came over (LIV-03).
+    pub fn service_place(&self) -> Option<Place> {
+        match &self.air.off {
+            Some(off) => self.place_in(off),
+            None => self.place(),
         }
     }
 
     /// Where the live slide is now, and whether it is still there (LIV-09).
     pub fn place(&self) -> Option<Place> {
-        let slide = self.air.live.slide.clone()?;
-        let Ok(Some(h)) = self.here() else {
+        self.place_in(&self.air)
+    }
+
+    fn place_in(&self, air: &Air) -> Option<Place> {
+        let slide = air.live.slide.clone()?;
+        let Ok(Some(h)) = self.here(air) else {
             return Some(Place { slide, gone: false });
         };
         let (slide, gone) = match h.aside {
@@ -1078,25 +1421,25 @@ impl Show {
     /// The item of the live slide, in the live service as it is now.
     pub fn live_item(&self) -> Option<&Item> {
         let slide = self.air.live.slide.as_ref()?;
-        self.live_service().item(&slide.item)
+        self.live_service(&self.air).item(&slide.item)
     }
 
     /// The live slide in its item as it is now (the song, arrangement or breaks may have changed): a song's found
     /// by its words, a slides item's by its index. `Err` when it is gone: the slide Go brings.
-    fn here(&self) -> Result<Option<Here<'_>>, CoreError> {
-        let Some(live) = &self.air.live.slide else {
+    fn here<'a>(&'a self, air: &'a Air) -> Result<Option<Here<'a>>, CoreError> {
+        let Some(live) = &air.live.slide else {
             return Ok(None);
         };
-        let service = self.live_service();
+        let service = self.live_service(air);
         let (pos, item) = service
             .items
             .iter()
             .enumerate()
             .find(|(_, i)| i.id == live.item)
             .ok_or(CoreError::NoItem)?;
-        let taken = self.air.service.item(&live.item).ok_or(CoreError::NoItem)?;
+        let taken = air.service.item(&live.item).ok_or(CoreError::NoItem)?;
         let slides = self.slides(item);
-        let before = renamed(taken.slides(&self.air.library), &slides);
+        let before = renamed(taken.slides(&air.library), &slides);
         before.get(live.index).ok_or(CoreError::NoSlide)?;
         let place = match item.content {
             Content::Song { .. } => found(&before, live.index, &slides),
@@ -1104,7 +1447,7 @@ impl Show {
             _ => Err(slides.len()),
         };
         let aside = live.aside.map(|label| {
-            let mut old = aside_of(taken, &self.air.library);
+            let mut old = aside_of(taken, &air.library);
             let mut new = self.aside(item);
             let name = name_now(label, &old, &new);
             old.retain(|s| s.label == Some(label));
@@ -1133,9 +1476,9 @@ impl Show {
     }
 
     /// LIV-01
-    fn go(&self) -> Result<(&Service, LiveSlide), CoreError> {
-        let here = if self.service.id == self.air.service.id {
-            self.here()?
+    fn go<'a>(&'a self, air: &'a Air) -> Result<(&'a Service, LiveSlide), CoreError> {
+        let here = if air.off.is_some() || self.service.id == air.service.id {
+            self.here(air)?
         } else {
             None
         };
@@ -1164,6 +1507,9 @@ impl Show {
         };
         let slide = if index < h.slides.len() {
             LiveSlide::at(&h.item.id, index)
+        } else if let Some(off) = &air.off {
+            // LIV-03: after a song off the list, Go goes on in the service.
+            return self.go(off);
         } else {
             self.first_slide(h.service, h.pos.saturating_add(1))
                 .ok_or(CoreError::LastSlide)?
@@ -1172,8 +1518,8 @@ impl Show {
     }
 
     /// LIV-04
-    fn back(&self) -> Result<(&Service, LiveSlide), CoreError> {
-        let h = self.here()?.ok_or(CoreError::FirstSlide)?;
+    fn back<'a>(&'a self, air: &'a Air) -> Result<(&'a Service, LiveSlide), CoreError> {
+        let h = self.here(air)?.ok_or(CoreError::FirstSlide)?;
         if let Some((label, Ok(piece) | Err(piece))) = h.aside {
             if let Some(before) = piece.checked_sub(1) {
                 return Ok((h.service, h.aside_at(label, before)));
@@ -1185,6 +1531,15 @@ impl Show {
         };
         let slide = match index {
             Some(index) => LiveSlide::at(&h.item.id, index),
+            // LIV-03: before a song off the list is what was on in the service; when that is gone, its Back.
+            None if air.off.is_some() => {
+                let off = air.off.as_deref().ok_or(CoreError::FirstSlide)?;
+                let place = self.place_in(off).ok_or(CoreError::FirstSlide)?;
+                if place.gone {
+                    return self.back(off);
+                }
+                return Ok((self.live_service(off), place.slide));
+            }
             None => h
                 .service
                 .items
@@ -1203,7 +1558,7 @@ impl Show {
     /// LIV-02: from its first slide the live one, else the next one, else the last one before, else from aside.
     fn part(&self, label: PartLabel) -> Result<(&Service, LiveSlide), CoreError> {
         let h = self
-            .here()?
+            .here(&self.air)?
             .filter(|h| matches!(h.item.content, Content::Song { .. }))
             .ok_or(CoreError::NoSong)?;
         let (Ok(at) | Err(at)) = h.place;

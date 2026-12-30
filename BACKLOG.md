@@ -33,11 +33,10 @@ Builds: each apart; they share nothing.
 ## Phase 1: a whole service, at the desk
 
 Built beside CMDMX (`specs/PRD.md`, 5). Each row is a build of its own unless a `Builds:` line
-says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) came first; they, VSA-04 and VSA-05 have their own tables below.
+says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) came first; they, VSA-04, VSA-05 and VSA-06 have their own tables below.
 
 | Id | Task | Spec | Size | Status |
 | --- | --- | --- | --- | --- |
-| VSA-06 | All of live: clears, restore, black, logo, transitions, messages, countdown, rehearsal. | LIV-03, 06..13 | L | todo |
 | VSA-07 | Media: library, backgrounds, video with sound. `scripts/latency.sh` again, with a background that plays. | MED-01..06, 08, ENG-03, UI-11 (a moving picture at least 5 a second) | L | todo |
 | VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
 | VSA-08 | NDI out with transparency, and in. `scripts/latency.sh` again, with an NDI output: the whole of ENG-03. | OUT-06, 07, MED-07, ENG-03 | M | todo |
@@ -99,6 +98,22 @@ Builds: VSA-05a; VSA-05b; VSA-05h; VSA-05i; VSA-05c; VSA-05j; VSA-05d; VSA-05k; 
 | VSA-05n | The type of a box. Tasks: all of LAY-02 (M); the languages, the second's type and the chord type (S). | LAY-08 (type), LAY-02, LAY-04, LAY-06 | M | done (2026-12-21, #54) |
 | VSA-05o | Zones and the size in the editor. Tasks: the size, 16 to 16384 (S); zones added, named, dragged and removed, and a box into or out of a zone keeping its place (S). | LAY-08 (zones and size), LAY-07 | S | done (2026-12-21, #55) |
 | VSA-05g | Measuring with three screens: `scripts/latency.sh` again with three screens, and LAY-10 for every screen. After SPK-01's run (gate 3, `tests/hardware/spk-01.md`). | OUT-11, ENG-03, LAY-10 | S | todo |
+
+### All of live (VSA-06, split 2026-12-29)
+
+VSA-06 was an L. First what takes a picture away and brings it back, a corrected text put on at once and a song off the list: all of it cuts.
+Research: `docs/research/live-commands.md`. Then the fades, which every one of these gets; then what is shown over the slide. *Logo* waits for
+VSA-07, as CMVERSE cannot hold an image yet. The clears of the background, the overlay and the message come with their layers.
+Builds: VSA-06a; VSA-06b; VSA-06c; VSA-06d; VSA-06e. Each apart: VSA-06a holds an M and two S on the same commands and the same copy the screens
+draw from; the others hold an M, or a thing of their own that may have to be reverted alone. VSA-06e also runs the hand check of the whole block.
+
+| Id | Task | Spec | Size | Status |
+| --- | --- | --- | --- | --- |
+| VSA-06a | What takes away and brings back. Tasks: *Black* per screen, the clears and *Restore*, also after a start (M); *Update live* (S); a song off the list with ⌘Enter (S). Everything cuts; no *Logo*. | LIV-03, LIV-06, LIV-07, LIV-08 (but *Logo*), LIV-09, ENG-08 | M | done (2026-12-29, #90) |
+| VSA-06b | Transitions: cut or dissolve per look, item and kind, also of the clears, *Restore*, *Black* and another look. `scripts/latency.sh` again. | LIV-11, LIV-06 (its fade) | M | todo |
+| VSA-06c | Messages with blanks to fill in, and a countdown, over the slide; F5. | LIV-12, LIV-13 | M | todo |
+| VSA-06d | Rehearsal: the app's previews and the stage run, the audience and the stream stay. | LIV-10 | M | todo |
+| VSA-06e | *Logo* (`L`), after VSA-07; then the hand check of the whole block. | LIV-08 (*Logo*) | S | todo |
 
 ### The engine (VSA-01, split 2026-12-16)
 
@@ -285,5 +300,7 @@ follows after it (ADR-004).
 | FIX-123 | `subprojects/output/cmverse-output/tests/mac.rs:70`: `out_02_the_mac_names_its_displays` fails on a Mac with no display attached, and the two tests of MED-06 behind it do not run. The virtual display that macOS makes there has an empty name. The test now lets that one display be without a name; every other needs one. | OUT-02 | S | done (2026-12-29, #89) |
 | FIX-124 | `subprojects/output/cmverse-output/tests/live.rs:840`: `eng_07_an_output_that_is_killed_is_back_within_3_s` failed on `output on windows-latest`, in main's CI after #88 (run 52542232606, first attempt), with 6.834 s. The program was there after 0.058 s, its first picture after 6.834 s; in nine runs before it that took 0.2 to 0.9 s. #88 changed no file in `subprojects/output`. Plausible, not reproduced. The test ran alone, so this is what the decision of FIX-117 named as its reversal trigger. The same place twice (ARV-21), so no higher limit: first find what the start waits for on Windows, the system's drawing or the runner, then the owner's choice whether GitHub's machines judge the 3 s at all. **design** | ENG-07 (#88) | S | todo |
 | FIX-125 | `subprojects/output/cmverse-output/src/system/mac.rs:67` (`every_display`): a display to which macOS gives an empty name is listed without one on the Screens page; one that macOS does not list as a screen is called *Display n*. Plausible for a cheap splitter or adapter, seen only with the virtual display of FIX-123, as the operator's own. Give an empty name the same words, if the name is nowhere used to know a display again. | OUT-02 | S | todo |
+| FIX-126 | `subprojects/engine/cmverse-core/src/show.rs` (`here()`, seen from `updated()`): **design** a part that is on from beside the arrangement and is then put in the arrangement, in the editor, counts as gone: *Update live* is off with *not in the song any more* though the words are there, and a correction of them in the same save cannot be put on; a click on its slide does it. No screen shows anything wrong. FIX-69 set how a place is found after an edit and missed this case, so it is not patched (ARV-21). The design keeps *from beside* as a part's name and has to guess where the service goes on once that part is also in the order: (a) the place moves to the part in the arrangement, the first time after where the service was, and Go goes on from there: no guess, about one S; (b) it stays beside, its words looked up in the whole song, and Go goes back to where the service was: one S, and Go may bring that part a second time. Minor, confirmed, by the review of #90. | LIV-09, LIV-02 (#90) | S | todo |
+| FIX-127 | `subprojects/engine/cmverse-core/src/show.rs:1104` (`updated()`): **design** while a song off the list is on and the slide Go returns to is broken in pieces, a layout or look with room for more lines makes *Update live* appear without an edit; pressed, the stage's next box shows the last piece of those words, while Go brings them from the first. Room, stream and Go stay right. The review of #90 found the other direction first, and that fix missed this one, so it is not patched again (ARV-21). The design has to guess because the place is a number in slides broken one way and is shown in slides broken another way. Without a guess: what follows the song is kept as a copy of its own (item, song and breaks), made at a live command, and by *Update live* only when its words or order were edited; then nothing is converted. About one S. Minor, confirmed, by the review of #90. | LIV-09, LIV-03 (#90) | S | todo |
 ## Open questions
 - Price of the whole family: CMDMX's IDEA-21. The licence is decided (`DECISIONS.md`, 2026-12-20): GPL-3.0-or-later with an exception for NDI and Blackmagic.

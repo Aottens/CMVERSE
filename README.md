@@ -14,8 +14,8 @@ complete without it.
 ## Status
 GO in the Mac app changes the picture full screen on a second display, on a made-up service; `scripts/try.sh` opens it.
 Items of the service are added, moved and removed in the app, also while live, and the screens stay as they are.
-The engine opens where it was after a power cut; the app shows slides as they are drawn; Quit asks before work is lost.
 Several screens go to several outputs; the Screens page sets the routes, identifies displays and shows a test picture.
+Black, clears and Restore work with the stage still on; a corrected text or a song off the list goes on at once.
 Looks are chosen live, songs break into slides that fit, in two languages; the stage has next, note and chords.
 A wide room is drawn sharp and cut for a splitter; the Layouts page makes layouts, their type, size and zones.
 The library is on this Mac, copied daily, each edit a file too; songs are found, made and edited there.

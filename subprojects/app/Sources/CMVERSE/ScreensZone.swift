@@ -68,7 +68,7 @@ private struct ScreenCaption: View {
             let says = engine.state?.outputSays(name)
             Text(says?.word ?? Words.noOutput).font(Typo.legend())
                 .foregroundStyle(says?.standing == .on ? t.green : says?.standing == nil ? t.fg2 : t.amber).lineLimit(1)
-            if let covers = engine.state?.covers { Text(covers).font(Typo.legend()).foregroundStyle(t.red).lineLimit(1) }
+            if let covers = engine.state?.covers(name) { Text(covers).font(Typo.legend()).foregroundStyle(t.red).lineLimit(1) }
         }
     }
 }
