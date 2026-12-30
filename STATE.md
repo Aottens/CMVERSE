@@ -41,7 +41,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Next
 1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
 2. The fix rows wait for that version's block (ARV-14): FIX-115 with 116, 126 and 127 (decided), 61, 68, 71 to 74,
-   79 to 81, 83, 106, 118, 119, 125, 131 to 134, 138. First: FIX-104 (a blocker), 102. New from the import: 139, 140.
+   79 to 81, 83, 106, 118, 119, 125, 131 to 134, 138. First: FIX-104 (a blocker), 102. New from the import: 139 to 141.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
