@@ -736,3 +736,24 @@ fn sng_17_openlyrics_an_empty_verse_beside_its_halves_is_the_whole_verse() {
         assert!(!look(&f, "no words"), "{typed}: {:?}", f.look);
     }
 }
+
+/// FIX-144: an order that finds no words is not followed, and leaves nothing out.
+#[test]
+fn sng_17_opensong_an_order_without_words_is_not_followed() {
+    let lyrics = "[V1]\n One\n[C]\n[B]\n Hold";
+    for typed in ["C", "C C", "C X"] {
+        let f = opensong(typed, lyrics);
+        assert_eq!(labels(&f.song), ["V1", "B"], "{typed}");
+        assert_eq!(order(&f.song), "", "{typed}: as it is written");
+        assert!(!look(&f, "leaves out"), "{typed}: {:?}", f.look);
+        // The part without words is still named.
+        assert!(look(&f, "C has no words"), "{typed}: {:?}", f.look);
+    }
+    // What comes twice is sung twice, as without an order.
+    let f = opensong("C", "[V1]\n One\n[B]\n Hold\n[V1]\n One\n[C]\n");
+    assert_eq!(order(&f.song), "V1 B V1");
+    // One that finds words is followed, whatever else it names.
+    let f = opensong("C V1", lyrics);
+    assert_eq!(order(&f.song), "V1");
+    assert!(look(&f, "order leaves out B."), "{:?}", f.look);
+}
