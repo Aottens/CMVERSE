@@ -598,3 +598,52 @@ fn sng_17_opensong_words_beside_numbered_ones_are_in_the_order() {
     let sung: Vec<&str> = order.split(' ').map(|l| part(&f.song, l)).collect();
     assert_eq!(sung, ["Aaa", "Bbb", "Ccc"], "{order}");
 }
+
+fn opensong(order: &str, lyrics: &str) -> Found {
+    let xml = format!(
+        "<song><title>T</title><presentation>{order}</presentation><lyrics>{lyrics}</lyrics></song>"
+    );
+    one("t", xml.as_bytes())
+}
+
+/// FIX-135: the tag as typed first, then the part it is read as.
+#[test]
+fn sng_17_opensong_the_order_finds_a_part_by_what_it_is_read_as() {
+    let verses = "[V1]\n One\n[V2]\n Two\n";
+    for (order_typed, lyrics, sung) in [
+        ("V1 C1 V2 C1", format!("{verses}[C]\n Sing"), "V1 C V2 C"),
+        ("V1 C V2 C", format!("{verses}[C1]\n Sing"), "V1 C V2 C"),
+        ("V1 C", "[V]\n One\n[C]\n Sing".into(), "V1 C"),
+        ("V C", "[V1]\n One\n[C]\n Sing".into(), "V1 C"),
+        ("1 C 2", format!("{verses}[C]\n Sing"), "V1 C V2"),
+        ("V2 V1", "[1]\n One\n[2]\n Two".into(), "V2 V1"),
+        // Verses without a number are numbered as they come.
+        ("V2 V1", "[V]\n One\n[V]\n Two".into(), "V2 V1"),
+        // The part that is called V1, not the one without a number, which becomes V2.
+        ("1 V", "[V]\n Two\n[V1]\n One".into(), "V1 V2"),
+        // A tag without words is no part: the words of that name are meant.
+        ("V C", "[V]\n[V1]\n One\n[C]\n Sing".into(), "V1 C"),
+    ] {
+        let f = opensong(order_typed, &lyrics);
+        assert_eq!(order(&f.song), sung, "{order_typed} with {lyrics}");
+        assert!(!look(&f, "does not have"), "{order_typed}: {:?}", f.look);
+    }
+}
+
+/// FIX-135: as typed stays first.
+#[test]
+fn sng_17_opensong_the_order_takes_the_tag_as_typed_first() {
+    let f = opensong("C1 C C1", "[C]\n Sing\n[C1]\n Shout");
+    let sung: Vec<&str> = order(&f.song)
+        .split(' ')
+        .map(|l| part(&f.song, l))
+        .collect();
+    assert_eq!(sung, ["Shout", "Sing", "Shout"]);
+    // `V` is every numbered verse under it, `V1` one of them.
+    let f = opensong("V C V1", "[V]\n1One\n2Two\n[C]\n Sing");
+    assert_eq!(order(&f.song), "V1 V2 C V1");
+    // What neither finds is named.
+    let f = opensong("V1 C2", "[V1]\n One\n[C]\n Sing");
+    assert_eq!(order(&f.song), "V1");
+    assert!(look(&f, "C2"), "{:?}", f.look);
+}

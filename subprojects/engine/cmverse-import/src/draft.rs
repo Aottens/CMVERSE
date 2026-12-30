@@ -194,8 +194,8 @@ impl Draft {
         self.sections.push(section);
     }
 
-    /// The labels of the sections, the parts they make, and the parts as they are sung.
-    fn parts(&mut self) -> (Vec<Part>, Vec<PartLabel>) {
+    /// The label each section gets; an empty one has that of the part it asks for again.
+    pub(crate) fn labels(&self, says: &mut Says) -> Vec<Option<PartLabel>> {
         let mut labels = Labels::default();
         let mut with_words: HashMap<String, usize> = HashMap::new();
         for (i, s) in self.sections.iter().enumerate() {
@@ -207,7 +207,6 @@ impl Draft {
                 labels.claimed.insert(l.to_string());
             }
         }
-        let mut parts: Vec<Part> = Vec::new();
         let mut of: Vec<Option<PartLabel>> = vec![None; self.sections.len()];
         let mut seen: HashMap<(String, &str, &BTreeMap<String, String>), PartLabel> =
             HashMap::new();
@@ -220,16 +219,11 @@ impl Draft {
                 *of = Some(*label);
                 continue;
             }
-            let Some(label) = labels.give(&s.name, &mut self.says) else {
+            let Some(label) = labels.give(&s.name, says) else {
                 continue;
             };
             seen.insert(key, label);
             *of = Some(label);
-            parts.push(Part {
-                label,
-                text: s.text.clone(),
-                translations: s.translations.clone(),
-            });
         }
         // A heading without words asks for the part of that name again.
         for (i, s) in self.sections.iter().enumerate() {
@@ -244,13 +238,35 @@ impl Draft {
                         *of = Some(label);
                     }
                 }
-                (None, Name::Label(l)) => self
-                    .says
-                    .look(format!("Part {l} has no words and is left out.")),
+                (None, Name::Label(l)) => {
+                    says.look(format!("Part {l} has no words and is left out."))
+                }
                 (None, Name::Verse) => {}
-                (None, Name::Unknown(n)) => self
-                    .says
-                    .look(format!("Part “{n}” has no words and is left out.")),
+                (None, Name::Unknown(n)) => {
+                    says.look(format!("Part “{n}” has no words and is left out."))
+                }
+            }
+        }
+        of
+    }
+
+    /// The parts the sections make, and the parts as they are sung.
+    fn parts(&mut self) -> (Vec<Part>, Vec<PartLabel>) {
+        let mut says = std::mem::take(&mut self.says);
+        let of = self.labels(&mut says);
+        self.says = says;
+        let mut parts: Vec<Part> = Vec::new();
+        let mut made = HashSet::new();
+        for (s, label) in self.sections.iter().zip(&of) {
+            match label {
+                Some(label) if !s.is_empty() && made.insert(label.to_string()) => {
+                    parts.push(Part {
+                        label: *label,
+                        text: s.text.clone(),
+                        translations: s.translations.clone(),
+                    })
+                }
+                _ => {}
             }
         }
         let sung = self

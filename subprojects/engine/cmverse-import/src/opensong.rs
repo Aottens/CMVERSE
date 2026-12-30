@@ -1,10 +1,10 @@
 //! OpenSong (SNG-17): the first character of a line of the words says what it is.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use roxmltree::Node;
 
-use crate::draft::{alone, place, Draft, Name, Section, LINE_LIMIT, TOO_LONG};
+use crate::draft::{alone, place, Draft, Name, Says, Section, LINE_LIMIT, TOO_LONG};
 use crate::xml::text_of;
 use crate::{Format, Found};
 
@@ -149,6 +149,48 @@ fn lyrics(text: &str, draft: &mut Draft) -> Result<HashMap<String, Vec<usize>>, 
     Ok(named)
 }
 
+/// The order: a name is the tag typed so, else the part that got that label here.
+fn sing(order: &str, named: &HashMap<String, Vec<usize>>, draft: &mut Draft) {
+    // The row's sentences about the labels are told when the parts are made.
+    let of = draft.labels(&mut Says::default());
+    let mut labelled: HashMap<String, usize> = HashMap::new();
+    for (at, label) in of.iter().enumerate() {
+        if let Some(label) = label {
+            labelled.entry(label.to_string()).or_insert(at);
+        }
+    }
+    // Once for each tag: an order can ask for one very often.
+    let worded: HashSet<&str> = named
+        .iter()
+        .filter(|(_, at)| at.iter().any(|i| of.get(*i).is_some_and(Option::is_some)))
+        .map(|(tag, _)| tag.as_str())
+        .collect();
+    for token in order.split_whitespace() {
+        let tag = token.to_lowercase();
+        let typed = named.get(&tag);
+        let read = || {
+            let label = match section_name(token) {
+                Name::Label(label) => label.to_string(),
+                Name::Verse => "V1".into(),
+                Name::Unknown(_) => return None,
+            };
+            labelled.get(&label).map(std::slice::from_ref)
+        };
+        let at = if worded.contains(tag.as_str()) {
+            typed.map(Vec::as_slice)
+        } else {
+            read().or(typed.map(Vec::as_slice))
+        };
+        match at {
+            Some(at) if draft.sung.len() <= LINE_LIMIT => draft.sung.extend(at),
+            Some(_) => break,
+            None => draft.says.look(format!(
+                "The order names “{token}”, which the song does not have."
+            )),
+        }
+    }
+}
+
 pub(crate) fn read(name: &str, song: Node) -> Result<Found, String> {
     let mut draft = Draft::default();
     let mut order = String::new();
@@ -193,15 +235,7 @@ pub(crate) fn read(name: &str, song: Node) -> Result<Found, String> {
         }
     }
     let named = lyrics(&words, &mut draft)?;
-    for token in order.split_whitespace() {
-        match named.get(&token.to_lowercase()) {
-            Some(at) if draft.sung.len() <= LINE_LIMIT => draft.sung.extend(at),
-            Some(_) => break,
-            None => draft.says.look(format!(
-                "The order names “{token}”, which the song does not have."
-            )),
-        }
-    }
+    sing(&order, &named, &mut draft);
     draft.ordered = !draft.sung.is_empty();
     if draft.sung.is_empty() {
         draft.sung = (0..draft.sections.len()).collect();
