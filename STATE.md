@@ -41,7 +41,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 ## Next
 1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
 2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
-   102; 130, 135, 136 (import). Decided: 115, 116, 126, 127. A choice first, see below: 121, 122, 124, 128, 129, 137.
+   102, 130, 135, 136. Decided: 115, 116, 126, 127. A choice first: 102, 104, 121, 122, 124, 128, 129, 135 to 137.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -61,9 +61,9 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - PRJ-08: two displays of one Mac slip a refresh every 20 s (`docs/research/display-sync.md`). Advice: promise *in step*
   only on one output with a splitter, separate displays with a warning, a DeckLink card once measured. OUT-11 stays.
 - Making, listing, opening services: no criterion; SVC in VSA-12? LIB-05 needs a second computer: VSA-04k or phase 2?
-- IDEA-02, IDEA-03 and IDEA-05: phases and questions (`IDEAS.md`). The price of the family; contributor agreement.
+- FIX-104 with FIX-102: which of two displays of one kind is an output's, when nothing tells? A card first (ARV-21).
 - ENG-07's 3 s: do GitHub's machines judge it at all? First what took 6.8 s on Windows once (FIX-124; ARV-21).
-- LAY-08: *Fill the box*, opacity, radius? Image, clock, countdown, rights come with VSA-02d.
+- LAY-08: *Fill the box*, opacity, radius? IDEA-02, 03, 05 (`IDEAS.md`). The family's price; contributor agreement.
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
 
 ## Good to know
