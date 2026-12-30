@@ -271,7 +271,7 @@ def cho_10_other_prs_need_no_choices():
 
 
 OPR_SECTIONS = ["Build", "Scenarios", "What the operator tried", "Where it got stuck", "What it could not find",
-                "Manual and app disagree", "Safety", "Open points"]
+                "Manual and app disagree", "Tried by the owner", "Safety", "Open points"]
 
 
 def run_file(sections, name="2026-12-30-OPR-5274f60.md"):

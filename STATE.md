@@ -44,6 +44,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
 
 ## Waiting on the owner
+- Three small goals the operator run left in doubt, 5 minutes on the Mac mini: Claude names them in chat (OPR-20).
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
