@@ -1,12 +1,12 @@
 ---
 name: operator
-description: Run an independent presentation operator on CMVERSE before the tag of a release or trial version, or on main when the owner asks. A fresh session with only a user's view gets a venue and a goal; where it gets stuck becomes a finding. Use for an "operator run", "proefoperator", "onafhankelijke test" or "test als operator". Spec: specs/modules/operator-run.md (OPR-01..19).
+description: Run an independent presentation operator on CMVERSE shortly before a release or trial version, or on main when the owner asks. A fresh session with only a user's view gets a venue and a goal; where it gets stuck becomes a finding. Use for an "operator run", "proefoperator", "onafhankelijke test" or "test als operator". Spec: specs/modules/operator-run.md (OPR-01..19).
 ---
 
 # The operator run (`specs/modules/operator-run.md`)
 
 You are the **orchestrator**. You prepare a safe set-up, hand a fresh operator a brief with nothing from the repo, judge its goal afterwards,
-clean up, and write the run file and the backlog rows. You repair nothing, and the run never blocks a tag by itself.
+clean up, and write the run file and the backlog rows. You repair nothing, and what the run finds is repaired afterwards, before the tag (ARV-14).
 
 Beside this file: `persona.md` and `brief.md` (fixed texts), `note.md` (the note on the desk), `service.json` (the prepared service), `run.sh` (the
 set-up and the clean-up) and `scenarios/`. Above its `---` line a scenario is the operator's, below it only yours.
@@ -61,6 +61,6 @@ after it with `release_full_control`.* Without it: *Leave those: write down what
   how many actions and minutes it took, and what it found works well under *What the operator tried*. A finding that comes from the tools and not from CMVERSE
   gets no row.
 - Rows as OPR-15 says, and what no criterion speaks of as an idea or on a card: a row each for what kept it from the goal or took it a way round; one row for all small points together; what a planned
-  task or an open row holds goes to that one. Look in the code first, for `file:line` and the criterion. They wait as ARV-14 says.
+  task or an open row holds goes to that one. Look in the code first, for `file:line` and the criterion. They are built before the tag, as ARV-14 says.
 - One PR, `tests: operator run on <version or commit>`, with `## Tracking`. In chat, in Dutch: per scenario whether the goal was reached, then a plain
   line per finding, the worst first, and one question: which of these goes first?

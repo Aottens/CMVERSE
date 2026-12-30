@@ -68,9 +68,12 @@ goal and tries to reach it. Where it gets stuck is the finding.
 - **OPR-16** **The check.** `scripts/check-tracking.py` fails a run file with `-OPR-` in its name that lacks a section of OPR-14.
 
 ## Its place
-- **OPR-17** **When:** before every tag of a release or trial version, on the build that gets the tag, and on `main` when the owner asks. Until there is a
+- **OPR-17** **When:** shortly before every release or trial version, when its functions are in, and on `main` when the owner asks. What it finds is
+  repaired before the tag, with the other open rows (ARV-14; owner, 2026-12-30). So the tag goes on a later commit than the run's: the repairs get a hand
+  check, and a second run only when the owner asks (the session's choice, told to the owner 2026-12-30). Until there is a
   DMG (VSA-14) the skill builds that commit itself. The owner may send out a repair that cannot wait before its run; the run then follows.
-- **OPR-18** **It blocks nothing by itself.** The owner decides what is repaired first (ARV-14). It replaces no test, no hand check and no run of
+- **OPR-18** **Its rows are repaired before the tag** (ARV-14), and only the owner lets one stay open. The owner may say what goes first; without
+  an answer the session takes the worst first (the session's choice). No check in CI holds a tag for it. It replaces no test, no hand check and no run of
   `tests/hardware/`, and ticks nothing there: a real screen, a projector and SDI are not seen in it.
 
 ## Not checked by CI

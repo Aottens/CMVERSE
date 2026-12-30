@@ -33,8 +33,8 @@ The harness is ported from CMDMX (`../ColourmotionDMX`). Where this file is sile
    or a venue is left to the owner (gate 3).
    **Then show it.** A build that carries out a choice shows the owner each situation of that card as it now works, in
    pictures in chat; its PR is a draft until the owner has said that it is right (CHO-09).
-   Before every tag of a release or trial version an independent operator tries that build: the skill `operator`
-   (`specs/modules/operator-run.md`). Its findings block nothing by themselves; the owner decides what goes first.
+   Shortly before every release or trial version an independent operator tries it: the skill `operator`
+   (`specs/modules/operator-run.md`). Its findings are fixed before the tag (ARV-14); the owner says what goes first.
 4. **Review.** One branch and one PR per build. Claude reviews it on GitHub and the risk gate gives it a lane
    (`specs/modules/autoreview.md`): a green PR merges by itself once the required checks pass, when the repository
    variable `AUTOMERGE` is `on` (the owner's switch; off until ARV-16's five shadow PRs); otherwise the owner reviews
@@ -97,9 +97,10 @@ What the session does with the risk gate's lane once its PR is open (`specs/modu
   `blocker` when it is one; a finding whose fix needs a criterion changed goes under *Owner to decide* in `STATE.md`.
   A finding the PR fixes in `BACKLOG.md` or `STATE.md` is a `FIX-nn` row already `done`.
 - **New functions before small fixes** (ARV-14): a `FIX-nn` row is built at once only when, in normal use, it puts something
-  wrong on a screen or loses a picture or text, when it blocks the version for the desk, or when it troubles the owner. The rest waits
-  for one fix block per release or trial version: at most three rows per build, without asking the owner, in its own session,
-  branch and PR. A `plausible` row is checked against the code first; one that is no defect closes `done (<date>, not a defect)`.
+  wrong on a screen or loses a picture or text, when it blocks the version for the desk, or when it troubles the owner. The rest is
+  built before the next release or trial version: functions in, operator run and tests, every open row fixed, then the tag. None moves
+  on to a later version without the owner's word for that row. At most three rows per build, one build after another, without
+  asking the owner, each in its own session, branch and PR. A `plausible` row is checked against the code first; one that is no defect closes `done (<date>, not a defect)`.
 - **The same place twice** (ARV-21): a second finding or fix on the same function or behaviour, also over PRs, stops the
   patching, before ARV-11's second round. Write down what the design has to guess and which design needs no guess, and
   bring that to the owner as a choice. Its row has `**design**`, which makes the lane red.
