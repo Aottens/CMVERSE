@@ -5,6 +5,27 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2026-12-30 — What an import does with a part left out, an empty half and a number after a dot (FIX-139, FIX-140, FIX-146, owner)
+
+**Decision:** three answers to choices of ARV-21, all as advised (owner: "Neem de adviezen over"). A part with words that OpenSong's order leaves
+out is named in the row (FIX-139). A half of an OpenLyrics verse without words in any language is no part, also in the order (FIX-146). Digits
+after the last dot of a file's name are no ending, so `Psalm 119.1` is read (FIX-140).
+**Why:** none needs a guess. Naming goes for every part that is left out, also one the writer left out on purpose.
+**Alternatives considered:** the second of two equal tags taken for the second time the order names it, which is a guess; leaving the other two.
+**Reversal trigger:** real files in which so many parts are left out on purpose that the remark is no longer read.
+
+## 2026-12-30 — OpenSong's order goes by what a part is read as, and halves with other languages stay apart (FIX-135, FIX-136, owner)
+
+**Decision:** two answers to a choice of ARV-21, both as advised (owner: "Akkoord"). A name in OpenSong's order is the tag typed so, else the
+part that is read as that one: no number is 1, a bare number is a verse (FIX-135). OpenLyrics' `v1a` and `v1b` become one part only when they
+have the same languages; otherwise each stays a part of its own, so a translation never comes under other words (FIX-136).
+**Why:** neither needs a guess. The first left a chorus unsung that was in the song, the second put a translation under the wrong words.
+**The session's own choices:** what a part is read as is the label it gets here, so `V2` finds the second of two `[V]`; a translation without
+words is none; a half that stays apart gets the next free number, as when the order names the halves apart.
+**Alternatives considered:** tags and order spelled alike before they are compared, which loses a song with both `[C]` and `[C1]`; halves
+always joined, with blank lines in place of the missing translation.
+**Reversal trigger:** real files in which one of the two brings a wrong order or too many parts.
+
 ## 2026-12-30 — No fix moves on to a next version (ARV-14, OPR-17, OPR-18, owner)
 
 **Decision:** before a release or trial version: its functions are in, the operator run and the other tests are done, every open fix row is

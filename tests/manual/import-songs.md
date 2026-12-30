@@ -9,6 +9,11 @@ On one display: `scripts/try.sh window`. The songs in `subprojects/engine/cmvers
 - [ ] The same with a folder on the Desktop, in Documents and in iCloud Drive: the system may ask once; the songs are read, or the row says why not.
 - [ ] *Leave out* one new song: the button counts one less. *Import*: the number is said, *Done* goes to *Songs*, and the songs are found there.
 - [ ] The same folder again: all are *The same*, and the button is off and says why.
+- [ ] A folder with OpenSong files named as the song, one with a dot in its title (`1. Amazing Lamp`): each is in the list, none is passed by.
+  One without a space after its dot (`St.Patrick`) is counted as passed by; chosen as a file it is read.
+- [ ] An OpenSong song whose order leaves out a part: its row names that part.
+- [ ] An OpenSong song with the tag `[C]` and `C1` in its order: after *Import* the chorus is in the order, each time.
+- [ ] An OpenLyrics song with a translation of `v1b` only, on a screen with two languages: the translation stands under its own words.
 
 ## 2. Changed against yours
 - [ ] Change a word in one file and import again: one row under *Changed against yours*, *Keep yours* chosen; it names what differs.

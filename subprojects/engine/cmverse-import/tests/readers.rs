@@ -598,3 +598,111 @@ fn sng_17_opensong_words_beside_numbered_ones_are_in_the_order() {
     let sung: Vec<&str> = order.split(' ').map(|l| part(&f.song, l)).collect();
     assert_eq!(sung, ["Aaa", "Bbb", "Ccc"], "{order}");
 }
+
+fn opensong(order: &str, lyrics: &str) -> Found {
+    let xml = format!(
+        "<song><title>T</title><presentation>{order}</presentation><lyrics>{lyrics}</lyrics></song>"
+    );
+    one("t", xml.as_bytes())
+}
+
+/// FIX-135: the tag as typed first, then the part it is read as.
+#[test]
+fn sng_17_opensong_the_order_finds_a_part_by_what_it_is_read_as() {
+    let verses = "[V1]\n One\n[V2]\n Two\n";
+    for (order_typed, lyrics, sung) in [
+        ("V1 C1 V2 C1", format!("{verses}[C]\n Sing"), "V1 C V2 C"),
+        ("V1 C V2 C", format!("{verses}[C1]\n Sing"), "V1 C V2 C"),
+        ("V1 C", "[V]\n One\n[C]\n Sing".into(), "V1 C"),
+        ("V C", "[V1]\n One\n[C]\n Sing".into(), "V1 C"),
+        ("1 C 2", format!("{verses}[C]\n Sing"), "V1 C V2"),
+        ("V2 V1", "[1]\n One\n[2]\n Two".into(), "V2 V1"),
+        // Verses without a number are numbered as they come.
+        ("V2 V1", "[V]\n One\n[V]\n Two".into(), "V2 V1"),
+        // The part that is called V1, not the one without a number, which becomes V2.
+        ("1 V", "[V]\n Two\n[V1]\n One".into(), "V1 V2"),
+        // A tag without words is no part: the words of that name are meant.
+        ("V C", "[V]\n[V1]\n One\n[C]\n Sing".into(), "V1 C"),
+    ] {
+        let f = opensong(order_typed, &lyrics);
+        assert_eq!(order(&f.song), sung, "{order_typed} with {lyrics}");
+        assert!(!look(&f, "does not have"), "{order_typed}: {:?}", f.look);
+    }
+}
+
+/// FIX-135: as typed stays first.
+#[test]
+fn sng_17_opensong_the_order_takes_the_tag_as_typed_first() {
+    let f = opensong("C1 C C1", "[C]\n Sing\n[C1]\n Shout");
+    let sung: Vec<&str> = order(&f.song)
+        .split(' ')
+        .map(|l| part(&f.song, l))
+        .collect();
+    assert_eq!(sung, ["Shout", "Sing", "Shout"]);
+    // `V` is every numbered verse under it, `V1` one of them.
+    let f = opensong("V C V1", "[V]\n1One\n2Two\n[C]\n Sing");
+    assert_eq!(order(&f.song), "V1 V2 C V1");
+    // What neither finds is named.
+    let f = opensong("V1 C2", "[V1]\n One\n[C]\n Sing");
+    assert_eq!(order(&f.song), "V1");
+    assert!(look(&f, "C2"), "{:?}", f.look);
+}
+
+/// FIX-139: a part with words that the order never sings is named.
+#[test]
+fn sng_17_opensong_a_part_the_order_leaves_out_is_named() {
+    let f = opensong("V C V C", "[V]\n One\n[C]\n Sing\n[V]\n Two");
+    assert_eq!(order(&f.song), "V1 C V1 C");
+    assert!(look(&f, "order leaves out V2."), "{:?}", f.look);
+    let f = opensong("V1", "[V1]\n One\n[C]\n Sing\n[B]\n Hold\n[T]\n");
+    assert!(look(&f, "order leaves out C, B."), "{:?}", f.look);
+    for (order, lyrics) in [
+        ("V1 C", "[V1]\n One\n[C]\n Sing"),
+        // The same words twice are one part; without an order every part is sung.
+        ("V1 C", "[V1]\n One\n[C]\n Sing\n[C]\n Sing"),
+        ("", "[V1]\n One\n[C]\n Sing"),
+        ("X", "[V1]\n One\n[C]\n Sing"),
+    ] {
+        let f = opensong(order, lyrics);
+        assert!(!look(&f, "leaves out"), "{order}: {:?}", f.look);
+    }
+}
+
+/// FIX-146: a half without words is no part, and asks for none again.
+#[test]
+fn sng_17_openlyrics_a_half_without_words_is_no_part() {
+    let verse = |name: &str, lang: &str, words: &str| {
+        format!("<verse name=\"{name}\" lang=\"{lang}\"><lines>{words}</lines></verse>")
+    };
+    let one = verse("v1a", "en", "One");
+    let c = verse("c", "en", "Sing");
+    let empty = verse("v1b", "en", "");
+    let een = verse("v1a", "nl", "Een");
+    let leeg = verse("v1b", "nl", "");
+    let last = verse("v1c", "en", "Three");
+    for (typed, lyrics, sung) in [
+        ("v1a v1b c", format!("{one}{empty}{c}"), "V1 C"),
+        ("v1 c", format!("{one}{empty}{c}"), "V1 C"),
+        ("v1a c v1b c", format!("{one}{empty}{c}"), "V1 C C"),
+        ("v1a v1b c", format!("{one}{empty}{c}{een}"), "V1 C"),
+        ("v1a v1b c", format!("{one}{empty}{c}{een}{leeg}"), "V1 C"),
+        // The halves around it are still one part.
+        ("v1a v1b v1c c", format!("{one}{empty}{last}{c}"), "V1 C"),
+        // `v1` itself is without words, not its half.
+        (
+            "v1 v1a c",
+            format!("{}{one}{c}", verse("v1", "en", "")),
+            "V1 C",
+        ),
+    ] {
+        let f = openlyrics(typed, &lyrics);
+        assert_eq!(labels(&f.song), ["V1", "C"], "{typed}: {lyrics}");
+        assert_eq!(order(&f.song), sung, "{typed}: {lyrics}");
+        assert!(!look(&f, "does not have"), "{typed}: {:?}", f.look);
+    }
+    let f = openlyrics("", &format!("{one}{empty}{c}"));
+    assert_eq!(order(&f.song), "", "as it is written");
+    // A verse with no words at all is still named.
+    let f = openlyrics("c", &format!("{empty}{c}"));
+    assert!(look(&f, "no words"), "{:?}", f.look);
+}
