@@ -11,5 +11,8 @@ repository.workspace = true
 cmverse-core = { path = "../cmverse-core" }
 roxmltree = "0.21"
 
+[dev-dependencies]
+serde_json = { workspace = true }
+
 [lints]
 workspace = true

@@ -309,8 +309,23 @@ pub(crate) fn read(name: &str, song: Node) -> Result<Found, String> {
     draft.finish(Format::OpenLyrics, name)
 }
 
+/// Whether there is something to read: a blank text, or one of `/` lines only, has no words.
+fn has_words(text: &str) -> bool {
+    text.lines().any(|l| !matches!(l.trim(), "" | "/"))
+}
+
+/// Whether two verses have words in the same languages, the song's own among them.
+fn same_languages(a: &Verse, b: &Verse) -> bool {
+    fn translated(v: &Verse) -> impl Iterator<Item = &String> {
+        let all = v.translations.iter();
+        all.filter(|t| has_words(t.1)).map(|t| t.0)
+    }
+    has_words(&a.text) == has_words(&b.text) && translated(a).eq(translated(b))
+}
+
 /// The verses as sections and the order as they are sung. Halves (`v1a`, `v1b`) are one part unless the order names
-/// them apart.
+/// them apart or they do not have words in the same languages: a joined part pairs each language with the song's own
+/// from the top, so a missing translation would move the next one under other words.
 fn sections(draft: &mut Draft, all: Vec<Verse>, order: &[String]) {
     let mut groups: Vec<(String, Vec<Verse>)> = Vec::new();
     let mut group_of: HashMap<String, usize> = HashMap::new();
@@ -331,7 +346,8 @@ fn sections(draft: &mut Draft, all: Vec<Verse>, order: &[String]) {
         let names: Vec<&str> = verses.iter().map(|v| v.name.as_str()).collect();
         // Together when every place where the order names one of them names them all in turn.
         let halves = verses.len() > 1 && names.iter().all(|n| *n != base);
-        let together = halves && {
+        let mut pairs = verses.iter().zip(verses.iter().skip(1));
+        let together = halves && pairs.all(|(a, b)| same_languages(a, b)) && {
             let count = in_order.get(names.first().copied().unwrap_or_default());
             let starts = count.map_or(&[][..], Vec::as_slice);
             let whole = starts.iter().all(|s| {
