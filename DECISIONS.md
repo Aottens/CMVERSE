@@ -5,6 +5,16 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2027-01-01 — Preparing at home in the browser is in the first release (IDEA-11, VSA-18, owner)
+
+**Decision:** a volunteer prepares songs and a service in a web page and takes them to the Mac as one file. It is in the first public release, so in phase
+1 and before VSA-15. ADR-003 had turned a web page down and `specs/PRD.md` had it under *Not now*.
+**Why:** owner: "dit maakt of breekt hoe vrijwilligers ermee werken". Most of them have Windows, and nothing else in phase 1 lets them prepare at home.
+**The session's own choices:** by file only in phase 1, and the shared folder later, with LIB; a trial first (SPK-06), before VSA-12 settles the file's form.
+**Alternatives considered:** phase 2, as the session proposed: less to do before the release, but that release then has nothing for volunteers at home.
+**Still open:** whether the page takes the place of phase 2's Windows app (WIN); the toolkit of the page (ADR-004), after the trial.
+**Reversal trigger:** SPK-06 shows that the page cannot break the lines as the Mac does, or cannot keep an evening's work safe.
+
 ## 2026-12-30 — Who judges the seconds of an import and of an output that comes back (FIX-141, FIX-124, SNG-18, ENG-07, owner)
 
 **Decision:** the owner, twice as advised. *SNG-18:* its times are judged on the Mac that runs the gates before every PR, not on GitHub's machines.

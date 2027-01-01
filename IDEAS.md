@@ -19,7 +19,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-06 | CMVERSE and CMDMX on one network work together without setup: CMDMX's cues and looks fetched by name, tied to a slide, part or item, and looks opened in CMDMX for what is on screen | triaged | 2 with LNK-07 (owner 2026-12-21) | LNK, SVC |
 | IDEA-07 | Import an EasyWorship library, and an import manager that turns EasyWorship's and ProPresenter's templates into CMVERSE layouts, before beside after | new | 1 with VSA-11 (proposed) | SNG, LAY |
 | IDEA-08 | Development moves to a Mac that is always on, so that the work can go on without the owner at the desk | new | harness, after the version for the desk (proposed) | ARV, CHO, OPR |
-| IDEA-11 | Prepare at home in the browser, without installing anything, and take the service to the venue as one file | new | 2, before the Windows app (proposed); its file in 1 with SVC-07 | WIN, SVC, LIB |
+| IDEA-11 | Prepare at home in the browser, without installing anything, and take the service to the venue as one file | triaged | 1, in the first release (owner 2027-01-01), by file; by the shared folder in 2 (proposed) | WIN, SVC, LIB |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -206,7 +206,7 @@ die thuis werken? Weet niet of dat het te ingewikkeld maakt". The owner: "Dit mo
 imports it. Nothing to install, no account. Read here: *the build* is the service with its songs.
 **What is planned already:**
 - SVC-07 (phase 1, VSA-12): a service with its songs, layouts, looks and media in one file, and on opening a question about songs that differ.
-- WIN (phase 2): an app on Windows to prepare with, on the shared folder of LIB. Its *Not now*, and `specs/PRD.md` 6, name the browser: both change with this idea.
+- WIN (phase 2): an app on Windows to prepare with, on the shared folder of LIB. Its *Not now*, and `specs/PRD.md` 6, had the browser until the owner's decision below.
 **Does it make things too complicated?** Less than it seems; it was turned down in ADR-003 because "it needs a server, and works badly without internet".
 - A page of files alone needs no server of ours that keeps anything: the songs stay in the browser and in the file, so no song text is uploaded.
 - `cmverse-core` and `cmverse-import` have no I/O, so the same rules (the song as text, search, arrangements, import) could run in the page as WebAssembly,
@@ -231,4 +231,5 @@ loses an evening's work; the page without internet; whether a layout's font may 
   phase 4, with the screens.
 - Songs and services only, or also layouts? Advice: songs and services first.
 - Where the page lives, and under which name.
-**Phase:** proposed 2, step 1 first, with SVC-07's file made ready for it in phase 1; the owner confirms.
+**Phase:** 1 for step 1, by file (owner, 2027-01-01): "Ik wil dit in de eerste release erin hebben, want dit maakt of breekt hoe vrijwilligers ermee werken".
+The first release is the one after VSA-15. Step 2 follows the shared folder, phase 2 (proposed). In `BACKLOG.md`: SPK-06 (todo) and VSA-18 (todo).

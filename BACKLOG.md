@@ -29,6 +29,7 @@ Builds: each apart; they share nothing.
 | SPK-03 | CM-NDItoSDI on the owner's card and mixer with a transparent NDI picture: is fill and key clean? The switch needs it, so a problem here is found during phase 1. Needs the hardware, so the owner. | OUT-06, SDI-03 | S | todo |
 | SPK-04 | A folder of small files in OneDrive and in Google Drive, between a Mac and a Windows computer: how long an edit takes, files on demand, thousands of files, both offline at once. Decides ADR-002. Needs the owner's accounts. | LIB-03, 07, 14 | S | todo |
 | SPK-05 | The main window as one app for Mac and Windows, with made-up songs: list, slides, GO, previews, in CMDMX's look. The owner uses it beside CMDMX and chooses: one app, or SwiftUI on the Mac. Says which toolkits were weighed and why this one. | ADR-004, UI-01..11 | M | done (2026-12-17, #9) |
+| SPK-06 | The core, the import and the text layout of `cmverse-draw` in a web page, in Safari, Edge and Chrome: a song typed, broken into slides and drawn with a layout's font. Do the lines break as on the Mac, how large is the page and how fast is a key, what does each browser keep after a week, and does it work without internet? Before VSA-12 settles SVC-07's file. | IDEA-11, SNG-06, SVC-07 | S | todo |
 
 ## Phase 1: a whole service, at the desk
 
@@ -42,6 +43,7 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | VSA-08 | NDI out with transparency, and in. `scripts/latency.sh` again, with an NDI output: the whole of ENG-03. | OUT-06, 07, MED-07, ENG-03 | M | todo |
 | VSA-09 | Control and signals, with a run beside CMDMX on Art-Net. | LNK-01..06, UI-12 | M | todo |
 | VSA-12 | The rest of the service: adding by typing, per item settings, piles, from an earlier one, export, *Ready?*. | SVC-02, 04..08 | L | todo |
+| VSA-18 | Prepare at home in the browser: songs and a service made in a web page, one file to and from the Mac (IDEA-11). In the first release (owner, 2027-01-01), so before VSA-15. Waits for SPK-06, VSA-12's file (SVC-07), and its own spec: research and a card first. Split when it is next. | new, with SVC-07 | L | todo |
 | VSA-13 | Easy, both languages, VoiceOver, the CPU budget. | LIV-14, UI-15..17 | M | todo |
 | VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; its licence is decided (GPL-3.0-or-later with the NDI and Blackmagic exception). | new REL | M | todo |
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |

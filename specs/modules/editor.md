@@ -29,4 +29,4 @@ Volunteers prepare at home, and most have Windows. They make songs and services 
 A volunteer with a Mac uses CMVERSE itself, without outputs.
 
 ## Not now
-A version for a tablet or the browser.
+A version for a tablet. Preparing in the browser is no longer here: it comes in phase 1, with a spec of its own (IDEA-11).

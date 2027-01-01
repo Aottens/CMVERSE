@@ -44,6 +44,9 @@ Finish line: last Sunday's service from the first slide to the last on a Mac wit
 | Links | Keys, MIDI, OSC; the light with the song | `links.md` LNK-01..06 |
 | The app | Look and feel, the main window | `ui.md` UI |
 
+Also in phase 1, so in the first release (owner, 2027-01-01): **preparing at home in the browser**, songs and a service, with one file to and
+from the Mac (IDEA-11, VSA-18). Its criteria are written when it is planned.
+
 ### Phase 2 — Connected
 Blackmagic SDI (`outputs.md` SDI), ATEM, a phone remote and the deeper link with CMDMX (`links.md` LNK-07..11). And preparing
 together: the library in OneDrive or Google Drive (`library.md` LIB), CMVERSE on Windows to prepare with (`editor.md` WIN), Planning
@@ -83,8 +86,8 @@ Nothing of this replaces the current program, and it keeps a fault from waiting 
 - Then thin slices: each one can be run. The first is a song on one display with Go.
 
 ## 6. Not now
-Bible translations in the program (licences; paste the text), timecode, animated text, recording or streaming, a
-web editor. Each is an idea when the owner asks for it.
+Bible translations in the program (licences; paste the text), timecode, animated text, recording or
+streaming. Each is an idea when the owner asks for it.
 
 ## 7. Questions for the owner
 Each has a recommendation. Merging #1 accepted them; the owner can change each one later.
