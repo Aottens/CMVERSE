@@ -232,7 +232,8 @@ loses an evening's work; the page without internet; whether a layout's font may 
 - In phase 2, does the page also work on the shared folder, and with Planning Center and PowerPoint? With the app on Windows in phase 4, a volunteer with
   Windows otherwise carries a file until then. Advice: yes, at least the folder and Planning Center. Asked when phase 2 is planned.
 - A song corrected at home and brought back: an import keeps the Mac's unless one chooses (SNG-10), so the old words would be sung. What does the operator
-  see, and what is chosen beforehand? And a service changed on both sides? On the card of VSA-18, with SNG-19.
+  see, and what is chosen beforehand? And a service changed on both sides? On a card before VSA-12's export
+  is built, with SNG-19, because the file's form depends on it.
 - Songs and services only, or also layouts? Advice: songs and services first.
 - Where the page lives, and under which name.
 **Phase:** 1 for step 1, by file (owner, 2027-01-01): "Ik wil dit in de eerste release erin hebben, want dit maakt of breekt hoe vrijwilligers ermee werken".
