@@ -1,6 +1,6 @@
 # ADR-004 — All of CMVERSE on Mac and Windows, the Mac first
 
-Status: **approved** 2026-12-16 (#6); point 3 decided by the owner 2026-12-17. Changes ADR-001 (the output) and replaces ADR-003.
+Status: **approved** 2026-12-16 (#6); point 3 decided by the owner 2026-12-17, point 4 changed by the owner 2027-01-01. Changes ADR-001 (the output) and replaces ADR-003.
 
 ## Context
 The owner: the whole of CMVERSE runs on Mac and Windows in the end, screens included; macOS is released first. And the core

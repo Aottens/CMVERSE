@@ -16,6 +16,7 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 wants to run services there: the owner's church does not need it, a community that may grow around CMVERSE does.
 **Still open:** the toolkit of the page (ADR-004), after the trial.
 **Reversal trigger:** SPK-06 shows that the page cannot break the lines as the Mac does, or cannot keep an evening's work safe.
+Then the owner chooses again: breaks marked *about*, as WIN-05 has them, or preparing on Windows back in phase 2.
 
 ## 2026-12-30 — Who judges the seconds of an import and of an output that comes back (FIX-141, FIX-124, SNG-18, ENG-07, owner)
 

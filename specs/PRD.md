@@ -60,7 +60,7 @@ Everything on Windows that the Mac does, the screens included (owner, 2026-12-16
 Preparing there (`editor.md` WIN) moved here from phase 2, because the browser serves who prepares at home (owner, 2027-01-01). macOS is released first. Until
 then nothing is built that only a Mac can do, unless it sits in a small piece of its own.
 
-The criteria of phases 2 and 3 are written now so that phase 1 does not build them out. They are looked at again, with
+The criteria of phases 2 and 3, and WIN's for phase 4, are written now so that phase 1 does not build them out. They are looked at again, with
 what was learned, when their phase is planned.
 
 ### The switch — the first service on CMVERSE (VSA-10)
@@ -80,7 +80,7 @@ Nothing of this replaces the current program, and it keeps a fault from waiting 
 
 ## 5. Order
 - **CMVERSE is built beside CMDMX** (owner, 2026-12-16); it waits for nothing there.
-- **The risks early:** five small trials decide what the specs may promise (`BACKLOG.md`, SPK-01..05). A trial comes before
+- **The risks early:** six small trials decide what the specs may promise (`BACKLOG.md`, SPK-01..06). A trial comes before
   the build it decides: SPK-02 before VSA-02, SPK-04 before the library is shared
   (owner, 2026-12-21: not before VSA-04, whose storage works on one computer whatever SPK-04 finds). SPK-01 and SPK-03, edge blend and SDI, can stop the
   switch, so they are done during phase 1, not found out in phases 2 and 3.

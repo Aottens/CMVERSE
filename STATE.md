@@ -64,6 +64,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - FIX-104 with FIX-102: which of two displays of one kind is an output's, when nothing tells? A card first (ARV-21).
 - LAY-08: *Fill the box*, opacity, radius? IDEA-02, 03, 05 (`IDEAS.md`). The family's price; contributor agreement.
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
+- IDEA-11: in phase 2, the browser page also on the shared folder and Planning Center? Advice: yes. Can wait.
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.
