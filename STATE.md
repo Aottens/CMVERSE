@@ -42,7 +42,6 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
 2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
-3. New in the first release (owner): preparing at home in the browser (VSA-18). Its trial SPK-06 comes before VSA-12.
 
 ## Waiting on the owner
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
@@ -64,7 +63,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - FIX-104 with FIX-102: which of two displays of one kind is an output's, when nothing tells? A card first (ARV-21).
 - LAY-08: *Fill the box*, opacity, radius? IDEA-02, 03, 05 (`IDEAS.md`). The family's price; contributor agreement.
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
-- IDEA-11: in phase 2, the browser page also on the shared folder and Planning Center? Advice: yes. Can wait.
+- IDEA-11, the browser page in the first release (VSA-18; SPK-06 and VSA-12's export first): a song or service changed
+  at home? Advice: show both, home's ahead if only home changed it. In phase 2 the shared folder too? Advice: yes.
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.
