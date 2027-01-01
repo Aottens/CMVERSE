@@ -21,6 +21,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-08 | Development moves to a Mac that is always on, so that the work can go on without the owner at the desk | new | harness, after the version for the desk (proposed) | ARV, CHO, OPR |
 | IDEA-09 | Say what GO brings next without showing it, and put the service back at its beginning | new | 1 (proposed) | LIV, UI |
 | IDEA-10 | The app says what was saved and where it counts, what *Lock* does, and shows a song in its sung order | new | 1 (proposed) | UI, SNG |
+| IDEA-11 | Prepare at home in the browser, without installing anything, and take the service to the venue as one file | triaged | 1, in the first release (owner 2027-01-01), by file; by the shared folder in 2 (proposed) | WIN, SVC, LIB |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -217,3 +218,44 @@ what it does and that it goes on by itself; the *Songs* page can show a song in 
 **What it touches now:** UI-05 (*Saved* is the service's), UI-13 (a help tag only for what is off), OUT-09, SNG-05 (each part once beside the text), SNG-07.
 **Open questions for the owner:** all four, or only the first three, which are words?
 **Phase:** proposed 1; the owner confirms.
+
+### IDEA-11 — Prepare at home in the browser (2027-01-01)
+**Owner's words,** from a friend: "Wat wel vet zou zijn is als je in de browser wel voorbereiding kan doen en dan de build downloaden of importeren, voor mensen
+die thuis werken? Weet niet of dat het te ingewikkeld maakt". The owner: "Dit moeten we hebben, dat is een gamechanger!"
+**Intent:** a volunteer opens a web page on any computer, makes or changes songs and a service, sees the slides, and downloads one file. The Mac at the venue
+imports it. Nothing to install, no account. Read here: *the build* is the service with its songs.
+**What is planned already:**
+- SVC-07 (phase 1, VSA-12): a service with its songs, layouts, looks and media in one file, and on opening a question about songs that differ.
+- WIN (phase 2 until this idea, now 4): an app on Windows to prepare with, on the shared folder of LIB. Its *Not now*, and `specs/PRD.md` 6, had the browser until the owner's decision below.
+**Does it make things too complicated?** Less than it seems; it was turned down in ADR-003 because "it needs a server, and works badly without internet".
+- A page of files alone needs no server of ours that keeps anything: the songs stay in the browser and in the file, so no song text is uploaded.
+- `cmverse-core` and `cmverse-import` have no I/O, so the same rules (the song as text, search, arrangements, import) could run in the page as WebAssembly,
+  and none is written twice (WIN-03). `cmverse-draw` needs no window or GPU, and its font library has a stand-in for the browser, without the computer's own
+  fonts. Read in the code, not tried: a small trial comes first.
+- What is new work: the windows, a third time beside the Mac's and Windows'; the fonts of the layouts, which the page has to get from the file; and a toolkit
+  that CMDMX does not have, which needs the owner's word (ADR-004).
+**What others do (2027-01-01, their own pages):** [Proclaim](https://proclaim.logos.com/) edits in any modern browser and syncs to the computer that runs the
+service. [ProPresenter Cloud](https://renewedvision.com/propresenter/cloud) says it has no web editor: who prepares at home installs the app, two seats
+included and then paid each. FreeShow's page names none; WorshipTools': (?).
+**Proposal, in two steps:**
+1. **By file.** The Mac exports a service or the songs, the page opens it or starts empty, and gives a file back that the Mac imports: new, the same or changed
+   against yours, as SNG-10. Nothing on a screen changes by it (ENG-02). Media as cards with a small picture (LIB-09), so that the file stays small.
+2. **By the shared folder,** without a file to carry: Edge and Chrome can let a page work in a folder the user points at (?), so in the OneDrive or Google
+   Drive folder of LIB. Other browsers keep the file.
+**What it touches now:** only SVC-07. Its file must be readable and writable by the page: nothing in it that only a Mac has, a version number, and a form without
+the media. That is cheap when VSA-12 is planned and dear afterwards.
+**To research when it is planned** (`specs/modules/research.md`): how long each browser keeps what a page saved (Safari may clear it (?)), so that nobody
+loses an evening's work; the page without internet; whether a layout's font may travel in the file; a tablet.
+**Open questions for the owner:**
+- Answered (owner, 2027-01-01): the page comes first and the app on Windows later, in phase 4 with the screens, for who wants to run services on
+  Windows. It is not dropped.
+- In phase 2, does the page also work on the shared folder, and with Planning Center and PowerPoint? With the app on Windows in phase 4, a volunteer with
+  Windows otherwise carries a file until then. Advice: yes, at least the folder and Planning Center. Asked when phase 2 is planned.
+- A song corrected at home and brought back: an import keeps the Mac's unless one chooses (SNG-10), so the old words would be sung. What does the operator
+  see, and what is chosen beforehand? And a service changed on both sides? On a card before VSA-12's export
+  is built, with SNG-19, because the file's form depends on it. Advice: the file says which version it was made from, so nothing is guessed. Changed only
+  at home: the list proposes home's and the operator confirms. Changed on both sides: both are shown, and the operator chooses. The other can be taken back.
+- Songs and services only, or also layouts? Advice: songs and services first.
+- Where the page lives, and under which name.
+**Phase:** 1 for step 1, by file (owner, 2027-01-01): "Ik wil dit in de eerste release erin hebben, want dit maakt of breekt hoe vrijwilligers ermee werken".
+The first release is the one after VSA-15. Step 2 follows the shared folder, phase 2 (proposed). In `BACKLOG.md`: SPK-06 (todo) and VSA-18 (todo).

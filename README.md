@@ -23,7 +23,7 @@ An outsider ran a service in it. Next: undo (VSA-04h) or VSA-12. VSA-05e waits f
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.
-- **Preparing:** at home on a Mac or Windows, from a Planning Center plan, with PowerPoint files.
+- **Preparing:** at home in the browser on any computer; later from a Planning Center plan, with PowerPoint files.
 - **Live:** one GO button, a clear per layer, Black and Logo, and one key back from every mistake.
 - **Music:** playlists of your own files, before, after and during a service.
 - **Screens:** a layout per screen, a lower third for the stream, the next line for the stage, wide pictures.

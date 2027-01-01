@@ -5,6 +5,19 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2027-01-01 — Preparing at home in the browser is in the first release (IDEA-11, VSA-18, owner)
+
+**Decision:** a volunteer prepares songs and a service in a web page and takes them to the Mac as one file. It is in the first public release, so in phase
+1 and before VSA-15. ADR-003 had turned a web page down and `specs/PRD.md` had it under *Not now*.
+**Why:** owner: "dit maakt of breekt hoe vrijwilligers ermee werken". Most of them have Windows, and nothing else in phase 1 lets them prepare at home.
+**The session's own choices:** by file only in phase 1, and the shared folder later, with LIB; a trial first (SPK-06), before VSA-12 settles the file's form.
+**Alternatives considered:** phase 2, as the session proposed: less to do before the release, but that release then has nothing for volunteers at home.
+**And the app on Windows** (owner, the same day): not dropped, but later. Preparing on Windows moves from phase 2 to phase 4, beside the screens, for who
+wants to run services there: the owner's church does not need it, a community that may grow around CMVERSE does.
+**Still open:** the toolkit of the page (ADR-004), after the trial.
+**Reversal trigger:** SPK-06 shows that the page cannot break the lines as the Mac does, or cannot keep an evening's work safe.
+Then the owner chooses again: breaks marked *about*, as WIN-05 has them, or preparing on Windows back in phase 2.
+
 ## 2026-12-30 — After the operators, the owner tries what is in doubt (OPR-20, owner)
 
 **Decision:** the owner's proposal: after an operator run the owner tries, by hand, only the points of which the run cannot tell whether CMVERSE or the operator's

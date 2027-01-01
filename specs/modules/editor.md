@@ -1,8 +1,10 @@
 # Module spec: preparing on Windows (WIN)
 
-Owner: `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 2. Structure: ADR-004: this is the first step of
-CMVERSE on Windows, without outputs. What it is made with is chosen once, for CMDMX's Windows app too, before this is
-planned. The screens follow in phase 4 and get criteria when that is planned.
+Owner: `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1); moved from phase 2 to phase 4 by the owner, 2027-01-01. Structure:
+ADR-004: this is the part of CMVERSE on Windows that prepares, without outputs. What it is made with is chosen once, for CMDMX's Windows app too, before this is
+planned. The screens are in phase 4 too and get criteria when that is planned. Until then who prepares at home is to use the
+browser (IDEA-11). The criteria below are still those of the first plan: preparing alone, in phase 2, with a Mac for the screens. When phase 4 is
+planned they are written again, for one app that also runs a service, and for a church without a Mac (WIN-01, 05, 06; *Screens Mac* in LIB).
 
 ## Purpose
 Volunteers prepare at home, and most have Windows. They make songs and services there; the Mac at the venue shows them.
@@ -29,4 +31,4 @@ Volunteers prepare at home, and most have Windows. They make songs and services 
 A volunteer with a Mac uses CMVERSE itself, without outputs.
 
 ## Not now
-A version for a tablet or the browser.
+A version for a tablet. Preparing in the browser is no longer here: it comes in phase 1, with a spec of its own (IDEA-11).

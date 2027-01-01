@@ -27,11 +27,11 @@ blending and corner pin per projector, and the link with CMDMX.
 The phases are the order of building. The first service at the owner's venue is after phase 3, because it uses all
 of it today.
 - **Phase 1, a whole service on CMVERSE:** songs, the service list, layouts per screen, live running, images and video,
-  displays and NDI, messages out to CMDMX and others.
-- **Phase 2, connected:** Blackmagic SDI with fill and key, ATEM, a phone remote; the library in OneDrive or Google Drive, an
-  app on Windows to prepare with, Planning Center, PowerPoint.
+  displays and NDI, messages out to CMDMX and others; preparing at home in the browser.
+- **Phase 2, connected:** Blackmagic SDI with fill and key, ATEM, a phone remote; the library in OneDrive or Google Drive,
+  Planning Center, PowerPoint.
 - **Phase 3, projectors:** corner pin, edge blending, masks, test patterns.
-- **Phase 4, Windows complete:** the screens, outputs and projectors on Windows too.
+- **Phase 4, Windows:** the app on Windows, to prepare with and to run a service: screens, outputs and projectors too.
 
 ## Out of scope
 - Planning people and rehearsals, sheet music, streaming or recording the picture, a video mixer.

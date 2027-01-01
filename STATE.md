@@ -1,7 +1,6 @@
 # CMVERSE — State
 
-The handoff, one screen: what is true now, what is next, what waits for whom. No history: that is in `BACKLOG.md`.
-Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this drifts (`specs/modules/tracking.md`).
+The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py`. CI checks it (`tracking.md`).
 
 ## Now
 - The engine holds a service from a test file and saves where it is; after a power cut it opens there, black. Engine and
@@ -31,9 +30,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
 - *Lock screens* is the engine's: on when a service goes live, it refuses routes, layouts, *Identify*, the test picture.
-- The Screens page (⌘5) lists each display and what it carries; each output *On*, *Waiting* or *Gone*, and why. An
-  output keeps its display on every cable and when it is renamed; a picture never leaves a display that is connected,
-  and of two of a kind it does not go to the other by itself, after sleep neither.
+- *Screens* (⌘5) lists each display, what it carries, and each output *On*, *Waiting* or *Gone*, and why. An output
+  keeps its display on any cable, renamed, after sleep; no picture leaves a connected one or goes to its twin by itself.
 - The app shows each screen as the output drew it, before GO too, and each slide, also beside a song's text; the words
   while a picture is not there. *Quit* asks while an output is on or work is unsaved.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
@@ -65,6 +63,8 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - FIX-104 with FIX-102: which of two displays of one kind is an output's, when nothing tells? A card first (ARV-21).
 - LAY-08: *Fill the box*, opacity, radius? IDEA-02, 03, 05 (`IDEAS.md`). The family's price; contributor agreement.
 - ARV-05 names no `subprojects/app/Tests/`, so it is `high`: every app fix with its test is red (#49). `medium`?
+- IDEA-11, the browser page in the first release (VSA-18; SPK-06 and VSA-12's export first): a song or service changed
+  at home? Advice: show both, home's ahead if only home changed it. In phase 2 the shared folder too? Advice: yes.
 
 ## Good to know
 - What the next build of the engine, the output or the app must know: their own `STATE.md` in `subprojects/`.
