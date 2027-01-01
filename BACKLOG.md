@@ -19,7 +19,7 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 ## Trials
 
 Small, thrown away after, each ends in a run file with numbers and a line in `DECISIONS.md`. They may change criteria.
-Each comes before the build it decides: SPK-02 before VSA-02, SPK-04 before the library is shared (phase 2: LIB-01, 07, 14; not before VSA-04, see its split); SPK-01 and SPK-03 during phase 1.
+Each comes before the build it decides: SPK-02 before VSA-02, SPK-04 before the library is shared (phase 2: LIB-01, 07, 14; not before VSA-04, see its split); SPK-01 and SPK-03 during phase 1; SPK-06 before VSA-12's export.
 Builds: each apart; they share nothing.
 
 | Id | Task | Spec | Size | Status |
@@ -29,6 +29,7 @@ Builds: each apart; they share nothing.
 | SPK-03 | CM-NDItoSDI on the owner's card and mixer with a transparent NDI picture: is fill and key clean? The switch needs it, so a problem here is found during phase 1. Needs the hardware, so the owner. | OUT-06, SDI-03 | S | todo |
 | SPK-04 | A folder of small files in OneDrive and in Google Drive, between a Mac and a Windows computer: how long an edit takes, files on demand, thousands of files, both offline at once. Decides ADR-002. Needs the owner's accounts. | LIB-03, 07, 14 | S | todo |
 | SPK-05 | The main window as one app for Mac and Windows, with made-up songs: list, slides, GO, previews, in CMDMX's look. The owner uses it beside CMDMX and chooses: one app, or SwiftUI on the Mac. Says which toolkits were weighed and why this one. | ADR-004, UI-01..11 | M | done (2026-12-17, #9) |
+| SPK-06 | The core, the import and the text layout of `cmverse-draw` in a web page, in Safari, Edge and Chrome: a song typed, broken into slides and drawn with a layout's font. Do the lines break as on the Mac, how large is the page and how fast is a key, what does each browser keep after a week, and does it work without internet? Before VSA-12 settles SVC-07's file. | IDEA-11, SNG-06, SVC-07 | S | todo |
 
 ## Phase 1: a whole service, at the desk
 
@@ -41,7 +42,8 @@ says otherwise; the L rows are split into tasks when they are next. VSA-01 (the 
 | VSA-16 | Music: sound files, playlists, with an item or by hand. After VSA-07. | MED-09..12, LIV-15 | M | todo |
 | VSA-08 | NDI out with transparency, and in. `scripts/latency.sh` again, with an NDI output: the whole of ENG-03. | OUT-06, 07, MED-07, ENG-03 | M | todo |
 | VSA-09 | Control and signals, with a run beside CMDMX on Art-Net. | LNK-01..06, UI-12 | M | todo |
-| VSA-12 | The rest of the service: adding by typing, per item settings, piles, from an earlier one, export, *Ready?*. | SVC-02, 04..08 | L | todo |
+| VSA-12 | The rest of the service: adding by typing, per item settings, piles, from an earlier one, export, *Ready?*. The export waits for SPK-06, and SVC-07 is extended first: a form without media, a version number, and what happens to a song or a service changed on both sides. That last one is the owner's choice, on a card before the export is built (*Owner to decide* in `STATE.md`, IDEA-11). | SVC-02, 04..08 | L | todo |
+| VSA-18 | Prepare at home in the browser: songs and a service made in a web page, one file to and from the Mac (IDEA-11). In the first release (owner, 2027-01-01), so before VSA-15. Waits for SPK-06, VSA-12's file (SVC-07), VSA-11d (*Take theirs*: without it a song corrected at home does not replace the one on the Mac), and its own spec: research and a card first. Split when it is next. | new, with SVC-07 | L | todo |
 | VSA-13 | Easy, both languages, VoiceOver, the CPU budget. | LIV-14, UI-15..17 | M | todo |
 | VSA-14 | Packaging: the app bundle, DMG, notarisation, the manual. Its spec is ported from CMDMX's `release.md` first. The first public release follows VSA-15 and says *at your own risk*; its licence is decided (GPL-3.0-or-later with the NDI and Blackmagic exception). | new REL | M | todo |
 | VSA-15 | Last Sunday's service at the desk, beside the current program, compared slide by slide: the end of phase 1. | PRD 4 | S | todo |
@@ -171,10 +173,10 @@ Builds: VSA-03a; VSA-03b; VSA-03c; VSA-03d. Apart: the first three are an M each
 | VSA-03c | Item kinds, and adding, moving and removing items, also while live: core, contract and app. | SVC-01, 03, 13, 14 | M | done (2026-12-18, #22) |
 | VSA-03d | After VSA-02c and VSA-01h: the real pictures of the screens in the app, and *Quit* that asks first. | UI-11, 14, 18 | S | done (2026-12-18, #25) |
 
-## Phases 2 and 3
+## Phases 2 to 4
 Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LNK-07..11, `projectors.md` PRJ-01..11,
-`library.md`, `editor.md` WIN-01..09, `planning-center.md` PCO-01..09, `service.md` SVC-09..12. All come before the switch. Phase 4, the screens on Windows,
-follows after it (ADR-004).
+`library.md`, `planning-center.md` PCO-01..09, `service.md` SVC-09..12. All come before the switch. Phase 4, CMVERSE on Windows with
+`editor.md` WIN-01..09 and the screens, follows after it (ADR-004).
 
 ## The switch
 
@@ -337,5 +339,7 @@ follows after it (ADR-004).
 | FIX-147 | `subprojects/engine/cmverse-import/src/openlyrics.rs` (`drop_empty_halves`): an empty `v1` beside `v1a` and `v1b` is passed by without a word when the order also names a half (`v1a v1b c1 v1` gives `V1 C`), and a half with words that the order leaves out is not named either (`v1 v1a c1`: `v1b`), as OpenSong's is. The words are in the song. By the spec reader on FIX-143, whose design the owner agreed to. The place of FIX-136, FIX-146 and FIX-143 (ARV-21). What the design guesses: that a `v1` passed by, or a half left out, is meant so. Without a guess: the order stays as it is, and the row names each name it passed by and each part with words that is never sung, as OpenSong's does. The owner chose this on 2026-12-30. Cost: a remark also where it was meant. | SNG-17 (#95) | S | todo |
 | FIX-148 | `subprojects/engine/cmverse-import/src/opensong.rs` (`sing`): an order that finds only an unnumbered `[V]` without words is set aside and the row says nothing (an empty `[C]` is named). In OpenLyrics an order that names only parts without words still counts as one, so a part written twice is sung once. By the spec reader on FIX-144. The place of FIX-135, FIX-139 and FIX-144 (ARV-21). What the design guesses: that the user sees for themself that the order was set aside. Without a guess: whenever a file has an order that finds no words, it is not followed and the row says so, in both formats by the same rule. The owner chose this on 2026-12-30. Cost: one remark more beside an empty part that is named already. | SNG-17 (#95) | S | todo |
 | FIX-149 | `BACKLOG.md:338`: FIX-147 and FIX-148 stood as ordinary fixes, though both are at a place that was fixed before, so a session could have built them without the owner. They have the guess and the design without one now, and the owner chose that design the same day. Minor, confirmed, by the review of #95. | ARV-21 (#95) | S | done (2026-12-30, #95) |
+| FIX-150 | `BACKLOG.md:45`: VSA-12 extends SVC-07 for a service changed on both sides, while IDEA-11 left that choice for the card of VSA-18, which itself waits for VSA-12's file. The card comes before VSA-12's export now, and both say so. Minor, plausible, by the review of #98. | SVC-07 (#98) | S | done (2027-01-01, #98) |
+| FIX-151 | `STATE.md:67`: what happens to a song or a service changed at home or on both sides waited for the owner in IDEA-11 and VSA-12's row only, without an advice. It is under *Owner to decide* now, with one. Minor, confirmed, by the second review of #98. | CHO-12 (#98) | S | done (2027-01-01, #98) |
 ## Open questions
 - Price of the whole family: CMDMX's IDEA-21. The licence is decided (`DECISIONS.md`, 2026-12-20): GPL-3.0-or-later with an exception for NDI and Blackmagic.

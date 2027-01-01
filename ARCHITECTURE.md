@@ -38,8 +38,8 @@ Approved 2026-12-16 with the first specs (ADR-001). Mac and Windows, the Mac fir
     slide breaks with `cmverse-draw`'s text layout, so that they are what the screens can hold (SNG-06).
 - `subprojects/output/`: one scene per screen in, pictures out; `cmverse-draw` is the part without a window or GPU, `cmverse-output` the program. Text and drawing in Rust with wgpu; displays, windows and video through
   a piece per system, its `src/system/` (ADR-004). NDI and DeckLink are loaded at run time; without them those outputs are unavailable and all else works.
-- `subprojects/app/`: the operator's app. SwiftUI on the Mac, built as CMDMX's. Windows gets its own,
-  first without outputs (WIN); its kind is chosen once for CMDMX and CMVERSE (ADR-004).
+- `subprojects/app/`: the operator's app. SwiftUI on the Mac, built as CMDMX's. Windows gets its own
+  in phase 4, to prepare with (WIN) and to drive screens; its kind is chosen once for CMDMX and CMVERSE (ADR-004).
 
 ## Cross-cutting
 - **A scene** is everything one screen shows: layers with their resolved text, style, media and transition. The daemon
