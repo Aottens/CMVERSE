@@ -206,7 +206,7 @@ die thuis werken? Weet niet of dat het te ingewikkeld maakt". The owner: "Dit mo
 imports it. Nothing to install, no account. Read here: *the build* is the service with its songs.
 **What is planned already:**
 - SVC-07 (phase 1, VSA-12): a service with its songs, layouts, looks and media in one file, and on opening a question about songs that differ.
-- WIN (phase 2): an app on Windows to prepare with, on the shared folder of LIB. Its *Not now*, and `specs/PRD.md` 6, had the browser until the owner's decision below.
+- WIN (phase 2 until this idea, now 4): an app on Windows to prepare with, on the shared folder of LIB. Its *Not now*, and `specs/PRD.md` 6, had the browser until the owner's decision below.
 **Does it make things too complicated?** Less than it seems; it was turned down in ADR-003 because "it needs a server, and works badly without internet".
 - A page of files alone needs no server of ours that keeps anything: the songs stay in the browser and in the file, so no song text is uploaded.
 - `cmverse-core` and `cmverse-import` have no I/O, so the same rules (the song as text, search, arrangements, import) could run in the page as WebAssembly,
@@ -227,8 +227,8 @@ the media. That is cheap when VSA-12 is planned and dear afterwards.
 **To research when it is planned** (`specs/modules/research.md`): how long each browser keeps what a page saved (Safari may clear it (?)), so that nobody
 loses an evening's work; the page without internet; whether a layout's font may travel in the file; a tablet.
 **Open questions for the owner:**
-- Does the page take the place of phase 2's app on Windows? Advice: yes. It serves Windows, Mac and Chromebook at once, and Windows gets its own app in
-  phase 4, with the screens.
+- Answered (owner, 2027-01-01): the page comes first and the app on Windows later, in phase 4 with the screens, for who wants to run services on
+  Windows. It is not dropped.
 - Songs and services only, or also layouts? Advice: songs and services first.
 - Where the page lives, and under which name.
 **Phase:** 1 for step 1, by file (owner, 2027-01-01): "Ik wil dit in de eerste release erin hebben, want dit maakt of breekt hoe vrijwilligers ermee werken".

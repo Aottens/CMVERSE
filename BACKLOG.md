@@ -175,8 +175,8 @@ Builds: VSA-03a; VSA-03b; VSA-03c; VSA-03d. Apart: the first three are an M each
 
 ## Phases 2 and 3
 Tasks are made when the phase is planned: `outputs.md` SDI-01..07, `links.md` LNK-07..11, `projectors.md` PRJ-01..11,
-`library.md`, `editor.md` WIN-01..09, `planning-center.md` PCO-01..09, `service.md` SVC-09..12. All come before the switch. Phase 4, the screens on Windows,
-follows after it (ADR-004).
+`library.md`, `planning-center.md` PCO-01..09, `service.md` SVC-09..12. All come before the switch. Phase 4, CMVERSE on Windows with
+`editor.md` WIN-01..09 and the screens, follows after it (ADR-004).
 
 ## The switch
 

@@ -12,7 +12,9 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 **Why:** owner: "dit maakt of breekt hoe vrijwilligers ermee werken". Most of them have Windows, and nothing else in phase 1 lets them prepare at home.
 **The session's own choices:** by file only in phase 1, and the shared folder later, with LIB; a trial first (SPK-06), before VSA-12 settles the file's form.
 **Alternatives considered:** phase 2, as the session proposed: less to do before the release, but that release then has nothing for volunteers at home.
-**Still open:** whether the page takes the place of phase 2's Windows app (WIN); the toolkit of the page (ADR-004), after the trial.
+**And the app on Windows** (owner, the same day): not dropped, but later. Preparing on Windows moves from phase 2 to phase 4, beside the screens, for who
+wants to run services there: the owner's church does not need it, a community that may grow around CMVERSE does.
+**Still open:** the toolkit of the page (ADR-004), after the trial.
 **Reversal trigger:** SPK-06 shows that the page cannot break the lines as the Mac does, or cannot keep an evening's work safe.
 
 ## 2026-12-30 — Who judges the seconds of an import and of an output that comes back (FIX-141, FIX-124, SNG-18, ENG-07, owner)

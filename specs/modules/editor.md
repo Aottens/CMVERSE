@@ -1,14 +1,14 @@
 # Module spec: preparing on Windows (WIN)
 
-Owner: `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 2. Structure: ADR-004: this is the first step of
-CMVERSE on Windows, without outputs. What it is made with is chosen once, for CMDMX's Windows app too, before this is
-planned. The screens follow in phase 4 and get criteria when that is planned.
+Owner: `subprojects/app`. Status: **approved** 2026-12-16 (SPC-01, #1); moved from phase 2 to phase 4 by the owner, 2027-01-01. Structure:
+ADR-004: this is the part of CMVERSE on Windows that prepares, without outputs. What it is made with is chosen once, for CMDMX's Windows app too, before this is
+planned. The screens are in phase 4 too and get criteria when that is planned. Until then who prepares at home uses the browser (IDEA-11).
 
 ## Purpose
 Volunteers prepare at home, and most have Windows. They make songs and services there; the Mac at the venue shows them.
 
 ## Criteria
-- **WIN-01** **What it does in phase 2:** songs (SNG-01..08, 10..12, 14), services (SVC-01..04, 06, 09..12), Planning Center (PCO), and
+- **WIN-01** **What it does to prepare:** songs (SNG-01..08, 10..12, 14), services (SVC-01..04, 06, 09..12), Planning Center (PCO), and
   choosing layouts, looks and media by card. It drives no screens and has no live controls.
 - **WIN-02** **The same library,** by the same folder (`library.md`), complete without internet.
 - **WIN-03** **The same rules.** Parsing, arrangements, search, joining edits and imports come from `cmverse-core` and

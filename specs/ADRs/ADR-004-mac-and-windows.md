@@ -16,8 +16,9 @@ Windows a separate editor. Nothing of either is built yet.
    Foundation, and the owner's CM-NDItoSDI code for DeckLink.
 3. **The app on the Mac is SwiftUI, built as CMDMX's app is** (owner, 2026-12-17): a Swift package without an Xcode project, a thin
    client of the daemon, the same theme and the same way of working, with CMDMX's code copied where it fits. Windows gets an
-   app of its own. CMDMX has to go to Windows too, so its kind is chosen once, for both, before phase 2's WIN is planned.
-4. **Windows comes in two steps:** preparing, without outputs, in phase 2; driving screens after phase 3.
+   app of its own. CMDMX has to go to Windows too, so its kind is chosen once, for both, before WIN is planned.
+4. **Windows comes after phase 3,** preparing and driving screens together. Changed by the owner 2027-01-01: it was two steps, with
+   preparing in phase 2; the browser now serves who prepares at home (IDEA-11).
 
 ## Alternatives considered
 - **Swift for the output now, another one for Windows later** (ADR-001). The safest for video and text on the Mac. Not
