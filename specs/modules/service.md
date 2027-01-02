@@ -1,18 +1,25 @@
 # Module spec: the service (SVC)
 
-Owner: `cmverse-core`, `cmverse-daemon`. Status: **approved** 2026-12-16 (SPC-01, #1). Phase 1.
+Owner: `cmverse-core`, `cmverse-daemon`. Status: **approved** 2026-12-16 (SPC-01, #1); SVC-02 and 13 made precise, SVC-15
+and 16 new 2027-01-02 (IDEA-12), text checked by the spec reader, the owner's answers awaited. Phase 1.
 
 ## Purpose
 The order of service, built in minutes, run from top to bottom, and changed while it runs.
-Research: `docs/research/presentation-apps.md`, `docs/research/service-editing.md` (SVC-13, 14).
+Research: `docs/research/presentation-apps.md`, `docs/research/service-editing.md` (SVC-02, 13 to 16).
 
 ## Criteria
 - **SVC-01** **A service** has a name, a date, a look to start with and a list of items. Item kinds: **Song** (a song, an
   arrangement, a key), **Slides** (own titles and text, or pictures in a row), **Media** (an image or video),
   **Countdown** (to a time or of a length), **Heading** (only for the list) and **Blank** (the background alone).
   Tests `svc_01_…`.
-- **SVC-02** **Adding is typing.** ⌘F, then some letters: songs and media that match; Enter puts the first result below the
-  chosen item and empties the field for the next one. Dragging from the Library or Finder does the same at the place of the drop. Tests `svc_02_…`.
+- **SVC-02** **Adding is typing.** ⌘F, then some letters: with the field a list of the songs that match, and the media once there are (MED),
+  best first as in SNG-04 and as fast, and how many there are. It scrolls through all of them; with nothing typed through the library, by
+  title. Enter adds the one chosen with ↓ or ↑, else the first; a click adds the one clicked. It lands below the item the slides show; at
+  the end when there is none, or while a song off the list (LIV-03) shows. The field is then empty and the list stays, and the next one lands
+  below the one just added, so that what is added in a row stands in that order, until the list closes or an item of the service is clicked.
+  The field names the item it adds below; when that one is removed meanwhile, the next lands at the end and the field says so. What the
+  slides show does not change. What the *Songs* page has searched stays as it was, and so does the search of another app. *Borrowed:*
+  FreeShow (Enter adds). Tests `svc_02_…`.
 - **SVC-03** **Changing while live.** Items are moved, added and removed during the service. The live item cannot be removed;
   moving it changes nothing on screen. What comes next follows the new order at once. Tests `svc_03_…`.
 - **SVC-04** **Per item:** a background, a look, a layout, a colour and a note for the operator, each empty by default and
@@ -27,13 +34,26 @@ Research: `docs/research/presentation-apps.md`, `docs/research/service-editing.m
 - **SVC-08** **Ready?** A check before the service names what is wrong: a missing file, a song without text, a screen without
   an output, text that only fits below the smallest size, a video the Mac cannot play smoothly. Each line jumps to its
   place. Tests `svc_08_…`.
-- **SVC-13** **Adding from the list.** The + above the service and an item's right-click menu add a song of the library, a
-  heading with its title, or a blank: below the item the slides show, or below the item that was right-clicked; at the end
-  of a service where nothing is shown. Also while the service runs. *Borrowed:* ProPresenter, FreeShow. Tests `svc_13_…`.
+- **SVC-13** **Adding from the list.** The + above the service and *Add below* in an item's right-click menu open SVC-02's field and list there, at the + or
+  at the item, with *Heading…*, which asks its title, and *Blank* beside it; no menu lists the library. The first that is added lands where
+  SVC-02 says, or below the item that was right-clicked; the next ones, a heading and a blank too, below the one before. Also while the
+  service runs. *Borrowed:* ProPresenter, FreeShow; Planning Center (typing at the place). Tests `svc_13_…`.
 - **SVC-14** **Moving and removing.** An item is moved by dragging it in the list, or one place up or down from its
   right-click menu, and removed from that menu without a question. The live item's *Remove* is off and says why.
   *Borrowed:* OpenLP, Quelea, FreeShow. With undo (ENG-10) the Delete key removes the chosen item
   too (FIX-59, 2026-12-21). Tests `svc_14_…`.
+- **SVC-15** **Dragging a song in.** A song is dragged from the list of the *Songs* page (UI-06) into the service, also while it runs. A line above, between or
+  below the items shows where it lands, in an empty service at the top; without a line a drop does nothing. The screens stay, no song is
+  opened, and a text field takes nothing of it. Media from the Library and a file from Finder do the same once there are media (MED).
+  *Borrowed:* ProPresenter, EasyWorship, OpenLP, Quelea. Tests `svc_15_…`.
+- **SVC-16** **Adding shows nothing.** While SVC-02's list is open its field has the keys, also after a click in the list or in the field, so a letter,
+  a space or an arrow is never a live command. Choosing and adding bring nothing on a screen, and ⌘Return does nothing there. Page Down,
+  Page Up (a speaker's clicker) and the function keys (LIV-06) work as always. Esc empties the field; when it is empty Esc closes the list,
+  and only then the keys are the service's again. A click elsewhere closes it too and does what it always does. The second click of
+  a double click adds nothing, and a key that is held counts once. Enter with nothing typed and nothing chosen, or nothing found, adds
+  nothing. Enter pressed before the results of its text are there waits for them, and never adds one of an earlier text; another key or Esc
+  takes it back, and after 2 s without results nothing is added and one line says so. With undo (ENG-10) ⌘Z in the empty field is the
+  service's, so it takes the last one added out again. *Borrowed:* Quelea (Enter waits). Tests `svc_16_…`.
 
 ## PowerPoint (phase 2)
 - **SVC-09** **As pictures:** a `.pptx` becomes Slides, one picture each, as its maker saw it. PowerPoint draws them when it is

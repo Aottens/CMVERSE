@@ -32,12 +32,11 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - *Lock screens* is the engine's: on when a service goes live, it refuses routes, layouts, *Identify*, the test picture.
 - *Screens* (⌘5) lists each display, what it carries, and each output *On*, *Waiting* or *Gone*, and why. An output
   keeps its display on any cable, renamed, after sleep; no picture leaves a connected one or goes to its twin by itself.
-- The app shows each screen as the output drew it, before GO too, and each slide, also beside a song's text; the words
-  while a picture is not there. *Quit* asks while an output is on or work is unsaved.
+- Screens and slides show as the output drew them, else in words. *Quit* asks while an output or work is open.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. To look at with the owner, nothing chosen: what follows. Advice: adding songs (IDEA-12, in VSA-12), then VSA-04h.
+1. Nothing chosen. Looked into: adding songs, as VSA-12a; it waits for the owner's card. Advice: that, then VSA-04h.
 2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
 
@@ -52,6 +51,8 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - Nothing.
 
 ## Owner to decide
+- IDEA-12, adding a song: last, unless an item was clicked? A button on the *Songs* page too? ⌘Return adds there, as
+  in ProPresenter, and ⇧⌘Return shows? Advice: yes to all three, so that a slip adds a song and never shows one.
 - IDEA-09: say what GO brings next, and from the top again (both operators missed it). IDEA-10: what a save says.
 - SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
 - SNG-17, advice: a ChordPro remark names the section it is in or before, never asks it again (FIX-128, 129, 137).

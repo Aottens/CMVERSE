@@ -19,7 +19,7 @@ Black, clears and Restore work with the stage still on; a corrected text or a so
 Looks are chosen live, songs break into slides that fit, in two languages; the stage has next, note and chords.
 A wide room is drawn sharp and cut for a splitter; the Layouts page makes layouts, their type, size and zones.
 The library is on this Mac, copied daily, each edit a file too; songs are found, made, edited and imported.
-An outsider ran a service in it. Next: undo (VSA-04h) or VSA-12. VSA-05e waits for a run with the splitter at the venue.
+A Claude session tried it as operator. Next: VSA-12a or VSA-04h. VSA-05e waits for a run with the splitter at the venue.
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.
