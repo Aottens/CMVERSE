@@ -1,6 +1,6 @@
 ---
 name: operator
-description: Run an independent presentation operator on CMVERSE shortly before a release or trial version, or on main when the owner asks. A fresh session with only a user's view gets a venue and a goal; where it gets stuck becomes a finding. Use for an "operator run", "proefoperator", "onafhankelijke test" or "test als operator". Spec: specs/modules/operator-run.md (OPR-01..20).
+description: Run an independent presentation operator on CMVERSE shortly before a release or trial version, or on main when the owner asks. A fresh session with only a user's view gets a venue and a goal; where it gets stuck becomes a finding. Use for an "operator run", "proefoperator", "onafhankelijke test" or "test als operator". Spec: specs/modules/operator-run.md (OPR-01..21).
 ---
 
 # The operator run (`specs/modules/operator-run.md`)
@@ -60,8 +60,9 @@ after it with `release_full_control`.* Without it: *Leave those: write down what
 ## 5. What is in doubt, by the owner (OPR-20)
 - List the points where the tools may have been in the way, or that only a person can judge in the window. Look in the code first: what it answers is no doubt. None:
   write `- none` and go on.
-- Ask the owner when it suits, at that Mac or through Screen Sharing. `run.sh start` with a new folder comes before you call them. Give only the goals, one by one,
-  and wait for what they saw. Do not help and do not touch the app. Check the goals in the library as in step 4, then `run.sh stop`.
+- `scripts/test-copy.sh` on the run's commit, and send the DMG in chat (`SendUserFile`) with how to install it: open it, drag *CMVERSE Test* to Applications, open it, and
+  the first time *System Settings > Privacy & Security > Open Anyway*. Give only the goals. Do not help before the owner has said what they saw, and go on
+  with other work meanwhile. Judge by what they say: the copy's library is on their Mac.
 - After it, remove the build folders (`subprojects/*/target`, `subprojects/app/.build`) that were not there before.
 
 ## 6. The run file, the rows and the owner

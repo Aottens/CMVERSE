@@ -15,6 +15,7 @@ day, L several days, as in CMDMX. `scripts/check-tracking.py` checks this file.
 | HAR-05 | Four working rules, from CMDMX but for the second: new functions before small fixes, one fix block per release or trial version; the same place twice stops the patching; the owner answers at most three choices after a spec reader read the text; a build that carries out a choice is shown in pictures. | CHO, ARV-14, ARV-21 | S | done (2026-12-29, #88) |
 | HAR-06 | The test operator, after CMDMX's LD run: the skill `operator` with a persona, a note, four scenarios that can be done now and four that wait, a safe set-up and clean-up (`run.sh`, tried by hand), and the check of its run file. | OPR | M | done (2026-12-29, #88) |
 | HAR-07 | The first operator run, on `main`: the scenarios `sunday-service` and `song-words`, in a session of its own. Its findings go to the owner, who then decides on the order towards a version for the desk. The songs: reached; the service: partly (`tests/manual/runs/2026-12-30-OPR-98854db.md`). | OPR-08, OPR-17 | S | done (2026-12-30, #97) |
+| HAR-08 | A test copy for the owner's own Mac: `scripts/test-copy.sh` makes one DMG, *CMVERSE Test*, with the engine, the output and the prepared service inside, beside an installed CMVERSE. | OPR-21 | S | done (2027-01-02, #99) |
 
 ## Trials
 
