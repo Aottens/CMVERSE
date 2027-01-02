@@ -37,7 +37,7 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. The owner orders what follows: advice VSA-12's adding of songs (neither operator nor owner could), then VSA-04h.
+1. To look at with the owner, nothing chosen: what follows. Advice: adding songs (IDEA-12, in VSA-12), then VSA-04h.
 2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
 
