@@ -1,7 +1,6 @@
 # CMVERSE — State
 
-The handoff, one screen: what is true now, what is next, what waits for whom. No history: that is in `BACKLOG.md`.
-Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this drifts (`specs/modules/tracking.md`).
+The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py`. CI checks it (`tracking.md`).
 
 ## Now
 - The engine holds a service from a test file and saves where it is; after a power cut it opens there, black. Engine and
@@ -31,19 +30,19 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
   snapping, typed, in front or behind, their type, languages and chords; the size and zones; undo, *Save*, *Revert*.
   The output draws it, on no screen; *Save* reaches the screens at the next Go. VSA-05 is built but 05g.
 - *Lock screens* is the engine's: on when a service goes live, it refuses routes, layouts, *Identify*, the test picture.
-- The Screens page (⌘5) lists each display and what it carries; each output *On*, *Waiting* or *Gone*, and why. An
-  output keeps its display on every cable and when it is renamed; a picture never leaves a display that is connected,
-  and of two of a kind it does not go to the other by itself, after sleep neither.
+- *Screens* (⌘5) lists each display, what it carries, and each output *On*, *Waiting* or *Gone*, and why. An output
+  keeps its display on any cable, renamed, after sleep; no picture leaves a connected one or goes to its twin by itself.
 - The app shows each screen as the output drew it, before GO too, and each slide, also beside a song's text; the words
   while a picture is not there. *Quit* asks while an output is on or work is unsaved.
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. HAR-07: the first operator run on `main`, two scenarios (skill `operator`); then the owner orders what follows.
+1. The owner orders what follows the first operator run: VSA-04h (undo, Delete), VSA-12 (adding by typing), or fixes.
 2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
 
 ## Waiting on the owner
+- Three small goals the operator run left in doubt, 5 minutes on the Mac mini: Claude names them in chat (OPR-20).
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
@@ -54,6 +53,7 @@ Live: `scripts/dashboard.py`; `scripts/check-tracking.py` fails CI when this dri
 - Nothing.
 
 ## Owner to decide
+- IDEA-09: say what GO brings next, and from the top again (both operators missed it). IDEA-10: what a save says.
 - SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
 - SNG-17, advice: a ChordPro remark names the section it is in or before, never asks it again (FIX-128, 129, 137).
 - SNG-02: a field per part for a translation, so nothing guesses whose it is? A card first (FIX-121, FIX-122; ARV-21).

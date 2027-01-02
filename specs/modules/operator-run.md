@@ -58,14 +58,27 @@ goal and tries to reach it. Where it gets stuck is the finding.
 - **OPR-13** **Judged afterwards.** The orchestrator does not touch the app during a scenario. Then it checks the goal itself, in the run's library, in the log
   of what was live and on a screenshot: *reached*, *partly* or *not reached*, whatever the operator says.
 - **OPR-14** **The run file:** `tests/manual/runs/<date>-OPR-<version or commit>.md` with the sections `## Build`, `## Scenarios`, `## What the operator tried`,
-  `## Where it got stuck`, `## What it could not find`, `## Manual and app disagree` (the note counts as the manual), `## Safety` and
-  `## Open points`. It quotes the operator; a section with nothing in it says `- none`.
+  `## Where it got stuck`, `## What it could not find`, `## Manual and app disagree` (the note counts as the manual), `## Tried by the owner`
+  (OPR-20), `## Safety` and `## Open points`. It quotes the operator; a section with nothing in it says `- none`.
 - **OPR-15** **Into the backlog** (owner, 2026-12-29). What kept the operator from the goal, or took it a way round, gets a `FIX-nn` row of its own, with
   `file:line`, the criterion and a proposal. All small points of a run stand together in one row; the run file has the details. What a
   planned task or an open row holds already goes to that one. What no criterion speaks of is no defect: it goes to `IDEAS.md` or on a
   card, never in a `FIX-nn` row. The run repairs nothing. The run file and its rows are one PR, and the
   owner gets the findings in chat, in Dutch, a plain line each, the worst first.
 - **OPR-16** **The check.** `scripts/check-tracking.py` fails a run file with `-OPR-` in its name that lacks a section of OPR-14.
+
+## The owner tries what is in doubt
+- **OPR-20** **A short run by the owner** (owner, 2026-12-30), after the operators, on only those points where the run cannot tell whether CMVERSE or the
+  operator's tools were in the way, or that only a person can judge in the app's window. What the code or a test answers is not asked, and what
+  needs a real screen goes to `tests/hardware/`. The rest of this criterion is the session's choice, told to the owner that day:
+  - At most five points, about five minutes together; with more, first those that kept an operator from the goal. Each is a goal in a user's words, says where it
+    starts, and can be done and judged without the others. The owner gets the goals in chat, without the way to them or why they are in doubt.
+  - The set-up is the run's (OPR-09..12) and stands ready before the owner is called. On a later commit than the run's, the run file names it, and a
+    point that the change answers goes.
+  - It shows that a person can do it, not that a newcomer finds it, and the scenario's verdict (OPR-13) stays.
+  - The run file has the points and what was seen under `## Tried by the owner`. What still gets stuck goes where OPR-15 says. When the run's PR
+    has merged already, a small PR of its own fills this in.
+  - A point that is not tried yet holds no build. It holds the tag, until the owner tries it or lets it go.
 
 ## Its place
 - **OPR-17** **When:** shortly before every release or trial version, when its functions are in, and on `main` when the owner asks. What it finds is

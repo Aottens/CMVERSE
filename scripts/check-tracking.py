@@ -46,7 +46,7 @@ STATUS_MAX_WIDTH = 120
 STATE_MAX_LINES = 70
 STATE_SECTIONS = ["Now", "Next", "Waiting on the owner", "Blocked", "Owner to decide", "Good to know"]
 OPR_SECTIONS = ["Build", "Scenarios", "What the operator tried", "Where it got stuck", "What it could not find",
-                "Manual and app disagree", "Safety", "Open points"]
+                "Manual and app disagree", "Tried by the owner", "Safety", "Open points"]
 MAX_CHOICES = 3
 errors = []
 

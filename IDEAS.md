@@ -19,6 +19,8 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-06 | CMVERSE and CMDMX on one network work together without setup: CMDMX's cues and looks fetched by name, tied to a slide, part or item, and looks opened in CMDMX for what is on screen | triaged | 2 with LNK-07 (owner 2026-12-21) | LNK, SVC |
 | IDEA-07 | Import an EasyWorship library, and an import manager that turns EasyWorship's and ProPresenter's templates into CMVERSE layouts, before beside after | new | 1 with VSA-11 (proposed) | SNG, LAY |
 | IDEA-08 | Development moves to a Mac that is always on, so that the work can go on without the owner at the desk | new | harness, after the version for the desk (proposed) | ARV, CHO, OPR |
+| IDEA-09 | Say what GO brings next without showing it, and put the service back at its beginning | new | 1 (proposed) | LIV, UI |
+| IDEA-10 | The app says what was saved and where it counts, what *Lock* does, and shows a song in its sung order | new | 1 (proposed) | UI, SNG |
 | IDEA-11 | Prepare at home in the browser, without installing anything, and take the service to the venue as one file | triaged | 1, in the first release (owner 2027-01-01), by file; by the shared folder in 2 (proposed) | WIN, SVC, LIB |
 
 ### IDEA-01 — Music during a service (2026-12-17)
@@ -198,6 +200,24 @@ owner can wait (CHO-12). What the operator run needs of a Mac is a list in its s
 - Is a display connected to that Mac, or does it share its screen? Who answers a permission dialog, and may that be done from afar?
 - One user on that Mac for both projects, or one each? Both use computer use, and that has one screen.
 **Phase:** proposed: harness, after the version that can be used at the desk; the owner confirms. Nothing is set up yet: no Mac, no schedule, no runner.
+
+### IDEA-09 — What comes next, without showing it (2026-12-30)
+**Where from:** the first operator run (`tests/manual/runs/2026-12-30-OPR-98854db.md`): both operators missed it, each in another way.
+**Intent:** the operator points at a slide or an item and GO brings that one, while the screens stay as they are: after a song that stops halfway, for a song that
+is not sung, and to put the service back at its beginning after trying it.
+**What it touches now:** as written nothing is wrong: a clear leaves the place (LIV-06), Back stops at the first slide (LIV-04), and with *Prepare* on a click
+chooses and Enter makes live (UI-09), while GO stays with the service. It would be a live command of the core, so that GO's place is not the app's.
+**To research when it is planned** (`specs/modules/research.md`): how ProPresenter, EasyWorship and FreeShow go back to the start or choose what is next.
+**Open questions for the owner:** a choice of its own on a slide or an item, or *Prepare* that also moves GO? *From the top* as a command of its own?
+**Phase:** proposed 1; the owner confirms.
+
+### IDEA-10 — The app says what happened (2026-12-30)
+**Where from:** the same run. Small, and each time the operator had to go and look.
+**Intent:** after *Save* a song says that it is saved and in which open service it counts; *Saved* at the top says what it is about; *Lock* has a help tag that says
+what it does and that it goes on by itself; the *Songs* page can show a song in its sung order, without showing it to the room.
+**What it touches now:** UI-05 (*Saved* is the service's), UI-13 (a help tag only for what is off), OUT-09, SNG-05 (each part once beside the text), SNG-07.
+**Open questions for the owner:** all four, or only the first three, which are words?
+**Phase:** proposed 1; the owner confirms.
 
 ### IDEA-11 — Prepare at home in the browser (2027-01-01)
 **Owner's words,** from a friend: "Wat wel vet zou zijn is als je in de browser wel voorbereiding kan doen en dan de build downloaden of importeren, voor mensen

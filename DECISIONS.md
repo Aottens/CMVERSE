@@ -18,6 +18,15 @@ wants to run services there: the owner's church does not need it, a community th
 **Reversal trigger:** SPK-06 shows that the page cannot break the lines as the Mac does, or cannot keep an evening's work safe.
 Then the owner chooses again: breaks marked *about*, as WIN-05 has them, or preparing on Windows back in phase 2.
 
+## 2026-12-30 — After the operators, the owner tries what is in doubt (OPR-20, owner)
+
+**Decision:** the owner's proposal: after an operator run the owner tries, by hand, only the points of which the run cannot tell whether CMVERSE or the operator's
+tools were in the way.
+**Why:** in the first run nobody could open the `+` or a right-click menu, so the run could not say whether a song gets into the service.
+**The session's own choices:** at most five points and five minutes, goals without the way to them, and an untried point holds the tag but no build.
+**Alternatives considered:** a second operator with the whole screen: slower, and it needs the owner there all the same.
+**Reversal trigger:** the points are always done at once, or an untried one keeps a version waiting.
+
 ## 2026-12-30 — Who judges the seconds of an import and of an output that comes back (FIX-141, FIX-124, SNG-18, ENG-07, owner)
 
 **Decision:** the owner, twice as advised. *SNG-18:* its times are judged on the Mac that runs the gates before every PR, not on GitHub's machines.

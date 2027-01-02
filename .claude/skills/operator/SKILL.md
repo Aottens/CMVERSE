@@ -1,6 +1,6 @@
 ---
 name: operator
-description: Run an independent presentation operator on CMVERSE shortly before a release or trial version, or on main when the owner asks. A fresh session with only a user's view gets a venue and a goal; where it gets stuck becomes a finding. Use for an "operator run", "proefoperator", "onafhankelijke test" or "test als operator". Spec: specs/modules/operator-run.md (OPR-01..19).
+description: Run an independent presentation operator on CMVERSE shortly before a release or trial version, or on main when the owner asks. A fresh session with only a user's view gets a venue and a goal; where it gets stuck becomes a finding. Use for an "operator run", "proefoperator", "onafhankelijke test" or "test als operator". Spec: specs/modules/operator-run.md (OPR-01..20).
 ---
 
 # The operator run (`specs/modules/operator-run.md`)
@@ -42,9 +42,11 @@ after it with `release_full_control`.* Without it: *Leave those: write down what
 `<folder>/brief.md`, and check it: `grep -ciE "projects/|backlog|specs|state\.md|FIX-|VSA-" <folder>/brief.md` is 0.
 
 ## 3. The operator
-- `mcp__ccd_session__start_session` with `initiation` "user_asked", `context` "fresh", `cwd` `<folder>/desk` (an empty folder), `use_worktree` false, your own
+- `mcp__ccd_session__start_session` with `initiation` "user_asked", `context` "fresh", `cwd` `/private<folder>/desk` (an empty folder; the app refuses `/tmp`, which is a link), `use_worktree` false, your own
   model, `title` "Operator: <scenario>", the brief as `prompt`, and as `background` only: *You are asked in as an operator for one job at a desk that is not
   yours. All you need is in the text; there is no project to look at, no notes to read, nothing to commit and nobody to ask.*
+- It starts only on a message that the owner types on this Mac itself (Screen Sharing will do): not over Remote Control, and not in the turn that the first
+  operator's report begins. So ask for that message for each scenario, and say that a request for the whole screen waits about five minutes for an answer.
 - Its report comes back when it ends. Do not touch the app meanwhile, and do not help. An "interrupt" that the owner did not make: ask the owner, then tell
   it to go on.
 - Cannot such a session be started? Then the Agent tool, `general-purpose`, the brief as the whole prompt; write under *Safety* that it had the
@@ -53,10 +55,16 @@ after it with `release_full_control`.* Without it: *Leave those: write down what
 ## 4. Judge, then clean up
 - Check the goal as the scenario's *Check* says, in `<folder>`, before you stop anything. Your verdict counts, not the operator's.
 - Take from its report *Files I opened* and *What I knew beforehand*: anything there is a breach for *Safety*.
-- `.claude/skills/operator/run.sh stop <folder>` and read what it says. When the run file is written: `rm -rf <folder>`. After the last scenario, remove the build
-  folders (`subprojects/*/target`, `subprojects/app/.build`) that were not there before.
+- `.claude/skills/operator/run.sh stop <folder>` and read what it says. When the run file is written: `rm -rf <folder>`.
 
-## 5. The run file, the rows and the owner
+## 5. What is in doubt, by the owner (OPR-20)
+- List the points where the tools may have been in the way, or that only a person can judge in the window. Look in the code first: what it answers is no doubt. None:
+  write `- none` and go on.
+- Ask the owner when it suits, at that Mac or through Screen Sharing. `run.sh start` with a new folder comes before you call them. Give only the goals, one by one,
+  and wait for what they saw. Do not help and do not touch the app. Check the goals in the library as in step 4, then `run.sh stop`.
+- After it, remove the build folders (`subprojects/*/target`, `subprojects/app/.build`) that were not there before.
+
+## 6. The run file, the rows and the owner
 - `tests/manual/runs/<date>-OPR-<version or short commit>.md` with the sections of OPR-14 (`check-tracking.py` fails without one). Quote the operator, say
   how many actions and minutes it took, and what it found works well under *What the operator tried*. A finding that comes from the tools and not from CMVERSE
   gets no row.
