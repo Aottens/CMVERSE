@@ -10,6 +10,8 @@ What is true now, for the next build. History is in git.
 - Every kind of SVC-01 is in `Content`: a blank has one empty slide and an empty scene; media and countdown have no slides yet,
   so Go passes them by. `AddItem`, `MoveItem` and `RemoveItem` build a new service and go through `set_service`, which keeps the
   live item; the daemon takes them as `Asked::Edit`, so they do not count as live commands.
+- `find_songs` (SVC-02) is `Show::search` by the 50, answered to the app that asks and no state; `search` and `found` of the state are the
+  *Songs* page's (SNG-04), one for all apps. 10 000 songs: 3 ms over the socket, against 11 ms for a `search` with its state of 0.6 MB (FIX-153).
 - Looks (LAY-05): a screen of a look is a `ScreenLook`, a layout per `Kind` with `layout` for the rest and the `LayerKind`s it shows; a
   plain layout id in a file stands for all kinds and layers. `Command::ChooseLook` is live: the choice is in the `Air` (`chosen`), with the
   services it belongs to (open and live), so it is saved and goes when another service goes on air; a look the library lost gives way to

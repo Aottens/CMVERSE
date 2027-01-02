@@ -8,16 +8,16 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - GO in the Mac app changes the picture full screen on a second display; the next slide is drawn ahead and the picture
   stays when the engine stops; 60 ms or less from command to picture, 95 of 100. Try it: `scripts/try.sh`.
 - The app runs a service: GO, Back, any slide by a click, the keys and *Prepare*; the window follows what is live.
-  Items are added, moved and removed, also while live; the screens stay. Media and countdown show nothing yet.
+  Songs are typed (⌘F, +, *Add below*), added on the *Songs* page (⌘Return) or dragged in, also live: at the end or
+  below the clicked item. 10 000 songs: ⌘F 29 ms a key, *Songs* page 73. Media and countdown show nothing yet.
 - A screen goes to any number of outputs, an output carries several routes side by side for a splitter, black where
   none lies, set on the Screens page and kept; without routes the leading screen goes to the second display.
 - A look gives each screen a layout per kind of item and the layers it shows. *Looks* in the status bar chooses another,
   live: every screen changes at once, the place stays, until another look or service; a cut until VSA-06b's fades.
 - *Black* (`.`) leaves the stage on and Go goes on under it; F2 clears the slide, F1 all; *Restore*, also after a start.
-  *Update live* puts a corrected text on; ⌘Return shows a song off the list and Go returns. All of it cuts.
-- A part may carry a translation per language; a box shows the first, the second, or both line by line or under each
-  other, the second in its own type. It stays with its part when parts go, come or move; what nothing tells is kept and
-  named. CMVERSE begins with five layouts and the looks *Service* (the first one) and *Two languages*.
+  *Update live* puts a corrected text on; ⇧⌘Return shows a song off the list and Go returns. All of it cuts.
+- A part may carry a translation per language, and it stays with its part; a box shows one language or both (SNG-02).
+  CMVERSE begins with five layouts and the looks *Service* (the first one) and *Two languages*.
 - A part is as many slides as the leading screen's layout needs, or where the user typed a blank line or a `/`. An edit
   or a new break of what is live moves no screen; the place moves along with the words sung, so Go passes none by.
 - The stage shows the next slide (also of the next song) and its title, the live part, the arrangement, the note, and
@@ -36,11 +36,12 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. VSA-12a: adding songs, with FIX-152, in a session of its own (owner, 2027-01-02). Then undo, VSA-04h.
+1. Undo, VSA-04h, in a session of its own.
 2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
 
 ## Waiting on the owner
+- Adding songs by hand: real keys, the menu, dragging (`tests/manual/adding-songs.md`), on the test copy or by Claude.
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
@@ -51,6 +52,7 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - Nothing.
 
 ## Owner to decide
+- SVC-17: ⌘Return on the *Songs* page with words typed and no song chosen? Now nothing. Advice: the first one found.
 - IDEA-09: say what GO brings next, and from the top again (both operators missed it). IDEA-10: what a save says.
 - SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
 - SNG-17, advice: a ChordPro remark names the section it is in or before, never asks it again (FIX-128, 129, 137).

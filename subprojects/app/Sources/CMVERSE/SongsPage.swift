@@ -99,10 +99,11 @@ struct SongsPage: View {
                 }
                 HLine()
                 // Beside each other, or under each other in the narrow list beside the editor.
-                let keys = ui.songDraft == nil ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                // SVC-17: where *Add to service* adds, above the keys.
-                WhereItAdds().font(Typo.legend()).foregroundStyle(t.fg2)
-                    .padding(.horizontal, 8).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
+                let wide = ui.songDraft == nil
+                let keys = wide ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                // SVC-17: where *Add to service* adds: above the keys, in the narrow list right above that one.
+                let place = WhereItAdds().font(Typo.legend()).foregroundStyle(t.fg2)
+                if wide { place.padding(.horizontal, 8).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading) }
                 keys {
                     Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
                         .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg)
@@ -110,6 +111,7 @@ struct SongsPage: View {
                     Button(Words.importSomething) { ui.go(.importing) }
                         .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg)
                         .padding(.horizontal, 8).frame(minHeight: 28).background(t.surf2).off(engine.commandsOff)
+                    if !wide { place }
                     // SVC-17: the chosen song into the service.
                     KeyButton(name: Words.addToService, spec: Words.addKey, off: held, action: add)
                         .frame(width: 120, height: 44)

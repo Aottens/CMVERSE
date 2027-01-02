@@ -124,6 +124,7 @@ build, one run: how long the main thread was busy.
 - **The search is fast, the page is not:** it makes a row for every song at once (`SongsPage.swift`, a `VStack`). With a `LazyVStack`, tried in a copy, 10 000 songs take 50 ms to
   open and 27 to 31 ms after a key. SNG-04's 50 ms is missed from 1000 songs on (FIX-152).
 - **Every message carries the library:** `songs` and `found` go to the app again at each Go (FIX-153). Key to list is then still about 55 to 60 ms with 10 000.
+- **After VSA-12a** (the same day, `tests/manual/runs/2027-01-02-VSA-12a.md`, measured until drawn): ⌘F's list 29 ms after a key with 10 000 songs, the *Songs* page 73 ms, its opening 50 ms.
 - **Not measured:** the + menu with that many entries (a menu cannot be opened without the screen), scrolling, dragging, a slower Mac, and the time from Go to the picture with such a library.
 
 What a second search field needs: an answer of its own. `search` and `found` are one for all apps and are what the *Songs* page shows, so the field asks
