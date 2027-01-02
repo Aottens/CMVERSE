@@ -73,12 +73,18 @@ goal and tries to reach it. Where it gets stuck is the finding.
   needs a real screen goes to `tests/hardware/`. The rest of this criterion is the session's choice, told to the owner that day:
   - At most five points, about five minutes together; with more, first those that kept an operator from the goal. Each is a goal in a user's words, says where it
     starts, and can be done and judged without the others. The owner gets the goals in chat, without the way to them or why they are in doubt.
-  - The set-up is the run's (OPR-09..12) and stands ready before the owner is called. On a later commit than the run's, the run file names it, and a
-    point that the change answers goes.
+  - The owner does them in a test copy (OPR-21). On a later commit than the run's, the run file names it, and a point that the change answers goes.
   - It shows that a person can do it, not that a newcomer finds it, and the scenario's verdict (OPR-13) stays.
   - The run file has the points and what was seen under `## Tried by the owner`. What still gets stuck goes where OPR-15 says. When the run's PR
     has merged already, a small PR of its own fills this in.
   - A point that is not tried yet holds no build. It holds the tag, until the owner tries it or lets it go.
+
+- **OPR-21** **A test copy for the owner's own Mac** (owner, 2027-01-02). What the owner tries by hand comes as one file to install on their own Mac, so that
+  building goes on meanwhile and no screen is shared. `scripts/test-copy.sh` makes a DMG of the commit that is checked out: *CMVERSE Test*, with the engine, the
+  output and the prepared service inside. It has its own bundle id, its own port (7480) and a library per commit under
+  `~/Library/Application Support/CMVERSE Test`, so it runs beside a CMVERSE that is installed there, and its output has no window (OPR-10). It is sent to the
+  owner in chat and published nowhere. It is not notarised: the owner allows it once in *Privacy & Security*. The owner says in chat what happened,
+  with the commit in the file's name; what was found is written up as OPR-20 and OPR-15 say. What needs a real screen is not for this copy.
 
 ## Its place
 - **OPR-17** **When:** shortly before every release or trial version, when its functions are in, and on `main` when the owner asks. What it finds is

@@ -22,6 +22,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-09 | Say what GO brings next without showing it, and put the service back at its beginning | new | 1 (proposed) | LIV, UI |
 | IDEA-10 | The app says what was saved and where it counts, what *Lock* does, and shows a song in its sung order | new | 1 (proposed) | UI, SNG |
 | IDEA-11 | Prepare at home in the browser, without installing anything, and take the service to the venue as one file | triaged | 1, in the first release (owner 2027-01-01), by file; by the shared folder in 2 (proposed) | WIN, SVC, LIB |
+| IDEA-12 | Adding songs to the service that works with a thousand of them: dragging, typing, and from the *Songs* page | new | 1, with VSA-12 (proposed) | SVC, UI |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -259,3 +260,22 @@ loses an evening's work; the page without internet; whether a layout's font may 
 - Where the page lives, and under which name.
 **Phase:** 1 for step 1, by file (owner, 2027-01-01): "Ik wil dit in de eerste release erin hebben, want dit maakt of breekt hoe vrijwilligers ermee werken".
 The first release is the one after VSA-15. Step 2 follows the shared folder, phase 2 (proposed). In `BACKLOG.md`: SPK-06 (todo) and VSA-18 (todo).
+
+### IDEA-12 — Adding songs with a large library (2027-01-02)
+**Where from:** the first operator run and the owner's own try (`tests/manual/runs/2026-12-30-OPR-98854db.md`): both dragged a song towards the service, and that is not
+there. The `+` does add one, but its menu lists the whole library.
+**Owner's words:** "Leuk dat + je, maar niet als je 1000 songs hebt..." And on the advice below: good, but "niet direct bouwen", "we moeten niet naar conclusies
+springen". So nothing of this is decided.
+**The advice:**
+- the `+` and the right-click menu open a search field in place of a list: some letters, Enter, and the song stands at that place;
+- the field at the bottom (⌘F) does the same below the chosen item, and is empty again for the next song (SVC-02);
+- a song is dragged from the *Songs* page to a place in the service (SVC-02), or put there with a button on that page;
+- tried with a large library: SNG-04 asks for results within 50 ms with 10 000 songs.
+**What it touches now:** SVC-02 has the typing and the dragging, SVC-13 the `+` and the right-click menu, which would change; the button is in no criterion. All of it is part
+of VSA-12, which is an L: it would be a build of its own there, before the rest.
+**What is not known yet:**
+- It rests on two people and eleven songs. How it goes with a thousand was not seen.
+- Are all these ways needed, or is one good one enough? `docs/research/service-editing.md` has what ProPresenter and others do.
+- During a service: what keeps a song that is added from going on a screen by mistake (*Show now* is beside it)?
+- Whether it comes before undo (VSA-04h), the open fixes and IDEA-09, which both operators met.
+**Phase:** proposed 1; the owner confirms.

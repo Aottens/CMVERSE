@@ -37,12 +37,11 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. The owner orders what follows the first operator run: VSA-04h (undo, Delete), VSA-12 (adding by typing), or fixes.
+1. To look at with the owner, nothing chosen: what follows. Advice: adding songs (IDEA-12, in VSA-12), then VSA-04h.
 2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
 
 ## Waiting on the owner
-- Three small goals the operator run left in doubt, 5 minutes on the Mac mini: Claude names them in chat (OPR-20).
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).

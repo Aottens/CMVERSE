@@ -5,6 +5,15 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2027-01-02 — The owner tests on their own Mac, with a file to install (OPR-21, owner)
+
+**Decision:** the owner's words: a file to fetch and install on their own Mac, test there, and give the findings back. `scripts/test-copy.sh` makes it.
+**Why:** other work takes the whole screen of the Mac that builds, so nobody can test there, and building waited for it.
+**The session's own choices:** sent in chat and not published; an app of its own beside CMVERSE; no window of the output; not notarised, as there is no signing
+identity on the building Mac; only for Macs with Apple's chip. VSA-14's DMG, a release, stays as planned.
+**Alternatives considered:** a second user or a virtual display on the building Mac; a build by GitHub, which would stand in public.
+**Reversal trigger:** VSA-14 makes a signed DMG that can do the same, or somebody else has to test.
+
 ## 2027-01-01 — Preparing at home in the browser is in the first release (IDEA-11, VSA-18, owner)
 
 **Decision:** a volunteer prepares songs and a service in a web page and takes them to the Mac as one file. It is in the first public release, so in phase
