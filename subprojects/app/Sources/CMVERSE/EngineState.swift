@@ -147,6 +147,12 @@ struct EngineState: Decodable, Equatable {
     /// Whether the search has a song of the library, without making the list.
     func finds(_ id: String) -> Bool { foundIDs?.contains(id) ?? true }
 
+    /// The first song of `found`, without making the list (SVC-17).
+    var firstFound: Song? {
+        guard let ids = foundIDs else { return songs?.first }
+        return ids.first.flatMap { id in songs?.first { $0.id == id } }
+    }
+
     /// What the search found; with no `found` from an older engine, every song.
     var found: [Song] {
         let all = songs ?? []

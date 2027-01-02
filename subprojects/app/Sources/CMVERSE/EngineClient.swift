@@ -171,6 +171,15 @@ enum Command: Equatable {
         return state.finds(id) ? nil : Words.notAmongFound
     }
 
+    /// Why *Add to service* does nothing (SVC-17): as `chosenOff`, but with no song chosen the words typed give the first one found.
+    func addOff(_ id: String?, typed: String) -> String? {
+        if id != nil { return chosenOff(id) }
+        if let off = commandsOff { return off }
+        guard typed.contains(where: { $0.isLetter || $0.isNumber }) else { return Words.noSongChosen }
+        // Results of earlier words say nothing about these.
+        return state?.search == typed && state?.firstFound == nil ? Words.noSong(typed) : nil
+    }
+
     /// Why Go brings nothing: no engine, or the engine's own words.
     var goOff: String? {
         commandsOff ?? (state?.next == nil ? state?.why ?? Words.goNothing : nil)

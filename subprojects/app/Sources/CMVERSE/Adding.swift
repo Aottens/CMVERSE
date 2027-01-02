@@ -69,6 +69,7 @@ struct Adding: Equatable {
 extension UIState {
     func openAdding(_ from: Adding.From) -> [Command] {
         closeAdding()
+        pageWaits = nil
         adding = Adding(from)
         return [.findSongs("", from: 0)]
     }
@@ -130,6 +131,25 @@ extension UIState {
             adding = list
         }
         return commands
+    }
+
+    /// SVC-17: *Add to service* on the *Songs* page: the chosen song, else the first one found for the words typed, now or when it is there.
+    func addFromPage(typed: String, _ state: EngineState, off: String?) -> [Command] {
+        pageWaits = nil
+        guard off == nil else { return [] }
+        if let id = openSong { return add(.song(id), state) }
+        guard typed.contains(where: { $0.isLetter || $0.isNumber }) else { return [] }
+        guard state.search == typed else { pageWaits = typed; return [] }
+        return state.firstFound.map { add(.song($0.id), state) } ?? []
+    }
+
+    /// SVC-17: at each new state. Adds once when the results are those of the words waited for; a song chosen meanwhile ends the wait.
+    func pageFollows(_ state: EngineState, off: String?) -> [Command] {
+        guard let words = pageWaits else { return [] }
+        if openSong == nil, state.search != words { return [] }
+        pageWaits = nil
+        guard openSong == nil, off == nil else { return [] }
+        return state.firstFound.map { add(.song($0.id), state) } ?? []
     }
 
     /// An answer to another text is passed by; the first 50 replace, the next ones are added.

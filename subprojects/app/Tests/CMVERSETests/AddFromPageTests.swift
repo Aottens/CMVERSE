@@ -186,4 +186,77 @@ import XCTest
         let list = CGRect(x: zones.rail + zones.service + 2, y: zones.status + 46, width: 6, height: 500)
         XCTAssertGreaterThan(try desk.picture().count(blue, in: list), 20)
     }
+
+    // MARK: SVC-17, with words typed and no song chosen
+
+    private func searched(_ search: String, _ found: [String]) throws -> EngineState {
+        try decoded(try changed(["songs": three, "search": search, "found": found]))
+    }
+
+    func test_svc_17_with_words_and_no_song_chosen_it_adds_the_first_one_found() throws {
+        let ui = UIState(), state = try searched("light", ["harbour", "dawn"])
+        let commands = ui.addFromPage(typed: "light", state, off: nil)
+        guard case .add(_, .song("harbour"), _)? = commands.first, commands.count == 1 else { return XCTFail("\(commands)") }
+        XCTAssertNil(ui.pageWaits)
+        // A chosen song goes before the first one found.
+        ui.song = "dawn"
+        guard case .add(_, .song("dawn"), _)? = ui.addFromPage(typed: "light", state, off: nil).first else { return XCTFail("the chosen one") }
+        // Nothing typed, or nothing found: nothing.
+        ui.song = nil
+        XCTAssertEqual(ui.addFromPage(typed: " ", try searched(" ", ["harbour"]), off: nil), [])
+        XCTAssertEqual(ui.addFromPage(typed: "zz", try searched("zz", []), off: nil), [])
+        XCTAssertEqual(ui.addFromPage(typed: "light", state, off: "off"), [])
+        XCTAssertNil(ui.pageWaits)
+    }
+
+    /// Never the first one of earlier words.
+    func test_svc_17_it_waits_for_the_results_of_the_words_that_are_typed() throws {
+        let ui = UIState()
+        XCTAssertEqual(ui.addFromPage(typed: "harb", try searched("h", ["dawn"]), off: nil), [])
+        XCTAssertEqual(ui.pageWaits, "harb")
+        XCTAssertEqual(ui.pageFollows(try searched("har", ["dawn"]), off: nil), [], "still earlier words")
+        guard case .add(_, .song("harbour"), _)? = ui.pageFollows(try searched("harb", ["harbour"]), off: nil).first else { return XCTFail("nothing added") }
+        XCTAssertNil(ui.pageWaits)
+        XCTAssertEqual(ui.pageFollows(try searched("harb", ["harbour"]), off: nil), [], "once")
+        // Nothing found, or another song chosen meanwhile: nothing.
+        _ = ui.addFromPage(typed: "zz", try searched("z", ["dawn"]), off: nil)
+        XCTAssertEqual(ui.pageFollows(try searched("zz", []), off: nil), [])
+        XCTAssertNil(ui.pageWaits)
+        _ = ui.addFromPage(typed: "harb", try searched("h", ["dawn"]), off: nil)
+        ui.song = "dawn"
+        XCTAssertEqual(ui.pageFollows(try searched("harb", ["harbour"]), off: nil), [])
+        XCTAssertNil(ui.pageWaits)
+    }
+
+    func test_svc_17_adding_says_why_it_is_off_and_showing_needs_a_chosen_song() throws {
+        let engine = EngineClient(port: 0)
+        XCTAssertEqual(engine.addOff(nil, typed: "harb"), Words.commandsOff)
+        engine.receive(try changed(["songs": three, "search": "harb", "found": ["harbour"]]))
+        XCTAssertNil(engine.addOff(nil, typed: "harb"))
+        XCTAssertNil(engine.addOff(nil, typed: "harbo"), "its results are on their way")
+        XCTAssertEqual(engine.addOff(nil, typed: ""), Words.noSongChosen)
+        XCTAssertEqual(engine.addOff("dawn", typed: "harb"), Words.notAmongFound)
+        XCTAssertEqual(engine.addOff("new", typed: "harb"), Words.noSongChosen, "a new song that was never saved")
+        XCTAssertEqual(engine.chosenOff(nil), Words.noSongChosen)
+        engine.receive(try changed(["songs": three, "search": "zz", "found": [String]()]))
+        XCTAssertEqual(engine.addOff(nil, typed: "zz"), Words.noSong("zz"))
+    }
+
+    /// With the real page: typed, ⌘Return, and ⇧⌘Return shows nothing.
+    func test_svc_17_command_return_with_words_and_no_song_chosen() async throws {
+        let fake = try FakeEngine(greeting: try changed(["songs": three, "search": "harb", "found": ["harbour"]]))
+        defer { fake.stop() }
+        let engine = EngineClient(port: fake.port, retry: 0.05), task = Task { await engine.run() }
+        defer { task.cancel() }
+        await eventually("online") { engine.link == .online && engine.state != nil }
+        let ui = UIState()
+        ui.go(.page(.songs))
+        let desk = Desk(engine, ui)
+        defer { desk.close() }
+        _ = desk.window.performKeyEquivalent(with: try key([.command, .shift], desk.window))
+        XCTAssertTrue(desk.window.performKeyEquivalent(with: try key(.command, desk.window)))
+        await eventually("added") { fake.heard.contains { $0.contains(#""cmd":"add""#) && $0.contains(#""song":"harbour""#) } }
+        XCTAssertFalse(fake.heard.contains { $0.contains(#""cmd":"show_song""#) })
+        XCTAssertNil(ui.songDraft, "nothing is opened")
+    }
 }
