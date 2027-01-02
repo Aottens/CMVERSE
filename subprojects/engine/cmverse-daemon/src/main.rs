@@ -692,6 +692,14 @@ fn main() -> ExitCode {
                             redraw(&mut clients, &mut drawing);
                             continue;
                         }
+                        // Finding songs to add changes nothing: told to that app alone.
+                        Ok(Asked::FindSongs { text, from }) => {
+                            let answer = state::songs_found(&show, &text, from);
+                            tell(&mut clients, |c| {
+                                (c.id == id).then(|| Message::text(answer.clone()))
+                            });
+                            continue;
+                        }
                         Ok(Asked::OpenSong(song)) => match show.library().songs.get(&song) {
                             Some(song) => {
                                 let answer = state::song(song);

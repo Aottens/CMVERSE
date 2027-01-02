@@ -53,7 +53,7 @@ draws that.
   A song that the library does not have has an empty `title` and no slides; Go passes it by. `key` is the song's, as it was typed;
   `null` when it has none; that of the item goes before the song's (SVC-01). `aside`: the parts of the song that its arrangement leaves out, each with its text; `part` brings them (LIV-02).
   A part there with several slides has several entries with its label, in their order.
-- `songs`: every song of the library, by title, whatever was searched: what the `+` of the service adds from (SVC-13).
+- `songs`: every song of the library, by title, whatever was searched: the list that `found` points into. The `+` of the service asks with `find_songs`.
 - `search`: the text of the last `search`, as typed; `""` until one comes. Not saved: after a start it is `""` again. One for all
   apps: a search from one app changes the `found` of every app.
 - `found`: the ids of the songs that `search` finds, in SNG-04's order; with nothing searched every song, by title. What the
@@ -186,6 +186,16 @@ Two answers for the song editor (SNG-05), each to the app that asked alone; they
   `known`: what the engine knows of the typed song, its parts and each language's sections with the part each is of,
   which tells whose a translation is where a label stands more than once (SNG-02). Opaque to the app: it sends it back, untouched, as `known` in the `song` of the next `break_song` or `song`.
 
+## Songs found, from the daemon
+The answer for the field that adds to the service (SVC-02), to the app that asked alone; it is no state and nothing on a screen changes for it.
+
+```json
+{"v": 1, "type": "songs_found", "text": "morn", "from": 0, "total": 123, "songs": [{"id": "morning", "title": "Morning Over Water", "key": "G"}]}
+```
+
+- The answer to `find_songs`. `text` and `from`: what it answers. `total`: how many songs match `text`. `songs`: at most 50 of them from place
+  `from`, counted from 0, in SNG-04's order; empty past the end.
+
 ## An import, from the daemon
 Four messages for the sheet of an import (SNG-10, SNG-16 to 18), each to the app that asked alone; they are no state and nothing on a
 screen changes for them. `import` is the id the app gave. An app has one import at a time: a new one takes the place of the one before,
@@ -251,6 +261,7 @@ of which nothing more is heard.
 | `{"v": 1, "cmd": "test", "output": "Wall", "on": true}` | Puts the test picture on an output of `outputs` in place of its routes, or takes it away (OUT-08); `""` is the one output until a route is set. Go goes on underneath. An output that is not there changes nothing; one that goes from the routes loses its test picture. Not saved: after a start every test picture is off. Changes nothing that is live. |
 | `{"v": 1, "cmd": "identify", "display": "0610-a050-00000001-1"}` | Puts the number of a display of `displays`, with its name, size and rate, in the middle of it for 5 s (OUT-02): passed on to every output as `identify`. Changes no state, so it is not answered. |
 | `{"v": 1, "cmd": "search", "text": "morn"}` | Finds songs (SNG-04): the state's `found` becomes the ids of what matches `text`, its `search` that text; `songs` stays every song. Title, other titles, authors, CCLI number and the text of the parts (without chord marks) and their translations; capitals, accents and punctuation do not count, nor the order of the words; the last word may be unfinished, the others are whole. Order: a title (or other title) that starts with it, one that holds it, the first line of the first part, then the rest; the same place goes by title, then id. Text without words is every song. Changes nothing on the screens and nothing that is saved. Answered by the state when `found` or `search` changes. |
+| `{"v": 1, "cmd": "find_songs", "text": "morn", "from": 0}` | Finds songs to add to the service (SVC-02), as `search` does: answered by a `songs_found` to this app alone. `from` left out is 0. Changes no state, so `search` and `found` stay and other apps hear nothing. A missing `text` or a negative `from` is a fault of the app. |
 | `{"v": 1, "cmd": "open_song", "song": "morning"}` | Asks for a song of the library, to edit it (SNG-05): answered by a `song` to this app alone. An id that is not in the library is a fault of the app. Changes nothing. |
 | `{"v": 1, "cmd": "break_song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Has a song being typed broken into slides (SNG-05), whole as in the `song` message: answered by a `broken` to this app alone. Send it at every change; the answers come in the order asked, so the last one is the newest. A new song, with an id the app chose, is broken the same way. The song is not checked, saved or put in the library, and nothing on a screen changes. A malformed song is a fault of the app. An optional `known` in `song` is what the last `broken` for this song said, untouched; left out, the song is read against the song as saved (SNG-02). |
 | `{"v": 1, "cmd": "song", "song": {"id": "morning", "title": "Morning Over Water", "text": "V1:\nThe morning …"}}` | Saves a whole song from the editor (SNG-01, SNG-05) in place of the one of that id, or as a new song when the library never had the id (the app chooses it, SNG-15), as one edit: answered by a `song` to this app, and the state to every app when that changed. It counts in every service (SNG-07). A song without a title, or one that was removed, is a line in `messages`: nothing is saved and no `song` comes. Not refused while *Lock screens* is on. A malformed song is a fault of the app. Changes nothing that is live: the screens keep their slide, `live` moves along with its words, and Go takes the new text (LIV-09). Takes `known` as `break_song` does. Goes to the library (ENG-09) within a second. |
