@@ -39,6 +39,11 @@ import Foundation
     /// For the alert. The setter does nothing on purpose: only the buttons answer, through `confirmRemove()` or `keep()`.
     var removingShown: Bool { get { removeAsked } set {} }
 
+    /// SVC-02, 13: the open list, where the next one lands, and the last one added (the service scrolls to it).
+    @Published var adding: Adding?
+    @Published var place = AddPlace()
+    @Published var added: String?
+
     nonisolated init() {}
 
     /// At once when nothing would be lost; otherwise `asking` waits for `leave()` or `stay()`.
@@ -51,6 +56,9 @@ import Foundation
     func leave() { if let away = asking { asking = nil; perform(away) } }
     func stay() { asking = nil }
     private func perform(_ away: Away) {
+        // SVC-02: leaving the Songs page ends a place that only waited for it.
+        let onSongs = page == .songs
+        defer { if onSongs, page != .songs, place.over { place = AddPlace() } }
         switch away {
         case .page(let p): page = p; if p != .layouts { draft = nil }; if p != .songs { songDraft = nil }
         case .draft(let d): page = .layouts; draft = d; songDraft = nil
@@ -118,10 +126,11 @@ import Foundation
     func look(at id: String, in state: EngineState) {
         let before = shown(state)?.id
         looking = id == state.shown?.id ? nil : id
+        if place.clicked != id { place = AddPlace(clicked: id) }
         if shown(state)?.id != before { chosen = nil }
     }
 
-    func goToLive() { looking = nil; chosen = nil }
+    func goToLive() { looking = nil; chosen = nil; place = AddPlace() }
 
     /// Looking at another item while something is live: *Go to live* shows.
     func isAway(_ state: EngineState) -> Bool { looking != nil && looking != state.shown?.id && state.live != nil && !state.isBlack }
@@ -129,6 +138,7 @@ import Foundation
     /// The look goes when that item is live, gone or in another service. The choice goes when it is live, when the
     /// service changed or when the middle shows another item.
     func follow(from old: EngineState?, to new: EngineState) {
+        followPlace(from: old, to: new)
         if let id = draft?.layout.id, draft?.base != nil || new.layouts.contains(where: { $0.id == id }) {
             draft?.follow(new.layouts.first { $0.id == id })
         }

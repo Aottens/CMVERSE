@@ -28,6 +28,8 @@ enum Command: Equatable {
     case drawLayout(EngineState.Layout, item: String?, index: Int)
     /// SNG-04: what is typed in the Songs page's field, as typed.
     case search(String)
+    /// SVC-02: songs to add, by the 50.
+    case findSongs(String, from: Int)
     /// The song editor (SNG-05): a song asked for, one being typed to be broken into slides, one to save. Whole as it came.
     case openSong(String), breakSong(EngineState.JSON), song(EngineState.JSON)
     /// The slides in sight, and of those the ones to draw (UI-08, SNG-05).
@@ -66,6 +68,7 @@ enum Command: Equatable {
         case .layout(let layout): body["cmd"] = "layout"; body["layout"] = layout.whole.any
         case .removeLayout(let id): body["cmd"] = "remove_layout"; body["layout"] = id
         case .search(let text): body["cmd"] = "search"; body["text"] = text
+        case .findSongs(let text, let from): body["cmd"] = "find_songs"; body["text"] = text; body["from"] = from
         case .openSong(let song): body["cmd"] = "open_song"; body["song"] = song
         case .breakSong(let song): body["cmd"] = "break_song"; body["song"] = song.any
         case .song(let song): body["cmd"] = "song"; body["song"] = song.any
@@ -104,6 +107,8 @@ enum Command: Equatable {
     @Published private(set) var broken: Broken?
     /// A song the engine sent: an event and no value, so that an old one is never opened again.
     let songOpened = PassthroughSubject<SongDraft, Never>()
+    /// SVC-02: the answer for the field that adds; an event too.
+    let songsFound = PassthroughSubject<SongsFound, Never>()
     /// What the engine says of an import (SNG-10); an event too.
     let importHeard = PassthroughSubject<SongImport.Message, Never>()
     /// The last state could not be read: a line for the operator, the last good state stays.
@@ -174,6 +179,8 @@ enum Command: Equatable {
         guard link == .online, let socket else { return }
         socket.send(.string(command.text)) { _ in }   // a broken connection is seen by the receive loop
     }
+
+    func send(_ commands: [Command]) { for command in commands { send(command) } }
 
     /// Sends `quit`, then lets the app go once the send is done, whatever came of it (UI-18). Offline: at once.
     func quit(then done: @escaping @MainActor () -> Void) {
@@ -274,6 +281,10 @@ enum Command: Equatable {
         }
         if head.type == "song" {
             if head.v == 1, let m = try? JSONDecoder().decode(SongMessage.self, from: data), let song = SongDraft(m.song) { songOpened.send(song) }
+            return
+        }
+        if head.type == "songs_found" {
+            if head.v == 1, let m = try? JSONDecoder().decode(SongsFound.self, from: data) { songsFound.send(m) }
             return
         }
         if head.type?.hasPrefix("import") == true {

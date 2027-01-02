@@ -5,21 +5,21 @@ struct ServiceZone: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
     @EnvironmentObject private var ui: UIState
-    /// The heading being asked for: where it goes (nil is the end) and its title.
-    @State private var asking = false
-    @State private var askBelow: String?
-    @State private var headingText = ""
+    /// The last one added that was brought into view.
+    @State private var brought: String?
 
     var body: some View {
         VStack(spacing: 0) {
             TitleRow(title: Words.service, right: engine.state.map { Words.items($0.itemCount) },
                      trailing: engine.state.map { state in
-                         AnyView(Menu { entries(state, below: ui.shown(state)?.id) } label: {
+                         AnyView(Button { engine.send(ui.openAdding(.plus)) } label: {
                              Text(Words.plus).font(Typo.legend(Typo.large, .semibold)).foregroundStyle(t.fg)
+                                 .padding(.horizontal, 4).contentShape(Rectangle())
                          }
-                         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                         .buttonStyle(FlatButton())
                          .accessibilityLabel(Words.addItem)
-                         .off(engine.commandsOff))
+                         .off(engine.commandsOff)
+                         .transformAnchorPreference(key: AddAnchors.self, value: .bounds) { $0[AddAnchors.plus] = $1 })
                      })
             HLine()
             ScrollViewReader { proxy in
@@ -29,7 +29,7 @@ struct ServiceZone: View {
                             ForEach(state.service.items, id: \.id) { item in
                                 Group {
                                 if item.kind == "heading" {
-                                    Heading(title: item.title)
+                                    Heading(title: item.title).id(item.id)
                                 } else {
                                     // A tap, not a Button: on the Mac a button keeps a drag from starting (SVC-14).
                                     Row(item: item, progress: state.progress(item), stand: state.stand(item), past: state.isPast(item),
@@ -41,6 +41,7 @@ struct ServiceZone: View {
                                     HLine()
                                 }
                                 }
+                                .transformAnchorPreference(key: AddAnchors.self, value: .bounds) { $0[AddAnchors.item(item.id)] = $1 }
                                 .draggable(item.id)
                                 .dropDestination(for: String.self) { dragged, _ in
                                     guard let id = dragged.first, let command = state.dropped(id, on: item.id) else { return false }
@@ -48,7 +49,8 @@ struct ServiceZone: View {
                                     return true
                                 }
                                 .contextMenu {
-                                    Menu(Words.addBelow) { entries(state, below: item.id) }
+                                    Button(Words.addBelow) { engine.send(ui.openAdding(.item(item.id))) }
+                                        .off(engine.commandsOff)
                                     Button(Words.moveUp) { if let c = state.moved(item.id, by: -1) { engine.send(c) } }
                                         .off(state.moved(item.id, by: -1) == nil ? Words.isFirst : nil)
                                     Button(Words.moveDown) { if let c = state.moved(item.id, by: 1) { engine.send(c) } }
@@ -61,7 +63,9 @@ struct ServiceZone: View {
                     }
                 }
                 // UI-07: the item that comes on by itself is in view; one that was clicked is already.
-                .onAppear { if let id = engine.state?.shown?.id { proxy.scrollTo(id, anchor: .center) } }
+                .onAppear { brought = ui.added; if let id = engine.state?.shown?.id { proxy.scrollTo(id, anchor: .center) } }
+                .onChange(of: engine.state?.service.items.map(\.id)) { _, _ in bring(proxy) }
+                .onChange(of: ui.added) { _, _ in bring(proxy) }
                 .onChange(of: engine.state?.shown?.id) { _, id in
                     if let id, ui.looking == nil || ui.looking == id { proxy.scrollTo(id, anchor: .center) }
                 }
@@ -75,25 +79,13 @@ struct ServiceZone: View {
         .background(t.bg)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Words.service)
-        .alert(Words.headingTitle, isPresented: $asking) {
-            TextField(Words.headingTitle, text: $headingText)
-            Button(Words.add) {
-                let title = headingText.trimmingCharacters(in: .whitespaces)
-                if !title.isEmpty, let state = engine.state { engine.send(state.adding(.heading(title), below: askBelow, id: state.newID())) }
-            }
-            Button(Words.cancel, role: .cancel) {}
-        }
     }
 
-    /// The three things that can be added, below `below` (SVC-13).
-    @ViewBuilder private func entries(_ state: EngineState, below: String?) -> some View {
-        Menu(Words.songMenu) {
-            ForEach(state.songs ?? [], id: \.id) { song in
-                Button(Words.songEntry(song.title, song.key)) { engine.send(state.adding(.song(song.id), below: below, id: state.newID())) }
-            }
-        }
-        Button(Words.headingMenu) { headingText = ""; askBelow = below; asking = true }
-        Button(Words.blank) { engine.send(state.adding(.blank, below: below, id: state.newID())) }
+    /// SVC-02: what was added comes into view once it is there, no further than needed.
+    private func bring(_ proxy: ScrollViewProxy) {
+        guard let id = ui.added, id != brought, engine.state?.service.items.contains(where: { $0.id == id }) == true else { return }
+        brought = id
+        proxy.scrollTo(id)
     }
 
     private struct Heading: View {

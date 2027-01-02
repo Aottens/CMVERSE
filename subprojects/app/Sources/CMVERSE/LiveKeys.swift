@@ -49,12 +49,18 @@ struct PartKeys {
     private var parts = PartKeys()
     private var timer: Task<Void, Never>?
 
-    init(ui: UIState = UIState(), send: @escaping (Command) -> Void) { self.ui = ui; self.send = send }
+    /// Why nothing can be added now.
+    private let off: @MainActor () -> String?
+
+    init(ui: UIState = UIState(), off: @escaping @MainActor () -> String? = { nil }, send: @escaping (Command) -> Void) {
+        self.ui = ui; self.off = off; self.send = send
+    }
 
     /// `true`: the key was ours and the Mac gets nothing.
     func handle(_ event: NSEvent, in window: NSWindow?, state: EngineState?) -> Bool {
         guard let window, NSApplication.shared.modalWindow == nil, !window.isSheet, window.attachedSheet == nil else { return false }
         let flags = event.modifierFlags
+        if ui.adding != nil { return adding(event, in: window, state: state) }
         // LIV-03: a part that waits goes before ⌘Return, also from a text field; the key itself is the button's.
         if flags.intersection([.command, .option, .control, .shift]) == .command, event.keyCode == 36 || event.keyCode == 76 {
             settle()
@@ -105,6 +111,41 @@ struct PartKeys {
             }
         }
         return true
+    }
+
+    /// SVC-16: while the list is open no letter, space or arrow is a live command.
+    private func adding(_ event: NSEvent, in window: NSWindow, state: EngineState?) -> Bool {
+        let field = window.firstResponder as? NSText
+        // An input method has its keys.
+        if let view = field as? NSTextView, view.isEditable, view.hasMarkedText() { return false }
+        let mods = event.modifierFlags.intersection([.command, .option, .control, .shift]), code = event.keyCode
+        let enter = code == 36 || code == 76
+        if enter, mods.isEmpty || mods == .command {
+            if !event.isARepeat, let state { ui.enter(state, off: off()).forEach(send) }
+            return true
+        }
+        if enter, mods == [.command, .shift] { return true }
+        ui.takeBack()
+        if mods.isEmpty {
+            // The speaker's clicker and the clears work as always.
+            if let command = code == 121 || code == 116 ? Self.navigation[code] : Self.clears[code] {
+                if !event.isARepeat { settle(); send(command) }
+                return true
+            }
+            if code == 53 {
+                if !event.isARepeat {
+                    ui.escape().forEach(send)
+                    if ui.adding == nil { window.makeFirstResponder(nil) }
+                }
+                return true
+            }
+            // Tab would take the keys out of the field while the list is open.
+            if code == 48 { return true }
+            if code == 125 || code == 126 { ui.choose(code == 125 ? 1 : -1).forEach(send); return true }
+        }
+        if mods == .shift, code == 48 { return true }
+        if !mods.isDisjoint(with: [.command, .option, .control]) { return false }
+        return field?.isEditable != true
     }
 
     /// What comes next, by key or by mouse: a part that still waits goes first, never after it.

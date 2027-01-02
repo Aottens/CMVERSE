@@ -77,7 +77,7 @@ private struct Root: View {
                     onClose = QuitOnClose(original: window.delegate) { NSApp.terminate(nil) }
                     window.delegate = onClose
                 }
-                let keys = LiveKeys(ui: ui) { [engine] in engine.send($0) }
+                let keys = LiveKeys(ui: ui, off: { [engine] in engine.commandsOff }) { [engine] in engine.send($0) }
                 monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [engine] event in
                     if event.type == .leftMouseDown { MainActor.assumeIsolated { keys.settle() }; return event }
                     return MainActor.assumeIsolated { keys.handle(event, in: event.window, state: engine.state) } ? nil : event

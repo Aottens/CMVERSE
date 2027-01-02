@@ -119,6 +119,7 @@ struct EngineState: Decodable, Equatable {
     func item(_ id: String) -> Item? { service.items.first { $0.id == id } ?? (offList?.id == id ? offList : nil) }
     /// Where the service is: with a song off the list, not where the screens are.
     private var serviceAt: Place? { offList == nil ? live : servicePlace }
+    var serviceItem: String? { serviceAt?.item }
     /// After a start (ENG-08): `live` says where the service was, and every screen is black until a live command.
     let black: Bool?
     /// LIV-06..08: *Black* and the screens it covers now, the cleared slide, and whether *Restore* has something; an older engine has none.
