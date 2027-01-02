@@ -55,6 +55,14 @@ struct Picture {
         }
         return n
     }
+    /// How many pixels of `rect` are another colour than in `other`.
+    func differing(from other: Picture, in rect: CGRect) -> Int {
+        var n = 0
+        for y in stride(from: rect.minY, to: rect.maxY, by: 1) {
+            for x in stride(from: rect.minX, to: rect.maxX, by: 1) where !near(self[x, y], other[x, y]) { n += 1 }
+        }
+        return n
+    }
 }
 
 /// The same colour but for the rounding of a colour space.

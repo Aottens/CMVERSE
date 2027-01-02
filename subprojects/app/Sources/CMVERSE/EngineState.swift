@@ -272,6 +272,13 @@ struct EngineState: Decodable, Equatable {
         return .add(id: id, new, after: service.items[safe: gap - 1]?.id)
     }
 
+    /// SVC-14: dragged to place `gap`, as above; nil on its own place, above or below itself.
+    func moving(_ id: String, to gap: Int) -> Command? {
+        guard (0...service.items.count).contains(gap), let from = service.items.firstIndex(where: { $0.id == id }),
+              gap != from, gap != from + 1 else { return nil }
+        return .move(item: id, after: service.items[safe: gap - 1]?.id)
+    }
+
     /// SVC-15: the upper half of a row is the place above it, the lower half the one below.
     func gap(over id: String, y: CGFloat, height: CGFloat) -> Int? {
         service.items.firstIndex { $0.id == id }.map { y < height / 2 ? $0 : $0 + 1 }

@@ -135,6 +135,28 @@ import XCTest
         XCTAssertGreaterThan(try line(top), Int(zones.service) - 30, "an empty service")
     }
 
+    // MARK: SVC-14, the same line
+
+    func test_svc_14_a_dragged_item_lands_at_the_line() throws {
+        let state = try decoded(running)   // h1, welcome, song1
+        XCTAssertEqual(state.moving("song1", to: 0), .move(item: "song1", after: nil))
+        XCTAssertEqual(state.moving("song1", to: 1), .move(item: "song1", after: "h1"))
+        XCTAssertEqual(state.moving("h1", to: 2), .move(item: "h1", after: "welcome"))
+        XCTAssertEqual(state.moving("h1", to: 3), .move(item: "h1", after: "song1"), "the end")
+        // The lines right above and right below it are its own place.
+        XCTAssertNil(state.moving("welcome", to: 1))
+        XCTAssertNil(state.moving("welcome", to: 2))
+        XCTAssertNil(state.moving("gone", to: 0))
+        XCTAssertNil(state.moving("h1", to: 4))
+    }
+
+    /// Words dragged from a text draw no line, and a text field takes nothing of an item.
+    func test_svc_14_a_dragged_item_is_no_text() {
+        XCTAssertFalse(ItemDrag.type.conforms(to: .text))
+        XCTAssertNotEqual(ItemDrag.type, .data)
+        XCTAssertNotEqual(ItemDrag.type, SongDrag.type)
+    }
+
     // MARK: FIX-152
 
     /// Only the rows in sight are made. Made all at once, 10 000 took seconds at every key (FIX-152); the 50 ms itself is measured in

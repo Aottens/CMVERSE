@@ -100,6 +100,7 @@ struct KeyButton: View {
 
 /// A title row of a zone: 22 high, uppercase, with something small and mono on the right.
 struct TitleRow: View {
+    static var height: CGFloat { 22 }
     @Environment(\.theme) private var t
     let title: String
     let right: String?
@@ -132,7 +133,7 @@ struct TitleRow: View {
             if let trailing { trailing }
         }
         .padding(.horizontal, 8)
-        .frame(height: 22)
+        .frame(height: Self.height)
     }
 }
 

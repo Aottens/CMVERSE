@@ -404,11 +404,11 @@ import XCTest
         fake.say(try answer("", 20))
         await eventually("there") { ui.adding?.songs.count == 20 }
         desk.wait()
-        let above = CGRect(x: 12, y: 800 - zones.bottom - 250, width: 300, height: 240)
+        let above = CGRect(x: zones.rail + zones.service + 12, y: 800 - zones.bottom - 250, width: 300, height: 240)
         let after = try desk.picture()
         XCTAssertGreaterThan(after.count(0xD8DADC, in: above), before.count(0xD8DADC, in: above) + 100, "the songs stand above the field")
         // A click on a song adds it, and the field keeps the keys.
-        try desk.click(150, 800 - zones.bottom - 100)
+        try desk.click(zones.rail + zones.service + 150, 800 - zones.bottom - 100)
         await eventually("added") { fake.heard.contains { $0.contains(#""cmd":"add""#) } }
         XCTAssertEqual((desk.window.firstResponder as? NSText)?.isEditable, true)
         XCTAssertNotNil(ui.adding, "the list stays")
@@ -448,5 +448,77 @@ import XCTest
         engine.receive(try text(ids + [new.id], live: "i1"))
         desk.wait()
         XCTAssertGreaterThan(try desk.picture().count(green, in: list), 50, "UI-07: what comes on is in view")
+    }
+
+    // MARK: Beside the service
+
+    /// What is added is seen to come (SVC-02, 13): the open list leaves every row of the service as it was, wherever it opens.
+    func test_svc_02_the_open_list_never_lies_over_the_service() throws {
+        let ids = (0..<20).map { "i\($0)" }
+        for width in [1280, 1440] as [CGFloat] {
+            let engine = EngineClient(port: 0), ui = UIState(), zones = Zones(width: width)
+            engine.receive(try text(ids, live: "i0"))
+            let desk = Desk(engine, ui, width: width)
+            defer { desk.close() }
+            let rows = CGRect(x: zones.rail + 1, y: zones.status + 1 + 24, width: zones.service, height: 800 - zones.status - zones.bottom - 28)
+            let beside = CGRect(x: zones.rail + zones.service + 2, y: zones.status + 1, width: 420, height: 800 - zones.status - 2)
+            let before = try desk.picture()
+            for from in [.field, .plus, .item("i1"), .item("i10")] as [Adding.From] {
+                _ = ui.openAdding(from)
+                _ = ui.heard(try found("", 0, 50, of: 120), try XCTUnwrap(engine.state))
+                desk.wait()
+                let open = try desk.picture()
+                XCTAssertEqual(open.differing(from: before, in: rows), 0, "\(from) at \(width)")
+                XCTAssertGreaterThan(open.differing(from: before, in: beside), 2000, "it is there: \(from) at \(width)")
+                ui.closeAdding()
+                desk.wait()
+            }
+        }
+    }
+
+    /// The list stays where it opened, also when an add scrolls the service and the right-clicked row is long out of sight.
+    func test_svc_02_the_open_list_stays_where_it_opened() throws {
+        for row in ["i3", "i9"] {
+            var ids = (0..<40).map { "i\($0)" }
+            let engine = EngineClient(port: 0), ui = UIState()
+            engine.receive(try text(ids, live: "i0"))
+            let desk = Desk(engine, ui)
+            defer { desk.close() }
+            _ = ui.openAdding(.item(row))
+            desk.wait { field(in: desk.window) != nil }
+            let opened = try XCTUnwrap(field(in: desk.window))
+            var at = try XCTUnwrap(ids.firstIndex(of: row))
+            for _ in 0..<25 {
+                let new = try XCTUnwrap(added(ui.add(.blank, try XCTUnwrap(engine.state))))
+                at += 1
+                ids.insert(new.id, at: at)
+                engine.receive(try text(ids, live: "i0"))
+                desk.wait(0.05)
+            }
+            desk.wait()
+            XCTAssertEqual(field(in: desk.window), opened, row)
+        }
+    }
+
+    /// ⌘F's list stands beside the service; between it and the service is elsewhere.
+    func test_svc_16_a_click_beside_the_field_and_under_the_list_closes_it() throws {
+        let engine = EngineClient(port: 0), ui = UIState()
+        engine.receive(try text((0..<20).map { "i\($0)" }, live: "i0"))
+        let desk = Desk(engine, ui)
+        defer { desk.close() }
+        _ = ui.openAdding(.field)
+        desk.wait { field(in: desk.window) != nil }
+        try desk.click(zones.rail + 100, zones.status + 24 + 49 * 8 + 24)
+        XCTAssertNil(ui.adding)
+        XCTAssertEqual(ui.looking, "i8", "and the row under it got the click")
+    }
+
+    /// Where the field that is typed in stands, in the window.
+    private func field(in window: NSWindow) -> CGRect? {
+        func find(_ view: NSView) -> NSTextField? {
+            if let text = view as? NSTextField, text.isEditable { return text }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        return window.contentView.flatMap(find).map { $0.convert($0.bounds, to: nil) }
     }
 }

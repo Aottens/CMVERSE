@@ -45,6 +45,9 @@ import Foundation
     @Published var added: String?
     /// SVC-15: where a dragged song would land; the service draws a line there.
     @Published var dropGap: Int?
+    /// SVC-14: the item whose drag was started last; no line is drawn at its own place. A drag that was cancelled leaves it, which
+    /// does no harm: only an item's drag reads it, and each one sets it.
+    var dragged: String?
 
     nonisolated init() {}
 

@@ -9,7 +9,7 @@ struct AddAnchors: PreferenceKey {
     static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) { value.merge(nextValue()) { $1 } }
 }
 
-/// The open list at its place, inside the window.
+/// The open list beside the service and never over it (SVC-02, 13), inside the window.
 struct AddOverlay: View {
     @EnvironmentObject private var ui: UIState
     let anchors: [String: Anchor<CGRect>]
@@ -17,23 +17,49 @@ struct AddOverlay: View {
     var body: some View {
         GeometryReader { window in
             if let from = ui.adding?.from {
-                let size = CGSize(width: 420, height: min(360, window.size.height))
-                let at = origin(from, size, window)
-                AddList(from: from)
-                    .frame(width: size.width, height: size.height)
-                    .padding(.leading, at.x).padding(.top, at.y)
+                let field = from == .field ? anchors[AddAnchors.field].map { window[$0] } : nil
+                Placed(from: from, window: window.size, field: field, top: top(from, window))
+                    .id("\(from)")
             }
         }
     }
 
-    /// The field lies on the bottom bar's; else under the + or at the item that was right-clicked.
-    private func origin(_ from: Adding.From, _ size: CGSize, _ window: GeometryProxy) -> CGPoint {
-        let rect = { (key: String) in anchors[key].map { window[$0] } }
-        let left = Zones(width: window.size.width).rail + 9
-        var at = CGPoint(x: left, y: rect(AddAnchors.plus)?.maxY ?? 0)
-        if from == .field, let field = rect(AddAnchors.field) { at = CGPoint(x: field.minX, y: field.maxY - size.height) }
-        if case .item(let id) = from, let row = rect(AddAnchors.item(id)) { at = CGPoint(x: row.minX + 8, y: row.maxY) }
-        return CGPoint(x: min(max(at.x, 0), max(window.size.width - size.width, 0)), y: min(max(at.y, 0), max(window.size.height - size.height, 0)))
+    /// The height of the + or of the item that was right-clicked.
+    private func top(_ from: Adding.From, _ window: GeometryProxy) -> CGFloat {
+        if case .item(let id) = from, let row = anchors[AddAnchors.item(id)] { return window[row].minY }
+        return anchors[AddAnchors.plus].map { window[$0].maxY } ?? 0
+    }
+}
+
+/// The list where it opened, until it closes: the height of the + or of the right-clicked item is kept, whatever the service scrolls.
+private struct Placed: View {
+    let from: Adding.From
+    let window: CGSize
+    /// The bottom bar's field, for ⌘F.
+    let field: CGRect?
+    @State private var top: CGFloat
+
+    init(from: Adding.From, window: CGSize, field: CGRect?, top: CGFloat) {
+        self.from = from
+        self.window = window
+        self.field = field
+        _top = State(initialValue: top)
+    }
+
+    var body: some View { AddList(from: from, panel: panel, fieldAt: field) }
+
+    /// Above the bottom bar for ⌘F; else at its height, under the title row of the slides and above the bottom bar, unless the window is
+    /// too low for that.
+    private var panel: CGRect {
+        let zones = Zones(width: window.width)
+        let beside = zones.rail + zones.service + 2, bar = window.height - zones.bottom
+        if field != nil {
+            let height = max(min(360, bar), 0)
+            return CGRect(x: beside, y: bar - height, width: 420, height: height)
+        }
+        let height = min(360, window.height), titles = zones.status + 1 + TitleRow.height
+        let y = min(max(min(top, bar - height), titles), max(window.height - height, 0))
+        return CGRect(x: beside, y: y, width: 420, height: height)
     }
 }
 
@@ -43,33 +69,36 @@ private struct AddList: View {
     @EnvironmentObject private var engine: EngineClient
     @EnvironmentObject private var ui: UIState
     let from: Adding.From
+    /// Where the list stands, and for ⌘F where its field is, apart from it; in the window, from the top left.
+    let panel: CGRect
+    let fieldAt: CGRect?
     /// Counts the clicks in the list: the field gets its keys back after each (SVC-16).
     @State private var clicks = 0
     @State private var asking = false
     @State private var headingText = ""
 
     var body: some View {
-        VStack(spacing: 0) {
-            // On the bottom bar's field the text is at the bottom, else at the top.
-            if from == .field {
-                place
-                HLine()
-                list
-                HLine()
-                field
+        ZStack(alignment: .topLeading) {
+            // On the bottom bar's field the text is at the bottom, apart from the list; else at the top.
+            if let fieldAt {
+                part(panel, VStack(spacing: 0) {
+                    place
+                    HLine()
+                    list
+                })
+                part(fieldAt, field)
             } else {
-                field
-                HLine()
-                place
-                HLine()
-                list
+                part(panel, VStack(spacing: 0) {
+                    field
+                    HLine()
+                    place
+                    HLine()
+                    list
+                })
             }
         }
-        .background(t.bg)
-        .contentShape(Rectangle())
-        .onTapGesture { clicks += 1 }
-        .overlay(Rectangle().strokeBorder(t.line2, lineWidth: 1))
-        .background(ElsewhereCloses { ui.closeAdding() })
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(ElsewhereCloses(parts: [panel] + (fieldAt.map { [$0] } ?? [])) { ui.closeAdding() })
         // SVC-16: after 2 s without results nothing is added.
         .task(id: ui.adding?.waits) {
             guard ui.adding?.waits == true, (try? await Task.sleep(nanoseconds: 2_000_000_000)) != nil else { return }
@@ -84,6 +113,17 @@ private struct AddList: View {
             }
             Button(Words.cancel, role: .cancel) { clicks += 1 }
         }
+    }
+
+    /// What is drawn of the list; only that takes a click.
+    private func part(_ at: CGRect, _ content: some View) -> some View {
+        content
+            .frame(width: at.width, height: at.height)
+            .background(t.bg)
+            .contentShape(Rectangle())
+            .onTapGesture { clicks += 1 }
+            .overlay(Rectangle().strokeBorder(t.line2, lineWidth: 1))
+            .padding(.leading, at.minX).padding(.top, at.minY)
     }
 
     private func add(_ new: EngineState.New) {
@@ -207,18 +247,29 @@ struct WhereItAdds: View {
 
 /// SVC-16: a click elsewhere closes the list, and still does what it always does.
 private struct ElsewhereCloses: NSViewRepresentable {
+    /// What is drawn of the list, from the top left of the view; a click between or beside these is elsewhere.
+    let parts: [CGRect]
     let close: () -> Void
+
+    /// Counts from the top left, and takes no click itself, so that one beside the list reaches what lies under it.
+    private final class Passing: NSView {
+        var parts: [CGRect] = []
+        override var isFlipped: Bool { true }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
 
     final class Coordinator { var monitor: Any? }
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSView {
-        let view = NSView()
+        let view = Passing()
+        view.parts = parts
         context.coordinator.monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak view, close] event in
             MainActor.assumeIsolated {
                 guard let view, let window = view.window else { return }
                 if event.window === window {
-                    if view.convert(view.bounds, to: nil).contains(event.locationInWindow) { return }
+                    let at = view.convert(event.locationInWindow, from: nil)
+                    if view.parts.contains(where: { $0.contains(at) }) { return }
                 } else if event.window?.sheetParent === window {
                     return
                 }
@@ -231,7 +282,7 @@ private struct ElsewhereCloses: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: NSView, context: Context) {}
+    func updateNSView(_ view: NSView, context: Context) { (view as? Passing)?.parts = parts }
 
     static func dismantleNSView(_ view: NSView, coordinator: Coordinator) {
         coordinator.monitor.map(NSEvent.removeMonitor)

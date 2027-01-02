@@ -9,6 +9,13 @@ struct SongDrag: Codable, Transferable {
     static var transferRepresentation: some TransferRepresentation { CodableRepresentation(contentType: type) }
 }
 
+/// SVC-14: an item of the service that is dragged to another place; no text either, so that words dragged there draw no line.
+struct ItemDrag: Codable, Transferable {
+    let id: String
+    static let type = UTType(tag: "cmverseitem", tagClass: .filenameExtension, conformingTo: .data) ?? .data
+    static var transferRepresentation: some TransferRepresentation { CodableRepresentation(contentType: type) }
+}
+
 /// UI-05, UI-07: the service, item by item. Headings are small rows; the live item has a green edge and its progress.
 struct ServiceZone: View {
     @Environment(\.theme) private var t
@@ -16,7 +23,7 @@ struct ServiceZone: View {
     @EnvironmentObject private var ui: UIState
     /// The last one added that was brought into view.
     @State private var brought: String?
-    /// The row a dragged song is over; only that one takes the line away when the drag leaves it.
+    /// The row a dragged song or item is over; only that one takes the line away when the drag leaves it.
     @State private var over: String?
 
     var body: some View {
@@ -58,9 +65,9 @@ struct ServiceZone: View {
                                 .overlay(alignment: .top) { if ui.dropGap == index { line } }
                                 .overlay(alignment: .bottom) { if index == items.count - 1, ui.dropGap == items.count { line } }
                                 .transformAnchorPreference(key: AddAnchors.self, value: .bounds) { $0[AddAnchors.item(item.id)] = $1 }
-                                .draggable(item.id)
+                                .onDrag { ui.dragged = item.id; return Self.provider(item.id) }
                                 // One drop place for a song and for an item: two, nested or stacked, are unreliable.
-                                .onDrop(of: [SongDrag.type, .utf8PlainText],
+                                .onDrop(of: ServiceDrop.types,
                                         delegate: ServiceDrop(item: item.id, height: Self.height(item), engine: engine, ui: ui, over: $over))
                                 .contextMenu {
                                     Button(Words.addBelow) { engine.send(ui.openAdding(.item(item.id))) }
@@ -80,7 +87,7 @@ struct ServiceZone: View {
                         Color.clear.contentShape(Rectangle())
                             .frame(height: max(area.size.height - items.map(Self.height).reduce(0, +), 0))
                             .overlay(alignment: .top) { if items.isEmpty, ui.dropGap == 0 { line } }
-                            .onDrop(of: [SongDrag.type], delegate: ServiceDrop(item: nil, height: 0, engine: engine, ui: ui, over: $over))
+                            .onDrop(of: ServiceDrop.types, delegate: ServiceDrop(item: nil, height: 0, engine: engine, ui: ui, over: $over))
                     }
                     }
                 }
@@ -104,7 +111,14 @@ struct ServiceZone: View {
         .accessibilityLabel(Words.service)
     }
 
-    /// SVC-15: where the dragged song lands; it lies over the rows, so that nothing moves.
+    /// SVC-14: what `.draggable` would hand over; `.onDrag` also says when the drag starts.
+    private static func provider(_ id: String) -> NSItemProvider {
+        let provider = NSItemProvider()
+        provider.register(ItemDrag(id: id))
+        return provider
+    }
+
+    /// SVC-14, 15: where what is dragged lands; it lies over the rows, so that nothing moves.
     private var line: some View { Rectangle().fill(t.blue).frame(height: 2).allowsHitTesting(false) }
 
     /// A heading, or an item with the line under it.
@@ -172,6 +186,10 @@ struct ServiceZone: View {
 
 /// SVC-14, 15: what is dropped on a row, or (`item` nil) on the space under the last one: a song, or an item that is moved.
 private struct ServiceDrop: DropDelegate {
+    static let types = [SongDrag.type, ItemDrag.type]
+    /// Both carry only their id.
+    private struct Dragged: Decodable { let id: String }
+
     let item: String?
     let height: CGFloat
     let engine: EngineClient
@@ -181,11 +199,11 @@ private struct ServiceDrop: DropDelegate {
 
     private func isSong(_ info: DropInfo) -> Bool { info.hasItemsConforming(to: [SongDrag.type]) }
 
-    /// The line of a song: none without an engine.
+    /// The line: none without an engine, and none for an item at its own place.
     private func aim(_ info: DropInfo) {
-        guard isSong(info) else { return }
         let state = engine.commandsOff == nil ? engine.state : nil
-        let gap = item.map { state?.gap(over: $0, y: info.location.y, height: height) } ?? state?.service.items.count
+        var gap = item.map { state?.gap(over: $0, y: info.location.y, height: height) } ?? state?.service.items.count
+        if !isSong(info), let at = gap, ui.dragged.flatMap({ state?.moving($0, to: at) }) == nil { gap = nil }
         over = key
         if ui.dropGap != gap { ui.dropGap = gap }
     }
@@ -194,7 +212,7 @@ private struct ServiceDrop: DropDelegate {
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
         aim(info)
-        return DropProposal(operation: isSong(info) && ui.dropGap == nil ? .forbidden : .copy)
+        return DropProposal(operation: ui.dropGap == nil ? .forbidden : .copy)
     }
 
     /// The next row may have been entered already: the line is then its own.
@@ -204,28 +222,25 @@ private struct ServiceDrop: DropDelegate {
         ui.dropGap = nil
     }
 
+    /// Without a line a drop does nothing.
     func performDrop(info: DropInfo) -> Bool {
         let gap = ui.dropGap
         over = nil
         ui.dropGap = nil
-        if isSong(info) {
-            guard let gap, engine.commandsOff == nil, let provider = info.itemProviders(for: [SongDrag.type]).first else { return false }
-            _ = provider.loadDataRepresentation(forTypeIdentifier: SongDrag.type.identifier) { [engine, ui] data, _ in
-                guard let data, let song = try? JSONDecoder().decode(SongDrag.self, from: data) else { return }
-                Task { @MainActor in
-                    guard let state = engine.state else { return }
+        let song = isSong(info), type = song ? SongDrag.type : ItemDrag.type
+        guard let gap, engine.commandsOff == nil, let provider = info.itemProviders(for: [type]).first else { return false }
+        _ = provider.loadDataRepresentation(forTypeIdentifier: type.identifier) { [engine, ui] data, _ in
+            guard let data, let dragged = try? JSONDecoder().decode(Dragged.self, from: data) else { return }
+            Task { @MainActor in
+                guard let state = engine.state else { return }
+                if song {
                     let id = state.newID()
-                    guard let command = state.adding(.song(song.id), at: gap, id: id) else { return }
+                    guard let command = state.adding(.song(dragged.id), at: gap, id: id) else { return }
                     engine.send(command)
                     ui.added = id
+                } else if let command = state.moving(dragged.id, to: gap) {
+                    engine.send(command)
                 }
-            }
-        } else {
-            guard let item, let provider = info.itemProviders(for: [.utf8PlainText]).first else { return false }
-            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier) { [engine] data, _ in
-                guard let data else { return }
-                let dragged = String(decoding: data, as: UTF8.self)
-                Task { @MainActor in if let command = engine.state?.dropped(dragged, on: item) { engine.send(command) } }
             }
         }
         return true
