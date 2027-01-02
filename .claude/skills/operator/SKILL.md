@@ -60,7 +60,7 @@ after it with `release_full_control`.* Without it: *Leave those: write down what
 ## 5. What is in doubt, by the owner (OPR-20)
 - List the points where the tools may have been in the way, or that only a person can judge in the window. Look in the code first: what it answers is no doubt. None:
   write `- none` and go on.
-- `scripts/test-copy.sh` on the run's commit, and send the DMG in chat (`SendUserFile`) with how to install it: open it, drag *CMVERSE Test* to Applications, open it, and
+- `scripts/test-copy.sh` on the run's commit, and send the DMG in chat (`SendUserFile`) as a zip, as the owner's side refuses a `.dmg`, with how to install it: open it, drag *CMVERSE Test* to Applications, open it, and
   the first time *System Settings > Privacy & Security > Open Anyway*. Give only the goals. Do not help before the owner has said what they saw, and go on
   with other work meanwhile. Judge by what they say: the copy's library is on their Mac.
 - After it, remove the build folders (`subprojects/*/target`, `subprojects/app/.build`) that were not there before.
