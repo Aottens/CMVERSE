@@ -1,11 +1,11 @@
 # Module spec: the service (SVC)
 
 Owner: `cmverse-core`, `cmverse-daemon`. Status: **approved** 2026-12-16 (SPC-01, #1); SVC-02 and 13 made precise, SVC-15
-and 16 new 2027-01-02 (IDEA-12), text checked by the spec reader, the owner's answers awaited. Phase 1.
+to 17 new 2027-01-02 (IDEA-12), text checked by the spec reader, choices by the owner 2027-01-02. Phase 1.
 
 ## Purpose
 The order of service, built in minutes, run from top to bottom, and changed while it runs.
-Research: `docs/research/presentation-apps.md`, `docs/research/service-editing.md` (SVC-02, 13 to 16).
+Research: `docs/research/presentation-apps.md`, `docs/research/service-editing.md` (SVC-02, 13 to 17).
 
 ## Criteria
 - **SVC-01** **A service** has a name, a date, a look to start with and a list of items. Item kinds: **Song** (a song, an
@@ -14,10 +14,11 @@ Research: `docs/research/presentation-apps.md`, `docs/research/service-editing.m
   Tests `svc_01_…`.
 - **SVC-02** **Adding is typing.** ⌘F, then some letters: with the field a list of the songs that match, and the media once there are (MED),
   best first as in SNG-04 and as fast, and how many there are. It scrolls through all of them; with nothing typed through the library, by
-  title. Enter adds the one chosen with ↓ or ↑, else the first; a click adds the one clicked. It lands below the item the slides show; at
-  the end when there is none, or while a song off the list (LIV-03) shows. The field is then empty and the list stays, and the next one lands
+  title. Enter adds the one chosen with ↓ or ↑, else the first; a click adds the one clicked. It lands at the
+  end of the service, or below the item of the service that was clicked, the live one too, while the slides still show that item. *Go to
+  live* ends that, and so does a clicked item that comes on or that the service leaves. The field is then empty and the list stays, and the next one lands
   below the one just added, so that what is added in a row stands in that order, until the list closes or an item of the service is clicked.
-  The field names the item it adds below; when that one is removed meanwhile, the next lands at the end and the field says so. What the
+  The field says where it adds: at the end, or below which item; when that one is removed meanwhile, the next lands at the end and the field says so. What the
   slides show does not change. What the *Songs* page has searched stays as it was, and so does the search of another app. *Borrowed:*
   FreeShow (Enter adds). Tests `svc_02_…`.
 - **SVC-03** **Changing while live.** Items are moved, added and removed during the service. The live item cannot be removed;
@@ -47,13 +48,17 @@ Research: `docs/research/presentation-apps.md`, `docs/research/service-editing.m
   opened, and a text field takes nothing of it. Media from the Library and a file from Finder do the same once there are media (MED).
   *Borrowed:* ProPresenter, EasyWorship, OpenLP, Quelea. Tests `svc_15_…`.
 - **SVC-16** **Adding shows nothing.** While SVC-02's list is open its field has the keys, also after a click in the list or in the field, so a letter,
-  a space or an arrow is never a live command. Choosing and adding bring nothing on a screen, and ⌘Return does nothing there. Page Down,
+  a space or an arrow is never a live command. Choosing and adding bring nothing on a screen, and ⌘Return adds there as Enter does. Page Down,
   Page Up (a speaker's clicker) and the function keys (LIV-06) work as always. Esc empties the field; when it is empty Esc closes the list,
   and only then the keys are the service's again. A click elsewhere closes it too and does what it always does. The second click of
   a double click adds nothing, and a key that is held counts once. Enter with nothing typed and nothing chosen, or nothing found, adds
   nothing. Enter pressed before the results of its text are there waits for them, and never adds one of an earlier text; another key or Esc
   takes it back, and after 2 s without results nothing is added and one line says so. With undo (ENG-10) ⌘Z in the empty field is the
   service's, so it takes the last one added out again. *Borrowed:* Quelea (Enter waits). Tests `svc_16_…`.
+- **SVC-17** **Adding from the *Songs* page.** *Add to service* stands beside *Show now* and adds the chosen song, as it is saved; ⌘Return does the same, also from
+  the page's search and from the song's text. It lands where SVC-02 says, songs added one after another each below the one before, and the service scrolls to
+  it. It changes no screen, opens nothing and leaves unsaved changes as they are. Off, with the reason, when no song is chosen, for a new song
+  that was never saved, and without an engine. *Borrowed:* ProPresenter (the key). Tests `svc_17_…`.
 
 ## PowerPoint (phase 2)
 - **SVC-09** **As pictures:** a `.pptx` becomes Slides, one picture each, as its maker saw it. PowerPoint draws them when it is

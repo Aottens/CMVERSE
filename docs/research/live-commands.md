@@ -49,4 +49,4 @@ manual, Companion's help. A search summary only: the rest of EasyWorship and all
 | A command of its own puts an edit on; it never lifts a clear | FreeShow, OpenLP's bug | LIV-09 |
 | ⌘Enter in the search shows without adding | FreeShow | LIV-03 |
 
-Different from ProPresenter: ⌘Enter there adds to the playlist; here it shows, as LIV-03 said from the start.
+Since 2027-01-02 (owner) ⌘Enter adds here too, as in ProPresenter, and ⇧⌘Enter shows (LIV-03, SVC-17).
