@@ -144,6 +144,9 @@ struct EngineState: Decodable, Equatable {
     /// SNG-04: the ids the search found, in order; an older engine has none.
     private let foundIDs: [String]?
 
+    /// Whether the search has a song of the library, without making the list.
+    func finds(_ id: String) -> Bool { foundIDs?.contains(id) ?? true }
+
     /// What the search found; with no `found` from an older engine, every song.
     var found: [Song] {
         let all = songs ?? []
@@ -261,6 +264,17 @@ struct EngineState: Decodable, Equatable {
     /// SVC-13: the new item goes below `below`, else at the end; `nil` is the top of an empty service.
     func adding(_ new: New, below: String?, id: String) -> Command {
         .add(id: id, new, after: (below == offList?.id ? nil : below) ?? service.items.last?.id)
+    }
+
+    /// SVC-15: dropped at place `gap`: 0 is the top, n below the n-th item; nil outside the service.
+    func adding(_ new: New, at gap: Int, id: String) -> Command? {
+        guard (0...service.items.count).contains(gap) else { return nil }
+        return .add(id: id, new, after: service.items[safe: gap - 1]?.id)
+    }
+
+    /// SVC-15: the upper half of a row is the place above it, the lower half the one below.
+    func gap(over id: String, y: CGFloat, height: CGFloat) -> Int? {
+        service.items.firstIndex { $0.id == id }.map { y < height / 2 ? $0 : $0 + 1 }
     }
 
     func newID() -> String {

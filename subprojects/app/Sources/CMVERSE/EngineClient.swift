@@ -164,9 +164,11 @@ enum Command: Equatable {
     /// Why *Update live* puts nothing on (LIV-09): no engine, or the live slide is not in the song any more.
     var updateOff: String? { commandsOff ?? (state?.live?.gone == true ? Words.liveSlideGone : nil) }
 
-    /// Why *Show now* shows nothing (LIV-03): no engine, or no song of the library chosen.
-    func showNowOff(_ id: String?) -> String? {
-        commandsOff ?? (state?.songs?.contains { $0.id == id } == true ? nil : Words.noSongChosen)
+    /// Why the chosen song is neither added nor shown (SVC-17, LIV-03): no engine, no song of the library, or one the search does not find.
+    func chosenOff(_ id: String?) -> String? {
+        if let off = commandsOff { return off }
+        guard let id, let state, state.songs?.contains(where: { $0.id == id }) == true else { return Words.noSongChosen }
+        return state.finds(id) ? nil : Words.notAmongFound
     }
 
     /// Why Go brings nothing: no engine, or the engine's own words.

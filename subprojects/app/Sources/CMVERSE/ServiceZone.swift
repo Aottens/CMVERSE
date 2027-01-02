@@ -1,4 +1,13 @@
 import SwiftUI
+import UniformTypeIdentifiers
+
+/// SVC-15: a song dragged from the *Songs* page. Its type is no text, so that a text field takes nothing of it; a dynamic one needs
+/// no declaration in an Info.plist.
+struct SongDrag: Codable, Transferable {
+    let id: String
+    static let type = UTType(tag: "cmversesong", tagClass: .filenameExtension, conformingTo: .data) ?? .data
+    static var transferRepresentation: some TransferRepresentation { CodableRepresentation(contentType: type) }
+}
 
 /// UI-05, UI-07: the service, item by item. Headings are small rows; the live item has a green edge and its progress.
 struct ServiceZone: View {
@@ -7,6 +16,8 @@ struct ServiceZone: View {
     @EnvironmentObject private var ui: UIState
     /// The last one added that was brought into view.
     @State private var brought: String?
+    /// The row a dragged song is over; only that one takes the line away when the drag leaves it.
+    @State private var over: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,31 +34,34 @@ struct ServiceZone: View {
                      })
             HLine()
             ScrollViewReader { proxy in
+                GeometryReader { area in
                 ScrollView {
+                    VStack(spacing: 0) {
                     LazyVStack(spacing: 0) {
                         if let state = engine.state {
-                            ForEach(state.service.items, id: \.id) { item in
-                                Group {
-                                if item.kind == "heading" {
-                                    Heading(title: item.title).id(item.id)
-                                } else {
-                                    // A tap, not a Button: on the Mac a button keeps a drag from starting (SVC-14).
-                                    Row(item: item, progress: state.progress(item), stand: state.stand(item), past: state.isPast(item),
-                                        shown: ui.shown(state)?.id == item.id, far: state.far(item))
-                                    .onTapGesture { ui.look(at: item.id, in: state) }
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityAction { ui.look(at: item.id, in: state) }
-                                    .id(item.id)
-                                    HLine()
+                            let items = state.service.items
+                            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                                VStack(spacing: 0) {
+                                    if item.kind == "heading" {
+                                        Heading(title: item.title).id(item.id)
+                                    } else {
+                                        // A tap, not a Button: on the Mac a button keeps a drag from starting (SVC-14).
+                                        Row(item: item, progress: state.progress(item), stand: state.stand(item), past: state.isPast(item),
+                                            shown: ui.shown(state)?.id == item.id, far: state.far(item))
+                                        .onTapGesture { ui.look(at: item.id, in: state) }
+                                        .accessibilityAddTraits(.isButton)
+                                        .accessibilityAction { ui.look(at: item.id, in: state) }
+                                        .id(item.id)
+                                        HLine()
+                                    }
                                 }
-                                }
+                                .overlay(alignment: .top) { if ui.dropGap == index { line } }
+                                .overlay(alignment: .bottom) { if index == items.count - 1, ui.dropGap == items.count { line } }
                                 .transformAnchorPreference(key: AddAnchors.self, value: .bounds) { $0[AddAnchors.item(item.id)] = $1 }
                                 .draggable(item.id)
-                                .dropDestination(for: String.self) { dragged, _ in
-                                    guard let id = dragged.first, let command = state.dropped(id, on: item.id) else { return false }
-                                    engine.send(command)
-                                    return true
-                                }
+                                // One drop place for a song and for an item: two, nested or stacked, are unreliable.
+                                .onDrop(of: [SongDrag.type, .utf8PlainText],
+                                        delegate: ServiceDrop(item: item.id, height: Self.height(item), engine: engine, ui: ui, over: $over))
                                 .contextMenu {
                                     Button(Words.addBelow) { engine.send(ui.openAdding(.item(item.id))) }
                                         .off(engine.commandsOff)
@@ -61,6 +75,14 @@ struct ServiceZone: View {
                             }
                         }
                     }
+                    // SVC-15: under the last row, or all of an empty service.
+                    if let items = engine.state?.service.items {
+                        Color.clear.contentShape(Rectangle())
+                            .frame(height: max(area.size.height - items.map(Self.height).reduce(0, +), 0))
+                            .overlay(alignment: .top) { if items.isEmpty, ui.dropGap == 0 { line } }
+                            .onDrop(of: [SongDrag.type], delegate: ServiceDrop(item: nil, height: 0, engine: engine, ui: ui, over: $over))
+                    }
+                    }
                 }
                 // UI-07: the item that comes on by itself is in view; one that was clicked is already.
                 .onAppear { brought = ui.added; if let id = engine.state?.shown?.id { proxy.scrollTo(id, anchor: .center) } }
@@ -73,6 +95,7 @@ struct ServiceZone: View {
                 .onChange(of: ui.looking) { _, looking in
                     if looking == nil, let id = engine.state?.shown?.id { proxy.scrollTo(id) }
                 }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -80,6 +103,12 @@ struct ServiceZone: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Words.service)
     }
+
+    /// SVC-15: where the dragged song lands; it lies over the rows, so that nothing moves.
+    private var line: some View { Rectangle().fill(t.blue).frame(height: 2).allowsHitTesting(false) }
+
+    /// A heading, or an item with the line under it.
+    private static func height(_ item: EngineState.Item) -> CGFloat { item.kind == "heading" ? 22 : 49 }
 
     /// SVC-02: what was added comes into view once it is there, no further than needed.
     private func bring(_ proxy: ScrollViewProxy) {
@@ -138,5 +167,67 @@ struct ServiceZone: View {
             .accessibilityValue(stand == .live ? (progress ?? Words.live) : stand == .cleared ? Words.cleared : "")
             .accessibilityAddTraits(shown ? .isSelected : [])
         }
+    }
+}
+
+/// SVC-14, 15: what is dropped on a row, or (`item` nil) on the space under the last one: a song, or an item that is moved.
+private struct ServiceDrop: DropDelegate {
+    let item: String?
+    let height: CGFloat
+    let engine: EngineClient
+    let ui: UIState
+    @Binding var over: String?
+    private var key: String { item ?? "" }
+
+    private func isSong(_ info: DropInfo) -> Bool { info.hasItemsConforming(to: [SongDrag.type]) }
+
+    /// The line of a song: none without an engine.
+    private func aim(_ info: DropInfo) {
+        guard isSong(info) else { return }
+        let state = engine.commandsOff == nil ? engine.state : nil
+        let gap = item.map { state?.gap(over: $0, y: info.location.y, height: height) } ?? state?.service.items.count
+        over = key
+        if ui.dropGap != gap { ui.dropGap = gap }
+    }
+
+    func dropEntered(info: DropInfo) { aim(info) }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        aim(info)
+        return DropProposal(operation: isSong(info) && ui.dropGap == nil ? .forbidden : .copy)
+    }
+
+    /// The next row may have been entered already: the line is then its own.
+    func dropExited(info: DropInfo) {
+        guard over == key else { return }
+        over = nil
+        ui.dropGap = nil
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let gap = ui.dropGap
+        over = nil
+        ui.dropGap = nil
+        if isSong(info) {
+            guard let gap, engine.commandsOff == nil, let provider = info.itemProviders(for: [SongDrag.type]).first else { return false }
+            _ = provider.loadDataRepresentation(forTypeIdentifier: SongDrag.type.identifier) { [engine, ui] data, _ in
+                guard let data, let song = try? JSONDecoder().decode(SongDrag.self, from: data) else { return }
+                Task { @MainActor in
+                    guard let state = engine.state else { return }
+                    let id = state.newID()
+                    guard let command = state.adding(.song(song.id), at: gap, id: id) else { return }
+                    engine.send(command)
+                    ui.added = id
+                }
+            }
+        } else {
+            guard let item, let provider = info.itemProviders(for: [.utf8PlainText]).first else { return false }
+            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier) { [engine] data, _ in
+                guard let data else { return }
+                let dragged = String(decoding: data, as: UTF8.self)
+                Task { @MainActor in if let command = engine.state?.dropped(dragged, on: item) { engine.send(command) } }
+            }
+        }
+        return true
     }
 }

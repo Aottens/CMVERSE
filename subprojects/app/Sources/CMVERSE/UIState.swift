@@ -43,6 +43,8 @@ import Foundation
     @Published var adding: Adding?
     @Published var place = AddPlace()
     @Published var added: String?
+    /// SVC-15: where a dragged song would land; the service draws a line there.
+    @Published var dropGap: Int?
 
     nonisolated init() {}
 

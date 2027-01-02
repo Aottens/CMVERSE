@@ -46,6 +46,9 @@ struct SongsPage: View {
 
     private var list: some View {
         let state = engine.state
+        let found = state?.found ?? []
+        // SVC-16: both keys are off while the adding list is open.
+        let held = ui.adding == nil ? engine.chosenOff(ui.openSong) : Words.listOpen
         return VStack(spacing: 0) {
             TextField(Words.findSong, text: $text)
                 .textFieldStyle(.plain).focused($focused).focusEffectDisabled()
@@ -63,25 +66,30 @@ struct SongsPage: View {
             VStack(spacing: 0) {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        VStack(spacing: 0) {
-                            ForEach(state?.found ?? [], id: \.id) { song in
+                        // Only the rows in sight are made (FIX-152).
+                        LazyVStack(spacing: 0) {
+                            ForEach(found, id: \.id) { song in
                                 let on = ui.openSong == song.id
-                                HStack(spacing: 10) {
-                                    Text(song.title).font(Typo.legend(Typo.body, on ? .semibold : .regular))
-                                        .foregroundStyle(on ? t.fg : t.fg2).lineLimit(1)
-                                    Spacer(minLength: 0)
-                                    if let key = song.key { Text(key).font(Typo.mono()).foregroundStyle(t.fg2) }
+                                VStack(spacing: 0) {
+                                    HStack(spacing: 10) {
+                                        Text(song.title).font(Typo.legend(Typo.body, on ? .semibold : .regular))
+                                            .foregroundStyle(on ? t.fg : t.fg2).lineLimit(1)
+                                        Spacer(minLength: 0)
+                                        if let key = song.key { Text(key).font(Typo.mono()).foregroundStyle(t.fg2) }
+                                    }
+                                    .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                                    .background(on ? t.surf2 : t.bg)
+                                    .overlay(alignment: .leading) { if on { Rectangle().fill(t.blue).frame(width: 3) } }
+                                    .contentShape(Rectangle())
+                                    // A tap, not a Button: a button keeps a drag from starting (SVC-15).
+                                    .onTapGesture { ui.go(.song(song.id)) }
+                                    .draggable(SongDrag(id: song.id))
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityLabel(song.key.map { "\(song.title), \($0)" } ?? song.title)
+                                    .accessibilityAddTraits(on ? .isSelected : [])
+                                    HLine()
                                 }
-                                .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                                .background(on ? t.surf2 : t.bg)
-                                .overlay(alignment: .leading) { if on { Rectangle().fill(t.blue).frame(width: 3) } }
-                                .contentShape(Rectangle())
-                                .onTapGesture { ui.go(.song(song.id)) }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityLabel(song.key.map { "\(song.title), \($0)" } ?? song.title)
-                                .accessibilityAddTraits(on ? .isSelected : [])
                                 .id(song.id)
-                                HLine()
                             }
                         }
                     }
@@ -92,6 +100,9 @@ struct SongsPage: View {
                 HLine()
                 // Beside each other, or under each other in the narrow list beside the editor.
                 let keys = ui.songDraft == nil ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                // SVC-17: where *Add to service* adds, above the keys.
+                WhereItAdds().font(Typo.legend()).foregroundStyle(t.fg2)
+                    .padding(.horizontal, 8).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
                 keys {
                     Button(Words.newSong) { ui.go(.newSong(.new(title: state?.newTitle ?? ""))) }
                         .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg)
@@ -99,14 +110,15 @@ struct SongsPage: View {
                     Button(Words.importSomething) { ui.go(.importing) }
                         .buttonStyle(FlatButton()).font(Typo.legend()).foregroundStyle(t.fg)
                         .padding(.horizontal, 8).frame(minHeight: 28).background(t.surf2).off(engine.commandsOff)
+                    // SVC-17: the chosen song into the service.
+                    KeyButton(name: Words.addToService, spec: Words.addKey, off: held, action: add)
+                        .frame(width: 120, height: 44)
                     // LIV-03: the chosen song on, without putting it in the service.
-                    KeyButton(name: Words.showNow, spec: Words.showNowKey, off: engine.showNowOff(ui.openSong)) {
-                        if let id = ui.openSong { engine.send(.showSong(id)) }
-                    }
-                    .keyboardShortcut(.return, modifiers: .command)
+                    KeyButton(name: Words.showNow, spec: Words.showNowKey, off: held, action: show)
                     .frame(width: 100, height: 44)
                 }
                 .padding(8).frame(maxWidth: .infinity, alignment: .leading)
+                .background(ReturnKeys(press: press))
             }
             // Why the list is empty, in the middle of all that is under the search.
             .overlay { if let note = state?.songsNote { Text(note).font(Typo.legend()).foregroundStyle(t.fg2) } }
@@ -114,8 +126,42 @@ struct SongsPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
+    /// ⌘Return and ⇧⌘Return; `false` while the buttons are off.
+    private func press(_ shift: Bool) -> Bool {
+        guard ui.adding == nil, engine.chosenOff(ui.openSong) == nil else { return false }
+        if shift { show() } else { add() }
+        return true
+    }
+
+    private func show() { if let id = ui.openSong { engine.send(.showSong(id)) } }
+
+    private func add() {
+        // The second click of a double click adds nothing.
+        if let e = NSApp.currentEvent, e.type == .leftMouseUp || e.type == .leftMouseDown, e.clickCount > 1 { return }
+        if let id = ui.openSong, let state = engine.state { engine.send(ui.add(.song(id), state, off: engine.commandsOff)) }
+    }
+
     private func move(_ step: Int) -> KeyPress.Result {
         if let id = engine.state?.picking(ui.song, step) { ui.go(.song(id)) }
         return .handled
     }
+}
+
+/// The two keys of the page. SwiftUI's `keyboardShortcut` does not tell ⌘Return from ⇧⌘Return, so the flags are read here.
+private struct ReturnKeys: NSViewRepresentable {
+    let press: (_ shift: Bool) -> Bool
+
+    final class Keys: NSView {
+        var press: (Bool) -> Bool = { _ in false }
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
+            guard event.keyCode == 36 || event.keyCode == 76, mods == .command || mods == [.command, .shift],
+                  window?.attachedSheet == nil else { return super.performKeyEquivalent(with: event) }
+            // A held key counts once.
+            return event.isARepeat || press(mods.contains(.shift))
+        }
+    }
+
+    func makeNSView(context: Context) -> Keys { Keys() }
+    func updateNSView(_ view: Keys, context: Context) { view.press = press }
 }

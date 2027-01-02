@@ -102,23 +102,9 @@ private struct AddList: View {
 
     /// Where it adds, how many songs there are, and for the + and *Add below* a heading and a blank.
     private var place: some View {
-        let state = engine.state
-        let at = ui.adding?.own ?? ui.place
-        // One that is on its way has no title yet: the one before it says where.
-        let target = state.flatMap { state in
-            ui.addsBelow(state).flatMap(state.item) ?? at.row.reversed().lazy.compactMap(state.item).first ?? at.clicked.flatMap(state.item)
-        }
-        let below = at.clicked == nil ? nil : target
-        return VStack(spacing: 4) {
+        VStack(spacing: 4) {
             HStack(spacing: 8) {
-                Text(below.map { Words.below(Words.itemTitle($0)) } ?? Words.atTheEnd).lineLimit(1)
-                if below != nil, ui.adding?.own == nil {
-                    Button { ui.toTheEnd(); clicks += 1 } label: {
-                        Text(Words.cross).font(Typo.legend(Typo.large)).padding(.horizontal, 4).contentShape(Rectangle())
-                    }
-                    .buttonStyle(FlatButton())
-                    .accessibilityLabel(Words.addAtEnd)
-                }
+                WhereItAdds { clicks += 1 }
                 Spacer(minLength: 0)
                 if let total = ui.adding?.total { Text(Words.songs(total)).font(Typo.mono(Typo.small)).fixedSize() }
             }
@@ -189,6 +175,33 @@ private struct AddList: View {
             HLine()
         }
         .id(song.id)
+    }
+}
+
+/// SVC-02, 17: at the end or below which item, and the × that sets it to the end.
+struct WhereItAdds: View {
+    @EnvironmentObject private var engine: EngineClient
+    @EnvironmentObject private var ui: UIState
+    var cleared: () -> Void = {}
+
+    var body: some View {
+        let state = engine.state
+        let at = ui.adding?.own ?? ui.place
+        // One that is on its way has no title yet: the one before it says where.
+        let target = state.flatMap { state in
+            ui.addsBelow(state).flatMap(state.item) ?? at.row.reversed().lazy.compactMap(state.item).first ?? at.clicked.flatMap(state.item)
+        }
+        let below = at.clicked == nil ? nil : target
+        HStack(spacing: 8) {
+            Text(below.map { Words.below(Words.itemTitle($0)) } ?? Words.atTheEnd).lineLimit(1)
+            if below != nil, ui.adding?.own == nil {
+                Button { ui.toTheEnd(); cleared() } label: {
+                    Text(Words.cross).font(Typo.legend(Typo.large)).padding(.horizontal, 4).contentShape(Rectangle())
+                }
+                .buttonStyle(FlatButton())
+                .accessibilityLabel(Words.addAtEnd)
+            }
+        }
     }
 }
 

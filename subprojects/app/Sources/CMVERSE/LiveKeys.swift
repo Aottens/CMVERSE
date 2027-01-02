@@ -61,9 +61,13 @@ struct PartKeys {
         guard let window, NSApplication.shared.modalWindow == nil, !window.isSheet, window.attachedSheet == nil else { return false }
         let flags = event.modifierFlags
         if ui.adding != nil { return adding(event, in: window, state: state) }
-        // LIV-03: a part that waits goes before ⌘Return, also from a text field; the key itself is the button's.
-        if flags.intersection([.command, .option, .control, .shift]) == .command, event.keyCode == 36 || event.keyCode == 76 {
-            settle()
+        // LIV-03, SVC-17: ⌘Return adds and ⇧⌘Return shows, also from a text field; the key itself is the button's.
+        let mods = flags.intersection([.command, .option, .control, .shift])
+        if mods == .command || mods == [.command, .shift], event.keyCode == 36 || event.keyCode == 76 {
+            // A held key counts once.
+            if event.isARepeat { return true }
+            // A part that waits goes before a song that is shown; adding changes no screen, so it goes by itself.
+            if mods.contains(.shift) { settle() }
             return false
         }
         // LIV-06: the clears work while a text is typed too.

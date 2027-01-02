@@ -68,14 +68,14 @@ import XCTest
     func test_liv_03_show_now_needs_a_song_of_the_library() throws {
         let engine = EngineClient(port: 0)
         engine.receive(try changed(["songs": [["id": "harbour", "title": "Harbour Light", "key": "D"]]]))
-        XCTAssertNil(engine.showNowOff("harbour"))
-        XCTAssertEqual(engine.showNowOff(nil), Words.noSongChosen)
-        XCTAssertEqual(engine.showNowOff("new"), Words.noSongChosen, "a new song that is not saved")
-        XCTAssertEqual(EngineClient(port: 0).showNowOff("harbour"), Words.commandsOff)
+        XCTAssertNil(engine.chosenOff("harbour"))
+        XCTAssertEqual(engine.chosenOff(nil), Words.noSongChosen)
+        XCTAssertEqual(engine.chosenOff("new"), Words.noSongChosen, "a new song that is not saved")
+        XCTAssertEqual(EngineClient(port: 0).chosenOff("harbour"), Words.commandsOff)
     }
 
-    /// ⌘Return on a window with the *Songs* page, also while the search is typed in.
-    func test_liv_03_command_return_shows_the_chosen_song() async throws {
+    /// ⇧⌘Return on a window with the *Songs* page, also while the search is typed in.
+    func test_liv_03_shift_command_return_shows_the_chosen_song() async throws {
         let fake = try FakeEngine(greeting: try changed(["songs": [["id": "harbour", "title": "Harbour Light", "key": "D"]]]))
         defer { fake.stop() }
         let engine = EngineClient(port: fake.port, retry: 0.05), task = Task { await engine.run() }
@@ -88,7 +88,7 @@ import XCTest
         defer { desk.close() }
         // Every window of the Mac gets it this way: what the keys of the service leave alone goes to the buttons.
         let event = try XCTUnwrap(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: desk.window.windowNumber,
+            with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: desk.window.windowNumber,
             context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36))
         XCTAssertTrue(desk.window.performKeyEquivalent(with: event))
         await eventually("the command") { fake.heard.contains(Command.showSong("harbour").text) }
@@ -104,11 +104,11 @@ import XCTest
         let two: [String: Any] = ["id": "song1", "kind": "song", "title": "A song", "key": "G", "aside": [[String: Any]](),
                                   "slides": ["C", "C2"].map { ["label": $0, "text": "some words"] }]
         let state = try decoded(try changed(["service": ["id": "s", "name": "S", "look": "", "items": [two]] as [String: Any]]))
-        for (character, code, flags) in [("c", 8, []), ("\r", 36, .command)] as [(String, UInt16, NSEvent.ModifierFlags)] {
+        for (character, code, flags) in [("c", 8, []), ("\r", 36, [.command, .shift])] as [(String, UInt16, NSEvent.ModifierFlags)] {
             let event = try XCTUnwrap(NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                 context: nil, characters: character, charactersIgnoringModifiers: character, isARepeat: false, keyCode: code))
-            XCTAssertEqual(keys.handle(event, in: window, state: state), code == 8, "⌘Return itself is the button's")
+            XCTAssertEqual(keys.handle(event, in: window, state: state), code == 8, "⇧⌘Return itself is the button's")
         }
         XCTAssertEqual(sent, [.part("C")])
     }

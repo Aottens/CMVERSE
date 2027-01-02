@@ -35,12 +35,12 @@ In step 1 the service is opened and GO brings the first slides; keep the app's w
 - [ ] Take that whole verse out and save: the button is dim and says why, GO brings the next slide.
 
 ## 5. A song off the list (LIV-03)
-- [ ] With a slide of the first song on: ⌘2, type `river`, ↓, ⌘Return: its first slide is on. The service list does not have it.
+- [ ] With a slide of the first song on: ⌘2, type `river`, ↓, ⇧⌘Return: its first slide is on. The service list does not have it.
 - [ ] ⌘1: the middle shows its slides and says in amber that it is not in the service; the list keeps its place.
 - [ ] GO through it: after its last slide the first song goes on where it was.
 - [ ] Again, and Back from its first slide: the slide of the service that was on.
 - [ ] Again, and a click on a slide of the service: that slide.
-- [ ] *Show now* is dim with no song chosen.
+- [ ] *Show now* is dim with no song chosen, and ⌘Return without ⇧ shows nothing: it adds (`adding-songs.md`).
 
 ## 6. Done
 - [ ] Nowhere did the small window show the desktop or flash. `scripts/try.sh stop`.
