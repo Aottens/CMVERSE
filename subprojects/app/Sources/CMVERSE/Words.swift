@@ -93,7 +93,6 @@ enum Words {
     static let addItem = "Add item"
     static let plus = "+"
     static let addBelow = "Add below"
-    static let songMenu = "Song"
     static let headingMenu = "Heading…"
     static let headingTitle = "Heading"
     static let add = "Add"
@@ -103,7 +102,6 @@ enum Words {
     static let remove = "Remove"
     static let isFirst = "This item is the first already."
     static let isLast = "This item is the last already."
-    static func songEntry(_ title: String, _ key: String?) -> String { key.map { "\(title) · \($0)" } ?? title }
     static func saved(_ saved: Bool?) -> String? { saved.map { $0 ? "Saved" : "Not saved" } }
     // Slides
     static let goToLive = "Go to live"
@@ -146,7 +144,10 @@ enum Words {
     static let noSongs = "The library has no songs."
     static let songsPage = "Songs page"
     static let newSong = "New song"
-    static let showNow = "Show now", showNowKey = "⌘↩"
+    static let showNow = "Show now", showNowKey = "⇧⌘↩"
+    static let listOpen = "The list that adds is open."
+    static let addToService = "Add to service", addKey = "⌘↩"
+    static let notAmongFound = "The chosen song is not among the songs found."
     static let noSongChosen = "No song of the library is chosen."
     static let notInService = "not in the service"
     static let songList = "Songs of the library"
@@ -193,7 +194,12 @@ enum Words {
     static let openLarge = "Open large"
     static let screensZone = "Screens"
     // Bottom bar
-    static let findPlaceholder = "Find a song or media"
+    static let findPlaceholder = "Find a song to add", findKey = "⌘F"
+    // Adding to the service (SVC-02, SVC-16)
+    static let nothingAdded = "The engine did not answer: nothing was added."
+    static let atTheEnd = "At the end", addAtEnd = "Add at the end", cross = "×"
+    static func below(_ title: String) -> String { "Below “\(title)”" }
+    static func songs(_ n: Int) -> String { n == 1 ? "1 song" : "\(n) songs" }
     static let find = "Search"
     static let back = "Back"
     static let clearAll = "Clear all", clearSlide = "Slide", background = "Background", overlay = "Overlay", message = "Message"

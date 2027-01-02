@@ -60,11 +60,7 @@ pub fn state(
         .collect();
     let service = show.service();
     // The songs are every song by title; `found` is what the search finds, in its order (SNG-04).
-    let songs: Vec<Value> = show
-        .search("")
-        .into_iter()
-        .map(|s| json!({"id": s.id, "title": s.title, "key": s.key}))
-        .collect();
+    let songs: Vec<Value> = show.search("").into_iter().map(listed).collect();
     let found: Vec<Value> = show
         .search(search)
         .into_iter()
@@ -167,6 +163,21 @@ pub fn state(
 
 pub fn error(message: &str) -> String {
     json!({"v": VERSION, "type": "error", "message": message}).to_string()
+}
+
+/// A song as a list of songs says it.
+fn listed(song: &Song) -> Value {
+    json!({"id": song.id, "title": song.title, "key": song.key})
+}
+
+/// The songs `text` finds, at most 50 from place `from`, and how many there are (SVC-02).
+pub fn songs_found(show: &Show, text: &str, from: usize) -> String {
+    let found = show.search(text);
+    let total = found.len();
+    let songs: Vec<Value> = found.into_iter().skip(from).take(50).map(listed).collect();
+    json!({"v": VERSION, "type": "songs_found", "text": text, "from": from, "total": total,
+           "songs": songs})
+    .to_string()
 }
 
 /// The song for its editor (SNG-05).
@@ -284,6 +295,11 @@ enum Cmd {
     Search {
         text: String,
     },
+    FindSongs {
+        text: String,
+        #[serde(default)]
+        from: usize,
+    },
     Test {
         output: String,
         on: bool,
@@ -361,6 +377,11 @@ pub enum Asked {
     Lock(bool),
     /// What the library is searched for (SNG-04): only the list of songs in the state changes.
     Search(String),
+    /// A page of the songs that match, for the field that adds to the service (SVC-02): no state changes.
+    FindSongs {
+        text: String,
+        from: usize,
+    },
     /// The test picture on or off for an output (OUT-08).
     Test {
         output: String,
@@ -429,6 +450,7 @@ pub fn command(text: &str) -> Result<Asked, String> {
         Cmd::RemoveLayout { layout } => return Ok(Asked::RemoveLayout(layout)),
         Cmd::Lock { on } => return Ok(Asked::Lock(on)),
         Cmd::Search { text } => return Ok(Asked::Search(text)),
+        Cmd::FindSongs { text, from } => return Ok(Asked::FindSongs { text, from }),
         Cmd::Test { output, on } => return Ok(Asked::Test { output, on }),
         Cmd::Identify { display } => return Ok(Asked::Identify(display)),
         Cmd::DrawLayout(d) => return Ok(Asked::DrawLayout(d.layout, d.slide)),

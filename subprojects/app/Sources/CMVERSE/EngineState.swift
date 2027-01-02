@@ -119,6 +119,7 @@ struct EngineState: Decodable, Equatable {
     func item(_ id: String) -> Item? { service.items.first { $0.id == id } ?? (offList?.id == id ? offList : nil) }
     /// Where the service is: with a song off the list, not where the screens are.
     private var serviceAt: Place? { offList == nil ? live : servicePlace }
+    var serviceItem: String? { serviceAt?.item }
     /// After a start (ENG-08): `live` says where the service was, and every screen is black until a live command.
     let black: Bool?
     /// LIV-06..08: *Black* and the screens it covers now, the cleared slide, and whether *Restore* has something; an older engine has none.
@@ -142,6 +143,15 @@ struct EngineState: Decodable, Equatable {
     let search: String?
     /// SNG-04: the ids the search found, in order; an older engine has none.
     private let foundIDs: [String]?
+
+    /// Whether the search has a song of the library, without making the list.
+    func finds(_ id: String) -> Bool { foundIDs?.contains(id) ?? true }
+
+    /// The first song of `found`, without making the list (SVC-17).
+    var firstFound: Song? {
+        guard let ids = foundIDs else { return songs?.first }
+        return ids.first.flatMap { id in songs?.first { $0.id == id } }
+    }
 
     /// What the search found; with no `found` from an older engine, every song.
     var found: [Song] {
@@ -260,6 +270,24 @@ struct EngineState: Decodable, Equatable {
     /// SVC-13: the new item goes below `below`, else at the end; `nil` is the top of an empty service.
     func adding(_ new: New, below: String?, id: String) -> Command {
         .add(id: id, new, after: (below == offList?.id ? nil : below) ?? service.items.last?.id)
+    }
+
+    /// SVC-15: dropped at place `gap`: 0 is the top, n below the n-th item; nil outside the service.
+    func adding(_ new: New, at gap: Int, id: String) -> Command? {
+        guard (0...service.items.count).contains(gap) else { return nil }
+        return .add(id: id, new, after: service.items[safe: gap - 1]?.id)
+    }
+
+    /// SVC-14: dragged to place `gap`, as above; nil on its own place, above or below itself.
+    func moving(_ id: String, to gap: Int) -> Command? {
+        guard (0...service.items.count).contains(gap), let from = service.items.firstIndex(where: { $0.id == id }),
+              gap != from, gap != from + 1 else { return nil }
+        return .move(item: id, after: service.items[safe: gap - 1]?.id)
+    }
+
+    /// SVC-15: the upper half of a row is the place above it, the lower half the one below.
+    func gap(over id: String, y: CGFloat, height: CGFloat) -> Int? {
+        service.items.firstIndex { $0.id == id }.map { y < height / 2 ? $0 : $0 + 1 }
     }
 
     func newID() -> String {

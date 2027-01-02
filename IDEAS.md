@@ -22,7 +22,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-09 | Say what GO brings next without showing it, and put the service back at its beginning | new | 1 (proposed) | LIV, UI |
 | IDEA-10 | The app says what was saved and where it counts, what *Lock* does, and shows a song in its sung order | new | 1 (proposed) | UI, SNG |
 | IDEA-11 | Prepare at home in the browser, without installing anything, and take the service to the venue as one file | triaged | 1, in the first release (owner 2027-01-01), by file; by the shared folder in 2 (proposed) | WIN, SVC, LIB |
-| IDEA-12 | Adding songs to the service that works with a thousand of them: dragging, typing, and from the *Songs* page | specced: `service.md` SVC-02, 13, 15..17 (VSA-12a todo) | 1, as VSA-12a (owner 2027-01-02) | SVC, UI |
+| IDEA-12 | Adding songs to the service that works with a thousand of them: dragging, typing, and from the *Songs* page | specced: `service.md` SVC-02, 13, 15..17 (built, VSA-12a) | 1, as VSA-12a (owner 2027-01-02) | SVC, UI |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".

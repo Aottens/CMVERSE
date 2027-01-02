@@ -57,6 +57,8 @@ struct MainScreen: View {
                 .frame(height: zones.bottom)
             }
         }
+        // SVC-02, 13: the list that adds lies over the window, at the place it was opened from.
+        .overlayPreferenceValue(AddAnchors.self) { AddOverlay(anchors: $0) }
         .background(theme.bg)
         .environment(\.theme, theme)
         .environmentObject(engine.slidePictures)
@@ -64,6 +66,10 @@ struct MainScreen: View {
         // SNG-10: heard on every page, and the engine that goes away is noticed there too.
         .onReceive(engine.importHeard) { ui.heard($0) }
         .onChange(of: engine.link) { _, link in if link != .online { ui.importLost() } }
+        .onReceive(engine.songsFound) { found in
+            if let state = engine.state { engine.send(ui.heard(found, state, off: engine.commandsOff)) }
+        }
+        .onChange(of: engine.link) { _, link in if link == .online { engine.send(ui.askAgain()) } else { ui.addingLost() } }
         .onChange(of: engine.state) { old, new in if let new { ui.follow(from: old, to: new) } }
     }
 }

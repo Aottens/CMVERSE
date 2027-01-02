@@ -13,13 +13,13 @@ complete without it.
 
 ## Status
 GO in the Mac app changes the picture full screen on a second display, on a made-up service; `scripts/try.sh` opens it.
-Items of the service are added, moved and removed in the app, also while live, and the screens stay as they are.
+Songs are added by typing or dragging, items moved and removed, also while live; the screens stay as they are.
 Several screens go to several outputs; the Screens page sets the routes, identifies displays and shows a test picture.
 Black, clears and Restore work with the stage still on; a corrected text or a song off the list goes on at once.
 Looks are chosen live, songs break into slides that fit, in two languages; the stage has next, note and chords.
 A wide room is drawn sharp and cut for a splitter; the Layouts page makes layouts, their type, size and zones.
 The library is on this Mac, copied daily, each edit a file too; songs are found, made, edited and imported.
-A Claude session tried it as operator; next: VSA-12a, then VSA-04h. VSA-05e waits for the splitter at the venue.
+A Claude session tried it as operator; next: VSA-04h. VSA-05e waits for the splitter at the venue.
 
 ## What it will do
 - **Songs:** one database in your own OneDrive or Google Drive, found by any word, right in every service.

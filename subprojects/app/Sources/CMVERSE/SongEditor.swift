@@ -335,6 +335,8 @@ private struct Beside: View {
 struct KeysInText: NSViewRepresentable {
     let asked: [String]
     var atFirst = false
+    /// Only a field that lies inside this view's width and on its middle: not one of the window under it.
+    var inside = false
 
     final class Coordinator { var asked: [String]? }
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -345,29 +347,32 @@ struct KeysInText: NSViewRepresentable {
         context.coordinator.asked = asked
         guard before == nil ? atFirst : before != asked else { return }
         // The next turn of the run loop, when the new text view is in the window.
-        RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view, tries: 40) } }
+        let inside = inside
+        RunLoop.main.perform { MainActor.assumeIsolated { Self.take(view, inside: inside, tries: 40) } }
     }
 
     /// Until the text still has the keys at the next look, for 2 s at most: a slow Mac has the text there later, and on macOS 15
     /// SwiftUI can give them back to the search.
-    private static func take(_ view: NSView, tries: Int) {
-        if had(view) || tries == 0 { return }
+    private static func take(_ view: NSView, inside: Bool, tries: Int) {
+        if had(view, inside: inside) || tries == 0 { return }
         // A timer, not the main queue: that one stands still while a run loop turns inside work of its own.
         let again = Timer(timeInterval: 0.05, repeats: false) { [weak view] _ in
-            MainActor.assumeIsolated { if let view { take(view, tries: tries - 1) } }
+            MainActor.assumeIsolated { if let view { take(view, inside: inside, tries: tries - 1) } }
         }
         RunLoop.main.add(again, forMode: .common)
     }
 
     /// Whether the text had the keys already; if not, it gets them.
-    private static func had(_ view: NSView) -> Bool {
+    private static func had(_ view: NSView, inside: Bool) -> Bool {
         guard let window = view.window else { return false }
         let here = view.convert(view.bounds, to: nil)
         var views = [window.contentView].compactMap { $0 }
         while let v = views.popLast() {
             let editable = (v as? NSTextView).map { $0.isEditable && !$0.isFieldEditor } ?? (v as? NSTextField)?.isEditable ?? false
             // Its own bounds too: since macOS 14 what is visible of a view can be more than the view.
-            if editable, here.intersects(v.convert(v.visibleRect.intersection(v.bounds), to: nil)) {
+            let there = v.convert(v.visibleRect.intersection(v.bounds), to: nil)
+            let fits = !inside || (there.minX >= here.minX - 4 && there.maxX <= here.maxX + 4 && abs(there.midY - here.midY) < 8)
+            if editable, fits, here.intersects(there) {
                 if window.firstResponder === v { return true }
                 if let editor = (v as? NSTextField)?.currentEditor(), window.firstResponder === editor { return true }
                 window.makeFirstResponder(v)

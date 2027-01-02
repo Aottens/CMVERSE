@@ -5,17 +5,13 @@ import SwiftUI
 struct BottomBar: View {
     @Environment(\.theme) private var t
     @EnvironmentObject private var engine: EngineClient
+    @EnvironmentObject private var ui: UIState
     var launcherNote: String?
 
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
-                Text(Words.findPlaceholder).font(Typo.mono()).foregroundStyle(t.fg2).lineLimit(1)
-                    .padding(.horizontal, 10).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .background(t.field)
-                    .overlay(Rectangle().strokeBorder(t.line, lineWidth: 1))
-                    .off(Words.notBuilt)
-                    .accessibilityLabel(Words.find)
+                find
                 // The launcher's line says why, so it is the one in view.
                 MessageZone(lines: engine.problems + (launcherNote.map { [$0] } ?? []))
                 // LIV-09: only there while a screen would look different.
@@ -45,6 +41,26 @@ struct BottomBar: View {
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Words.bottomBar)
+    }
+
+    /// SVC-02: the field that adds to the service; the list opens on it. ⌘F while a list is open leaves it.
+    private var find: some View {
+        Button { if ui.adding == nil { engine.send(ui.openAdding(.field)) } } label: {
+            HStack(spacing: 8) {
+                Text(Words.findPlaceholder).font(Typo.mono()).foregroundStyle(t.fg2).lineLimit(1)
+                Spacer(minLength: 0)
+                Text(Words.findKey).font(Typo.mono(Typo.small)).foregroundStyle(t.fg3)
+            }
+            .padding(.horizontal, 10).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(t.field)
+            .overlay(Rectangle().strokeBorder(t.line, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatButton())
+        .keyboardShortcut("f", modifiers: .command)
+        .off(engine.commandsOff)
+        .accessibilityLabel(Words.find)
+        .transformAnchorPreference(key: AddAnchors.self, value: .bounds) { $0[AddAnchors.field] = $1 }
     }
 
     private var updateLive: some View {

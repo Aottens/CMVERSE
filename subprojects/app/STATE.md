@@ -9,9 +9,17 @@ What is true now, for the next build. History is in git.
   window shows of it as pure functions), `EngineClient.swift` (the connection, `Command`, `send`), `UIState.swift` (what is looked at and chosen
   in this window), `LiveKeys.swift` (the keys), `DaemonLauncher.swift`, `MainScreen.swift` (`Zones`, status bar, rail), then a file per zone:
   `ServiceZone`, `SlidesZone`, `ScreensZone`, `BottomBar` (with the GO block). `Controls.swift`: the small parts.
-- The service is edited from its `+` and each row's right-click menu (a song, a heading, a blank; move up, down; remove), and
-  by dragging rows (SVC-13, 14). Where an item lands is worked out by pure functions in `EngineState` (`adding`, `moved`,
-  `dropped`, `removeOff`); the app chooses a new item's id. An edit of another item keeps *Prepare*'s choice.
+- Adding (SVC-02, 13, 15 to 17): `Adding.swift` is pure but for its `UIState` extension: `Adding` is the open list (its text, the songs the
+  engine gave so far, what Enter waits for), `AddPlace` where the next one lands: the clicked item, the row added below it, and ids no state has shown
+  yet (`unseen`), so that two quick adds keep their order. `AddList.swift` draws it over the slides, beside the service and never over it, at the
+  height of the + or the right-clicked row as it was when it opened (`AddAnchors`); for ⌘F its field lies apart, on the bottom bar's. Everything that adds goes through `UIState.add`. Songs are asked with `find_songs`, never from
+  `songs`. While the list is open `LiveKeys.adding` has all keys: only the clicker's, F1 and F2 are live commands. A local monitor closes it on a
+  click elsewhere, before that click does its own.
+- A song is dragged as `SongDrag` and an item as `ItemDrag`, types that are no text; `UIState.dropGap` is the line for both. One `onDrop` per row
+  takes both: two drop places on each other are unreliable. `UIState.dragged` is the item, so that its own place has no line.
+- On the *Songs* page with words typed and no song chosen *Add to service* adds the first one found; `UIState.pageWaits` waits for its results.
+- An item is moved and removed from its row's right-click menu, and moved by dragging (SVC-14). Where it lands is worked out by pure functions in
+  `EngineState` (`adding`, `moving`, `moved`, `dropped`, `removeOff`); the app chooses a new item's id. An edit of another item keeps *Prepare*'s choice.
 - A click on an item only looks at it; from then on the middle stays there until *Go to live*, or until that item is live.
 - The screens zone shows each screen's picture as the output drew it (UI-11): `picture` messages, kept in `EngineClient.pictures`,
   shown while the state has an output. A click opens `ScreenWindow` in a window of its own.
@@ -88,7 +96,7 @@ What is true now, for the next build. History is in git.
   function keys do its brightness, F1 needs `fn`: a setting of the Mac.
 - *Update live* (LIV-09) is there while the state's `changed` is true, at the right end of the row above the keys, on every page; `updateOff` when
   the slide is gone.
-- *Show now* (⌘Return, LIV-03) on the *Songs* page sends `show_song`. `EngineState.offList` is that item, in no list of the service: `item(_:)`, the
+- *Add to service* (⌘Return, SVC-17) and *Show now* (⇧⌘Return, LIV-03) on the *Songs* page; `chosenOff` says why both are off, `addOff` for the first. The second sends `show_song`. `EngineState.offList` is that item, in no list of the service: `item(_:)`, the
   middle, the GO block and the part keys use it; what is past and what cannot be removed go by `servicePlace`.
 - The daemon is started when the connection is refused and at no other moment. No pid file and no adopting, unlike CMDMX: one that runs
   is simply connected to, and it lives on when the app goes.
@@ -109,8 +117,8 @@ What is true now, for the next build. History is in git.
 - `live.index` counts in the slides the state has now, also after an edit or a new break of what is live (LIV-09). With `gone` no
   slide is marked live, `now` has the title and the words that are on (`words`, UI-10), and the engine's line is in the status. `piece` says which of the slides of a part
   beside the arrangement. The Delete key for *Remove* comes with undo (ENG-10, `DECISIONS.md`).
-- VSA-12: the `+`'s Song menu lists every song of the library (`songs`); adding by typing replaces it. The *Songs* page lists
-  `found` instead (FIX-64): never the other way round.
+- The *Songs* page lists `found` (FIX-64) in a `LazyVStack`: a `VStack` made 10 000 rows at every key (FIX-152). `songs` is there for its titles only;
+  when the state loses it (FIX-153) nothing else needs it.
 - Menus, the alert and dragging cannot be clicked by `Desk` (a menu holds the run loop); they were tried by hand on the bundle. A row of
   the service is a tap, not a `Button`: on the Mac a button keeps a drag from starting, which only that try showed.
 - *Identify* on every display row and *Test picture* on every output row (OUT-02, OUT-08), off with `identifyOff` and `testOff`;
