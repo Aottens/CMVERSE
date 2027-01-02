@@ -5,6 +5,16 @@ Append-only. Newest at top. Each entry: date, decision, alternatives, why, rever
 
 ---
 
+## 2027-01-02 — Adding a song never shows one: ⌘Return adds, ⇧⌘Return shows (SVC-02, 13, 15..17, LIV-03, owner)
+
+**Decision:** the owner's answers: a song lands at the end unless an item of the service was clicked; the *Songs* page gets *Add to service*; ⌘Return adds,
+and *Show now* moves to ⇧⌘Return. The session's own: one field behind ⌘F, the + and *Add below*; an answer of the engine for the app that asks, beside
+the one `search` for all apps of 2026-12-21, which stays the *Songs* page's.
+**Why:** a song added by mistake is seen and removed, one shown by mistake is seen by the room; and ProPresenter's users have ⌘Return for adding.
+**Alternatives considered:** below the item the slides show, as SVC-02 and SVC-13 had it: during a song the added one would be next; ⌘Return
+that shows, as FreeShow and LIV-03 until now; a menu of the library, which does not work with 1000 songs.
+**Reversal trigger:** operators who look for a song that was added in the middle of a service, or who miss ⌘Return for showing.
+
 ## 2027-01-02 — The owner tests on their own Mac, with a file to install (OPR-21, owner)
 
 **Decision:** the owner's words: a file to fetch and install on their own Mac, test there, and give the findings back. `scripts/test-copy.sh` makes it.

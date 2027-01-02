@@ -22,7 +22,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-09 | Say what GO brings next without showing it, and put the service back at its beginning | new | 1 (proposed) | LIV, UI |
 | IDEA-10 | The app says what was saved and where it counts, what *Lock* does, and shows a song in its sung order | new | 1 (proposed) | UI, SNG |
 | IDEA-11 | Prepare at home in the browser, without installing anything, and take the service to the venue as one file | triaged | 1, in the first release (owner 2027-01-01), by file; by the shared folder in 2 (proposed) | WIN, SVC, LIB |
-| IDEA-12 | Adding songs to the service that works with a thousand of them: dragging, typing, and from the *Songs* page | new | 1, with VSA-12 (proposed) | SVC, UI |
+| IDEA-12 | Adding songs to the service that works with a thousand of them: dragging, typing, and from the *Songs* page | specced: `service.md` SVC-02, 13, 15..17 (VSA-12a todo) | 1, as VSA-12a (owner 2027-01-02) | SVC, UI |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -271,11 +271,15 @@ springen". So nothing of this is decided.
 - the field at the bottom (⌘F) does the same below the chosen item, and is empty again for the next song (SVC-02);
 - a song is dragged from the *Songs* page to a place in the service (SVC-02), or put there with a button on that page;
 - tried with a large library: SNG-04 asks for results within 50 ms with 10 000 songs.
-**What it touches now:** SVC-02 has the typing and the dragging, SVC-13 the `+` and the right-click menu, which would change; the button is in no criterion. All of it is part
-of VSA-12, which is an L: it would be a build of its own there, before the rest.
-**What is not known yet:**
-- It rests on two people and eleven songs. How it goes with a thousand was not seen.
-- Are all these ways needed, or is one good one enough? `docs/research/service-editing.md` has what ProPresenter and others do.
-- During a service: what keeps a song that is added from going on a screen by mistake (*Show now* is beside it)?
-- Whether it comes before undo (VSA-04h), the open fixes and IDEA-09, which both operators met.
-**Phase:** proposed 1; the owner confirms.
+**What it touches now:** SVC-02 has the typing and the dragging, SVC-13 the `+` and the right-click menu, which would change; the button is in no criterion. All of it was part
+of VSA-12, an L; VSA-12a is proposed as a build of its own.
+**What it rests on:** the owner and one operator, and that operator was a Claude session; eleven songs. No volunteer has tried it.
+**Looked into (2027-01-02),** `docs/research/service-editing.md`, *Adding a song when the library is large*:
+- Dragging and typing are what the other programs have, and the two that differ enough to need both: one for who sees the song, one for who knows its name. The `+` and the
+  right-click menu need no way of their own: they open the same field (SVC-02, 13, 15, 16, written).
+- The danger is not in adding but in the keys beside it: ⌘Return adds in ProPresenter and shows here (LIV-03).
+- With 10 000 songs the engine finds in 27 ms, and the *Songs* page freezes for seconds (FIX-152). It is a repair of one place, not a limit.
+- The field needs a search of its own, as the engine's one is the *Songs* page's.
+**The owner's answers (2027-01-02):** a song lands at the end unless an item was clicked; a button on the *Songs* page; ⌘Return adds and ⇧⌘Return shows
+(SVC-02, 16, 17, LIV-03). It is built before undo (VSA-04h; owner, the same day).
+**Phase:** 1, as VSA-12a (owner, 2027-01-02).

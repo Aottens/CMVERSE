@@ -20,14 +20,14 @@ Running the service: one large button, everything else one key away, and every m
   from its first slide, else the next one, else the last one before. A part the
   arrangement leaves out is shown too, and Go then goes on from where it was. In a text field
   letters are just letters. Tests `liv_02_…`.
-- **LIV-03** **Off the list.** A song or image found by search can be shown without putting it in the service (⌘Enter): the chosen song
+- **LIV-03** **Off the list.** A song or image found by search can be shown without putting it in the service (⇧⌘Enter, and *Show now*): the chosen song
   of the *Songs* page, as it is saved, from its first slide, in the live look. Go, Back, a click and the part keys work in it as in any
   item. After its last slide Go returns to the service: the slide it would have brought had the song not come between, or the first when
   nothing was on. Back from its first slide brings the slide that was on in the service. The place in the service follows edits of the
   service meanwhile, and the item it is in cannot be removed (SVC-03). A click on a slide of the service ends it too. Opening another
   service leaves it on (ENG-02); Go after its last slide then brings the first slide of that service. A second song off the list takes
-  the place of the first; the place in the service stays. The app says that the song is not in the service. *Borrowed:* FreeShow (the
-  key; in ProPresenter it adds to the playlist). Tests `liv_03_…`.
+  the place of the first; the place in the service stays. The app says that the song is not in the service. *Borrowed:* FreeShow. Its
+  key, ⌘Enter, adds here as in ProPresenter (SVC-17; owner, 2027-01-02), so that a slip shows nothing. Tests `liv_03_…`.
 - **LIV-04** **Back** brings the slide before, over items too. Tests `liv_04_…`.
 - **LIV-05** **Twice is once.** A second Go within 150 ms of the first is ignored, so that a nervous clicker does not skip a
   verse; the time is a setting, 0 turns it off. Tests `liv_05_…`.
