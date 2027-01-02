@@ -41,7 +41,7 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
 
 ## Waiting on the owner
-- Adding songs by hand: real keys, the menu, dragging (`tests/manual/adding-songs.md`), on the test copy or by Claude.
+- Adding songs: the line when an item is dragged, and the list beside the service (`tests/manual/adding-songs.md`).
 - FIX-77, FIX-87, FIX-91, FIX-94: the cable and a mirror on the HP, 5 minutes, with Claude (`tests/hardware/fix-77.md`).
 - VSA-05e: the room's wide picture through the splitter, at the venue (`tests/hardware/vsa-05e.md`).
 - The *Layouts* page: a drag with ⌘, help tags, *Add box*, type on a projector (`tests/manual/layouts-page.md`).
@@ -52,7 +52,6 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - Nothing.
 
 ## Owner to decide
-- SVC-17: ⌘Return on the *Songs* page with words typed and no song chosen? Now nothing. Advice: the first one found.
 - IDEA-09: say what GO brings next, and from the top again (both operators missed it). IDEA-10: what a save says.
 - SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
 - SNG-17, advice: a ChordPro remark names the section it is in or before, never asks it again (FIX-128, 129, 137).

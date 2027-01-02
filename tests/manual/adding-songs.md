@@ -17,14 +17,15 @@ Write the run to `runs/<date>-<build>.md`, each step ticked with what was seen.
 ## 2. Where it lands (SVC-02, SVC-13)
 - [ ] Step 8/16. Click an item in the middle, ⌘F: the field says below which one. Add two: they stand below it in that order. The × sets it to the end.
 - [ ] Step 9/16. The + above the service: the same list there, with *Heading…* and *Blank*. Add one of each and a song: in that order.
-- [ ] Step 10/16. Right-click an item, *Add below*: the list opens there and says so. No menu lists the library.
+- [ ] Step 10/16. Right-click an item, *Add below*: the list opens beside it and says so. Add two: each is seen to come, and the list does not move. No menu lists the library.
 
 ## 3. The *Songs* page (SVC-15, SVC-17, LIV-03)
 - [ ] Step 11/16. ⌘2, choose a song, ⌘Return: it is in the service and nothing is on a screen. Hold ⌘Return: once. *Add to service* does the same.
+      With nothing chosen, type some words and press ⌘Return: the first one found is added.
 - [ ] Step 12/16. ⇧⌘Return: the song is on, and not in the service.
 - [ ] Step 13/16. Drag a song into the service, above, between and below items: a line shows the place and it lands there. Drop it on the
       search or a slide: nothing happens.
-- [ ] Step 14/16. An item of the service still moves by dragging.
+- [ ] Step 14/16. Drag an item of the service to another place, also below the last one: the same line shows where, and none at its own place.
 
 ## 4. A large library (SNG-04, FIX-152)
 - [ ] Step 15/16. 1000 songs: ⌘2 opens at once, typing keeps up, the list of ⌘F scrolls to its end, GO answers as before.
