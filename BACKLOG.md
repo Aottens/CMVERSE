@@ -36,7 +36,7 @@ Builds: each apart; they share nothing.
 
 Built beside CMDMX (`specs/PRD.md`, 5). Each row is a build of its own unless a `Builds:` line
 says otherwise; the L rows are split into tasks when they are next. VSA-01 (the engine), VSA-02 (the output) and VSA-03 (the app) came first; they, VSA-04, VSA-05, VSA-06 and VSA-11 have their own tables below.
-Builds: VSA-12a; VSA-12. VSA-12a was split off on 2027-01-02, proposed, the owner says when: three tasks of one behaviour, adding, and the field
+Builds: VSA-12a; VSA-12. VSA-12a was split off on 2027-01-02 and is built before VSA-04h (owner): three tasks of one behaviour, adding, and the field
 needs the engine's answer. Apart from the rest of VSA-12, an L that shares nothing with it, waits for SPK-06 and is split when it is next. Media found
 by typing (SVC-02) or dropped from Finder (SVC-15) come with VSA-07.
 

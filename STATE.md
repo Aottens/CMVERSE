@@ -36,7 +36,7 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - CMVERSE is for every user, first at the owner's church after phase 3 (`specs/PRD.md`, 4). Green PRs merge, red wait.
 
 ## Next
-1. Nothing chosen. Looked into: adding songs, as VSA-12a; the owner chose how, not when. Advice: that, then VSA-04h.
+1. VSA-12a: adding songs, with FIX-152, in a session of its own (owner, 2027-01-02). Then undo, VSA-04h.
 2. Every open fix row of `BACKLOG.md`, the run's too, is built before that version (ARV-14). First FIX-104 (a blocker),
    102. Decided: 115, 116, 126, 127, 147, 148. A choice first: 102, 104, 121, 122, 128, 129, 137.
 
@@ -51,7 +51,6 @@ The handoff, one screen; history is in `BACKLOG.md`. Live: `scripts/dashboard.py
 - Nothing.
 
 ## Owner to decide
-- VSA-12a (adding songs, criteria done) before undo (VSA-04h)? Advice: yes; what is added is removed with a right click.
 - IDEA-09: say what GO brings next, and from the top again (both operators missed it). IDEA-10: what a save says.
 - SNG-19: *Take theirs* and an order you typed? Advice: yours stays, theirs beside it (VSA-11d).
 - SNG-17, advice: a ChordPro remark names the section it is in or before, never asks it again (FIX-128, 129, 137).

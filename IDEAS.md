@@ -22,7 +22,7 @@ IDEA-87 in CMDMX's `IDEAS.md`.
 | IDEA-09 | Say what GO brings next without showing it, and put the service back at its beginning | new | 1 (proposed) | LIV, UI |
 | IDEA-10 | The app says what was saved and where it counts, what *Lock* does, and shows a song in its sung order | new | 1 (proposed) | UI, SNG |
 | IDEA-11 | Prepare at home in the browser, without installing anything, and take the service to the venue as one file | triaged | 1, in the first release (owner 2027-01-01), by file; by the shared folder in 2 (proposed) | WIN, SVC, LIB |
-| IDEA-12 | Adding songs to the service that works with a thousand of them: dragging, typing, and from the *Songs* page | specced: `service.md` SVC-02, 13, 15..17 (VSA-12a todo) | 1, as VSA-12a (proposed) | SVC, UI |
+| IDEA-12 | Adding songs to the service that works with a thousand of them: dragging, typing, and from the *Songs* page | specced: `service.md` SVC-02, 13, 15..17 (VSA-12a todo) | 1, as VSA-12a (owner 2027-01-02) | SVC, UI |
 
 ### IDEA-01 — Music during a service (2026-12-17)
 **Owner's words:** "idee, spotify integratie voor in service muziek afspelen, of specifieke playlists binnenhalen".
@@ -281,5 +281,5 @@ of VSA-12, an L; VSA-12a is proposed as a build of its own.
 - With 10 000 songs the engine finds in 27 ms, and the *Songs* page freezes for seconds (FIX-152). It is a repair of one place, not a limit.
 - The field needs a search of its own, as the engine's one is the *Songs* page's.
 **The owner's answers (2027-01-02):** a song lands at the end unless an item was clicked; a button on the *Songs* page; ⌘Return adds and ⇧⌘Return shows
-(SVC-02, 16, 17, LIV-03). Not said yet: whether it is built before undo (VSA-04h). Advice: yes, since a song added by mistake goes with one right click.
-**Phase:** proposed 1; the owner confirms.
+(SVC-02, 16, 17, LIV-03). It is built before undo (VSA-04h; owner, the same day).
+**Phase:** 1, as VSA-12a (owner, 2027-01-02).
